@@ -412,7 +412,7 @@ private theorem densities_powerSkyrmion {lam : ℝ} (hs : s = 1 ∨ s = -1) (n :
     ring
 
 /-- `∫ f(|x|)` over the plane for the radial profile: `4πn`. -/
-theorem integral_powerDensity {lam : ℝ} (hlam : 0 < lam) {n : ℕ} (hn : 0 < n) :
+theorem integral_powerDensity {lam : ℝ} (hlam : lam ≠ 0) {n : ℕ} (hn : 0 < n) :
     ∫ x : Fin 2 → ℝ, powerDensity lam n (radius x) = 4 * π * n := by
   have hd : ∀ r : ℝ, HasDerivAt (fun r => -(2 * n / (1 + (r / lam) ^ (2 * n))))
       (r * powerDensity lam n r) r := fun r => by
@@ -429,11 +429,14 @@ theorem integral_powerDensity {lam : ℝ} (hlam : 0 < lam) {n : ℕ} (hn : 0 < n
     simp only [Pi.pow_apply, id, Nat.cast_mul, Nat.cast_add, Nat.cast_ofNat,
       Nat.cast_one]
     field_simp
-    have h2 : lam * lam⁻¹ = 1 := mul_inv_cancel₀ hlam.ne'
+    have h2 : lam * lam⁻¹ = 1 := mul_inv_cancel₀ hlam
     linear_combination (r * r ^ (k * 2) * lam⁻¹ ^ (k * 2) * 4 * (k + 1) ^ 2) * h2
   have hlim : Tendsto (fun r : ℝ => -(2 * n / (1 + (r / lam) ^ (2 * n)))) atTop (𝓝 0) := by
-    have h1 : Tendsto (fun r : ℝ => (r / lam) ^ (2 * n)) atTop atTop :=
-      (tendsto_pow_atTop (by omega)).comp (tendsto_id.atTop_div_const hlam)
+    have h1 : Tendsto (fun r : ℝ => (r / lam) ^ (2 * n)) atTop atTop := by
+      simp only [pow_mul]
+      refine (tendsto_pow_atTop hn.ne').comp ?_
+      simp only [div_pow]
+      exact (tendsto_pow_atTop two_ne_zero).atTop_div_const (sq_pos_of_ne_zero hlam)
     have h2 := (tendsto_atTop_add_const_left atTop 1 h1).inv_tendsto_atTop.const_mul
       (2 * (n : ℝ))
     rw [mul_zero] at h2
@@ -452,7 +455,7 @@ theorem integral_powerDensity {lam : ℝ} (hlam : 0 < lam) {n : ℕ} (hn : 0 < n
   rw [hint, zero_div, zero_pow (by omega), add_zero]
   ring
 
-theorem integrable_powerDensity {lam : ℝ} (hlam : 0 < lam) {n : ℕ} (hn : 0 < n) :
+theorem integrable_powerDensity {lam : ℝ} (hlam : lam ≠ 0) {n : ℕ} (hn : 0 < n) :
     Integrable fun x : Fin 2 → ℝ => powerDensity lam n (radius x) := by
   refine Integrable.of_integral_ne_zero ?_
   rw [integral_powerDensity hlam hn]
@@ -460,7 +463,7 @@ theorem integrable_powerDensity {lam : ℝ} (hlam : 0 < lam) {n : ℕ} (hn : 0 <
   positivity
 
 /-- **`(z/λ)ⁿ` has the charge `n`**, and `(z̄/λ)ⁿ` the charge `-n`. -/
-theorem charge_powerSkyrmion {lam : ℝ} (hlam : 0 < lam) {n : ℕ} (hn : 0 < n)
+theorem charge_powerSkyrmion {lam : ℝ} (hlam : lam ≠ 0) {n : ℕ} (hn : 0 < n)
     (hs : s = 1 ∨ s = -1) : charge (powerSkyrmion s lam n) = s * n := by
   rw [charge, integral_congr_ae (Eventually.of_forall fun x =>
     (densities_powerSkyrmion hs n x).2.1), integral_const_mul, integral_powerDensity hlam hn]
@@ -468,7 +471,7 @@ theorem charge_powerSkyrmion {lam : ℝ} (hlam : 0 < lam) {n : ℕ} (hn : 0 < n)
 
 /-- **The energy of these skyrmions is `8πAn` for every size `λ`**: the bound of Belavin and
 Polyakov is attained. -/
-theorem exchangeEnergy_powerSkyrmion (A : ℝ) {lam : ℝ} (hlam : 0 < lam) {n : ℕ} (hn : 0 < n)
+theorem exchangeEnergy_powerSkyrmion (A : ℝ) {lam : ℝ} (hlam : lam ≠ 0) {n : ℕ} (hn : 0 < n)
     (hs : s = 1 ∨ s = -1) :
     Integrable (exchangeDensity (powerSkyrmion s lam n)) ∧
       A * ∫ x, exchangeDensity (powerSkyrmion s lam n) x = 8 * π * A * n := by

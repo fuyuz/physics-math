@@ -3,6 +3,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import Mathlib.MeasureTheory.Constructions.HaarToSphere
 public import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
+public import PhysicsMath.Electromagnetism.Electrostatics.Coulomb
 public import PhysicsMath.Electromagnetism.Electrostatics.Spherical
 public import PhysicsMath.Mathematics.RadialLaplacianPointwise
 
@@ -29,7 +30,6 @@ The equations describe a system; they are not postulates of this file.
 - `mobileChargeDensity n q T φ`: `∑_s n_s q_s e^{-q_s φ/T}`
 - `debyeInvSq n q T`: `1/λ² = ∑_s n_s q_s²/T`
 - `debyePotential q lam x`: `q e^{-|x|/λ}/(4π|x|)`
-- `sphereFlux E r`: the flux of `E` through the sphere of radius `r` around the origin
 
 ## Main results
 - `hasDerivAt_mobileChargeDensity`, `mobileChargeDensity_zero`: **the linearization**
@@ -142,47 +142,33 @@ theorem laplacian_debyePotential (q lam : ℝ) (hx : x ≠ 0) :
 
 /-! ### The flux -/
 
-/-- The **flux** of the field `E` outwards through the sphere of radius `r` around the origin. -/
-noncomputable def sphereFlux (E : Space → Space) (r : ℝ) : ℝ :=
-  ∫ n : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1,
-    (∑ i, E (r • WithLp.ofLp n.1) i * n.1 i) * r ^ 2 ∂(volume.toSphere)
-
 /-- The flux of `-∇u(|x|)` is `-4π r² u'(r)`. -/
 theorem sphereFlux_negGrad_radial {u : ℝ → ℝ} {a : ℝ} (hr : 0 < r) (hu : HasDerivAt u a r) :
-    sphereFlux (negGrad fun x => u (radius x)) r = -(4 * π * r ^ 2 * a) := by
-  have h : ∀ n : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1,
-      (∑ i, negGrad (fun x => u (radius x)) (r • WithLp.ofLp n.1) i * n.1 i) * r ^ 2
-        = -a * r ^ 2 := by
-    intro n
-    have hn : radius (WithLp.ofLp n.1) = 1 := by
-      rw [radius_eq_norm, WithLp.toLp_ofLp]
-      exact mem_sphere_zero_iff_norm.1 n.2
-    have hrn : radius (r • WithLp.ofLp n.1) = r := by
-      rw [radius_smul, hn, mul_one, abs_of_pos hr]
-    have h0 : r • WithLp.ofLp n.1 ≠ 0 := fun h0 => hr.ne' (by rw [← hrn, h0, radius_zero])
-    have hsq : ∑ i, n.1 i ^ 2 = 1 := by
-      have h1 := radius_sq (WithLp.ofLp n.1)
-      rw [hn, one_pow] at h1
-      exact h1.symm
-    have hg : ∀ i, negGrad (fun x => u (radius x)) (r • WithLp.ofLp n.1) i * n.1 i
-        = -a * n.1 i ^ 2 := by
+    sphereFlux (negGrad fun x => u (radius x)) 0 r = -(4 * π * r ^ 2 * a) := by
+  have h : ∀ᵐ n ∂sphereMeasure 3,
+      negGrad (fun x => u (radius x)) (0 + r • n) ⬝ᵥ n = -a := by
+    filter_upwards [ae_dotProduct_self_eq_one (d := 3)] with n hn
+    have hn1 : radius n = 1 := by
+      rw [radius, radiusSq_eq_dotProduct, hn, Real.sqrt_one]
+    have hrn : radius (r • n) = r := by rw [radius_smul, hn1, mul_one, abs_of_pos hr]
+    have h0 : r • n ≠ 0 := fun h0 => hr.ne' (by rw [← hrn, h0, radius_zero])
+    have hg : ∀ i, negGrad (fun x => u (radius x)) (r • n) i * n i = -a * (n i * n i) := by
       intro i
       rw [negGrad, partialDeriv_comp_radius h0 (by rwa [hrn]), hrn, Pi.smul_apply, smul_eq_mul]
       field_simp
-    simp only [hg, ← Finset.mul_sum, hsq, mul_one]
-  have harea : (volume : Measure (EuclideanSpace ℝ (Fin 3))).toSphere.real univ = 4 * π := by
-    rw [Measure.toSphere_real_apply_univ, finrank_euclideanSpace_fin, measureReal_def,
-      EuclideanSpace.volume_ball_fin_three, ENNReal.ofReal_one, one_pow, one_mul,
-      ENNReal.toReal_ofReal (by positivity)]
-    push_cast
-    ring
-  rw [sphereFlux, integral_congr_ae (ae_of_all _ h), integral_const, harea, smul_eq_mul]
+    rw [zero_add, dotProduct, Finset.sum_congr rfl fun i _ => hg i, ← Finset.mul_sum,
+      show ∑ i, n i * n i = 1 from hn, mul_one]
+  have harea : (sphereMeasure 3).real univ = 4 * π := by
+    rw [sphereMeasure, measureReal_def, Measure.map_apply measurable_ofLp_sphere
+      MeasurableSet.univ, preimage_univ, ← measureReal_def, toSphere_real_univ_three]
+  rw [sphereFlux_eq_integral_sphereMeasure_center, integral_congr_ae h,
+    integral_const, harea, smul_eq_mul]
   ring
 
 /-- **The charge at the origin is `q`**: the flux of `-∇φ` through a small sphere tends to `q`. -/
 theorem tendsto_sphereFlux_debyePotential (q lam : ℝ) :
-    Tendsto (sphereFlux (negGrad (debyePotential q lam))) (𝓝[>] 0) (𝓝 q) := by
-  have h : ∀ r : ℝ, 0 < r → sphereFlux (negGrad (debyePotential q lam)) r
+    Tendsto (sphereFlux (negGrad (debyePotential q lam)) 0) (𝓝[>] 0) (𝓝 q) := by
+  have h : ∀ r : ℝ, 0 < r → sphereFlux (negGrad (debyePotential q lam)) 0 r
       = q * Real.exp (-r / lam) * (r / lam + 1) := by
     intro r hr
     rw [debyePotential_eq, sphereFlux_negGrad_radial (u := fun r => q / (4 * π)

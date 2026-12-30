@@ -78,7 +78,7 @@ noncomputable def boundAngularMomentum (rs u₁ u₂ : ℝ) : ℝ :=
 noncomputable def boundEnergy (rs u₁ u₂ : ℝ) : ℝ :=
   √(1 - rs * u₁ * u₂ * thirdRoot rs u₁ u₂ * boundAngularMomentum rs u₁ u₂ ^ 2)
 
-theorem boundInverseRadius_mem (h : u₁ < u₂) (t : ℝ) :
+theorem boundInverseRadius_mem (h : u₁ ≤ u₂) (t : ℝ) :
     boundInverseRadius u₁ u₂ t ∈ Icc u₁ u₂ := by
   have h1 := neg_one_le_cos t
   have h2 := cos_le_one t
@@ -87,16 +87,26 @@ theorem boundInverseRadius_mem (h : u₁ < u₂) (t : ℝ) :
   have h4 := mul_le_mul_of_nonneg_left h2 hd
   constructor <;> (unfold boundInverseRadius; linarith)
 
+private theorem mul_thirdRoot (hrs : rs ≠ 0) (u₁ u₂ : ℝ) :
+    rs * thirdRoot rs u₁ u₂ = 1 - rs * (u₁ + u₂) := by
+  rw [thirdRoot]
+  field_simp
+  ring
+
+private theorem boundInverseRadius_zero (u₁ u₂ : ℝ) : boundInverseRadius u₁ u₂ 0 = u₁ := by
+  rw [boundInverseRadius, cos_zero]
+  ring
+
 namespace IsBoundData
 
 variable (h : IsBoundData rs u₁ u₂)
 include h
 
 theorem inverseRadius_pos (t : ℝ) : 0 < boundInverseRadius u₁ u₂ t :=
-  h.pos.trans_le (boundInverseRadius_mem h.lt t).1
+  h.pos.trans_le (boundInverseRadius_mem h.lt.le t).1
 
 theorem boundLapse_pos (t : ℝ) : 0 < boundLapse rs u₁ u₂ t := by
-  have h1 := mul_le_mul_of_nonneg_left (boundInverseRadius_mem h.lt t).2 h.rs_pos.le
+  have h1 := mul_le_mul_of_nonneg_left (boundInverseRadius_mem h.lt.le t).2 h.rs_pos.le
   have h2 := h.stable
   unfold boundLapse
   nlinarith
@@ -153,11 +163,7 @@ theorem sq_energy : boundEnergy rs u₁ u₂ ^ 2
   have h2 : 0 < u₂ := h.pos.trans h.lt
   have h3 : 0 < thirdRoot rs u₁ u₂ := h2.trans h.thirdRoot_gt
   have hsum := h.inv_sq_angularMomentum
-  have hrs3 : rs * thirdRoot rs u₁ u₂ = 1 - rs * (u₁ + u₂) := by
-    have := h.rs_pos.ne'
-    rw [thirdRoot]
-    field_simp
-    ring
+  have hrs3 := mul_thirdRoot h.rs_pos.ne' u₁ u₂
   have h4 : rs * thirdRoot rs u₁ u₂ ≤ 1 := by
     rw [hrs3]
     have : 0 ≤ rs * (u₁ + u₂) := mul_nonneg h.rs_pos.le (by linarith [h.pos])
@@ -234,7 +240,7 @@ theorem exists_isBoundOrbit (h : IsBoundData rs u₁ u₂) (hrs : 0 ≤ rs) :
   have hc0 : 0 < c := inv_pos.2 (mul_pos hL (pow_pos hu2 2))
   have hcg : ∀ a, c ≤ g a := fun a => by
     have h1 : L * u a ^ 2 ≤ L * u₂ ^ 2 := mul_le_mul_of_nonneg_left
-      (pow_le_pow_left₀ (hu0 a).le (boundInverseRadius_mem h.lt a).2 2) hL.le
+      (pow_le_pow_left₀ (hu0 a).le (boundInverseRadius_mem h.lt.le a).2 2) hL.le
     have h2 : 0 < L * u a ^ 2 := mul_pos hL (pow_pos (hu0 a) 2)
     calc c ≤ (L * u a ^ 2)⁻¹ := inv_anti₀ h2 h1
       _ = 1 / (L * u a ^ 2) := inv_eq_one_div _
@@ -256,11 +262,7 @@ theorem exists_isBoundOrbit (h : IsBoundData rs u₁ u₂) (hrs : 0 ≤ rs) :
           (∫ a in (0 : ℝ)..(|l| / c), g a) from
         ⟨by linarith [neg_abs_le l], (le_abs_self l).trans h1⟩)
     exact ⟨t, mem_univ t, ht⟩
-  have hrs3 : rs * thirdRoot rs u₁ u₂ = 1 - rs * (u₁ + u₂) := by
-    have := h.rs_pos.ne'
-    rw [thirdRoot]
-    field_simp
-    ring
+  have hrs3 := mul_thirdRoot h.rs_pos.ne' u₁ u₂
   have hinv : (L ^ 2)⁻¹ = u₁ * u₂ + (u₁ + u₂) * thirdRoot rs u₁ u₂ :=
     h.inv_sq_angularMomentum
   have hrsL : rs / L ^ 2 = rs * u₁ * u₂ + (u₁ + u₂) * (1 - rs * (u₁ + u₂)) := by
@@ -343,6 +345,33 @@ theorem exists_isBoundOrbit (h : IsBoundData rs u₁ u₂) (hrs : 0 ≤ rs) :
     rw [← e]
     exact hτ _ (mem_univ _)
 
+/-- The cubic of the orbit: if `E² = (1 - r_s u)(1 + L²u²)` at two values `u₁ ≠ u₂`, then
+the third root is `u₃`, and `L` and `E` are those of the bound orbit. -/
+private theorem cubic_of_turning {E L : ℝ} (hrs : rs ≠ 0) (hL : L ≠ 0) (hu : u₁ ≠ u₂)
+    (h1 : E ^ 2 = (1 - rs * u₁) * (1 + L ^ 2 * u₁ ^ 2))
+    (h2 : E ^ 2 = (1 - rs * u₂) * (1 + L ^ 2 * u₂ ^ 2)) :
+    (L ^ 2)⁻¹ = u₁ * u₂ + (u₁ + u₂) * thirdRoot rs u₁ u₂
+      ∧ E ^ 2 = 1 - rs * u₁ * u₂ * thirdRoot rs u₁ u₂ * L ^ 2
+      ∧ ∀ u, E ^ 2 - (1 - rs * u) * (1 + L ^ 2 * u ^ 2)
+          = L ^ 2 * (rs * ((u - u₁) * (u - u₂) * (u - thirdRoot rs u₁ u₂))) := by
+  have hrs3 := mul_thirdRoot hrs u₁ u₂
+  have hdiff : rs * (u₁ ^ 2 + u₁ * u₂ + u₂ ^ 2) - (u₁ + u₂) + rs / L ^ 2 = 0 := by
+    have h3 : (u₂ - u₁) * (rs * L ^ 2 * (u₁ ^ 2 + u₁ * u₂ + u₂ ^ 2) - L ^ 2 * (u₁ + u₂) + rs)
+        = 0 := by linear_combination h2 - h1
+    have h4 := (mul_eq_zero.1 h3).resolve_left (sub_ne_zero.2 hu.symm)
+    field_simp
+    linear_combination h4
+  have hinv : (L ^ 2)⁻¹ = u₁ * u₂ + (u₁ + u₂) * thirdRoot rs u₁ u₂ := by
+    refine mul_left_cancel₀ hrs ?_
+    rw [← div_eq_mul_inv]
+    linear_combination hdiff - (u₁ + u₂) * hrs3
+  have hinvL : L ^ 2 * (u₁ * u₂ + (u₁ + u₂) * thirdRoot rs u₁ u₂) = 1 := by
+    rw [← hinv, mul_inv_cancel₀ (pow_ne_zero 2 hL)]
+  have hEn : E ^ 2 = 1 - rs * u₁ * u₂ * thirdRoot rs u₁ u₂ * L ^ 2 := by
+    linear_combination h1 + rs * u₁ * hinvL - L ^ 2 * u₁ ^ 2 * hrs3
+  refine ⟨hinv, hEn, fun u => ?_⟩
+  linear_combination hEn - rs * u * hinvL + L ^ 2 * u ^ 2 * hrs3
+
 /-- **Every timelike orbit with two turning radii is one of the bound orbits**: let the radius of
 an equatorial geodesic of a body have a largest value `r(λ_a)` and a smallest value `r(λ_b)`, which
 differ. Then `u₁ = 1/r(λ_a)`, `u₂ = 1/r(λ_b)` are data of a bound orbit, and the geodesic is a copy
@@ -405,32 +434,11 @@ theorem IsEquatorialGeodesic.exists_eqOn_boundOrbit (h : IsEquatorialGeodesic rs
     have : rs * u₁ = rs * u₂ := by linear_combination h1 - h2
     exact hu12.ne (mul_left_cancel₀ hrs0.ne' this)
   have hL2 : 0 < L ^ 2 := by positivity
+  obtain ⟨hinv, hEn, hcub⟩ := cubic_of_turning hrs0.ne' hL0 hu12.ne h1 h2
   set u₃ := thirdRoot rs u₁ u₂ with hu3def
-  have hrs3 : rs * u₃ = 1 - rs * (u₁ + u₂) := by
-    have := hrs0.ne'
-    rw [hu3def, thirdRoot]
-    field_simp
-    ring
-  have hdiff : rs * (u₁ ^ 2 + u₁ * u₂ + u₂ ^ 2) - (u₁ + u₂) + rs / L ^ 2 = 0 := by
-    have h3 : (u₂ - u₁) * (rs * L ^ 2 * (u₁ ^ 2 + u₁ * u₂ + u₂ ^ 2) - L ^ 2 * (u₁ + u₂) + rs)
-        = 0 := by linear_combination h2 - h1
-    have h4 := (mul_eq_zero.1 h3).resolve_left (sub_pos.2 hu12).ne'
-    have := hL0
-    field_simp
-    linear_combination h4
-  have hinv : (L ^ 2)⁻¹ = u₁ * u₂ + (u₁ + u₂) * u₃ := by
-    refine mul_left_cancel₀ hrs0.ne' ?_
-    rw [← div_eq_mul_inv]
-    linear_combination hdiff - (u₁ + u₂) * hrs3
-  have hinvL : L ^ 2 * (u₁ * u₂ + (u₁ + u₂) * u₃) = 1 := by
-    rw [← hinv, mul_inv_cancel₀ hL2.ne']
-  have hEn : E ^ 2 = 1 - rs * u₁ * u₂ * u₃ * L ^ 2 := by
-    linear_combination h1 + rs * u₁ * hinvL - L ^ 2 * u₁ ^ 2 * hrs3
+  have hrs3 : rs * u₃ = 1 - rs * (u₁ + u₂) := mul_thirdRoot hrs0.ne' u₁ u₂
   have hcubic : ∀ l ∈ s, deriv x l 1 ^ 2
       = L ^ 2 * (rs * (((x l 1)⁻¹ - u₁) * ((x l 1)⁻¹ - u₂) * ((x l 1)⁻¹ - u₃))) := fun l hl => by
-    have hcub : ∀ u : ℝ, E ^ 2 - (1 - rs * u) * (1 + L ^ 2 * u ^ 2)
-        = L ^ 2 * (rs * ((u - u₁) * (u - u₂) * (u - u₃))) := fun u => by
-      linear_combination hEn - rs * u * hinvL + L ^ 2 * u ^ 2 * hrs3
     rw [hrad l hl, hcub]
   -- the third root is not below `u₂`
   have hu23 : u₂ ≤ u₃ := by
@@ -497,10 +505,7 @@ theorem IsEquatorialGeodesic.exists_eqOn_boundOrbit (h : IsEquatorialGeodesic rs
     intro h0
     have h3 : 0 < (1 - rs * u₁) * (1 + L ^ 2 * u₁ ^ 2) := by
       have := hdata.rs_mul_inverseRadius_lt 0
-      have e : boundInverseRadius u₁ u₂ 0 = u₁ := by
-        rw [boundInverseRadius, cos_zero]
-        ring
-      rw [e] at this
+      rw [boundInverseRadius_zero] at this
       exact mul_pos (sub_pos.2 this) (by positivity)
     rw [← h1, h0] at h3
     norm_num at h3
@@ -515,10 +520,7 @@ theorem IsEquatorialGeodesic.exists_eqOn_boundOrbit (h : IsEquatorialGeodesic rs
   have hσ2 : σ ^ 2 = 1 := by
     rw [hσ, div_pow, mul_pow, hk2, one_mul, hLy, div_self hL2.ne']
   have hy1 : y 0 1 = x la 1 := by
-    have e : boundInverseRadius u₁ u₂ 0 = u₁ := by
-      rw [boundInverseRadius, cos_zero]
-      ring
-    rw [hy.radius, hy.param_zero, e, hu1def, inv_inv]
+    rw [hy.radius, hy.param_zero, boundInverseRadius_zero, hu1def, inv_inv]
   have hyp : deriv y 0 1 = 0 := by
     rw [hy.radialVelocity, hy.param_zero, sin_zero]
     ring

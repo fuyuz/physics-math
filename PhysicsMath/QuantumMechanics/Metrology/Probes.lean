@@ -86,6 +86,21 @@ noncomputable def prodState (φ : ∀ β, State (EuclideanSpace ℂ (Q β))) : S
   ⟨prodVec fun β => (φ β).vec, norm_prodVec fun β => (φ β).norm_vec⟩
 
 omit [∀ β, Fintype (Q β)] [∀ β, DecidableEq (Q β)] in
+/-- The product vector is additive in each factor. -/
+theorem prodVec_update_add (φ : ∀ β, EuclideanSpace ℂ (Q β)) (β : B)
+    (a b : EuclideanSpace ℂ (Q β)) :
+    prodVec (Function.update φ β (a + b))
+      = prodVec (Function.update φ β a) + prodVec (Function.update φ β b) := by
+  ext s
+  have h : ∀ c : EuclideanSpace ℂ (Q β), ∏ γ, Function.update φ β c γ (s γ)
+      = c (s β) * ∏ γ ∈ univ.erase β, φ γ (s γ) := fun c => by
+    rw [← mul_prod_erase univ _ (mem_univ β), Function.update_self]
+    exact congrArg _ (prod_congr rfl fun γ hγ => by
+      rw [Function.update_of_ne (mem_erase.mp hγ).1])
+  simp only [prodVec, PiLp.add_apply, PiLp.toLp_apply]
+  rw [h, h, h, PiLp.add_apply, add_mul]
+
+omit [∀ β, Fintype (Q β)] [∀ β, DecidableEq (Q β)] in
 /-- A product is linear in each factor. -/
 theorem prodVec_update_smul (φ : ∀ β, EuclideanSpace ℂ (Q β)) (β : B) (c : ℂ)
     (v : EuclideanSpace ℂ (Q β)) :
@@ -223,18 +238,7 @@ theorem variance_generator_prodState (A : ∀ β, Observable (EuclideanSpace ℂ
     have h1 : (A β : Op (EuclideanSpace ℂ (Q β))) (v β) = (m β : ℂ) • v β + u β := by
       simp only [hu]
       abel
-    have h2 : ∀ a b : EuclideanSpace ℂ (Q β), prodVec (Function.update v β (a + b))
-        = prodVec (Function.update v β a) + prodVec (Function.update v β b) := by
-      intro a b
-      ext s
-      have h3 : ∀ c : EuclideanSpace ℂ (Q β), ∏ γ, Function.update v β c γ (s γ)
-          = c (s β) * ∏ γ ∈ univ.erase β, v γ (s γ) := fun c => by
-        rw [← mul_prod_erase univ _ (mem_univ β), Function.update_self]
-        exact congrArg _ (prod_congr rfl fun γ hγ => by
-          rw [Function.update_of_ne (mem_erase.mp hγ).1])
-      simp only [prodVec, PiLp.add_apply, PiLp.toLp_apply]
-      rw [h3, h3, h3, PiLp.add_apply, add_mul]
-    rw [siteOp_prodVec, h1, h2, prodVec_update_smul, Function.update_eq_self]
+    rw [siteOp_prodVec, h1, prodVec_update_add, prodVec_update_smul, Function.update_eq_self]
   have hψ : ⟪prodVec v, prodVec v⟫_ℂ = 1 := by
     rw [inner_prodVec]
     exact prod_eq_one fun β _ => hself β

@@ -1,6 +1,7 @@
 module
 
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
+public import Mathlib.MeasureTheory.Integral.Prod
 public import PhysicsMath.Mathematics.LaplaceMethod
 
 /-!
@@ -121,95 +122,76 @@ theorem isEquivalent_integral_integral_exp_sub (hU : ContDiff ℝ 2 U) (ha : a <
   have hRbound : ∀ T, 0 < T → ‖R T‖
       ≤ (b - a) * (b - xm) * Real.exp ((U xM - U xm - η) / T) := by
     intro T hT
-    set E := Real.exp ((U xM - U xm - η) / T) with hE
-    have hc : Continuous fun z => Real.exp (-U z / T) := (hUc.neg.div_const T).rexp
-    have hi : ∀ c d : ℝ, IntervalIntegrable (fun z => Real.exp (-U z / T)) volume c d :=
-      fun c d => hc.intervalIntegrable c d
-    set f : ℝ → ℝ := fun y => ∫ z in a..y, Real.exp ((U y - U z) / T) with hf
-    have hfac : ∀ y c d : ℝ, ∫ z in c..d, Real.exp ((U y - U z) / T)
-        = Real.exp (U y / T) * ∫ z in c..d, Real.exp (-U z / T) := by
-      intro y c d
-      rw [← intervalIntegral.integral_const_mul]
-      refine intervalIntegral.integral_congr fun z _ => ?_
+    -- the double integral over the triangle, and the product over a box inside it
+    set F : ℝ × ℝ → ℝ := fun q => Real.exp ((U q.1 - U q.2) / T) with hF
+    set S : Set (ℝ × ℝ) := {q | q.1 ∈ Ioc xm b ∧ q.2 ∈ Ioc a q.1} with hS
+    set B := Ioc (xM - δ) (xM + δ) ×ˢ Ioc (xm - δ) (xm + δ) with hB
+    have hSm : MeasurableSet S :=
+      (measurable_fst measurableSet_Ioc).inter
+        ((measurableSet_lt measurable_const measurable_snd).inter
+          (measurableSet_le measurable_snd measurable_fst))
+    have hSsub : S ⊆ Ioc xm b ×ˢ Ioc a b := fun q hq => ⟨hq.1, hq.2.1, hq.2.2.trans hq.1.2⟩
+    have hBS : B ⊆ S := fun q hq => by
+      obtain ⟨⟨h1, h2⟩, h3, h4⟩ := hq
+      exact ⟨⟨by linarith, by linarith⟩, by linarith, by linarith⟩
+    have hbox : volume (Ioc xm b ×ˢ Ioc a b) < ⊤ := by
+      rw [Measure.volume_eq_prod, Measure.prod_prod]
+      exact ENNReal.mul_lt_top measure_Ioc_lt_top measure_Ioc_lt_top
+    have hFc : Continuous F :=
+      (((hUc.comp continuous_fst).sub (hUc.comp continuous_snd)).div_const T).rexp
+    have hFi : IntegrableOn F S :=
+      (hFc.continuousOn.integrableOn_compact (isCompact_Icc.prod isCompact_Icc)).mono_set
+        (hSsub.trans (prod_mono Ioc_subset_Icc_self Ioc_subset_Icc_self))
+    have hI : ∫ q in S, F q = ∫ y in xm..b, ∫ z in a..y, Real.exp ((U y - U z) / T) := by
+      have h : ∀ y, ∫ z, S.indicator F (y, z)
+          = (Ioc xm b).indicator (fun y => ∫ z in a..y, F (y, z)) y := by
+        intro y
+        by_cases hy : y ∈ Ioc xm b
+        · rw [indicator_of_mem hy, intervalIntegral.integral_of_le (ha.trans hy.1).le,
+            ← integral_indicator measurableSet_Ioc]
+          congr 1
+          funext z
+          by_cases hz : z ∈ Ioc a y
+          · rw [indicator_of_mem (show (y, z) ∈ S from ⟨hy, hz⟩), indicator_of_mem hz]
+          · rw [indicator_of_notMem (show (y, z) ∉ S from fun h => hz h.2),
+              indicator_of_notMem hz]
+        · rw [indicator_of_notMem hy]
+          exact integral_eq_zero_of_ae (ae_of_all _ fun z => indicator_of_notMem
+            (show (y, z) ∉ S from fun h => hy h.1) _)
+      rw [← integral_indicator hSm, Measure.volume_eq_prod,
+        integral_prod _ ((integrable_indicator_iff hSm).2 hFi)]
+      simp only [h]
+      rw [integral_indicator measurableSet_Ioc,
+        intervalIntegral.integral_of_le (hmM.trans hb).le]
+    have hPQ' : ∫ q in B, F q = P T * Q T := by
+      simp only [hP, hQ]
+      rw [intervalIntegral.integral_of_le (by linarith),
+        intervalIntegral.integral_of_le (by linarith), ← setIntegral_prod_mul,
+        ← Measure.volume_eq_prod]
+      refine setIntegral_congr_fun (measurableSet_Ioc.prod measurableSet_Ioc) fun q _ => ?_
+      simp only [hF]
       rw [← Real.exp_add]
       congr 1
       ring
-    have hfc : Continuous f := by
-      simp only [hf, hfac]
-      exact (hUc.div_const T).rexp.mul (intervalIntegral.continuous_primitive hi a)
-    have hfi : ∀ c d : ℝ, IntervalIntegrable f volume c d := fun c d => hfc.intervalIntegrable c d
-    -- the integrand below the gap
-    have hsmall : ∀ y ∈ Icc xm b, ∀ c d, a ≤ c → c ≤ d → d ≤ y →
-        (∀ z ∈ Icc c d, δ ≤ |y - xM| ∨ δ ≤ |z - xm|) →
-        ‖∫ z in c..d, Real.exp ((U y - U z) / T)‖ ≤ E * (d - c) := by
-      intro y hy c d hac hcd hdy h
-      refine (intervalIntegral.norm_integral_le_of_norm_le_const fun z hz => ?_).trans_eq
-        (by rw [abs_of_nonneg (sub_nonneg.2 hcd)])
-      rw [uIoc_of_le hcd] at hz
-      rw [Real.norm_of_nonneg (Real.exp_pos _).le, hE, Real.exp_le_exp]
-      exact div_le_div_of_nonneg_right
-        (hgap y hy z ⟨hac.trans hz.1.le, hz.2.trans hdy⟩ (h z (Ioc_subset_Icc_self hz))) hT.le
-    have hout : ∀ c d, xm ≤ c → c ≤ d → d ≤ b → (∀ y ∈ Icc c d, δ ≤ |y - xM|) →
-        ‖∫ y in c..d, f y‖ ≤ (b - a) * E * (d - c) := by
-      intro c d hc1 hcd hdb h
-      refine (intervalIntegral.norm_integral_le_of_norm_le_const fun y hy => ?_).trans_eq
-        (by rw [abs_of_nonneg (sub_nonneg.2 hcd)])
-      rw [uIoc_of_le hcd] at hy
-      have hy' : y ∈ Icc xm b := ⟨hc1.trans hy.1.le, hy.2.trans hdb⟩
-      refine (hsmall y hy' a y le_rfl (ha.le.trans hy'.1) le_rfl
-        fun z _ => Or.inl (h y (Ioc_subset_Icc_self hy))).trans ?_
-      rw [mul_comm (b - a)]
-      exact mul_le_mul_of_nonneg_left (by linarith [hy'.2]) (Real.exp_pos _).le
-    have hmid : ‖(∫ y in (xM - δ)..(xM + δ), f y) - P T * Q T‖ ≤ (b - a) * E * (2 * δ) := by
-      have hPQ' : P T * Q T = ∫ y in (xM - δ)..(xM + δ), Real.exp (U y / T) * Q T := by
-        rw [intervalIntegral.integral_mul_const]
-      have hQc : IntervalIntegrable (fun y => Real.exp (U y / T) * Q T) volume (xM - δ) (xM + δ) :=
-        (((hUc.div_const T).rexp).mul continuous_const).intervalIntegrable _ _
-      rw [hPQ', ← intervalIntegral.integral_sub (hfi _ _) hQc]
-      refine (intervalIntegral.norm_integral_le_of_norm_le_const (C := (b - a) * E)
-        fun y hy => ?_).trans_eq
-          (by rw [abs_of_nonneg (by linarith)]; ring)
-      rw [uIoc_of_le (by linarith)] at hy
-      have hy' : y ∈ Icc xm b := ⟨by linarith [hy.1], by linarith [hy.2]⟩
-      have hsplit : f y - Real.exp (U y / T) * Q T
-          = (∫ z in a..(xm - δ), Real.exp ((U y - U z) / T))
-            + ∫ z in (xm + δ)..y, Real.exp ((U y - U z) / T) := by
-        have h1 := intervalIntegral.integral_add_adjacent_intervals (hi a (xm - δ))
-          (hi (xm - δ) (xm + δ))
-        have h2 := intervalIntegral.integral_add_adjacent_intervals (hi a (xm + δ))
-          (hi (xm + δ) y)
-        simp only [hf, hfac, hQ]
-        rw [← h2, ← h1]
-        ring
-      have hfar : ∀ z, z ≤ xm - δ ∨ xm + δ ≤ z → δ ≤ |y - xM| ∨ δ ≤ |z - xm| := by
-        rintro z (h | h)
-        · exact Or.inr (le_abs.2 (Or.inr (by linarith)))
-        · exact Or.inr (le_abs.2 (Or.inl (by linarith)))
-      have hxy : xm + δ ≤ y := by linarith [hy.1]
-      have h1 := hsmall y hy' a (xm - δ) le_rfl (by linarith) (by linarith)
-        fun z hz => hfar z (Or.inl hz.2)
-      have h2 := hsmall y hy' (xm + δ) y (by linarith) hxy le_rfl
-        fun z hz => hfar z (Or.inr hz.1)
-      rw [hsplit]
-      refine (norm_add_le _ _).trans ((add_le_add h1 h2).trans ?_)
-      rw [← mul_add, mul_comm (b - a)]
-      exact mul_le_mul_of_nonneg_left (by linarith [hy'.2]) (Real.exp_pos _).le
-    have h1 := hout xm (xM - δ) le_rfl (by linarith) (by linarith)
-      fun y hy => le_abs.2 (Or.inr (by linarith [hy.2]))
-    have h3 := hout (xM + δ) b (by linarith) (by linarith) le_rfl
-      fun y hy => le_abs.2 (Or.inl (by linarith [hy.1]))
-    have hsum : R T = (∫ y in xm..(xM - δ), f y)
-        + ((∫ y in (xM - δ)..(xM + δ), f y) - P T * Q T) + ∫ y in (xM + δ)..b, f y := by
-      have e1 := intervalIntegral.integral_add_adjacent_intervals (hfi xm (xM - δ))
-        (hfi (xM - δ) (xM + δ))
-      have e2 := intervalIntegral.integral_add_adjacent_intervals (hfi xm (xM + δ))
-        (hfi (xM + δ) b)
-      simp only [hR]
-      rw [← e2, ← e1]
-      ring
-    rw [hsum]
-    refine (norm_add₃_le.trans (add_le_add (add_le_add h1 hmid) h3)).trans_eq ?_
-    ring
+    have hdiff : R T = ∫ q in S \ B, F q := by
+      rw [setIntegral_sdiff (measurableSet_Ioc.prod measurableSet_Ioc) hFi hBS, hI, hPQ']
+    have hvol : volume.real (S \ B) ≤ (b - a) * (b - xm) := by
+      refine (measureReal_mono (sdiff_subset.trans hSsub) hbox.ne).trans_eq ?_
+      rw [Measure.volume_eq_prod, measureReal_prod_prod,
+        Real.volume_real_Ioc_of_le (hmM.trans hb).le,
+        Real.volume_real_Ioc_of_le (ha.trans (hmM.trans hb)).le, mul_comm]
+    rw [hdiff, mul_comm]
+    refine (norm_setIntegral_le_of_norm_le_const
+      ((measure_mono (sdiff_subset.trans hSsub)).trans_lt hbox) fun q hq => ?_).trans
+      (mul_le_mul_of_nonneg_left hvol (Real.exp_pos _).le)
+    obtain ⟨⟨hy, hz⟩, hqB⟩ := hq
+    rw [Real.norm_of_nonneg (Real.exp_pos _).le, Real.exp_le_exp]
+    refine div_le_div_of_nonneg_right (hgap q.1 (Ioc_subset_Icc_self hy) q.2
+      (Ioc_subset_Icc_self hz) ?_) hT.le
+    by_contra h
+    rw [not_or, not_le, not_le, abs_lt, abs_lt] at h
+    exact hqB ⟨⟨by linarith [h.1.1], by linarith [h.1.2]⟩,
+      by linarith [h.2.1], by linarith [h.2.2]⟩
   -- hence the rest is negligible
   have hsqrt : 0 < √(deriv (deriv U) xm * |deriv (deriv U) xM|) :=
     Real.sqrt_pos.2 (mul_pos h2m (abs_pos.2 h2M.ne))

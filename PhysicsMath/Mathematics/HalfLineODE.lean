@@ -1,6 +1,8 @@
 module
 
 public import Mathlib.Analysis.Calculus.MeanValue
+public import Mathlib.Analysis.Complex.RealDeriv
+public import Mathlib.Analysis.Complex.Trigonometric
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 
@@ -15,6 +17,7 @@ Pure analysis; no physical assumption is used.
 - `eq_of_hasDerivWithinAt_eq_zero`: a function with vanishing derivative is constant
 - `tendsto_div_self_of_tendsto_deriv`: if `f' → L`, then `f(l) / l → L`
 - `le_of_deriv_nonpos_above`: a function that does not increase above a level stays below it
+- `norm_sub_cexp_le_of_deriv`: a forced oscillation stays close to the free one
 - `hasDerivWithinAt_rescale`: the derivative after a change of the unit of time
 -/
 
@@ -112,6 +115,41 @@ theorem le_of_deriv_nonpos_above {f f' : ℝ → ℝ} {M t : ℝ}
       exact lt_add_of_pos_right M (mul_pos hδ0 (by linarith [hs.1])))
     (right_mem_Icc.2 ht)
   rwa [hδ, div_mul_cancel₀ ε (by linarith : (1 : ℝ) + t ≠ 0)] at this
+
+/-- A solution of `g' = iω g + e` with `g 0 = 1` and `‖e‖ ≤ C` stays within `C t` of the free
+oscillation `e^{iωt}`. -/
+theorem norm_sub_cexp_le_of_deriv {g e : ℝ → ℂ} {ω C t : ℝ}
+    (hg : ∀ s, HasDerivAt g (ω * Complex.I * g s + e s) s) (h0 : g 0 = 1)
+    (he : ∀ s, 0 ≤ s → ‖e s‖ ≤ C) (ht : 0 ≤ t) :
+    ‖g t - Complex.exp (ω * t * Complex.I)‖ ≤ C * t := by
+  set D : ℝ → ℂ := fun s => Complex.exp (-(ω * s * Complex.I)) * g s with hD
+  have hDd : ∀ s : ℝ, HasDerivAt D (Complex.exp (-(ω * s * Complex.I)) * e s) s := fun s => by
+    have h1 : HasDerivAt (fun s : ℝ => Complex.exp (-(ω * s * Complex.I)))
+        (Complex.exp (-(ω * s * Complex.I)) * -(ω * Complex.I)) s := by
+      simpa using (((hasDerivAt_id (s : ℂ)).const_mul (ω : ℂ)).mul_const Complex.I).neg.cexp
+        |>.comp_ofReal
+    refine (h1.mul (hg s)).congr_deriv ?_
+    ring
+  have hbound := norm_image_sub_le_of_norm_deriv_le_segment' (f := D) (a := 0) (b := t)
+    (f' := fun s => Complex.exp (-(ω * s * Complex.I)) * e s) (C := C)
+    (fun s _ => (hDd s).hasDerivWithinAt) (fun s hs => by
+      have h1 : ‖Complex.exp (-(ω * s * Complex.I))‖ = 1 := by
+        rw [← Complex.ofReal_mul, ← neg_mul, ← Complex.ofReal_neg, Complex.norm_exp_ofReal_mul_I]
+      rw [norm_mul, h1, one_mul]
+      exact he s hs.1) t ⟨ht, le_rfl⟩
+  have hD0 : D 0 = 1 := by
+    simp only [hD, Complex.ofReal_zero, mul_zero, zero_mul, neg_zero, Complex.exp_zero, h0,
+      mul_one]
+  have h1 : Complex.exp (ω * t * Complex.I) * Complex.exp (-(ω * t * Complex.I)) = 1 := by
+    rw [← Complex.exp_add, add_neg_cancel, Complex.exp_zero]
+  have h2 : g t - Complex.exp (ω * t * Complex.I)
+      = Complex.exp (ω * t * Complex.I) * (D t - 1) := by
+    simp only [hD]
+    linear_combination (-g t) * h1
+  have h3 : ‖Complex.exp (ω * t * Complex.I)‖ = 1 := by
+    rw [← Complex.ofReal_mul, Complex.norm_exp_ofReal_mul_I]
+  rw [h2, norm_mul, h3, one_mul, ← hD0]
+  rwa [sub_zero] at hbound
 
 /-- The derivative on the half line after a change of the unit of time. -/
 theorem hasDerivWithinAt_rescale {f : ℝ → ℝ} {c f' τ : ℝ} (hc : 0 ≤ c)

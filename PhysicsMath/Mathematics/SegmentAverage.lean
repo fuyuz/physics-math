@@ -88,4 +88,39 @@ theorem sum_mul_partialDeriv_segmentAverage {w : (Fin d → ℝ) → ℝ} (hw : 
   rw [← fderiv_apply_eq_sum, ← hd.lineDeriv_eq_fderiv]
   exact (hasLineDerivAt_segmentAverage hw.continuous y z x).lineDeriv
 
+/-! ### The average of the derivative -/
+
+section Slope
+
+variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
+  [NormedSpace ℝ F] {f : E → F}
+
+/-- The average of the derivative of a `C¹` map over a segment depends continuously on the
+end point. -/
+theorem continuous_integral_fderiv_segment (hf : ContDiff ℝ 1 f) (q : E) :
+    Continuous fun p : ℝ × E => ∫ t in (0 : ℝ)..1, fderiv ℝ f (q + (t * p.1) • p.2) p.2 := by
+  refine intervalIntegral.continuous_parametric_intervalIntegral_of_continuous' ?_ 0 1
+  have h : Continuous fun z : (ℝ × E) × ℝ => q + (z.2 * z.1.1) • z.1.2 := by fun_prop
+  exact ((hf.continuous_fderiv one_ne_zero).comp h).clm_apply
+    (continuous_snd.comp continuous_fst)
+
+/-- **The difference quotient of a `C¹` map** is the average of its derivative over the segment:
+`R ∫₀¹ f'(q + t R n) n dt = f(q + R n) - f(q)`. -/
+theorem smul_integral_fderiv_segment [CompleteSpace F] (hf : ContDiff ℝ 1 f) (q n : E) (R : ℝ) :
+    R • ∫ t in (0 : ℝ)..1, fderiv ℝ f (q + (t * R) • n) n = f (q + R • n) - f q := by
+  have h : ∀ t : ℝ, HasDerivAt (fun t : ℝ => f (q + (t * R) • n))
+      (R • fderiv ℝ f (q + (t * R) • n) n) t := by
+    intro t
+    have h2 : HasDerivAt (fun t : ℝ => q + (t * R) • n) (R • n) t :=
+      (((hasDerivAt_mul_const R).smul_const n).const_add q)
+    have h3 := (hf.differentiable one_ne_zero _).hasFDerivAt.comp_hasDerivAt t h2
+    rwa [map_smul] at h3
+  have hc : Continuous fun t : ℝ => R • fderiv ℝ f (q + (t * R) • n) n := by
+    have h : Continuous fun t : ℝ => q + (t * R) • n := by fun_prop
+    exact (((hf.continuous_fderiv one_ne_zero).comp h).clm_apply continuous_const).const_smul R
+  rw [← intervalIntegral.integral_smul, integral_eq_sub_of_hasDerivAt (fun t _ => h t)
+    (hc.intervalIntegrable _ _), one_mul, zero_mul, zero_smul, add_zero]
+
+end Slope
+
 end PhysicsMath.Mathematics

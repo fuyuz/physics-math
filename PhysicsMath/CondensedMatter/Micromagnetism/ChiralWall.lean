@@ -114,7 +114,7 @@ theorem IsPlanarField.sin_limits (h : IsPlanarField A K θ a b) (hA : 0 ≤ A) (
 private noncomputable def absSinPrimitive (t : ℝ) : ℝ := ∫ s in (0 : ℝ)..t, |sin s|
 
 /-- **The bound**: `2√(AK) |∫_{θ(-∞)}^{θ(∞)} |sin|| ≤ ∫ (A θ'² + K sin² θ)`. -/
-private theorem IsPlanarField.le_planarEnergy (h : IsPlanarField A K θ a b) (hA : 0 < A)
+private theorem IsPlanarField.le_planarEnergy (h : IsPlanarField A K θ a b) (hA : 0 ≤ A)
     (hK : 0 < K) : 2 * √(A * K) * |(∫ s in a..b, |sin s|)| ≤ ∫ x, planarDensity A K θ x := by
   have hc : Continuous fun s => |sin s| := continuous_sin.abs
   have hG : ∀ t, HasDerivAt absSinPrimitive |sin t| t := fun t =>
@@ -135,13 +135,13 @@ private theorem IsPlanarField.le_planarEnergy (h : IsPlanarField A K θ a b) (hA
     intervalIntegral.integral_interval_sub_left (hc.intervalIntegrable _ _)
       (hc.intervalIntegrable _ _)
   rw [← e, ← hint, ← Real.norm_eq_abs]
-  have hsq : 0 < 2 * √(A * K) := mul_pos two_pos (sqrt_pos.2 (mul_pos hA hK))
-  refine (mul_le_mul_of_nonneg_left (norm_integral_le_integral_norm _) hsq.le).trans ?_
+  have hsq : 0 ≤ 2 * √(A * K) := by positivity
+  refine (mul_le_mul_of_nonneg_left (norm_integral_le_integral_norm _) hsq).trans ?_
   rw [← integral_const_mul]
   refine integral_mono (hi.norm.const_mul _) h.integrable fun x => ?_
   rw [norm_mul, Real.norm_of_nonneg (abs_nonneg _), Real.norm_eq_abs, planarDensity,
-    sqrt_mul hA.le]
-  have h1 := sq_sqrt hA.le
+    sqrt_mul hA]
+  have h1 := sq_sqrt hA
   have h2 := sq_sqrt hK.le
   have h3 := sq_nonneg (√A * |deriv θ x| - √K * |sin (θ x)|)
   have h4 := sq_abs (deriv θ x)
@@ -169,27 +169,27 @@ private theorem integral_abs_sin_int (k n : ℤ) :
   ring
 
 /-- An angle of finite energy that turns by `nπ` costs at least `4√(AK) |n|`. -/
-theorem IsPlanarField.four_mul_sqrt_le (h : IsPlanarField A K θ a b) (hA : 0 < A) (hK : 0 < K)
+theorem IsPlanarField.four_mul_sqrt_le (h : IsPlanarField A K θ a b) (hA : 0 ≤ A) (hK : 0 < K)
     {n : ℤ} (hn : b - a = n * π) : 4 * √(A * K) * |(n : ℝ)| ≤ ∫ x, planarDensity A K θ x := by
-  obtain ⟨k, hk⟩ := sin_eq_zero_iff.1 (h.sin_limits hA.le hK).1
+  obtain ⟨k, hk⟩ := sin_eq_zero_iff.1 (h.sin_limits hA hK).1
   have hb : b = k * π + n * π := by linear_combination hn - hk
   have h1 := h.le_planarEnergy hA hK
   rw [← hk, hb, integral_abs_sin_int, abs_mul, abs_two] at h1
   linarith
 
 /-- **A chiral wall costs at least `4√(AK) - πD`.** -/
-theorem chiralWall_le_energy (h : IsPlanarField A K θ a b) (hA : 0 < A) (hK : 0 < K) (D : ℝ)
+theorem chiralWall_le_energy (h : IsPlanarField A K θ a b) (hA : 0 ≤ A) (hK : 0 < K) (D : ℝ)
     (hab : b - a = π) : 4 * √(A * K) - π * D ≤ ∫ x, chiralDensity A K D θ x := by
   have h1 := h.four_mul_sqrt_le hA hK (n := 1) (by rw [hab, Int.cast_one, one_mul])
   rw [Int.cast_one, abs_one, mul_one] at h1
   rw [h.integral_chiralDensity, hab]
   linear_combination h1
 
-/-- **The uniform state is the lowest** for `|D| < 4√(AK)/π`: no angle of finite energy whose
+/-- **The uniform state is the lowest** for `|D| ≤ 4√(AK)/π`: no angle of finite energy whose
 limits are multiples of `π` has negative energy. -/
-theorem chiralEnergy_nonneg (h : IsPlanarField A K θ a b) (hA : 0 < A) (hK : 0 < K)
+theorem chiralEnergy_nonneg (h : IsPlanarField A K θ a b) (hA : 0 ≤ A) (hK : 0 < K)
     (hD : |D| ≤ 4 * √(A * K) / π) : 0 ≤ ∫ x, chiralDensity A K D θ x := by
-  obtain ⟨hsa, hsb⟩ := h.sin_limits hA.le hK
+  obtain ⟨hsa, hsb⟩ := h.sin_limits hA hK
   obtain ⟨k, hk⟩ := sin_eq_zero_iff.1 hsa
   obtain ⟨l, hl⟩ := sin_eq_zero_iff.1 hsb
   have hn : b - a = (l - k : ℤ) * π := by
@@ -434,7 +434,7 @@ theorem energy_wallAngle (hA : 0 < A) (hK : 0 < K) (D : ℝ) :
     simp [wallTrain]
   rw [e, Nat.cast_one, one_mul] at h
   obtain ⟨hf, hle⟩ := h
-  refine ⟨hf, le_antisymm ?_ (chiralWall_le_energy hf hA hK D (sub_zero π))⟩
+  refine ⟨hf, le_antisymm ?_ (chiralWall_le_energy hf hA.le hK D (sub_zero π))⟩
   rw [hf.integral_chiralDensity, sub_zero]
   simp only [Finset.range_one, Finset.sum_singleton, Nat.cast_zero] at hle
   rw [integral_sech_sq_eq hΔ] at hle
@@ -488,14 +488,14 @@ theorem spiral_le_density (hA : 0 < A) (D : ℝ) (θ : ℝ → ℝ) (x : ℝ) :
   linarith
 
 /-- Equality holds exactly for `θ' = D/2A`. -/
-theorem spiralDensity_eq_iff (hA : 0 < A) (D : ℝ) (θ : ℝ → ℝ) (x : ℝ) :
+theorem spiralDensity_eq_iff (hA : A ≠ 0) (D : ℝ) (θ : ℝ → ℝ) (x : ℝ) :
     chiralDensity A 0 D θ x = -(D ^ 2 / (4 * A)) ↔ deriv θ x = D / (2 * A) := by
   have e : chiralDensity A 0 D θ x - -(D ^ 2 / (4 * A))
       = A * (deriv θ x - D / (2 * A)) ^ 2 := by
     rw [chiralDensity, planarDensity]
     field_simp
     ring
-  rw [← sub_eq_zero, e, mul_eq_zero, or_iff_right hA.ne', sq_eq_zero_iff, sub_eq_zero]
+  rw [← sub_eq_zero, e, mul_eq_zero, or_iff_right hA, sq_eq_zero_iff, sub_eq_zero]
 
 /-- **The spiral** `θ = Dx/2A` has the lowest density everywhere, and its sine and cosine have the
 period `4πA/D`. -/
@@ -506,7 +506,7 @@ theorem periodic_spiral (hA : 0 < A) (hD : D ≠ 0) :
   have e : ∀ x, D / (2 * A) * (x + 4 * π * A / D) = D / (2 * A) * x + 2 * π := fun x => by
     field_simp
     ring
-  refine ⟨fun x => (spiralDensity_eq_iff hA D _ x).2 ?_, fun x => ?_, fun x => ?_⟩
+  refine ⟨fun x => (spiralDensity_eq_iff hA.ne' D _ x).2 ?_, fun x => ?_, fun x => ?_⟩
   · simp
   · simp only [e, sin_add_two_pi]
   · simp only [e, cos_add_two_pi]

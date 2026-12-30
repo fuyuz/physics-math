@@ -15,7 +15,9 @@ A general measurement is described by **effects** `E y ≥ 0` with `∑ E y = 1`
 the outcome `y` in the state `ρ` is taken to be `Tr (ρ E y)`. For projections this is the Born rule
 (`MixedStates/Born`). For other effects it is the definition used here; that every such measurement
 can be realised by a projective measurement on a larger system (Naimark) is not proved. The bound
-for projective measurements does not depend on this.
+for projective measurements does not depend on this. The converse, that a projective measurement
+with an ancilla gives effects, is in `QuantumMechanics/Metrology/Measurement.lean`; the bounds on
+the estimation of a parameter from such measurements are in `QuantumMechanics/Metrology/`.
 
 The proof applies the measurement as a channel `ρ ↦ ∑ y, Tr (ρ E y) |y⟩⟨y|`, which does not increase
 `χ` (`Holevo`), and computes `χ` of the resulting diagonal states.

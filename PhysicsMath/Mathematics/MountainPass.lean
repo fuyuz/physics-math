@@ -84,6 +84,41 @@ private theorem exists_step (hG : ∀ x, HasGradientAt F (G x) x) (hGc : Continu
   rw [← hmv, neg_mul, neg_mul, mul_comm _ ε]
   linarith
 
+omit [CompleteSpace E] in
+/-- A function that tends to infinity at infinity has compact sublevel sets. -/
+private theorem isCompact_sublevel (hFc : Continuous F) (hcoer : Tendsto F (cocompact E) atTop)
+    (t : ℝ) : IsCompact {x | F x ≤ t} := by
+  have hproper : ProperSpace E := FiniteDimensional.proper ℝ E
+  obtain ⟨K, hK, hKc⟩ := mem_cocompact.1 (hcoer.eventually_gt_atTop t)
+  refine hK.of_isClosed_subset (isClosed_le hFc continuous_const) fun x hx => ?_
+  by_contra h
+  exact absurd (show t < F x from hKc h) (not_lt.2 hx)
+
+omit [FiniteDimensional ℝ E] in
+/-- A local minimum that is an isolated critical point is a strict local minimum. -/
+private theorem eventually_lt_of_isLocalMin (hG : ∀ x, HasGradientAt F (G x) x) {p : E}
+    (hmin : IsLocalMin F p) (hiso : ∀ᶠ x in 𝓝[≠] p, G x ≠ 0) :
+    ∀ᶠ x in 𝓝 p, x ≠ p → F p < F x := by
+  have h2 : ∀ᶠ x in 𝓝 p, ∀ᶠ y in 𝓝 x, F p ≤ F y := eventually_eventually_nhds.2 hmin
+  filter_upwards [eventually_nhdsWithin_iff.1 hiso, h2, hmin] with x hx1 hx2 hx3 hne
+  refine lt_of_le_of_ne hx3 fun heq => hx1 hne ?_
+  have hx : IsLocalMin F x := by
+    filter_upwards [hx2] with y hy
+    exact heq ▸ hy
+  have h0 := hx.hasFDerivAt_eq_zero (hG x).hasFDerivAt
+  exact (map_eq_zero_iff _ (InnerProductSpace.toDual ℝ E).injective).1 h0
+
+omit [CompleteSpace E] in
+/-- Below every level there are only finitely many isolated critical points. -/
+private theorem finite_criticalPoints (hGc : Continuous G) (hFc : Continuous F)
+    (hcoer : Tendsto F (cocompact E) atTop) (hiso : ∀ p, G p = 0 → ∀ᶠ x in 𝓝[≠] p, G x ≠ 0)
+    (t : ℝ) : {p | G p = 0 ∧ F p ≤ t}.Finite := by
+  have hcl : IsCompact {p | G p = 0 ∧ F p ≤ t} :=
+    (isCompact_sublevel hFc hcoer t).of_isClosed_subset ((isClosed_eq hGc continuous_const).inter
+      (isClosed_le hFc continuous_const)) fun p hp => hp.2
+  refine hcl.finite (isDiscrete_iff_nhdsNE.2 fun p hp => ?_)
+  exact disjoint_iff.1 (disjoint_principal_right.2 ((hiso p hp.1).mono fun x hx h => hx h.1))
+
 /-- **A critical point that is not a minimum**: if `F` is continuously differentiable, tends to
 infinity at infinity, has isolated critical points and two different ones `a`, `b`, then one of its
 critical points is not a local minimum. -/
@@ -95,25 +130,10 @@ theorem exists_gradient_eq_zero_not_isLocalMin (hG : ∀ x, HasGradientAt F (G x
   have hmin : ∀ p, G p = 0 → IsLocalMin F p := fun p hp => by
     by_contra h
     exact hcon ⟨p, hp, h⟩
-  have hproper : ProperSpace E := FiniteDimensional.proper ℝ E
   have hFc : Continuous F :=
     continuous_iff_continuousAt.2 fun x => (hG x).hasFDerivAt.continuousAt
-  have hsub : ∀ t, IsCompact {x | F x ≤ t} := fun t => by
-    obtain ⟨K, hK, hKc⟩ := mem_cocompact.1 (hcoer.eventually_gt_atTop t)
-    refine hK.of_isClosed_subset (isClosed_le hFc continuous_const) fun x hx => ?_
-    by_contra h
-    exact absurd (show t < F x from hKc h) (not_lt.2 hx)
-  -- the minima are strict
-  have hstrict : ∀ p, G p = 0 → ∀ᶠ x in 𝓝 p, x ≠ p → F p < F x := fun p hp => by
-    have h1 := (eventually_nhdsWithin_iff.1 (hiso p hp))
-    have h2 : ∀ᶠ x in 𝓝 p, ∀ᶠ y in 𝓝 x, F p ≤ F y := eventually_eventually_nhds.2 (hmin p hp)
-    filter_upwards [h1, h2, hmin p hp] with x hx1 hx2 hx3 hne
-    refine lt_of_le_of_ne hx3 fun heq => hx1 hne ?_
-    have hx : IsLocalMin F x := by
-      filter_upwards [hx2] with y hy
-      exact heq ▸ hy
-    have h0 := hx.hasFDerivAt_eq_zero (hG x).hasFDerivAt
-    exact (map_eq_zero_iff _ (InnerProductSpace.toDual ℝ E).injective).1 h0
+  have hsub := isCompact_sublevel hFc hcoer
+  have hstrict := fun p hp => eventually_lt_of_isLocalMin hG (hmin p hp) (hiso p hp)
   -- the value of the pass
   set S : Set ℝ := {t | ∃ K : Set E, IsCompact K ∧ IsConnected K ∧ a ∈ K ∧ b ∈ K
     ∧ ∀ x ∈ K, F x ≤ t} with hS
@@ -127,13 +147,7 @@ theorem exists_gradient_eq_zero_not_isLocalMin (hG : ∀ x, HasGradientAt F (G x
       fun x hx => (le_abs_self _).trans (hM x hx)⟩
   have hSbdd : BddBelow S := ⟨F a, fun t ⟨_, _, _, haK, _, h⟩ => h a haK⟩
   set c := sInf S with hc
-  have hZfin : ∀ t, {p | G p = 0 ∧ F p ≤ t}.Finite := fun t => by
-    have hcl : IsCompact {p | G p = 0 ∧ F p ≤ t} :=
-      (hsub t).of_isClosed_subset ((isClosed_eq hGc continuous_const).inter
-        (isClosed_le hFc continuous_const)) fun p hp => hp.2
-    refine hcl.finite (isDiscrete_iff_nhdsNE.2 fun p hp => ?_)
-    exact disjoint_iff.1 (disjoint_principal_right.2
-      ((hiso p hp.1).mono fun x hx h => hx h.1))
+  have hZfin := finite_criticalPoints hGc hFc hcoer hiso
   -- spheres around the minima at the level `c`
   have hball : ∀ p, G p = 0 → ∃ r > 0, r < dist a b / 2
       ∧ ∀ x ∈ closedBall p r, x ≠ p → F p < F x := fun p hp => by

@@ -11,7 +11,7 @@ public import PhysicsMath.StatisticalMechanics.OrderingDynamics.Response
 On the ring the mean of a spin evolved for the time `τ` is `∑_k q_τ(i - k) σ_k`, where `q` is the
 distribution of a walk on the ring (`ringKernel`). Hence the two-time
 correlation of translation-invariant states,
-and the response of a spin to a magnetic field at one site, for every `γ ∈ [0, 1]`.
+and the response of a spin to a magnetic field at one site, for every `γ ∈ [-1, 1]`.
 
 ## Physical assumptions
 Those of `Chain.lean` and `Response.lean`. The rates with a field at the site `j`,
@@ -128,13 +128,16 @@ noncomputable def fieldRatesDeriv (γ : ℝ) (j : ZMod N) :
     -(spin σ i / 2) * (1 - (γ / 2 * (spin σ (i - 1) + spin σ (i + 1))) ^ 2) else 0
 
 omit [NeZero N] in
-private theorem abs_meanField_le (h0 : 0 ≤ γ) (h1 : γ ≤ 1) (i : ZMod N) (σ : ZMod N → ℤˣ) :
+private theorem abs_meanField_le (h0 : -1 ≤ γ) (h1 : γ ≤ 1) (i : ZMod N) (σ : ZMod N → ℤˣ) :
     |γ / 2 * (spin σ (i - 1) + spin σ (i + 1))| ≤ 1 := by
   have h : |spin σ (i - 1) + spin σ (i + 1)| ≤ 2 := by
     refine (abs_add_le _ _).trans ?_
     rw [abs_spin, abs_spin, one_add_one_eq_two]
-  rw [abs_mul, abs_of_nonneg (by positivity : 0 ≤ γ / 2)]
-  nlinarith [abs_nonneg (spin σ (i - 1) + spin σ (i + 1))]
+  have hγ : |γ / 2| ≤ 1 / 2 := by
+    rw [abs_le]
+    constructor <;> linarith
+  rw [abs_mul]
+  exact (mul_le_mul hγ h (abs_nonneg _) (by norm_num)).trans_eq (by norm_num)
 
 private theorem one_add_mul_tanh_pos {m : ℝ} (hm : |m| ≤ 1) (H : ℝ) : 0 < 1 + m * tanh H := by
   have h : |m * tanh H| < 1 := by
@@ -143,7 +146,7 @@ private theorem one_add_mul_tanh_pos {m : ℝ} (hm : |m| ≤ 1) (H : ℝ) : 0 < 
   linarith [(abs_lt.1 h).1]
 
 omit [NeZero N] in
-theorem fieldRate_nonneg (h0 : 0 ≤ γ) (h1 : γ ≤ 1) (j : ZMod N) (H : ℝ) (i : ZMod N)
+theorem fieldRate_nonneg (h0 : -1 ≤ γ) (h1 : γ ≤ 1) (j : ZMod N) (H : ℝ) (i : ZMod N)
     (σ : ZMod N → ℤˣ) : 0 ≤ fieldRate γ j H i σ := by
   unfold fieldRate
   split_ifs
@@ -218,7 +221,7 @@ private theorem hasDerivAt_fieldRate (j i : ZMod N)
 /-- **The linear response** of the mean spin to the field: if the field at the site `j` at the time
 `u` is `H φ(u)`, the derivative of `⟨σ_i⟩_t` with respect to `H` at `0` is
 `∫_0^t φ(u) R_ij(t, u) du`. -/
-theorem hasDerivAt_mean_spin_field (hγ0 : 0 ≤ γ) (hγ1 : γ ≤ 1) {φ : ℝ → ℝ} (hφ : Continuous φ)
+theorem hasDerivAt_mean_spin_field (hγ0 : -1 ≤ γ) (hγ1 : γ ≤ 1) {φ : ℝ → ℝ} (hφ : Continuous φ)
     {t : ℝ} (ht : 0 ≤ t) (i j : ZMod N) {p : ℝ → ℝ → (ZMod N → ℤˣ) → ℝ}
     (hp : ∀ H, SolvesMasterEquation (fun u => fieldRates γ j (H * φ u)) (p H) (Icc 0 t))
     {p₀ : (ZMod N → ℤˣ) → ℝ} (h0 : ∀ H, p H 0 = p₀) (hp₀ : IsDistribution p₀) :

@@ -150,7 +150,7 @@ theorem one_sub_pairCorrelation_eq (hp : SolvesMasterEquation (fun _ => chainRat
     1 - pairCorrelation (p t) r = ringSolution N t r.val := by
   have hinv : IsTranslationInvariant (p 0) := h0 ▸ isTranslationInvariant_uniformSpins
   have hdist : ∀ u, 0 ≤ u → ∑ σ, p u σ = 1 := fun u hu =>
-    (isDistribution_of_solves_Ici (isRateMatrix_chainRates zero_le_one le_rfl) hp
+    (isDistribution_of_solves_Ici (isRateMatrix_chainRates (by norm_num) le_rfl) hp
       (h0 ▸ isDistribution_uniformSpins) hu).sum_eq_one
   set K : ZMod N → ZMod N → ℝ := fun i j => if i = 0 then 0 else cycleMatrix 2 1 i j with hK
   have hoff : ∀ i j, i ≠ j → 0 ≤ K i j := fun i j hij => by

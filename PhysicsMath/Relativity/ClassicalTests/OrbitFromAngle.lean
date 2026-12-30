@@ -94,20 +94,36 @@ theorem exists_isEquatorialGeodesic_of_angle {rs η E L : ℝ} (hrs : 0 ≤ rs) 
     refine (hmono.lt_iff_lt (hmem a) (hmem b)).1 ?_
     rwa [hlamτ, hlamτ]
   have hinv : ∀ t ∈ I, (g t)⁻¹ = L * u t ^ 2 / w t := fun t _ => by rw [hg, inv_div]
+  have hr1 : ∀ l, HasDerivAt (fun l => (u (τ l))⁻¹) (-(L * v (τ l))) l := fun l => by
+    have ht := hmem l
+    refine (((hdu _ ht).comp l (hdτ l)).fun_inv (hu _ ht).ne').congr_deriv ?_
+    rw [hinv _ ht]
+    simp only [Function.comp_apply]
+    have := (hw _ ht).ne'
+    have := (hu _ ht).ne'
+    field_simp
+  have hd0 : ∀ l, HasDerivAt (fun l => T (τ l)) (E / (1 - rs / (u (τ l))⁻¹)) l := fun l => by
+    have ht := hmem l
+    refine ((hdT _ ht).comp l (hdτ l)).congr_deriv ?_
+    rw [hinv _ ht, hk, div_inv_eq_mul]
+    have := (hw _ ht).ne'
+    have := (hu _ ht).ne'
+    have := (hf _ ht).ne'
+    have := hL.ne'
+    field_simp
+  have hd3 : ∀ l, HasDerivAt (fun l => φ (τ l)) (L / (u (τ l))⁻¹ ^ 2) l := fun l => by
+    have ht := hmem l
+    refine ((hdφ _ ht).comp l (hdτ l)).congr_deriv ?_
+    rw [hinv _ ht, inv_pow, div_inv_eq_mul]
+    have := (hw _ ht).ne'
+    field_simp
   have h := isEquatorialGeodesic_of_equations (rs := rs) (η := η) (E := E) (L := L) hrs
     isOpen_univ isPreconnected_univ (T := fun l => T (τ l)) (r := fun l => (u (τ l))⁻¹)
     (p := fun l => -(L * v (τ l))) (φ := fun l => φ (τ l))
     (fun l _ => by
       rw [inv_eq_one_div, lt_div_iff₀ (hu _ (hmem l))]
       exact hur _ (hmem l))
-    (fun l _ => by
-      have ht := hmem l
-      refine (((hdu _ ht).comp l (hdτ l)).fun_inv (hu _ ht).ne').congr_deriv ?_
-      rw [hinv _ ht]
-      simp only [Function.comp_apply]
-      have := (hw _ ht).ne'
-      have := (hu _ ht).ne'
-      field_simp)
+    (fun l _ => hr1 l)
     (fun l _ => by
       have ht := hmem l
       refine ((((hdv _ ht).comp l (hdτ l)).const_mul L).neg).congr_deriv ?_
@@ -117,21 +133,8 @@ theorem exists_isEquatorialGeodesic_of_angle {rs η E L : ℝ} (hrs : 0 ≤ rs) 
       have := hL.ne'
       field_simp
       ring)
-    (fun l _ => by
-      have ht := hmem l
-      refine ((hdT _ ht).comp l (hdτ l)).congr_deriv ?_
-      rw [hinv _ ht, hk, div_inv_eq_mul]
-      have := (hw _ ht).ne'
-      have := (hu _ ht).ne'
-      have := (hf _ ht).ne'
-      have := hL.ne'
-      field_simp)
-    (fun l _ => by
-      have ht := hmem l
-      refine ((hdφ _ ht).comp l (hdτ l)).congr_deriv ?_
-      rw [hinv _ ht, inv_pow, div_inv_eq_mul]
-      have := (hw _ ht).ne'
-      field_simp)
+    (fun l _ => hd0 l)
+    (fun l _ => hd3 l)
     (fun l _ => by
       have ht := hmem l
       have h1 := hfirst _ ht
@@ -142,33 +145,13 @@ theorem exists_isEquatorialGeodesic_of_angle {rs η E L : ℝ} (hrs : 0 ≤ rs) 
       ring)
   refine ⟨_, τ, h, fun l => ?_, hτlam, hτc, hτmono⟩
   have ht := hmem l
-  have hr1 : HasDerivAt (fun l => (u (τ l))⁻¹) (-(L * v (τ l))) l := by
-    refine (((hdu _ ht).comp l (hdτ l)).fun_inv (hu _ ht).ne').congr_deriv ?_
-    rw [hinv _ ht]
-    simp only [Function.comp_apply]
-    have := (hw _ ht).ne'
-    have := (hu _ ht).ne'
-    field_simp
-  have hd0 : HasDerivAt (fun l => T (τ l)) (E / (1 - rs / (u (τ l))⁻¹)) l := by
-    refine ((hdT _ ht).comp l (hdτ l)).congr_deriv ?_
-    rw [hinv _ ht, hk, div_inv_eq_mul]
-    have := (hw _ ht).ne'
-    have := (hu _ ht).ne'
-    have := (hf _ ht).ne'
-    have := hL.ne'
-    field_simp
-  have hd3 : HasDerivAt (fun l => φ (τ l)) (L / (u (τ l))⁻¹ ^ 2) l := by
-    refine ((hdφ _ ht).comp l (hdτ l)).congr_deriv ?_
-    rw [hinv _ ht, inv_pow, div_inv_eq_mul]
-    have := (hw _ ht).ne'
-    field_simp
   refine ⟨ht, by simp, by simp [hφ], by simp [hT, hk], ?_, ?_, ?_⟩
-  · exact (h.hasDerivAt_radius (mem_univ l)).unique (by simpa using hr1)
-  · have e := (hasDerivAt_coordinate h.geodesic (mem_univ l) 0).unique (by simpa using hd0)
+  · exact (h.hasDerivAt_radius (mem_univ l)).unique (by simpa using hr1 l)
+  · have e := (hasDerivAt_coordinate h.geodesic (mem_univ l) 0).unique (by simpa using hd0 l)
     rw [energy, e]
     simp only [Matrix.cons_val_one, Matrix.cons_val_zero, div_inv_eq_mul]
     rw [mul_div_cancel₀ _ (hf _ ht).ne']
-  · have e := (hasDerivAt_coordinate h.geodesic (mem_univ l) 3).unique (by simpa using hd3)
+  · have e := (hasDerivAt_coordinate h.geodesic (mem_univ l) 3).unique (by simpa using hd3 l)
     rw [h.angularMomentum_apply (mem_univ l), e]
     simp only [Matrix.cons_val_one, Matrix.cons_val_zero]
     have := (hu _ ht).ne'

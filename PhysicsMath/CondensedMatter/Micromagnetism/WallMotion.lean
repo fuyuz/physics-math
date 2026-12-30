@@ -15,7 +15,7 @@ moves by the equation of Landau, Lifshitz and Gilbert in the field `-(1/M) δE/�
 For `sin 2φ = B / B_W` the wall of width `Δ = √(A/(K + K_⊥ sin² φ))` with the fixed azimuth `φ`
 moves with the velocity `-γBΔ/α` (Schryer and Walker). A solution of this form exists exactly for
 `|B| ≤ B_W`. Without `K_⊥` the wall turns in every field and is slower by the factor
-`α²/(1 + α²)`. For `K_⊥ ≪ K` and `|B| > B_W` the equations of Slonczewski for the centre and the
+`α²/(1 + α²)`. For `K_⊥ ≪ K` and `B > B_W` the equations of Slonczewski for the centre and the
 azimuth give the mean velocity `-(γΔ/α)(B - √(B² - B_W²)/(1 + α²))`, which falls when the field
 grows just above `B_W`.
 
@@ -374,27 +374,35 @@ theorem IsSlonczewskiSolution.isAdlerSolution (h : IsSlonczewskiSolution γ α M
 /-- **The mean velocity above the breakdown**:
 `X(t)/t → -(γΔ/α) (B - sign B · √(B² - B_W²)/(1 + α²))`. -/
 theorem IsSlonczewskiSolution.tendsto_velocity (h : IsSlonczewskiSolution γ α M Kp B Δ X φ)
-    (hγ : 0 < γ) (hα : α ≠ 0) (hΔ : Δ ≠ 0) (hB : |α * Kp / M| < |B|) :
+    (hγ : γ ≠ 0) (hα : α ≠ 0) (hΔ : Δ ≠ 0) (hB : |α * Kp / M| < |B|) :
     Tendsto (fun t => X t / t) atTop (𝓝 (-(γ * Δ / α)
       * (B - Real.sign B * √(B ^ 2 - (α * Kp / M) ^ 2) / (1 + α ^ 2)))) := by
   have hA : (0 : ℝ) < 1 + α ^ 2 := by positivity
-  have hc : 0 < 2 * γ / (1 + α ^ 2) := by positivity
+  have hc : 2 * γ / (1 + α ^ 2) ≠ 0 := div_ne_zero (mul_ne_zero two_ne_zero hγ) hA.ne'
   have hK : |2 * γ * (α * Kp / M) / (1 + α ^ 2)| < |2 * γ * B / (1 + α ^ 2)| := by
     have e : ∀ y : ℝ, 2 * γ * y / (1 + α ^ 2) = 2 * γ / (1 + α ^ 2) * y := fun y => by ring
     rw [e, e, abs_mul, abs_mul]
-    exact mul_lt_mul_of_pos_left hB (abs_pos.2 hc.ne')
+    exact mul_lt_mul_of_pos_left hB (abs_pos.2 hc)
   have hdrift : driftFrequency (2 * γ * B / (1 + α ^ 2)) (2 * γ * (α * Kp / M) / (1 + α ^ 2))
       = 2 * γ / (1 + α ^ 2) * (Real.sign B * √(B ^ 2 - (α * Kp / M) ^ 2)) := by
     have e1 : (2 * γ * B / (1 + α ^ 2)) ^ 2 - (2 * γ * (α * Kp / M) / (1 + α ^ 2)) ^ 2
         = (2 * γ / (1 + α ^ 2)) ^ 2 * (B ^ 2 - (α * Kp / M) ^ 2) := by ring
-    have e2 : Real.sign (2 * γ * B / (1 + α ^ 2)) = Real.sign B := by
+    have e2 : Real.sign (2 * γ * B / (1 + α ^ 2)) * |2 * γ / (1 + α ^ 2)|
+        = 2 * γ / (1 + α ^ 2) * Real.sign B := by
       have e : 2 * γ * B / (1 + α ^ 2) = 2 * γ / (1 + α ^ 2) * B := by ring
       rw [e]
-      rcases lt_trichotomy B 0 with h | h | h
-      · rw [Real.sign_of_neg h, Real.sign_of_neg (mul_neg_of_pos_of_neg hc h)]
-      · rw [h, mul_zero]
-      · rw [Real.sign_of_pos h, Real.sign_of_pos (mul_pos hc h)]
-    rw [driftFrequency, e1, sqrt_mul (sq_nonneg _), sqrt_sq hc.le, e2]
+      rcases lt_or_gt_of_ne hc with hc' | hc' <;> rcases lt_trichotomy B 0 with h | rfl | h
+      · rw [Real.sign_of_pos (mul_pos_of_neg_of_neg hc' h), Real.sign_of_neg h, abs_of_neg hc']
+        ring
+      · simp
+      · rw [Real.sign_of_neg (mul_neg_of_neg_of_pos hc' h), Real.sign_of_pos h, abs_of_neg hc']
+        ring
+      · rw [Real.sign_of_neg (mul_neg_of_pos_of_neg hc' h), Real.sign_of_neg h, abs_of_pos hc']
+        ring
+      · simp
+      · rw [Real.sign_of_pos (mul_pos hc' h), Real.sign_of_pos h, abs_of_pos hc']
+        ring
+    rw [driftFrequency, e1, sqrt_mul (sq_nonneg _), sqrt_sq_eq_abs, ← mul_assoc, e2]
     ring
   have hφ := h.isAdlerSolution.tendsto_div hK
   rw [hdrift] at hφ

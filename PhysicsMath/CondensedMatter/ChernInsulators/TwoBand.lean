@@ -105,6 +105,81 @@ theorem sum_sq_pos {v : Fin 3 → ℝ} (hv : v ≠ 0) : 0 < ∑ i, v i ^ 2 := by
   exact Finset.sum_pos' (fun _ _ => sq_nonneg _) ⟨i, Finset.mem_univ i, by
     exact pow_two_pos_of_ne_zero hi⟩
 
+/-! ### Derivatives at a point where the gap is open -/
+
+section Pointwise
+
+variable {k : ℝ × ℝ} (hd : ∀ i, DifferentiableAt ℝ (fun q => d q i) k) (h0 : d k ≠ 0)
+include hd h0
+
+theorem differentiableAt_dNorm : DifferentiableAt ℝ (dNorm d) k :=
+  (DifferentiableAt.fun_sum fun i _ => (hd i).pow 2).sqrt (sum_sq_pos h0).ne'
+
+theorem differentiableAt_unitVector (i : Fin 3) :
+    DifferentiableAt ℝ (fun q => unitVector d q i) k :=
+  (hd i).fun_mul ((differentiableAt_dNorm hd h0).inv
+    (Real.sqrt_pos.2 (sum_sq_pos h0)).ne')
+
+/-- The derivative of `n = d / |d|`. -/
+theorem unitVectorDeriv_apply (e : ℝ × ℝ) (i : Fin 3) :
+    unitVectorDeriv d e k i = fderiv ℝ (fun q => d q i) k e / dNorm d k
+      - d k i * (∑ j, d k j * fderiv ℝ (fun q => d q j) k e) / dNorm d k ^ 3 := by
+  have hr : (dNorm d k) ≠ 0 := (Real.sqrt_pos.2 (sum_sq_pos h0)).ne'
+  have hsq : HasFDerivAt (fun q => ∑ j, d q j ^ 2)
+      (∑ j, (2 * d k j) • fderiv ℝ (fun q => d q j) k) k :=
+    HasFDerivAt.fun_sum fun j _ => by
+      simpa using (hd j).hasFDerivAt.pow 2
+  have hN : HasFDerivAt (dNorm d) ((1 / (2 * dNorm d k))
+      • ∑ j, (2 * d k j) • fderiv ℝ (fun q => d q j) k) k :=
+    hsq.sqrt (sum_sq_pos h0).ne'
+  have h := (hd i).hasFDerivAt.mul ((hasDerivAt_inv hr).comp_hasFDerivAt k hN)
+  have h' : HasFDerivAt (fun q => unitVector d q i) _ k := h
+  rw [unitVectorDeriv, h'.fderiv]
+  simp only [_root_.add_apply, _root_.smul_apply, _root_.sum_apply, smul_eq_mul,
+    Function.comp_apply, mul_assoc (2 : ℝ), ← Finset.mul_sum]
+  field_simp
+  ring
+
+/-- `∂P = -(∂n)·σ / 2` for the projection on the lower band. -/
+theorem matrixDeriv_lowerBand_of_differentiableAt (e : ℝ × ℝ) :
+    matrixDeriv e (lowerBand d) k = -(2 : ℂ)⁻¹ • pauliVector (unitVectorDeriv d e k) := by
+  ext a b
+  have h : HasFDerivAt (fun q => lowerBand d q a b)
+      ((2 : ℂ)⁻¹ • -(∑ j, (pauliSigma j a b) •
+        ofRealCLM.comp (fderiv ℝ (fun q => unitVector d q j) k))) k := by
+    have hs : HasFDerivAt (fun q => ∑ j, (unitVector d q j : ℂ) * pauliSigma j a b)
+        (∑ j, (pauliSigma j a b) •
+          ofRealCLM.comp (fderiv ℝ (fun q => unitVector d q j) k)) k :=
+      HasFDerivAt.fun_sum fun j _ =>
+        (ofRealCLM.hasFDerivAt.comp k
+          (differentiableAt_unitVector hd h0 j).hasFDerivAt).mul_const _
+    refine ((hs.const_sub ((1 : Matrix (Fin 2) (Fin 2) ℂ) a b)).const_mul
+      (2 : ℂ)⁻¹).congr_of_eventuallyEq (.of_forall fun q => ?_)
+    simp only [lowerBand, pauliVector_eq_sum, Matrix.smul_apply, Matrix.sub_apply,
+      Matrix.sum_apply, smul_eq_mul]
+  rw [matrixDeriv_apply, h.fderiv, pauliVector_eq_sum]
+  simp only [unitVectorDeriv, _root_.smul_apply, _root_.neg_apply, _root_.sum_apply,
+    ContinuousLinearMap.comp_apply, ofRealCLM_apply, Matrix.smul_apply, Matrix.sum_apply,
+    smul_eq_mul]
+  rw [neg_mul, mul_neg]
+  exact congrArg _ (congrArg _ (Finset.sum_congr rfl fun j _ => mul_comm _ _))
+
+/-- **The Berry curvature of the lower band** is `-(i/2) n · (∂₁n × ∂₂n)` wherever `d` is
+differentiable and not zero. -/
+theorem berryCurvature_lowerBand :
+    berryCurvature (lowerBand d) k = -(I / 2) * (unitVector d k ⬝ᵥ
+      crossProduct (unitVectorDeriv d (1, 0) k) (unitVectorDeriv d (0, 1) k) : ℝ) := by
+  rw [berryCurvature, projectionCurvature, matrixDeriv_lowerBand_of_differentiableAt hd h0,
+    matrixDeriv_lowerBand_of_differentiableAt hd h0, lowerBand]
+  generalize unitVector d k = v
+  generalize unitVectorDeriv d (1, 0) k = a
+  generalize unitVectorDeriv d (0, 1) k = b
+  simp [Matrix.trace_fin_two, Matrix.mul_apply, Fin.sum_univ_two, pauliVector, cross_apply,
+    dotProduct, Fin.sum_univ_three]
+  ring_nf
+
+end Pointwise
+
 namespace IsGappedTwoBand
 
 theorem dNorm_pos (hd : IsGappedTwoBand d) (k : ℝ × ℝ) : 0 < dNorm d k :=
@@ -177,57 +252,15 @@ theorem twoBandHamiltonian_mul_lowerBand (hd : IsGappedTwoBand d) (k : ℝ × �
   module
 
 theorem matrixDeriv_lowerBand (hd : IsGappedTwoBand d) (e k : ℝ × ℝ) :
-    matrixDeriv e (lowerBand d) k = -(2 : ℂ)⁻¹ • pauliVector (unitVectorDeriv d e k) := by
-  have h : ∀ i, HasFDerivAt (fun q => (unitVector d q i : ℂ))
-      (ofRealCLM.comp (fderiv ℝ (fun q => unitVector d q i) k)) k := fun i =>
-    ofRealCLM.hasFDerivAt.comp k
-      (((hd.contDiff_unitVector i).differentiable two_ne_zero) k).hasFDerivAt
-  ext i j
-  rw [matrixDeriv_apply]
-  fin_cases i <;> fin_cases j
-  · have : HasFDerivAt (fun q => lowerBand d q 0 0)
-        ((2 : ℂ)⁻¹ • -(ofRealCLM.comp (fderiv ℝ (fun q => unitVector d q 2) k))) k :=
-      (((h 2).const_sub 1).const_mul (2 : ℂ)⁻¹).congr_of_eventuallyEq
-        (.of_forall fun q => by simp [lowerBand, pauliVector])
-    rw [show (⟨0, by omega⟩ : Fin 2) = 0 from rfl, this.fderiv]
-    simp [pauliVector, unitVectorDeriv]
-  · have : HasFDerivAt (fun q => lowerBand d q 0 1)
-        ((2 : ℂ)⁻¹ • -(ofRealCLM.comp (fderiv ℝ (fun q => unitVector d q 0) k)
-          - I • ofRealCLM.comp (fderiv ℝ (fun q => unitVector d q 1) k))) k :=
-      ((((h 0).sub ((h 1).const_mul I)).const_sub 0).const_mul (2 : ℂ)⁻¹).congr_of_eventuallyEq
-        (.of_forall fun q => by simp [lowerBand, pauliVector])
-    rw [show (⟨0, by omega⟩ : Fin 2) = 0 from rfl, show (⟨1, by omega⟩ : Fin 2) = 1 from rfl,
-      this.fderiv]
-    simp [pauliVector, unitVectorDeriv]
-    ring
-  · have : HasFDerivAt (fun q => lowerBand d q 1 0)
-        ((2 : ℂ)⁻¹ • -(ofRealCLM.comp (fderiv ℝ (fun q => unitVector d q 0) k)
-          + I • ofRealCLM.comp (fderiv ℝ (fun q => unitVector d q 1) k))) k :=
-      ((((h 0).add ((h 1).const_mul I)).const_sub 0).const_mul (2 : ℂ)⁻¹).congr_of_eventuallyEq
-        (.of_forall fun q => by simp [lowerBand, pauliVector])
-    rw [show (⟨0, by omega⟩ : Fin 2) = 0 from rfl, show (⟨1, by omega⟩ : Fin 2) = 1 from rfl,
-      this.fderiv]
-    simp [pauliVector, unitVectorDeriv]
-    ring
-  · have : HasFDerivAt (fun q => lowerBand d q 1 1)
-        ((2 : ℂ)⁻¹ • (ofRealCLM.comp (fderiv ℝ (fun q => unitVector d q 2) k))) k :=
-      (((h 2).const_add 1).const_mul (2 : ℂ)⁻¹).congr_of_eventuallyEq
-        (.of_forall fun q => by simp [lowerBand, pauliVector])
-    rw [show (⟨1, by omega⟩ : Fin 2) = 1 from rfl, this.fderiv]
-    simp [pauliVector, unitVectorDeriv]
+    matrixDeriv e (lowerBand d) k = -(2 : ℂ)⁻¹ • pauliVector (unitVectorDeriv d e k) :=
+  matrixDeriv_lowerBand_of_differentiableAt
+    (fun i => (hd.smooth i).differentiable two_ne_zero k) (hd.ne_zero k) e
 
 /-- **The Berry curvature of the lower band** is `-(i/2) n · (∂₁n × ∂₂n)`. -/
 theorem berryCurvature_eq (hd : IsGappedTwoBand d) (k : ℝ × ℝ) :
     berryCurvature (lowerBand d) k = -(I / 2) * (unitVector d k ⬝ᵥ
-      crossProduct (unitVectorDeriv d (1, 0) k) (unitVectorDeriv d (0, 1) k) : ℝ) := by
-  rw [berryCurvature, projectionCurvature, hd.matrixDeriv_lowerBand, hd.matrixDeriv_lowerBand,
-    lowerBand]
-  generalize unitVector d k = v
-  generalize unitVectorDeriv d (1, 0) k = a
-  generalize unitVectorDeriv d (0, 1) k = b
-  simp [Matrix.trace_fin_two, Matrix.mul_apply, Fin.sum_univ_two, pauliVector, cross_apply,
-    dotProduct, Fin.sum_univ_three]
-  ring_nf
+      crossProduct (unitVectorDeriv d (1, 0) k) (unitVectorDeriv d (0, 1) k) : ℝ) :=
+  berryCurvature_lowerBand (fun i => (hd.smooth i).differentiable two_ne_zero k) (hd.ne_zero k)
 
 /-- **The Chern number of the lower band** is `-(1 / 4π) ∫∫ n · (∂₁n × ∂₂n)`. -/
 theorem chernNumber_eq (hd : IsGappedTwoBand d) :
@@ -391,24 +424,8 @@ theorem chernNumber_eq_zero_of_south (hd : IsGappedTwoBand d)
 /-- The derivative of `n = d / |d|`. -/
 theorem unitVectorDeriv_eq (hd : IsGappedTwoBand d) (e k : ℝ × ℝ) (i : Fin 3) :
     unitVectorDeriv d e k i = fderiv ℝ (fun q => d q i) k e / dNorm d k
-      - d k i * (∑ j, d k j * fderiv ℝ (fun q => d q j) k e) / dNorm d k ^ 3 := by
-  have hD : ∀ j, HasFDerivAt (fun q => d q j) (fderiv ℝ (fun q => d q j) k) k := fun j =>
-    ((hd.smooth j).differentiable two_ne_zero k).hasFDerivAt
-  have h0 := (hd.dNorm_pos k).ne'
-  have hsq : HasFDerivAt (fun q => ∑ j, d q j ^ 2)
-      (∑ j, (2 * d k j) • fderiv ℝ (fun q => d q j) k) k :=
-    HasFDerivAt.fun_sum fun j _ => by
-      simpa using (hD j).pow 2
-  have hN := hsq.sqrt (sum_sq_pos (hd.ne_zero k)).ne'
-  change HasFDerivAt (dNorm d) ((1 / (2 * dNorm d k))
-    • ∑ j, (2 * d k j) • fderiv ℝ (fun q => d q j) k) k at hN
-  have h := (hD i).mul ((hasDerivAt_inv h0).comp_hasFDerivAt k hN)
-  have h' : HasFDerivAt (fun q => unitVector d q i) _ k := h
-  rw [unitVectorDeriv, h'.fderiv]
-  simp only [_root_.add_apply, _root_.smul_apply, _root_.sum_apply, smul_eq_mul,
-    Function.comp_apply, mul_assoc (2 : ℝ), ← Finset.mul_sum]
-  field_simp
-  ring
+      - d k i * (∑ j, d k j * fderiv ℝ (fun q => d q j) k e) / dNorm d k ^ 3 :=
+  unitVectorDeriv_apply (fun j => (hd.smooth j).differentiable two_ne_zero k) (hd.ne_zero k) e i
 
 end IsGappedTwoBand
 

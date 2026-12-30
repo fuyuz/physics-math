@@ -196,6 +196,65 @@ theorem SpatiallySupported.exists_bound_regShift {h : ℝ⁴ → ℝ} (hs : Spat
   · rw [hs.apply_regShift_eq_zero ε hz, abs_zero]
     exact le_max_right _ _
 
+/-- Dominated convergence on the regularized cones: if the weights `w ε` are bounded by a locally
+integrable `G` and tend to `w₀` away from the origin, then
+`∫ w ε z h(regShift ε z) → ∫ w₀ z h(|z|, z)` for a continuous spatially supported `h`. -/
+private theorem tendsto_integral_mul_regShift {h : ℝ⁴ → ℝ} (hh : Continuous h)
+    (hs : SpatiallySupported h R) {w : ℝ → ℝ³ → ℝ} {w₀ G : ℝ³ → ℝ}
+    (hwm : ∀ ε, 0 < ε → Continuous (w ε)) (hG : LocallyIntegrable G)
+    (hw : ∀ ε, 0 < ε → ∀ z, z ≠ 0 → |w ε z| ≤ G z)
+    (hlim : ∀ z, z ≠ 0 → Tendsto (fun ε => w ε z) (𝓝[>] 0) (𝓝 (w₀ z))) :
+    Tendsto (fun ε => ∫ z, w ε z * h (regShift ε z)) (𝓝[>] 0)
+      (𝓝 (∫ z, w₀ z * h (lightShift z))) := by
+  obtain ⟨C, -, hC⟩ := hs.exists_bound_regShift hh
+  set K : Set ℝ³ := closedBall 0 R with hKdef
+  have hK : IsCompact K := isCompact_closedBall _ _
+  have hIoo : ∀ᶠ ε in 𝓝[>] (0 : ℝ), ε ∈ Ioo (0 : ℝ) 1 := Ioo_mem_nhdsGT one_pos
+  refine tendsto_integral_filter_of_dominated_convergence
+    (K.indicator fun z => G z * C) ?_ ?_
+    (IntegrableOn.integrable_indicator
+      (Integrable.mul_const (hG.integrableOn_isCompact hK) C) hK.measurableSet) ?_
+  · filter_upwards [hIoo] with ε hε
+    exact ((hwm ε hε.1).mul (hh.comp (continuous_regShift.comp
+      (continuous_const.prodMk continuous_id)))).aestronglyMeasurable
+  · filter_upwards [hIoo] with ε hε
+    filter_upwards [Measure.ae_ne volume (0 : ℝ³)] with z hz
+    by_cases hzK : z ∈ K
+    · rw [indicator_of_mem hzK, norm_mul, Real.norm_eq_abs, Real.norm_eq_abs]
+      exact mul_le_mul (hw ε hε.1 z hz) (hC ε (Ioo_subset_Icc_self hε) z) (abs_nonneg _)
+        ((abs_nonneg _).trans (hw ε hε.1 z hz))
+    · rw [indicator_of_notMem hzK, hs.apply_regShift_eq_zero ε hzK, mul_zero, norm_zero]
+  · filter_upwards [Measure.ae_ne volume (0 : ℝ³)] with z hz
+    have hc : Continuous fun ε : ℝ => h (regShift ε z) :=
+      hh.comp (continuous_regShift.comp (continuous_id.prodMk continuous_const))
+    have := hc.tendsto 0
+    rw [regShift_zero_left] at this
+    exact (hlim z hz).mul (tendsto_nhdsWithin_of_tendsto_nhds this)
+
+/-- The weights `ε² / r_ε^n` of the error terms vanish in the limit `ε → 0`. -/
+private theorem tendsto_sq_div_regRadius_pow (n : ℕ) {z : ℝ³} (hz : z ≠ 0) :
+    Tendsto (fun ε : ℝ => ε ^ 2 / regRadius ε z ^ n) (𝓝[>] 0) (𝓝 0) := by
+  have h : Tendsto (fun ε : ℝ => ε ^ 2 / regRadius ε z ^ n) (𝓝 0)
+      (𝓝 (0 ^ 2 / regRadius 0 z ^ n)) := by
+    refine (continuous_pow 2).continuousAt.div ?_ (pow_ne_zero n ?_)
+    · unfold regRadius
+      fun_prop
+    · simpa [regRadius] using (Real.sqrt_pos.2 (radiusSq_pos hz)).ne'
+  rw [zero_pow two_ne_zero, zero_div] at h
+  exact tendsto_nhdsWithin_of_tendsto_nhds h
+
+/-- `ε² / r_ε^(k+2) ≤ |z|^(-k)`. -/
+private theorem abs_sq_div_regRadius_pow_le {ε : ℝ} (hε : 0 < ε) {z : ℝ³} (hz : z ≠ 0) (k : ℕ) :
+    |ε ^ 2 / regRadius ε z ^ (k + 2)| ≤ (radius z ^ k)⁻¹ := by
+  have hr := radius_pos hz
+  have hs := regRadius_pos hε z
+  have he : ε ≤ regRadius ε z := (le_abs_self ε).trans (abs_le_regRadius ε z)
+  rw [abs_of_nonneg (div_nonneg (sq_nonneg ε) (pow_pos hs _).le)]
+  refine le_trans ?_ (inv_anti₀ (pow_pos hr k)
+    (pow_le_pow_left₀ hr.le (radius_le_regRadius ε z) k))
+  rw [div_le_iff₀ (pow_pos hs _), pow_add, inv_mul_cancel_left₀ (pow_ne_zero _ hs.ne')]
+  exact pow_le_pow_left₀ hε.le he 2
+
 /-- **The retarded potential inverts the wave operator**:
 `∫ (Δg - ∂_0² g)(|z|, z)/(4π|z|) dz = -g(0)`. -/
 theorem integral_newtonKernel_mul_wave (hg : ContDiff ℝ 2 g) (hs : SpatiallySupported g R) :
@@ -209,23 +268,14 @@ theorem integral_newtonKernel_mul_wave (hg : ContDiff ℝ 2 g) (hs : SpatiallySu
   have hDc := continuous_waveDefect hg
   have hDs := hs.waveDefect
   obtain ⟨C0, -, hC0⟩ := hs.exists_bound_regShift hgc
-  obtain ⟨C1, hC1p, hC1⟩ := h1s.exists_bound_regShift h1c
-  obtain ⟨C2, hC2p, hC2⟩ := h2s.exists_bound_regShift h2c
-  obtain ⟨CD, -, hCD⟩ := hDs.exists_bound_regShift hDc
   set K : Set ℝ³ := closedBall 0 R with hKdef
   have hK : IsCompact K := isCompact_closedBall _ _
   have hIoo : ∀ᶠ ε in 𝓝[>] (0 : ℝ), ε ∈ Ioo (0 : ℝ) 1 := Ioo_mem_nhdsGT one_pos
-  have h0 : (0 : ℝ) ∈ Icc (0 : ℝ) 1 := ⟨le_rfl, zero_le_one⟩
   have hcone : ∀ (h : ℝ⁴ → ℝ), Continuous h → ∀ ε : ℝ, Continuous fun z => h (regShift ε z) :=
     fun h hh ε => hh.comp (continuous_regShift.comp (continuous_const.prodMk continuous_id))
-  have hlim : ∀ (h : ℝ⁴ → ℝ), Continuous h → ∀ z,
-      Tendsto (fun ε => h (regShift ε z)) (𝓝[>] 0) (𝓝 (h (lightShift z))) := by
-    intro h hh z
-    have hc : Continuous fun ε : ℝ => h (regShift ε z) :=
-      hh.comp (continuous_regShift.comp (continuous_id.prodMk continuous_const))
-    have := hc.tendsto 0
-    rw [regShift_zero_left] at this
-    exact tendsto_nhdsWithin_of_tendsto_nhds this
+  have hweight : ∀ (n : ℕ) (ε : ℝ), 0 < ε → Continuous fun z => ε ^ 2 / regRadius ε z ^ n :=
+    fun n ε hε => continuous_const.div ((contDiff_regRadius (n := 0) hε).continuous.pow n)
+      fun z => pow_ne_zero n (regRadius_pos hε z).ne'
   have hGlim : ∀ z : ℝ³, z ≠ 0 →
       Tendsto (fun ε => regKernel ε z) (𝓝[>] 0) (𝓝 (newtonKernel z)) := by
     intro z hz
@@ -236,23 +286,12 @@ theorem integral_newtonKernel_mul_wave (hg : ContDiff ℝ 2 g) (hs : SpatiallySu
     exact h3.rpow_const (Or.inl (radiusSq_pos hz).ne')
   -- the left side tends to the integral over the light cone
   have hL : Tendsto (fun ε => ∫ z, regKernel ε z * waveDefect g (regShift ε z)) (𝓝[>] 0)
-      (𝓝 (∫ z, newtonKernel z * waveDefect g (lightShift z))) := by
-    refine tendsto_integral_filter_of_dominated_convergence
-      (K.indicator fun z => newtonKernel z * CD) ?_ ?_
-      (integrable_indicator_newtonKernel hK CD) ?_
-    · filter_upwards [hIoo] with ε hε
-      exact ((contDiff_regKernel (n := 0) hε.1).continuous.mul
-        (hcone _ hDc ε)).aestronglyMeasurable
-    · filter_upwards [hIoo] with ε hε
-      filter_upwards [Measure.ae_ne volume (0 : ℝ³)] with z hz
-      by_cases hzK : z ∈ K
-      · rw [indicator_of_mem hzK, norm_mul, Real.norm_of_nonneg (regKernel_nonneg _ _),
-          Real.norm_eq_abs]
-        exact mul_le_mul (regKernel_le_newtonKernel ε hz) (hCD ε (Ioo_subset_Icc_self hε) z)
-          (abs_nonneg _) (newtonKernel_nonneg z)
-      · rw [indicator_of_notMem hzK, hDs.apply_regShift_eq_zero ε hzK, mul_zero, norm_zero]
-    · filter_upwards [Measure.ae_ne volume (0 : ℝ³)] with z hz
-      exact (hGlim z hz).mul (hlim _ hDc z)
+      (𝓝 (∫ z, newtonKernel z * waveDefect g (lightShift z))) :=
+    tendsto_integral_mul_regShift hDc hDs
+      (fun ε hε => (contDiff_regKernel (n := 0) hε).continuous) locallyIntegrable_newtonKernel
+      (fun ε _ z hz => by
+        rw [abs_of_nonneg (regKernel_nonneg _ _)]
+        exact regKernel_le_newtonKernel ε hz) hGlim
   -- the four terms on the right side
   have hA : Tendsto (fun ε => ∫ w, newtonMollifier w * g (regShift ε (ε • w))) (𝓝[>] 0)
       (𝓝 (∫ w, newtonMollifier w * g 0)) := by
@@ -277,89 +316,22 @@ theorem integral_newtonKernel_mul_wave (hg : ContDiff ℝ 2 g) (hs : SpatiallySu
         refine Fin.cases ?_ (fun i => ?_) μ <;> simp [lightShift]
       rw [this]
   have hB : Tendsto (fun ε => ∫ z, ε ^ 2 / regRadius ε z ^ 3
-      * partialDeriv 0 (partialDeriv 0 g) (regShift ε z)) (𝓝[>] 0) (𝓝 (∫ _ : ℝ³, (0 : ℝ))) := by
-    refine tendsto_integral_filter_of_dominated_convergence
-      (K.indicator fun z => newtonKernel z * (4 * π * C2)) ?_ ?_
-      (integrable_indicator_newtonKernel hK _) ?_
-    · filter_upwards [hIoo] with ε hε
-      exact ((continuous_const.div ((contDiff_regRadius (n := 0) hε.1).continuous.pow 3)
-        fun z => pow_ne_zero 3 (regRadius_pos hε.1 z).ne').mul
-          (hcone _ h2c ε)).aestronglyMeasurable
-    · filter_upwards [hIoo] with ε hε
-      filter_upwards [Measure.ae_ne volume (0 : ℝ³)] with z hz
-      by_cases hzK : z ∈ K
-      swap
-      · rw [indicator_of_notMem hzK, h2s.apply_regShift_eq_zero ε hzK, mul_zero, norm_zero]
-      have hr := radius_pos hz
-      have hs' := regRadius_pos hε.1 z
-      have hle : ε ^ 2 / regRadius ε z ^ 3 ≤ (radius z)⁻¹ := by
-        have he : ε ≤ regRadius ε z := (le_abs_self ε).trans (abs_le_regRadius ε z)
-        have h3 : ε ^ 2 / regRadius ε z ^ 3 ≤ (regRadius ε z)⁻¹ := by
-          rw [div_le_iff₀ (pow_pos hs' 3)]
-          have : (regRadius ε z)⁻¹ * regRadius ε z ^ 3 = regRadius ε z ^ 2 := by
-            field_simp
-          rw [this]
-          exact pow_le_pow_left₀ hε.1.le he 2
-        exact h3.trans (inv_anti₀ hr (radius_le_regRadius ε z))
-      have hG : newtonKernel z * (4 * π * C2) = (radius z)⁻¹ * C2 := by
-        rw [newtonKernel]
-        field_simp
-      rw [indicator_of_mem hzK, norm_mul,
-        Real.norm_of_nonneg (div_nonneg (sq_nonneg ε) (pow_pos hs' 3).le), Real.norm_eq_abs, hG]
-      exact mul_le_mul hle (hC2 ε (Ioo_subset_Icc_self hε) z) (abs_nonneg _)
-        (inv_nonneg.2 hr.le)
-    · filter_upwards [Measure.ae_ne volume (0 : ℝ³)] with z hz
-      have h3 : Tendsto (fun ε : ℝ => ε ^ 2 / regRadius ε z ^ 3) (𝓝 0)
-          (𝓝 (0 ^ 2 / regRadius 0 z ^ 3)) := by
-        refine (continuous_pow 2).continuousAt.div ?_ (pow_ne_zero 3 ?_)
-        · unfold regRadius
-          fun_prop
-        · simpa [regRadius] using (Real.sqrt_pos.2 (radiusSq_pos hz)).ne'
-      rw [zero_pow two_ne_zero, zero_div] at h3
-      simpa using (tendsto_nhdsWithin_of_tendsto_nhds h3).mul (hlim _ h2c z)
+      * partialDeriv 0 (partialDeriv 0 g) (regShift ε z)) (𝓝[>] 0)
+      (𝓝 (∫ z, 0 * partialDeriv 0 (partialDeriv 0 g) (lightShift z))) :=
+    tendsto_integral_mul_regShift h2c h2s (hweight 3)
+      (locallyIntegrable_newtonKernel.smul (4 * π)) (fun ε hε z hz => by
+        have h := abs_sq_div_regRadius_pow_le hε hz 1
+        rw [pow_one] at h
+        refine h.trans_eq ?_
+        rw [Pi.smul_apply, newtonKernel, smul_eq_mul]
+        field_simp) fun z hz => tendsto_sq_div_regRadius_pow 3 hz
   have hC : Tendsto (fun ε => ∫ z, ε ^ 2 / regRadius ε z ^ 4 * partialDeriv 0 g (regShift ε z))
-      (𝓝[>] 0) (𝓝 (∫ _ : ℝ³, (0 : ℝ))) := by
-    refine tendsto_integral_filter_of_dominated_convergence
-      (K.indicator fun z => (radius z ^ 2)⁻¹ * C1) ?_ ?_
-      (IntegrableOn.integrable_indicator
-        (Integrable.mul_const (locallyIntegrable_inv_radius_sq.integrableOn_isCompact hK) C1)
-        hK.measurableSet) ?_
-    · filter_upwards [hIoo] with ε hε
-      exact ((continuous_const.div ((contDiff_regRadius (n := 0) hε.1).continuous.pow 4)
-        fun z => pow_ne_zero 4 (regRadius_pos hε.1 z).ne').mul
-          (hcone _ h1c ε)).aestronglyMeasurable
-    · filter_upwards [hIoo] with ε hε
-      filter_upwards [Measure.ae_ne volume (0 : ℝ³)] with z hz
-      by_cases hzK : z ∈ K
-      swap
-      · rw [indicator_of_notMem hzK, h1s.apply_regShift_eq_zero ε hzK, mul_zero, norm_zero]
-      have hr := radius_pos hz
-      have hs' := regRadius_pos hε.1 z
-      have hle : ε ^ 2 / regRadius ε z ^ 4 ≤ (radius z ^ 2)⁻¹ := by
-        have he : ε ≤ regRadius ε z := (le_abs_self ε).trans (abs_le_regRadius ε z)
-        have h3 : ε ^ 2 / regRadius ε z ^ 4 ≤ (regRadius ε z ^ 2)⁻¹ := by
-          rw [div_le_iff₀ (pow_pos hs' 4)]
-          have : (regRadius ε z ^ 2)⁻¹ * regRadius ε z ^ 4 = regRadius ε z ^ 2 := by
-            field_simp
-          rw [this]
-          exact pow_le_pow_left₀ hε.1.le he 2
-        exact h3.trans (inv_anti₀ (pow_pos hr 2)
-          (pow_le_pow_left₀ hr.le (radius_le_regRadius ε z) 2))
-      rw [indicator_of_mem hzK, norm_mul,
-        Real.norm_of_nonneg (div_nonneg (sq_nonneg ε) (pow_pos hs' 4).le), Real.norm_eq_abs]
-      exact mul_le_mul hle (hC1 ε (Ioo_subset_Icc_self hε) z) (abs_nonneg _)
-        (inv_nonneg.2 (sq_nonneg _))
-    · filter_upwards [Measure.ae_ne volume (0 : ℝ³)] with z hz
-      have h3 : Tendsto (fun ε : ℝ => ε ^ 2 / regRadius ε z ^ 4) (𝓝 0)
-          (𝓝 (0 ^ 2 / regRadius 0 z ^ 4)) := by
-        refine (continuous_pow 2).continuousAt.div ?_ (pow_ne_zero 4 ?_)
-        · unfold regRadius
-          fun_prop
-        · simpa [regRadius] using (Real.sqrt_pos.2 (radiusSq_pos hz)).ne'
-      rw [zero_pow two_ne_zero, zero_div] at h3
-      simpa using (tendsto_nhdsWithin_of_tendsto_nhds h3).mul (hlim _ h1c z)
+      (𝓝[>] 0) (𝓝 (∫ z, 0 * partialDeriv 0 g (lightShift z))) :=
+    tendsto_integral_mul_regShift h1c h1s (hweight 4) locallyIntegrable_inv_radius_sq
+      (fun ε hε z hz => abs_sq_div_regRadius_pow_le hε hz 2)
+      fun z hz => tendsto_sq_div_regRadius_pow 4 hz
   rw [integral_mul_const, integral_newtonMollifier, one_mul] at hA
-  rw [integral_zero] at hB hC
+  simp only [zero_mul, integral_zero] at hB hC
   have hR : Tendsto (fun ε => ∫ z, regKernel ε z * waveDefect g (regShift ε z)) (𝓝[>] 0)
       (𝓝 (-g 0 - (4 * π)⁻¹ * 0 + 3 * (4 * π)⁻¹ * 0)) := by
     refine ((hA.neg.sub (hB.const_mul _)).add (hC.const_mul _)).congr' ?_
@@ -392,15 +364,11 @@ theorem integral_newtonKernel_mul_wave (hg : ContDiff ℝ 2 g) (hs : SpatiallySu
       integrable_finsetSum _ fun i _ => i2 i
     have i3 : Integrable fun z => ε ^ 2 / regRadius ε z ^ 3
         * partialDeriv 0 (partialDeriv 0 g) (regShift ε z) := by
-      refine ((continuous_const.div ((contDiff_regRadius (n := 0) hε0).continuous.pow 3)
-        fun z => pow_ne_zero 3 (regRadius_pos hε0 z).ne').mul
-          (hcone _ h2c ε)).integrable_of_hasCompactSupport ?_
+      refine ((hweight 3 ε hε0).mul (hcone _ h2c ε)).integrable_of_hasCompactSupport ?_
       exact HasCompactSupport.intro hK fun z hz => by
         simp only [Pi.mul_apply, h2s.apply_regShift_eq_zero ε hz, mul_zero]
     have i4 : Integrable fun z => ε ^ 2 / regRadius ε z ^ 4 * partialDeriv 0 g (regShift ε z) := by
-      refine ((continuous_const.div ((contDiff_regRadius (n := 0) hε0).continuous.pow 4)
-        fun z => pow_ne_zero 4 (regRadius_pos hε0 z).ne').mul
-          (hcone _ h1c ε)).integrable_of_hasCompactSupport ?_
+      refine ((hweight 4 ε hε0).mul (hcone _ h1c ε)).integrable_of_hasCompactSupport ?_
       exact HasCompactSupport.intro hK fun z hz => by
         simp only [Pi.mul_apply, h1s.apply_regShift_eq_zero ε hz, mul_zero]
     have hdiv : ∫ z, ∑ i, partialDeriv i (W i) z = 0 := by

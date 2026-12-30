@@ -74,9 +74,7 @@ theorem exists_released_at_rest (hrs : 0 ≤ rs) (hr : rs < r) :
       IsGeodesicOn (schwarzschildMetric rs hrs) x (Ioo (-ε) ε) ∧ x 0 1 = r ∧
       deriv x 0 1 = 0 ∧ deriv x 0 2 = 0 ∧ deriv x 0 3 = 0 ∧
       deriv x 0 ⬝ᵥ ((schwarzschildMetric rs hrs).toFun (x 0) *ᵥ deriv x 0) = 1 := by
-  have hf : 0 < 1 - rs / r := by
-    rw [sub_pos, div_lt_one (lt_of_le_of_lt hrs hr)]
-    exact hr
+  have hf : 0 < 1 - rs / r := one_sub_div_pos_of_lt (lt_of_le_of_lt hrs hr) hr
   have hy : (![0, r, Real.pi / 2, 0] : Fin 4 → ℝ) ∈ schwarzschildDomain rs :=
     ⟨hr, div_pos Real.pi_pos two_pos, half_lt_self Real.pi_pos⟩
   obtain ⟨x, ε, hε, hx, h0, h1⟩ := exists_isGeodesicOn (schwarzschildMetric rs hrs) hy

@@ -278,13 +278,7 @@ theorem collisionOperator_hardSphereKernel (d : ℝ) (hf : Continuous f) (v : Ve
       refine Continuous.mul ?_ (((hf.comp hc.fst).mul (hf.comp hc.snd)).sub continuous_const)
       unfold dotProduct
       fun_prop
-    have hK : IsCompact {n : Velocity | n ⬝ᵥ n = 1} := by
-      refine Metric.isCompact_of_isClosed_isBounded
-        (isClosed_eq (continuous_id.dotProduct continuous_id) continuous_const) ?_
-      refine (Metric.isBounded_closedBall (x := (0 : Velocity)) (r := 1)).subset fun n hn => ?_
-      rw [mem_closedBall_zero_iff]
-      refine (norm_le_radius n).trans_eq ?_
-      rw [radius, radiusSq_eq_dotProduct, show n ⬝ᵥ n = 1 from hn, sqrt_one]
+    have hK : IsCompact {n : Velocity | n ⬝ᵥ n = 1} := isCompact_setOf_dotProduct_self_eq_one
     have h := hG.continuousOn.integrableOn_compact (μ := sphereMeasure 3) hK
     have hr : (sphereMeasure 3).restrict {n : Velocity | n ⬝ᵥ n = 1} = sphereMeasure 3 :=
       Measure.restrict_eq_self_of_ae_mem ae_dotProduct_self_eq_one

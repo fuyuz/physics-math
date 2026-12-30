@@ -318,18 +318,19 @@ private theorem tendsto_sphereProfile_sub {u ψ θ : ℝ → ℝ} {v : ℝ} (hu 
 /-- **A direct current makes an oscillator**: for an easy plane, `B_K < 0`, and a current with
 `αγ(B + B_K) < a < αγ(B - B_K)` there is a height `z = tanh v` with `κ(z) = 0`, and every solution
 off the poles tends to the precession at this height with the frequency `a/α`. -/
-theorem IsAxialSolution.tendsto_precession (hα : 0 < α) (hγ : 0 < γ) (hBK : BK < 0)
+theorem IsAxialSolution.tendsto_precession (hα : α ≠ 0) (hBK : BK < 0)
     (hlow : α * γ * (B + BK) < a) (hhigh : a < α * γ * (B - BK))
     (h : IsAxialSolution γ α B BK a x) (h1 : x 0 ⬝ᵥ x 0 = 1) (h0 : x 0 2 ∈ Ioo (-1) 1) :
     ∃ v φ : ℝ, α * γ * (B + BK * Real.tanh v) = a ∧
       Tendsto (fun t => x t - sphereProfile v (a / α * t + φ)) atTop (𝓝 0) := by
-  obtain ⟨u, ψ₀, hu, hz, hx⟩ := exists_coordinate hα.ne' h h1 h0
+  obtain ⟨u, ψ₀, hu, hz, hx⟩ := exists_coordinate hα h h1 h0
   have hA : (0 : ℝ) < 1 + α ^ 2 := by positivity
-  have hs : α * γ * BK < 0 := mul_neg_of_pos_of_neg (mul_pos hα hγ) hBK
+  have hs : α * γ * BK < 0 := by linarith
   set z := (a / (α * γ) - B) / BK with hzdef
   have hκz : α * γ * (B + BK * z) = a := by
     rw [hzdef]
     have := hBK.ne
+    have : γ ≠ 0 := fun h => hs.ne (by rw [h, mul_zero, zero_mul])
     field_simp
     ring
   have hzI : z ∈ Ioo (-1 : ℝ) 1 := by

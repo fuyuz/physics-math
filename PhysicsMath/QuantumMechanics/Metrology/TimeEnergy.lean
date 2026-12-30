@@ -138,6 +138,72 @@ theorem pi_mul_hbar_div_le_of_orthogonal {Ham : Observable H} {ψ : ℝ → H}
   rw [div_le_iff₀ (mul_pos two_pos h2)]
   linear_combination 2 * h1
 
+/-- In the superposition with equal weights of two orthonormal eigenvectors of the eigenvalues
+`E₁` and `E₂` the variance is `((E₁ - E₂)/2)²`. -/
+private theorem variance_superposition (Ham : Observable H) {e₁ e₂ : H} {E₁ E₂ : ℝ}
+    (hn₁ : ‖e₁‖ = 1) (hn₂ : ‖e₂‖ = 1) (horth : ⟪e₁, e₂⟫_ℂ = 0)
+    (h₁ : (Ham : H →L[ℂ] H) e₁ = (E₁ : ℂ) • e₁) (h₂ : (Ham : H →L[ℂ] H) e₂ = (E₂ : ℂ) • e₂) :
+    ‖((√2 : ℝ) : ℂ)⁻¹ • (e₁ + e₂)‖ = 1 ∧
+      variance (Ham : H →L[ℂ] H) (((√2 : ℝ) : ℂ)⁻¹ • (e₁ + e₂)) = ((E₁ - E₂) / 2) ^ 2 := by
+  set c : ℂ := ((√2 : ℝ) : ℂ)⁻¹ with hc
+  have horth' : ⟪e₂, e₁⟫_ℂ = 0 := inner_eq_zero_symm.mp horth
+  have hself : ∀ e : H, ‖e‖ = 1 → ⟪e, e⟫_ℂ = 1 := fun e he => by
+    rw [inner_self_eq_norm_sq_to_K, he]
+    simp
+  have hcc : conj c * c = 2⁻¹ := by
+    rw [hc, map_inv₀, Complex.conj_ofReal, ← mul_inv, ← Complex.ofReal_mul,
+      Real.mul_self_sqrt zero_le_two, Complex.ofReal_ofNat]
+  have hinner : ∀ a b a' b' : ℝ, ⟪c • ((a : ℂ) • e₁ + (b : ℂ) • e₂),
+      c • ((a' : ℂ) • e₁ + (b' : ℂ) • e₂)⟫_ℂ = (((a * a' + b * b') / 2 : ℝ) : ℂ) := by
+    intro a b a' b'
+    rw [inner_smul_left, inner_smul_right, ← mul_assoc, hcc]
+    simp only [inner_add_left, inner_add_right, inner_smul_left, inner_smul_right, hself e₁ hn₁,
+      hself e₂ hn₂, horth, horth', Complex.conj_ofReal, mul_one, mul_zero, add_zero, zero_add]
+    push_cast
+    ring
+  have hψ : c • (e₁ + e₂) = c • (((1 : ℝ) : ℂ) • e₁ + ((1 : ℝ) : ℂ) • e₂) := by
+    rw [Complex.ofReal_one, one_smul, one_smul]
+  have hnorm : ‖c • (e₁ + e₂)‖ = 1 := by
+    rw [norm_eq_sqrt_re_inner (𝕜 := ℂ), hψ, hinner, RCLike.re_to_complex, Complex.ofReal_re,
+      mul_one, one_add_one_eq_two, div_self two_ne_zero, sqrt_one]
+  have hH : (Ham : H →L[ℂ] H) (c • (e₁ + e₂)) = c • ((E₁ : ℂ) • e₁ + (E₂ : ℂ) • e₂) := by
+    rw [map_smul, map_add, h₁, h₂]
+  have hmean : Foundations.expectation (Ham : H →L[ℂ] H) (c • (e₁ + e₂)) = (E₁ + E₂) / 2 := by
+    rw [Foundations.expectation, hH, hψ, hinner, Complex.ofReal_re, one_mul, one_mul]
+  refine ⟨hnorm, ?_⟩
+  have h : (Ham : H →L[ℂ] H) (c • (e₁ + e₂)) - (((E₁ + E₂) / 2 : ℝ) : ℂ) • c • (e₁ + e₂)
+      = c • ((((E₁ - E₂) / 2 : ℝ) : ℂ) • e₁ + ((-((E₁ - E₂) / 2) : ℝ) : ℂ) • e₂) := by
+    rw [hH]
+    push_cast
+    module
+  rw [variance, hmean, h, norm_sq_eq_re_inner (𝕜 := ℂ), hinner, RCLike.re_to_complex,
+    Complex.ofReal_re]
+  ring
+
+/-- Two phases whose difference is `±π` cancel: `e^{-iE₁τ/ħ} + e^{-iE₂τ/ħ} = 0` at
+`τ = πħ/|E₁ - E₂|`. -/
+private theorem exp_add_exp_eq_zero_at_speed_limit (hħ : ħ ≠ 0) {E₁ E₂ : ℝ} (hE : E₁ ≠ E₂) :
+    Complex.exp (-(Complex.I * E₁ / ħ) * (π * ħ / (2 * (|E₁ - E₂| / 2)) : ℝ))
+      + Complex.exp (-(Complex.I * E₂ / ħ) * (π * ħ / (2 * (|E₁ - E₂| / 2)) : ℝ)) = 0 := by
+  set τ := π * ħ / (2 * (|E₁ - E₂| / 2)) with hτ
+  have hΔ : E₁ - E₂ ≠ 0 := sub_ne_zero.mpr hE
+  have h : Complex.exp (-(Complex.I * E₂ / ħ) * τ) = Complex.exp (-(Complex.I * E₁ / ħ) * τ)
+      * Complex.exp ((((E₁ - E₂) * τ / ħ : ℝ) : ℂ) * Complex.I) := by
+    rw [← Complex.exp_add]
+    congr 1
+    push_cast
+    ring
+  have hexp : Complex.exp ((((E₁ - E₂) * τ / ħ : ℝ) : ℂ) * Complex.I) = -1 := by
+    have h2 : (E₁ - E₂) * τ / ħ = (E₁ - E₂) / |E₁ - E₂| * π := by
+      rw [hτ]
+      have := abs_ne_zero.mpr hΔ
+      field_simp
+    rcases lt_or_gt_of_ne hΔ with h3 | h3
+    · rw [h2, abs_of_neg h3, div_neg, div_self hΔ, neg_one_mul, Complex.ofReal_neg, neg_mul,
+        Complex.exp_neg, Complex.exp_pi_mul_I, inv_neg_one]
+    · rw [h2, abs_of_pos h3, div_self hΔ, one_mul, Complex.exp_pi_mul_I]
+  rw [h, hexp, mul_neg_one, add_neg_cancel]
+
 /-- **The bound is reached**: the superposition of two eigenstates of the energies `E₁ ≠ E₂` with
 equal weights solves the Schrödinger equation, has `ΔE = |E₁ - E₂|/2` and is orthogonal to its
 initial state at `πħ/(2ΔE)`. -/
@@ -151,20 +217,6 @@ theorem exists_orthogonal_at_speed_limit (hħ : 0 < ħ) (Ham : Observable H) {e�
   set c : ℂ := ((√2 : ℝ) : ℂ)⁻¹ with hc
   set w : ℝ → ℝ → ℂ := fun E t => Complex.exp (-(Complex.I * E / ħ) * t) with hw
   set ψ : ℝ → H := fun t => c • (w E₁ t • e₁ + w E₂ t • e₂) with hψ
-  have horth' : ⟪e₂, e₁⟫_ℂ = 0 := inner_eq_zero_symm.mp horth
-  have hself : ∀ e : H, ‖e‖ = 1 → ⟪e, e⟫_ℂ = 1 := fun e he => by
-    rw [inner_self_eq_norm_sq_to_K, he]
-    simp
-  have hcc : conj c * c = 2⁻¹ := by
-    rw [hc, map_inv₀, Complex.conj_ofReal, ← mul_inv, ← Complex.ofReal_mul,
-      Real.mul_self_sqrt zero_le_two, Complex.ofReal_ofNat]
-  have hinner : ∀ a b a' b' : ℂ, ⟪c • (a • e₁ + b • e₂), c • (a' • e₁ + b' • e₂)⟫_ℂ
-      = 2⁻¹ * (conj a * a' + conj b * b') := by
-    intro a b a' b'
-    rw [inner_smul_left, inner_smul_right, ← mul_assoc, hcc]
-    simp only [inner_add_left, inner_add_right, inner_smul_left, inner_smul_right, hself e₁ hn₁,
-      hself e₂ hn₂, horth, horth', mul_one, mul_zero, add_zero, zero_add]
-    ring
   have hd : ∀ (E : ℝ) (t : ℝ), HasDerivAt (w E) (w E t * -(Complex.I * E / ħ)) t := by
     intro E t
     have := ((hasDerivAt_id t).ofReal_comp.const_mul (-(Complex.I * E / ħ))).cexp
@@ -186,56 +238,20 @@ theorem exists_orthogonal_at_speed_limit (hħ : 0 < ħ) (Ham : Observable H) {e�
     congr 1 <;> congr 1
     · rw [hI, mul_assoc]
     · rw [hI, mul_assoc]
-  have hw0 : ∀ E, w E 0 = 1 := fun E => by simp [hw]
-  have hψ0 : ψ 0 = c • ((1 : ℂ) • e₁ + (1 : ℂ) • e₂) := by simp only [hψ, hw0]
-  have hnorm : ‖ψ 0‖ = 1 := by
-    rw [norm_eq_sqrt_re_inner (𝕜 := ℂ), hψ0, hinner, map_one, mul_one, one_add_one_eq_two,
-      inv_mul_cancel₀ two_ne_zero, RCLike.one_re, sqrt_one]
-  have hH : (Ham : H →L[ℂ] H) (ψ 0) = c • ((E₁ : ℂ) • e₁ + (E₂ : ℂ) • e₂) := by
-    rw [hψ0, one_smul, one_smul, map_smul, map_add, h₁, h₂]
-  have hmean : Foundations.expectation (Ham : H →L[ℂ] H) (ψ 0) = (E₁ + E₂) / 2 := by
-    rw [Foundations.expectation, hH, hψ0, hinner, map_one, one_mul, one_mul, ← Complex.ofReal_add,
-      ← Complex.ofReal_ofNat, ← Complex.ofReal_inv, ← Complex.ofReal_mul, Complex.ofReal_re,
-      inv_mul_eq_div]
-  have hvar : variance (Ham : H →L[ℂ] H) (ψ 0) = ((E₁ - E₂) / 2) ^ 2 := by
-    have h : (Ham : H →L[ℂ] H) (ψ 0) - (((E₁ + E₂) / 2 : ℝ) : ℂ) • ψ 0
-        = c • ((((E₁ - E₂) / 2 : ℝ) : ℂ) • e₁ + ((-((E₁ - E₂) / 2) : ℝ) : ℂ) • e₂) := by
-      rw [hH, hψ0]
-      push_cast
-      module
-    rw [variance, hmean, h, norm_sq_eq_re_inner (𝕜 := ℂ), hinner, Complex.conj_ofReal,
-      Complex.conj_ofReal, ← Complex.ofReal_mul, ← Complex.ofReal_mul, ← Complex.ofReal_add,
-      ← Complex.ofReal_ofNat, ← Complex.ofReal_inv, ← Complex.ofReal_mul]
-    rw [RCLike.re_to_complex, Complex.ofReal_re]
-    ring
+  have hψ0 : ψ 0 = c • (e₁ + e₂) := by simp [hψ, hw]
+  obtain ⟨hnorm, hvar⟩ := variance_superposition Ham hn₁ hn₂ horth h₁ h₂
+  rw [← hc, ← hψ0] at hnorm hvar
   refine ⟨ψ, hS, hnorm, by rw [hvar, sqrt_sq_eq_abs, abs_div, abs_two], ?_⟩
   set τ := π * ħ / (2 * (|E₁ - E₂| / 2)) with hτ
-  have hΔ : E₁ - E₂ ≠ 0 := sub_ne_zero.mpr hE
-  have hrel : w E₁ τ + w E₂ τ = 0 := by
-    have h : w E₂ τ = w E₁ τ * Complex.exp ((((E₁ - E₂) * τ / ħ : ℝ) : ℂ) * Complex.I) := by
-      simp only [hw]
-      rw [← Complex.exp_add]
-      congr 1
-      push_cast
-      ring
-    have hexp : Complex.exp ((((E₁ - E₂) * τ / ħ : ℝ) : ℂ) * Complex.I) = -1 := by
-      have h1 : (E₁ - E₂) * τ / ħ = π ∨ (E₁ - E₂) * τ / ħ = -π := by
-        have h2 : (E₁ - E₂) * τ / ħ = (E₁ - E₂) / |E₁ - E₂| * π := by
-          rw [hτ]
-          have := hħ.ne'
-          have := abs_ne_zero.mpr hΔ
-          field_simp
-        rcases lt_or_gt_of_ne hΔ with h3 | h3
-        · right
-          rw [h2, abs_of_neg h3, div_neg, div_self hΔ, neg_one_mul]
-        · left
-          rw [h2, abs_of_pos h3, div_self hΔ, one_mul]
-      rcases h1 with h1 | h1 <;> rw [h1]
-      · exact Complex.exp_pi_mul_I
-      · rw [Complex.ofReal_neg, neg_mul, Complex.exp_neg, Complex.exp_pi_mul_I, inv_neg_one]
-    rw [h, hexp, mul_neg_one, add_neg_cancel]
+  have hrel : w E₂ τ = -w E₁ τ := by
+    have h := exp_add_exp_eq_zero_at_speed_limit hħ.ne' hE
+    exact eq_neg_of_add_eq_zero_right h
+  have horth' : ⟪e₂, e₁⟫_ℂ = 0 := inner_eq_zero_symm.mp horth
   change ⟪ψ 0, c • (w E₁ τ • e₁ + w E₂ τ • e₂)⟫_ℂ = 0
-  rw [hψ0, hinner, map_one, one_mul, one_mul, hrel, mul_zero]
+  rw [hψ0, hrel, inner_smul_left, inner_smul_right]
+  simp only [inner_add_left, inner_add_right, inner_smul_right, inner_self_eq_norm_sq_to_K, hn₁,
+    hn₂, horth, horth']
+  simp
 
 /-! ### Time as the parameter -/
 
@@ -265,19 +281,8 @@ theorem mandelstam_tamm {Ham : Observable H} {ψ : ℝ → H} (h : IsSchrodinger
       - rankOne ℂ (ψ τ) (ψ τ) * (((ħ⁻¹ : ℝ) : ℂ) • (Ham : H →L[ℂ] H)))
     rw [h1, Ring.lie_def, smul_mul_assoc, mul_smul_comm, ← smul_sub, smul_smul]
   obtain ⟨hpos, hle⟩ := inv_mul_quantumFisher_le_variance (ρ := ρ) hd M hest
-  have hvar : variance (G : H →L[ℂ] H) (ψ τ) = (ħ⁻¹) ^ 2 * variance (Ham : H →L[ℂ] H) (ψ τ) := by
-    have h1 : Foundations.expectation (G : H →L[ℂ] H) (ψ τ)
-        = ħ⁻¹ * Foundations.expectation (Ham : H →L[ℂ] H) (ψ τ) := by
-      change (⟪ψ τ, ((ħ⁻¹ : ℝ) : ℂ) • (Ham : H →L[ℂ] H) (ψ τ)⟫_ℂ).re = _
-      rw [inner_smul_right, Complex.re_ofReal_mul]
-      rfl
-    have h2 : (G : H →L[ℂ] H) (ψ τ)
-          - ((Foundations.expectation (G : H →L[ℂ] H) (ψ τ) : ℝ) : ℂ) • ψ τ
-        = ((ħ⁻¹ : ℝ) : ℂ) • ((Ham : H →L[ℂ] H) (ψ τ)
-          - ((Foundations.expectation (Ham : H →L[ℂ] H) (ψ τ) : ℝ) : ℂ) • ψ τ) := by
-      rw [h1, Complex.ofReal_mul, smul_sub, smul_smul]
-      rfl
-    rw [variance, h2, norm_smul, mul_pow, Complex.norm_real, Real.norm_eq_abs, sq_abs, variance]
+  have hvar : variance (G : H →L[ℂ] H) (ψ τ) = (ħ⁻¹) ^ 2 * variance (Ham : H →L[ℂ] H) (ψ τ) :=
+    variance_real_smul _ _ _
   have hF : quantumFisher (ρ τ) (rotationDeriv (ρ τ) (G : H →L[ℂ] H))
       = 4 * ((ħ⁻¹) ^ 2 * variance (Ham : H →L[ℂ] H) (ψ τ)) := by
     rw [← hvar]

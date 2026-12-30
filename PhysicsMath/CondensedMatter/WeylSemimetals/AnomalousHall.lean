@@ -129,6 +129,34 @@ private theorem card_between {κ : ℝ} (h0 : 0 < κ) (hπ : κ < π) {N : ℕ} 
   rw [e, Nat.cast_add, Nat.cast_sub hc1, Nat.cast_one]
   ring
 
+/-- At most two momenta `2πl/N` lie on the nodes `k = κ` and `k = 2π - κ`. -/
+private theorem card_gapless_le_two {κ : ℝ} (h0 : 0 < κ) (hπ : κ < π) (N : ℕ) :
+    ((Finset.range N).filter fun l : ℕ => Real.cos (2 * π * l / N) = Real.cos κ).card ≤ 2 := by
+  rcases Nat.eq_zero_or_pos N with hN | hN
+  · simp [hN]
+  have hN' : (0 : ℝ) < N := Nat.cast_pos.2 hN
+  set S := (Finset.range N).filter fun l : ℕ => Real.cos (2 * π * l / N) = Real.cos κ with hS
+  have hsub : S.image (fun l : ℕ => 2 * π * l / N) ⊆ {κ, 2 * π - κ} := by
+    intro z hz
+    obtain ⟨l, hl, rfl⟩ := Finset.mem_image.1 hz
+    obtain ⟨hl, hcos⟩ := Finset.mem_filter.1 hl
+    rw [Finset.mem_range] at hl
+    have hz2 : 2 * π * l / N < 2 * π := by
+      rw [div_lt_iff₀ hN']
+      exact mul_lt_mul_of_pos_left (Nat.cast_lt.2 hl) Real.two_pi_pos
+    have hz0 : 0 ≤ 2 * π * l / N := by positivity
+    rw [Finset.mem_insert, Finset.mem_singleton]
+    rcases le_total (2 * π * l / N) π with h | h
+    · exact Or.inl (Real.injOn_cos ⟨hz0, h⟩ ⟨h0.le, hπ.le⟩ hcos)
+    · have := Real.injOn_cos (x₁ := 2 * π - 2 * π * l / N) (x₂ := κ)
+        ⟨by linarith, by linarith⟩ ⟨h0.le, hπ.le⟩ (by rwa [Real.cos_two_pi_sub])
+      exact Or.inr (by linear_combination -this)
+  have hinj : Set.InjOn (fun l : ℕ => 2 * π * l / N) S := fun a _ b _ h => by
+    have h' := (div_left_inj₀ hN'.ne').1 h
+    exact_mod_cast mul_left_cancel₀ Real.two_pi_pos.ne' h'
+  rw [← Finset.card_image_of_injOn hinj]
+  exact (Finset.card_le_card hsub).trans Finset.card_le_two
+
 /-- **The anomalous Hall effect**: the Hall conductance of `N` layers, divided by `N`, tends to
 `-(e²/2πħ) κ/π`. The values `σ N l` are the conductances of the gapped slices; those of the
 gapless ones only have to be bounded. -/
@@ -175,30 +203,7 @@ theorem tendsto_hallConductance_per_layer (e ħ : ℝ) {κ : ℝ} (h0 : 0 < κ) 
           hlS (Finset.mem_filter.2 ⟨hl, h⟩)
         rw [hσ N l (Finset.mem_range.1 hl) hne, sliceConductance_eq e ħ h0 hπ hne, ← hc,
           sub_self]
-      have hcard : S.card ≤ 2 := by
-        rcases Nat.eq_zero_or_pos N with hN | hN
-        · simp [hS, hN]
-        have hN' : (0 : ℝ) < N := Nat.cast_pos.2 hN
-        have hsub : S.image (fun l : ℕ => 2 * π * l / N) ⊆ {κ, 2 * π - κ} := by
-          intro z hz
-          obtain ⟨l, hl, rfl⟩ := Finset.mem_image.1 hz
-          obtain ⟨hl, hcos⟩ := Finset.mem_filter.1 hl
-          rw [Finset.mem_range] at hl
-          have hz2 : 2 * π * l / N < 2 * π := by
-            rw [div_lt_iff₀ hN']
-            exact mul_lt_mul_of_pos_left (Nat.cast_lt.2 hl) Real.two_pi_pos
-          have hz0 : 0 ≤ 2 * π * l / N := by positivity
-          rw [Finset.mem_insert, Finset.mem_singleton]
-          rcases le_total (2 * π * l / N) π with h | h
-          · exact Or.inl (Real.injOn_cos ⟨hz0, h⟩ ⟨h0.le, hπ.le⟩ hcos)
-          · have := Real.injOn_cos (x₁ := 2 * π - 2 * π * l / N) (x₂ := κ)
-              ⟨by linarith, by linarith⟩ ⟨h0.le, hπ.le⟩ (by rwa [Real.cos_two_pi_sub])
-            exact Or.inr (by linear_combination -this)
-        have hinj : Set.InjOn (fun l : ℕ => 2 * π * l / N) S := fun a _ b _ h => by
-          have h' := (div_left_inj₀ hN'.ne').1 h
-          exact_mod_cast mul_left_cancel₀ Real.two_pi_pos.ne' h'
-        rw [← Finset.card_image_of_injOn hinj]
-        exact (Finset.card_le_card hsub).trans (Finset.card_le_two)
+      have hcard : S.card ≤ 2 := card_gapless_le_two h0 hπ N
       rw [hzero]
       refine (norm_sum_le_of_le S (n := fun _ => |M|) fun l hl => ?_).trans ?_
       · obtain ⟨hl, hcos⟩ := Finset.mem_filter.1 hl

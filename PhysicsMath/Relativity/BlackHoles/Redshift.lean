@@ -37,10 +37,8 @@ variable {rs : ℝ} {hrs : 0 ≤ rs} {x : ℝ → Fin 4 → ℝ} {s : Set ℝ} {
 noncomputable def staticVelocity (rs : ℝ) (y : Fin 4 → ℝ) : Fin 4 → ℝ :=
   Pi.single 0 (Real.sqrt (1 - rs / y 1))⁻¹
 
-private theorem lapse_pos (hrs : 0 ≤ rs) (hy : y ∈ schwarzschildDomain rs) : 0 < 1 - rs / y 1 := by
-  have h : 0 < y 1 := lt_of_le_of_lt hrs hy.1
-  rw [sub_pos, div_lt_one h]
-  exact hy.1
+private theorem lapse_pos (hrs : 0 ≤ rs) (hy : y ∈ schwarzschildDomain rs) : 0 < 1 - rs / y 1 :=
+  one_sub_div_pos_of_lt (lt_of_le_of_lt hrs hy.1) hy.1
 
 /-- The velocity of a static observer is normalized. -/
 theorem metric_staticVelocity (hrs : 0 ≤ rs) (hy : y ∈ schwarzschildDomain rs) :

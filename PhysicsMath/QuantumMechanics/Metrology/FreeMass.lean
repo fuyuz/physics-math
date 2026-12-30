@@ -66,45 +66,20 @@ private theorem norm_sq_toL2 (u : 𝓢(ℝ, ℂ)) : ‖toL2 u‖ ^ 2 = ∫ x, �
 theorem norm_positionOp_freeSchwartz (t : ℝ) (f : 𝓢(ℝ, ℂ)) :
     ‖toL2 (positionOp (freeSchwartz o t f))‖ = ‖toL2 (freePositionOp o t f)‖ := by
   refine (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp ?_
-  have hsq : ∀ u : 𝓢(ℝ, ℂ), Integrable fun x => ‖u x‖ ^ 2 := fun u =>
-    (u.memLp 2 two_ne_zero volume).integrable_norm_pow two_ne_zero
-  have hx : ∀ (u : 𝓢(ℝ, ℂ)) (x : ℝ), ‖positionOp u x‖ ^ 2 = x ^ 2 * ‖u x‖ ^ 2 := by
-    intro u x
+  have hx : ∀ x : ℝ, ‖positionOp (freeSchwartz o t f) x‖ ^ 2
+      = x ^ 2 * ‖freeSchwartz o t f x‖ ^ 2 := by
+    intro x
     rw [positionOp_apply, norm_mul, Complex.norm_real, Real.norm_eq_abs, mul_pow, sq_abs]
-  set c : ℝ := o.hbar * t / o.mass with hc
-  have h2 : ∀ x : ℝ, freePositionOp o t f x = (x : ℂ) * f x - Complex.I * (c : ℂ) * deriv f x := by
+  have h : ∀ x : ℝ, freePositionOp o t f x
+      = (x : ℂ) * f x - Complex.I * (o.hbar * t / o.mass : ℝ) * deriv f x := by
     intro x
     simp only [freePositionOp, momentumOp, LinearMap.add_apply, LinearMap.smul_apply,
-      _root_.add_apply, _root_.smul_apply, positionOp_apply, derivOp_apply, smul_eq_mul, hc]
+      _root_.add_apply, _root_.smul_apply, positionOp_apply, derivOp_apply, smul_eq_mul]
     push_cast
     ring
-  have h1 : Integrable fun x : ℝ => x ^ 2 * ‖f x‖ ^ 2 :=
-    (hsq (positionOp f)).congr (Filter.Eventually.of_forall (hx f))
-  have h3 : Integrable fun x : ℝ => ‖deriv f x‖ ^ 2 := by
-    refine (hsq (derivOp f)).congr (Filter.Eventually.of_forall fun x => ?_)
-    simp only [derivOp_apply]
-  have e : ∀ x : ℝ, ‖freePositionOp o t f x‖ ^ 2
-      = x ^ 2 * ‖f x‖ ^ 2 + c * (2 * x * (conj (f x) * deriv f x).im)
-        + c ^ 2 * ‖deriv f x‖ ^ 2 := by
-    intro x
-    rw [h2]
-    simp only [← Complex.normSq_eq_norm_sq, Complex.normSq_apply, Complex.sub_re, Complex.sub_im,
-      Complex.mul_re, Complex.mul_im, Complex.I_re, Complex.I_im, Complex.ofReal_re,
-      Complex.ofReal_im, Complex.conj_re, Complex.conj_im]
-    ring
-  have h4 : Integrable fun x : ℝ => c * (2 * x * (conj (f x) * deriv f x).im) := by
-    refine (((hsq (freePositionOp o t f)).sub h1).sub (h3.const_mul (c ^ 2))).congr
-      (Filter.Eventually.of_forall fun x => ?_)
-    simp only [Pi.sub_apply]
-    rw [e]
-    ring
   rw [norm_sq_toL2, norm_sq_toL2]
-  simp only [hx, e]
-  have h12 : Integrable fun x : ℝ =>
-      x ^ 2 * ‖f x‖ ^ 2 + c * (2 * x * (conj (f x) * deriv f x).im) :=
-    h1.add h4
-  rw [integral_sq_mul_freeSchwartz, integral_add h12 (h3.const_mul _), integral_add h1 h4,
-    integral_const_mul, integral_const_mul, ← hc]
+  simp only [hx, h]
+  exact integral_sq_mul_freeSchwartz_eq o t f
 
 /-- **The variance of the position at time `t`** is that of `x + t p/m` in the initial state. -/
 theorem variance_position_free (t : ℝ) (f : 𝓢(ℝ, ℂ)) :

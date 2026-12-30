@@ -134,42 +134,21 @@ private theorem normSq_exp_add_exp (a b : ℝ) :
     neg_im]
   linear_combination Real.sin_sq_add_cos_sq a + Real.sin_sq_add_cos_sq b
 
-/-- **The transmission of a step**: with `k_y = k sin φ = k' sin θ` and only the outgoing wave of
-the hole side, `t (1, e^(-iθ)) e^(-ik' x cos θ)`, the left side carries an incoming wave
-`a (1, e^(iφ))` and a reflected one `b (1, -e^(-iφ))`, and the current on the right is
-`cos φ cos θ / cos² ((φ - θ)/2)` times the incoming one. -/
-theorem IsGrapheneStep.scattering {ky k k' φ θ : ℝ} (h : IsGrapheneStep ky k k' ψ₁ ψ₂)
-    (hφ : φ ∈ Ioo (-(Real.pi / 2)) (Real.pi / 2)) (hθ : θ ∈ Ioo (-(Real.pi / 2)) (Real.pi / 2))
-    (hkφ : ky = k * Real.sin φ) {t : ℂ}
-    (hout : ∀ x ≥ 0, ψ₁ x = t * cexp (-(I * (k' * Real.cos θ * x))) ∧
-      ψ₂ x = t * cexp (-(I * θ)) * cexp (-(I * (k' * Real.cos θ * x)))) :
-    ∃ a b : ℂ,
-      (∀ x ≤ 0, ψ₁ x = a * cexp (I * (k * Real.cos φ * x))
-          + b * cexp (-(I * (k * Real.cos φ * x))) ∧
-        ψ₂ x = a * cexp (I * φ) * cexp (I * (k * Real.cos φ * x))
-          - b * cexp (-(I * φ)) * cexp (-(I * (k * Real.cos φ * x)))) ∧
-      b = (cexp (I * φ) - cexp (-(I * θ))) / (cexp (-(I * φ)) + cexp (-(I * θ))) * a ∧
-      2 * (conj (ψ₁ 0) * ψ₂ 0).re
-        = grapheneTransmission φ θ * (2 * (conj a * (a * cexp (I * φ))).re) ∧
-      ‖b‖ ^ 2 = (1 - grapheneTransmission φ θ) * ‖a‖ ^ 2 := by
-  have hcφ : 0 < Real.cos φ := Real.cos_pos_of_mem_Ioo hφ
-  have hcθ : 0 < Real.cos θ := Real.cos_pos_of_mem_Ioo hθ
-  have hcd : 0 < Real.cos ((φ - θ) / 2) := by
-    refine Real.cos_pos_of_mem_Ioo ⟨?_, ?_⟩ <;>
-    linarith [hφ.1, hφ.2, hθ.1, hθ.2]
-  have hcos2 : 2 + 2 * Real.cos (φ - θ) = 4 * Real.cos ((φ - θ) / 2) ^ 2 := by
-    have := Real.cos_two_mul ((φ - θ) / 2)
-    rw [mul_div_cancel₀ _ two_ne_zero] at this
-    rw [this]
-    ring
+private theorem ofReal_cos_eq_exp (φ : ℝ) :
+    (Real.cos φ : ℂ) = (cexp (I * φ) + cexp (-(I * φ))) / 2 := by
+  rw [ofReal_cos, Complex.cos, neg_mul, mul_comm I]
+
+/-- **The waves on the electron side**: for `k_y = k sin φ` with `cos φ ≠ 0` the solution is a
+wave `a (1, e^(iφ))` that runs to the right and one `b (1, -e^(-iφ))` that runs to the left. -/
+private theorem IsGrapheneStep.exists_waves_left {ky k k' φ : ℝ}
+    (h : IsGrapheneStep ky k k' ψ₁ ψ₂) (hcφ : Real.cos φ ≠ 0) (hkφ : ky = k * Real.sin φ) :
+    ∃ a b : ℂ, ∀ x ≤ 0, ψ₁ x = a * cexp (I * (k * Real.cos φ * x))
+        + b * cexp (-(I * (k * Real.cos φ * x))) ∧
+      ψ₂ x = a * cexp (I * φ) * cexp (I * (k * Real.cos φ * x))
+        - b * cexp (-(I * φ)) * cexp (-(I * (k * Real.cos φ * x))) := by
   set u := cexp (I * φ) with hu
   set v := cexp (-(I * φ)) with hv
-  set w := cexp (-(I * θ)) with hw
   have huv : u * v = 1 := by rw [hu, hv, ← Complex.exp_add, add_neg_cancel, Complex.exp_zero]
-  have hden : v + w ≠ 0 := fun h0 => by
-    have h1 := normSq_exp_add_exp φ θ
-    rw [← hv, ← hw, h0, norm_zero, hcos2, zero_pow two_ne_zero] at h1
-    exact (mul_pos four_pos (pow_pos hcd 2)).ne h1
   -- the two combinations that do not mix
   have hsin : (ky : ℂ) = k * (u - v) / (2 * I) := by
     have h1 : u - v = 2 * I * Real.sin φ := by
@@ -179,10 +158,7 @@ theorem IsGrapheneStep.scattering {ky k k' φ θ : ℝ} (h : IsGrapheneStep ky k
     rw [h1, hkφ]
     push_cast
     field_simp
-  have hcos : (Real.cos φ : ℂ) = (u + v) / 2 := by
-    rw [hu, hv, mul_comm I, ← neg_mul, ← ofReal_neg, exp_mul_I, exp_mul_I, ← ofReal_cos,
-      ← ofReal_sin, ← ofReal_cos, ← ofReal_sin, Real.cos_neg, Real.sin_neg, ofReal_neg]
-    ring
+  have hcos : (Real.cos φ : ℂ) = (u + v) / 2 := ofReal_cos_eq_exp φ
   have hky : (ky : ℂ) = -(I * k * (u - v) / 2) := by
     rw [hsin, eq_neg_iff_add_eq_zero]
     field_simp
@@ -203,37 +179,72 @@ theorem IsGrapheneStep.scattering {ky k k' φ θ : ℝ} (h : IsGrapheneStep ky k
       linear_combination -huv
     rw [e]
     exact mul_ne_zero (Complex.exp_ne_zero _)
-      (mul_ne_zero two_ne_zero (ofReal_ne_zero.2 hcφ.ne'))
+      (mul_ne_zero two_ne_zero (ofReal_ne_zero.2 hcφ))
   have h1v : 1 + v * v ≠ 0 := by
     have e : 1 + v * v = v * (2 * Real.cos φ) := by
       rw [hcos]
       linear_combination -huv
     rw [e]
     exact mul_ne_zero (Complex.exp_ne_zero _)
-      (mul_ne_zero two_ne_zero (ofReal_ne_zero.2 hcφ.ne'))
+      (mul_ne_zero two_ne_zero (ofReal_ne_zero.2 hcφ))
   set a := (ψ₁ 0 + u * ψ₂ 0) / (1 + u * u) with ha
   set b := (ψ₁ 0 + -v * ψ₂ 0) / (1 + v * v) with hb
-  have hψ : ∀ x ≤ 0, ψ₁ x = a * cexp (I * (k * Real.cos φ * x))
-      + b * cexp (-(I * (k * Real.cos φ * x))) ∧
-      ψ₂ x = a * u * cexp (I * (k * Real.cos φ * x))
-        - b * v * cexp (-(I * (k * Real.cos φ * x))) := by
-    intro x hx
-    have e1 : I * k * Real.cos φ * x = I * (k * Real.cos φ * x) := by ring
-    have e2 : -(I * k * Real.cos φ) * x = -(I * (k * Real.cos φ * x)) := by ring
-    have f1 : ψ₁ x + u * ψ₂ x = a * (1 + u * u) * cexp (I * (k * Real.cos φ * x)) := by
-      rw [hp x hx, e1, ha, div_mul_cancel₀ _ h1u]
-    have f2 : ψ₁ x + -v * ψ₂ x = b * (1 + v * v) * cexp (-(I * (k * Real.cos φ * x))) := by
-      rw [hm x hx, e2, hb, div_mul_cancel₀ _ h1v]
-    set e := cexp (I * (k * Real.cos φ * x))
-    set e' := cexp (-(I * (k * Real.cos φ * x)))
-    have huv' : u + v ≠ 0 := fun h0 => by
-      have : (Real.cos φ : ℂ) = 0 := by rw [hcos, h0, zero_div]
-      exact hcφ.ne' (ofReal_eq_zero.1 this)
-    have g2 : ψ₂ x = a * u * e - b * v * e' := by
-      refine mul_left_cancel₀ huv' ?_
-      linear_combination f1 - f2 + (-(a * e) + b * e') * huv
-    refine ⟨?_, g2⟩
-    linear_combination f1 - u * g2 + (b * e') * huv
+  refine ⟨a, b, fun x hx => ?_⟩
+  have e1 : I * k * Real.cos φ * x = I * (k * Real.cos φ * x) := by ring
+  have e2 : -(I * k * Real.cos φ) * x = -(I * (k * Real.cos φ * x)) := by ring
+  have f1 : ψ₁ x + u * ψ₂ x = a * (1 + u * u) * cexp (I * (k * Real.cos φ * x)) := by
+    rw [hp x hx, e1, ha, div_mul_cancel₀ _ h1u]
+  have f2 : ψ₁ x + -v * ψ₂ x = b * (1 + v * v) * cexp (-(I * (k * Real.cos φ * x))) := by
+    rw [hm x hx, e2, hb, div_mul_cancel₀ _ h1v]
+  set e := cexp (I * (k * Real.cos φ * x))
+  set e' := cexp (-(I * (k * Real.cos φ * x)))
+  have huv' : u + v ≠ 0 := fun h0 => by
+    have : (Real.cos φ : ℂ) = 0 := by rw [hcos, h0, zero_div]
+    exact hcφ (ofReal_eq_zero.1 this)
+  have g2 : ψ₂ x = a * u * e - b * v * e' := by
+    refine mul_left_cancel₀ huv' ?_
+    linear_combination f1 - f2 + (-(a * e) + b * e') * huv
+  refine ⟨?_, g2⟩
+  linear_combination f1 - u * g2 + (b * e') * huv
+
+/-- **The transmission of a step**: with `k_y = k sin φ = k' sin θ` and only the outgoing wave of
+the hole side, `t (1, e^(-iθ)) e^(-ik' x cos θ)`, the left side carries an incoming wave
+`a (1, e^(iφ))` and a reflected one `b (1, -e^(-iφ))`, and the current on the right is
+`cos φ cos θ / cos² ((φ - θ)/2)` times the incoming one. -/
+theorem IsGrapheneStep.scattering {ky k k' φ θ : ℝ} (h : IsGrapheneStep ky k k' ψ₁ ψ₂)
+    (hφ : φ ∈ Ioo (-(Real.pi / 2)) (Real.pi / 2)) (hθ : θ ∈ Ioo (-(Real.pi / 2)) (Real.pi / 2))
+    (hkφ : ky = k * Real.sin φ) {t : ℂ}
+    (hout : ∀ x ≥ 0, ψ₁ x = t * cexp (-(I * (k' * Real.cos θ * x))) ∧
+      ψ₂ x = t * cexp (-(I * θ)) * cexp (-(I * (k' * Real.cos θ * x)))) :
+    ∃ a b : ℂ,
+      (∀ x ≤ 0, ψ₁ x = a * cexp (I * (k * Real.cos φ * x))
+          + b * cexp (-(I * (k * Real.cos φ * x))) ∧
+        ψ₂ x = a * cexp (I * φ) * cexp (I * (k * Real.cos φ * x))
+          - b * cexp (-(I * φ)) * cexp (-(I * (k * Real.cos φ * x)))) ∧
+      b = (cexp (I * φ) - cexp (-(I * θ))) / (cexp (-(I * φ)) + cexp (-(I * θ))) * a ∧
+      2 * (conj (ψ₁ 0) * ψ₂ 0).re
+        = grapheneTransmission φ θ * (2 * (conj a * (a * cexp (I * φ))).re) ∧
+      ‖b‖ ^ 2 = (1 - grapheneTransmission φ θ) * ‖a‖ ^ 2 := by
+  have hcφ : 0 < Real.cos φ := Real.cos_pos_of_mem_Ioo hφ
+  have hcd : 0 < Real.cos ((φ - θ) / 2) := by
+    refine Real.cos_pos_of_mem_Ioo ⟨?_, ?_⟩ <;>
+    linarith [hφ.1, hφ.2, hθ.1, hθ.2]
+  have hcos2 : 2 + 2 * Real.cos (φ - θ) = 4 * Real.cos ((φ - θ) / 2) ^ 2 := by
+    have := Real.cos_two_mul ((φ - θ) / 2)
+    rw [mul_div_cancel₀ _ two_ne_zero] at this
+    rw [this]
+    ring
+  set u := cexp (I * φ) with hu
+  set v := cexp (-(I * φ)) with hv
+  set w := cexp (-(I * θ)) with hw
+  have huv : u * v = 1 := by rw [hu, hv, ← Complex.exp_add, add_neg_cancel, Complex.exp_zero]
+  have hden : v + w ≠ 0 := fun h0 => by
+    have h1 := normSq_exp_add_exp φ θ
+    rw [← hv, ← hw, h0, norm_zero, hcos2, zero_pow two_ne_zero] at h1
+    exact (mul_pos four_pos (pow_pos hcd 2)).ne h1
+  obtain ⟨a, b, hψ⟩ := h.exists_waves_left hcφ.ne' hkφ
+  simp only [← hu, ← hv] at hψ
+  have hcos : (Real.cos φ : ℂ) = (u + v) / 2 := ofReal_cos_eq_exp φ
   have h0 := hψ 0 le_rfl
   have h0' := hout 0 le_rfl
   simp only [ofReal_zero, mul_zero, neg_zero, Complex.exp_zero, mul_one] at h0 h0'

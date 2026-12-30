@@ -3,7 +3,7 @@ module
 public import Mathlib.Analysis.Real.Pi.Bounds
 public import PhysicsMath.Mathematics.InverseSqrtExpansion
 public import PhysicsMath.Relativity.ClassicalTests.BoundOrbit
-public import PhysicsMath.Relativity.ClassicalTests.LightDeflection
+public import PhysicsMath.Relativity.ClassicalTests.Arcseconds
 
 /-!
 # The advance of the perihelion

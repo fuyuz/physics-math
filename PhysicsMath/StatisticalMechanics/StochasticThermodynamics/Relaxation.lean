@@ -3,6 +3,7 @@ module
 public import Mathlib.Analysis.Calculus.Deriv.Pow
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.Uncertainty
+public import PhysicsMath.Mathematics.FiniteChainPoincare
 
 /-!
 # Solutions of the master equation approach the stationary distribution
@@ -28,7 +29,7 @@ open scoped Topology
 
 namespace PhysicsMath.StatisticalMechanics.StochasticThermodynamics
 
-open Canonical
+open Canonical PhysicsMath.Mathematics
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {r : ι → ι → ℝ} {π : ι → ℝ}
 
@@ -108,62 +109,45 @@ private theorem dissipation_pos (hr : IsRateMatrix r) (hirr : IsIrreducible r)
   rw [hsum, eq_comm, mul_eq_zero] at h1
   exact (div_eq_zero_iff.mp (h1.resolve_right h2.ne')).resolve_right (hpos i).ne'
 
-/-- There is a smallest rate of relaxation. -/
+/-- The dissipation is twice the Dirichlet form of the ratios `w / π`. -/
+private theorem dissipation_eq_two_mul_chainDirichletForm (w : ι → ℝ) :
+    dissipation r π w = 2 * chainDirichletForm r π (fun i => w i / π i) := by
+  rw [chainDirichletForm, mul_div_cancel₀ _ two_ne_zero, dissipation]
+  refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
+  by_cases h : i = j
+  · simp [h]
+  rw [flux, ite_eq_right h]
+  ring
+
+/-- There is a smallest rate of relaxation: Poincaré's inequality for the ratios `w / π`. -/
 private theorem exists_le_dissipation (hr : IsRateMatrix r) (hirr : IsIrreducible r)
     (hpos : ∀ i, 0 < π i) : ∃ m > 0, ∀ w : ι → ℝ, ∑ i, w i = 0 →
       m * ∑ i, w i ^ 2 / π i ≤ dissipation r π w := by
-  set V : (ι → ℝ) → ℝ := fun w => ∑ i, w i ^ 2 / π i with hV
-  have hVc : Continuous V := by fun_prop
-  have hDc : Continuous (dissipation r π) := by
-    unfold dissipation
-    fun_prop
-  have hVsmul : ∀ (a : ℝ) w, V (a • w) = a ^ 2 * V w := fun a w => by
-    simp only [hV, Finset.mul_sum, Pi.smul_apply, smul_eq_mul]
-    exact Finset.sum_congr rfl fun i _ => by ring
-  have hDsmul : ∀ (a : ℝ) w, dissipation r π (a • w) = a ^ 2 * dissipation r π w := fun a w => by
-    simp only [dissipation, Finset.mul_sum, Pi.smul_apply, smul_eq_mul]
-    exact Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by ring
-  have hVnn : ∀ (w : ι → ℝ) i, 0 ≤ w i ^ 2 / π i := fun w i => div_nonneg (sq_nonneg _) (hpos i).le
-  have hV0 : ∀ w : ι → ℝ, w ≠ 0 → 0 < V w := fun w hw => by
-    obtain ⟨i, hi⟩ := Function.ne_iff.mp hw
-    exact Finset.sum_pos' (fun j _ => hVnn w j)
-      ⟨i, Finset.mem_univ i, div_pos (sq_pos_of_ne_zero hi) (hpos i)⟩
-  set K : Set (ι → ℝ) := {w | ∑ i, w i = 0} ∩ {w | V w = 1} with hK
-  have hKc : IsCompact K := by
-    refine Metric.isCompact_of_isClosed_isBounded
-      ((isClosed_eq (by fun_prop) continuous_const).inter (isClosed_eq hVc continuous_const))
-      (isBounded_iff_forall_norm_le.mpr ⟨∑ i, (π i + 1), fun w hw => ?_⟩)
-    refine (pi_norm_le_iff_of_nonneg (Finset.sum_nonneg fun i _ => by
-      linarith [hpos i])).mpr fun i => ?_
-    have h1 : w i ^ 2 / π i ≤ 1 :=
-      (Finset.single_le_sum (fun j _ => hVnn w j) (Finset.mem_univ i)).trans_eq hw.2
-    rw [div_le_one (hpos i)] at h1
-    have h2 : |w i| ≤ π i + 1 := abs_le_of_sq_le_sq (by nlinarith [hpos i]) (by linarith [hpos i])
-    rw [Real.norm_eq_abs]
-    exact h2.trans (Finset.single_le_sum (f := fun j => π j + 1)
-      (fun j _ => by linarith [hpos j]) (Finset.mem_univ i))
-  have hnormalize : ∀ w : ι → ℝ, ∑ i, w i = 0 → w ≠ 0 → (Real.sqrt (V w))⁻¹ • w ∈ K :=
-    fun w hsum hw => by
-      refine ⟨?_, ?_⟩
-      · simp only [mem_ofPred_eq, Pi.smul_apply, smul_eq_mul, ← Finset.mul_sum, hsum, mul_zero]
-      · rw [mem_ofPred_eq, hVsmul, inv_pow, Real.sq_sqrt (hV0 w hw).le,
-          inv_mul_cancel₀ (hV0 w hw).ne']
-  rcases K.eq_empty_or_nonempty with hK0 | hKne
-  · refine ⟨1, one_pos, fun w hsum => ?_⟩
-    by_cases hw : w = 0
-    · simp [hw, dissipation]
-    · exact absurd (hnormalize w hsum hw) (by rw [hK0]; exact notMem_empty _)
-  obtain ⟨u, hu, hmin⟩ := hKc.exists_isMinOn hKne hDc.continuousOn
-  have hu0 : u ≠ 0 := fun h => by
-    have h1 : V u = 1 := hu.2
-    simp [h, hV] at h1
-  refine ⟨_, dissipation_pos hr hirr hpos hu.1 hu0, fun w hsum => ?_⟩
-  by_cases hw : w = 0
-  · simp [hw, dissipation]
-  have h1 : dissipation r π u ≤ dissipation r π ((Real.sqrt (V w))⁻¹ • w) :=
-    hmin (hnormalize w hsum hw)
-  rw [hDsmul, inv_pow, Real.sq_sqrt (hV0 w hw).le, le_inv_mul_iff₀ (hV0 w hw), mul_comm] at h1
-  exact h1
+  cases isEmpty_or_nonempty ι
+  · exact ⟨1, one_pos, fun w _ => by simp [dissipation]⟩
+  set Z := ∑ i, π i with hZ
+  have hZ0 : 0 < Z := Finset.sum_pos (fun i _ => hpos i) Finset.univ_nonempty
+  obtain ⟨γ, hγ, h⟩ := exists_poincare_of_connected (r := r) (π := fun i => π i / Z)
+    (fun i => div_pos (hpos i) hZ0) (by rw [← Finset.sum_div, div_self hZ0.ne']) hr hirr
+  refine ⟨2 * γ, mul_pos two_pos hγ, fun w hsum => ?_⟩
+  have hmean : ∑ i, π i / Z * (w i / π i) = 0 := by
+    have e : ∀ i, π i / Z * (w i / π i) = w i / Z := fun i => by
+      have := (hpos i).ne'
+      field_simp
+    simp only [e, ← Finset.sum_div, hsum, zero_div]
+  have hV : ∑ i, π i / Z * (w i / π i) ^ 2 = (∑ i, w i ^ 2 / π i) / Z := by
+    rw [Finset.sum_div]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    have := (hpos i).ne'
+    field_simp
+  have hD : chainDirichletForm r (fun i => π i / Z) (fun i => w i / π i)
+      = chainDirichletForm r π (fun i => w i / π i) / Z := by
+    simp only [chainDirichletForm, div_mul_eq_mul_div, ← Finset.sum_div]
+    rw [div_right_comm]
+  have hle := h _ hmean
+  rw [hV, hD, ← mul_div_assoc, div_le_div_iff_of_pos_right hZ0] at hle
+  rw [dissipation_eq_two_mul_chainDirichletForm, mul_assoc]
+  exact mul_le_mul_of_nonneg_left hle zero_le_two
 
 /-- **Every solution of the master equation with irreducible rates approaches the stationary
 distribution.** -/

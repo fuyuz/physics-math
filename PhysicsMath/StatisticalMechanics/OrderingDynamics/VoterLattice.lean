@@ -116,10 +116,6 @@ theorem isDistribution_uniformOpinions : IsDistribution (uniformOpinions d L) :=
   simp only [uniformOpinions, sum_const, card_univ, nsmul_eq_mul]
   exact mul_inv_cancel₀ (Nat.cast_ne_zero.2 Fintype.card_ne_zero)
 
-private theorem meanOf_uniformOpinions_mul {x y : Fin d → ZMod L} (hxy : x ≠ y) :
-    (meanOf (uniformOpinions d L) fun σ => spin σ x * spin σ y) = 0 := by
-  exact meanOf_const_spin_mul _ hxy
-
 theorem torusDisagreement_zero (hp : ∑ σ, p 0 σ = 1) : torusDisagreement (p 0) 0 = 0 := by
   unfold torusDisagreement meanOf
   simp only [spin_mul_self, mul_one, hp, sub_self]
@@ -127,13 +123,14 @@ theorem torusDisagreement_zero (hp : ∑ σ, p 0 σ = 1) : torusDisagreement (p 
 /-- At the start two different sites disagree with probability one half. -/
 theorem torusDisagreement_uniform {z : Fin d → ZMod L} (hz : z ≠ 0) :
     torusDisagreement (uniformOpinions d L) z = 1 := by
-  rw [torusDisagreement, meanOf_uniformOpinions_mul hz.symm, sub_zero]
+  unfold torusDisagreement uniformOpinions
+  rw [meanOf_const_spin_mul _ hz.symm, sub_zero]
 
 /-- **The equation of the disagreement**: for `z ≠ 0`,
 `dD_z/dt = d⁻¹ ∑_e (D_{z+e} - D_z)`. -/
 theorem hasDerivWithinAt_torusDisagreement
     (hp : SolvesMasterEquation (fun _ => voterRates (torusCouplings d L)) p (Ici 0))
-    (h0 : p 0 = uniformOpinions d L) [NeZero d] {t : ℝ} (ht : 0 ≤ t) {z : Fin d → ZMod L}
+    (h0 : p 0 = uniformOpinions d L) {t : ℝ} (ht : 0 ≤ t) {z : Fin d → ZMod L}
     (hz : z ≠ 0) :
     HasDerivWithinAt (fun u => torusDisagreement (p u) z)
       ((d : ℝ)⁻¹ * ∑ e : Fin d × Bool,
@@ -193,7 +190,10 @@ theorem hasDerivWithinAt_torusDisagreement
       unfold torusStep
       cases b <;> simp [← Pi.single_neg]
     rw [h, ← sub_eq_add_neg]
-  have hd : (d : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne d)
+  have hd : (d : ℝ) ≠ 0 := by
+    refine Nat.cast_ne_zero.2 fun h => hz ?_
+    subst h
+    exact Subsingleton.elim _ _
   simp only [sum_sub_distrib, sum_add_distrib, hsym, sum_const, card_univ, Fintype.card_prod,
     Fintype.card_fin, Fintype.card_bool, nsmul_eq_mul]
   push_cast

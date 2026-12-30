@@ -183,7 +183,7 @@ theorem isSuperradiantMeanField_inversion (Γ J t₀ : ℝ) :
   (hasDerivAt_superradiantInversion Γ J t₀ t).hasDerivWithinAt
 
 /-- **Every solution that starts between the two steady states is a pulse.** -/
-theorem IsSuperradiantMeanField.eq_tanh (h : IsSuperradiantMeanField Γ J M) (hΓ : 0 < Γ)
+theorem IsSuperradiantMeanField.eq_tanh (h : IsSuperradiantMeanField Γ J M) (hΓ : Γ ≠ 0)
     (h1 : -J < M 0) (h2 : M 0 < J + 1) :
     ∃ t₀, ∀ t, 0 ≤ t → M t = superradiantInversion Γ J t₀ t := by
   set a := J + 1 / 2 with ha
@@ -199,7 +199,7 @@ theorem IsSuperradiantMeanField.eq_tanh (h : IsSuperradiantMeanField Γ J M) (h�
   set V := superradiantInversion Γ J t₀ with hV
   have hV0 : V 0 = M 0 := by
     have e : a * Γ * (0 - t₀) = artanh u := by
-      rw [ht₀, zero_sub, neg_neg, mul_div_cancel₀ _ (mul_pos ha0 hΓ).ne']
+      rw [ht₀, zero_sub, neg_neg, mul_div_cancel₀ _ (mul_ne_zero ha0.ne' hΓ)]
     rw [hV, superradiantInversion, ← ha, e, tanh_artanh hu1, hu, mul_div_cancel₀ _ ha0.ne']
     ring
   refine ⟨t₀, fun T hT => ?_⟩
@@ -254,7 +254,7 @@ theorem superradiantPulse_le (hΓ : 0 ≤ Γ) (J t₀ t : ℝ) :
 
 /-- **The delay of the pulse**: with all `N` atoms excited at the start, `M(0) = N/2`, the maximum
 comes at `t₀ = log N / (Γ (N + 1))`. -/
-theorem superradiantPulse_delay (hΓ : 0 < Γ) (hN : N ≠ 0) (h : IsSuperradiantMeanField Γ (N / 2) M)
+theorem superradiantPulse_delay (hΓ : Γ ≠ 0) (hN : N ≠ 0) (h : IsSuperradiantMeanField Γ (N / 2) M)
     (h0 : M 0 = N / 2) (ht : 0 ≤ t) :
     M t = superradiantInversion Γ (N / 2) (log N / (Γ * (N + 1))) t := by
   have hNr : (0 : ℝ) < N := Nat.cast_pos.mpr (Nat.pos_of_ne_zero hN)
@@ -284,7 +284,7 @@ theorem superradiantPulse_delay (hΓ : 0 < Γ) (hN : N ≠ 0) (h : IsSuperradian
     rw [hV, superradiantInversion, superradiantInversion, sub_right_inj,
       mul_right_inj' ha.ne'] at hs0
     have h5 := tanh_injective hs0
-    rw [mul_right_inj' (mul_pos ha hΓ).ne', sub_right_inj] at h5
+    rw [mul_right_inj' (mul_ne_zero ha.ne' hΓ), sub_right_inj] at h5
     exact h5
   rw [hs t ht, hinj]
 
@@ -331,7 +331,7 @@ private theorem sum_inv_sub (N : ℕ) :
   ring_nf
 
 /-- **The mean time until all photons are emitted** is `2 H_N/(Γ (N + 1))`. -/
-theorem meanEmissionTime_superradiant (hΓ : 0 < Γ) {p : ℝ → Fin (N + 1) → ℝ}
+theorem meanEmissionTime_superradiant {p : ℝ → Fin (N + 1) → ℝ}
     (h : IsDecayChain (dickeRates Γ N) p) (h0 : p 0 = Pi.single 0 1) :
     ∫ t in Ioi (0 : ℝ), (1 - p t (Fin.last N)) = 2 * harmonic N / (Γ * (N + 1)) := by
   rw [h.integral_one_sub_last h0]
@@ -340,7 +340,9 @@ theorem meanEmissionTime_superradiant (hΓ : 0 < Γ) {p : ℝ → Fin (N + 1) �
     have h1 : (N : ℝ) - (k : ℕ) ≠ 0 := (sub_pos.2 (Nat.cast_lt.2 k.2)).ne'
     have h2 : ((k : ℕ) : ℝ) + 1 ≠ 0 := by positivity
     have h3 : (N : ℝ) + 1 ≠ 0 := by positivity
-    have := hΓ.ne'
+    have hΓ : Γ ≠ 0 := fun h' => by
+      have := h.rate_pos k.castSucc k.2
+      simp [dickeRates, h'] at this
     rw [dickeRates, Fin.val_castSucc]
     field_simp
     ring
@@ -360,7 +362,7 @@ theorem meanEmissionTime_superradiant_bounds (hΓ : 0 < Γ) {p : ℝ → Fin (N 
     (h : IsDecayChain (dickeRates Γ N) p) (h0 : p 0 = Pi.single 0 1) :
     2 * log (N + 1) / (Γ * (N + 1)) ≤ ∫ t in Ioi (0 : ℝ), (1 - p t (Fin.last N))
       ∧ ∫ t in Ioi (0 : ℝ), (1 - p t (Fin.last N)) ≤ 2 * (1 + log N) / (Γ * (N + 1)) := by
-  rw [meanEmissionTime_superradiant hΓ h h0]
+  rw [meanEmissionTime_superradiant h h0]
   have hd : 0 ≤ Γ * ((N : ℝ) + 1) := by positivity
   have h1 := log_add_one_le_harmonic N
   have h2 := harmonic_le_one_add_log N

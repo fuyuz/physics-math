@@ -202,6 +202,19 @@ private theorem radarTime_eq (hrs : 0 ≤ rs) (h₀ : 3 * rs / 2 < r₀) (hR : r
     simp only [hF, hG, div_self hr₀.ne', arccos_one, integral_same, mul_zero]
   rw [radarTime, h1, h2, sub_zero]
 
+/-- The parameter `T = arccos (r₀/R)` at which the ray without a mass reaches the radius `R`. -/
+private theorem arccos_ratio (hr₀ : 0 < r₀) (hR : r₀ < R) :
+    0 < arccos (r₀ / R) ∧ arccos (r₀ / R) < π / 2 ∧ cos (arccos (r₀ / R)) = r₀ / R
+      ∧ sin (arccos (r₀ / R)) = √(R ^ 2 - r₀ ^ 2) / R ∧ 0 < r₀ / R := by
+  have hR0 : 0 < R := hr₀.trans hR
+  have hq0 : 0 < r₀ / R := div_pos hr₀ hR0
+  have hq1 : r₀ / R < 1 := (div_lt_one hR0).2 hR
+  refine ⟨arccos_pos.2 hq1, arccos_lt_pi_div_two.2 hq0, cos_arccos (by linarith) hq1.le, ?_, hq0⟩
+  have h1 : 1 - (r₀ / R) ^ 2 = (R ^ 2 - r₀ ^ 2) / R ^ 2 := by
+    have := hR0.ne'
+    field_simp
+  rw [sin_arccos, h1, sqrt_div (by nlinarith), sqrt_sq hR0.le]
+
 /-- **The time along the geodesic**: the light ray with the closest approach `r₀` at `λ = 0` reaches
 the radius `R > r₀` at some `λ > 0`, and the coordinate time passed is `radarTime rs r₀ R`, the
 integral of an integrable function. -/
@@ -213,14 +226,10 @@ theorem IsLightRay.exists_time_eq_radarTime (h : IsLightRay rs hrs r₀ y τ)
   obtain ⟨hr₀, hx, hx'⟩ := closestApproach_bounds hrs h₀
   obtain ⟨hint, heq⟩ := radarTime_eq hrs h₀ hR
   refine ⟨hint, ?_⟩
-  have hR0 : 0 < R := hr₀.trans hR
-  have hq0 : 0 < r₀ / R := div_pos hr₀ hR0
-  have hq1 : r₀ / R < 1 := (div_lt_one hR0).2 hR
-  have hT0 : 0 < arccos (r₀ / R) := arccos_pos.2 hq1
-  have hT1 : arccos (r₀ / R) < π / 2 := arccos_lt_pi_div_two.2 hq0
+  obtain ⟨hT0, hT1, hcosT, -, -⟩ := arccos_ratio hr₀ hR
   obtain ⟨l, hl⟩ := h.surj _ ⟨by linarith [pi_pos], hT1⟩
   refine ⟨l, h.strictMono.lt_iff_lt.1 (by rw [h.param_zero, hl]; exact hT0), ?_, ?_⟩
-  · rw [h.radius, hl, cos_arccos (by linarith) hq1.le, div_div_cancel₀ hr₀.ne']
+  · rw [h.radius, hl, hcosT, div_div_cancel₀ hr₀.ne']
   · rw [h.time, h.time, h.param_zero, integral_same, sub_zero, hl, heq,
       ← intervalIntegral.integral_const_mul]
     refine integral_congr fun a _ => ?_
@@ -234,12 +243,9 @@ private theorem radarTime_sub_sqrt (hrs : 0 ≤ rs) (h₀ : 3 * rs / 2 < r₀) (
           (timeFactor (rs / r₀) (cos a) - 1) / cos a ^ 2 := by
   obtain ⟨hr₀, hx, hx'⟩ := closestApproach_bounds hrs h₀
   have hR0 : 0 < R := hr₀.trans hR
-  have hq0 : 0 < r₀ / R := div_pos hr₀ hR0
-  have hq1 : r₀ / R < 1 := (div_lt_one hR0).2 hR
+  obtain ⟨hT0, hT1, hcosT, hsinT, hq0⟩ := arccos_ratio hr₀ hR
   set T := arccos (r₀ / R) with hT
-  have hT0 : 0 ≤ T := arccos_nonneg _
-  have hT1 : T < π / 2 := arccos_lt_pi_div_two.2 hq0
-  have hcosT : cos T = r₀ / R := cos_arccos (by linarith) hq1.le
+  replace hT0 := hT0.le
   have hcos : ∀ a ∈ uIcc 0 T, cos a ≠ 0 := fun a ha => by
     rw [uIcc_of_le hT0] at ha
     exact (hq0.trans_le (hcosT ▸ (cos_mem_Icc_of_mem hT1 ha).2)).ne'
@@ -257,10 +263,7 @@ private theorem radarTime_sub_sqrt (hrs : 0 ≤ rs) (h₀ : 3 * rs / 2 < r₀) (
         rw [← one_div]
         exact hasDerivAt_tan (hcos a ha)) hi1, tan_zero, sub_zero]
   have hsqrt : √(R ^ 2 - r₀ ^ 2) = r₀ * tan T := by
-    have h1 : 1 - (r₀ / R) ^ 2 = (R ^ 2 - r₀ ^ 2) / R ^ 2 := by
-      have := hR0.ne'
-      field_simp
-    rw [hT, tan_arccos, h1, sqrt_div (by nlinarith), sqrt_sq hR0.le]
+    rw [tan_eq_sin_div_cos, hsinT, hcosT]
     have := hr₀.ne'
     have := hR0.ne'
     field_simp
@@ -276,13 +279,8 @@ theorem sqrt_lt_radarTime (hrs : 0 < rs) (h₀ : 3 * rs / 2 < r₀) (hR : r₀ <
     √(R ^ 2 - r₀ ^ 2) < radarTime rs r₀ R := by
   obtain ⟨hr₀, -, hx'⟩ := closestApproach_bounds hrs.le h₀
   have hx : 0 < rs / r₀ := div_pos hrs hr₀
-  have hR0 : 0 < R := hr₀.trans hR
-  have hq0 : 0 < r₀ / R := div_pos hr₀ hR0
-  have hq1 : r₀ / R < 1 := (div_lt_one hR0).2 hR
+  obtain ⟨hT0, hT1, hcosT, -, hq0⟩ := arccos_ratio hr₀ hR
   set T := arccos (r₀ / R) with hT
-  have hT0 : 0 < T := arccos_pos.2 hq1
-  have hT1 : T < π / 2 := arccos_lt_pi_div_two.2 hq0
-  have hcosT : cos T = r₀ / R := cos_arccos (by linarith) hq1.le
   have hcos : ∀ a ∈ Icc 0 T, 0 < cos a := fun a ha =>
     hq0.trans_le (hcosT ▸ (cos_mem_Icc_of_mem hT1 ha).2)
   have hpos : ∀ a ∈ Icc 0 T, 0 < (timeFactor (rs / r₀) (cos a) - 1) / cos a ^ 2 := fun a ha => by
@@ -330,18 +328,83 @@ private theorem tendsto_timeFactor_slope :
   refine h''.congr fun t => ?_
   rw [zero_add, e0, smul_eq_mul, inv_mul_eq_div]
 
+/-- The integral of the first order term of the delay over the parameter `t`. -/
+private theorem integral_delay_slope (hr₀ : 0 < r₀) (hR : r₀ < R) :
+    ∫ a in (0 : ℝ)..(arccos (r₀ / R)), (-(1 / 2) + cos a + (cos a + (1 + cos a)⁻¹) / 2) / cos a ^ 2
+    = log ((R + √(R ^ 2 - r₀ ^ 2)) / r₀) + √((R - r₀) / (R + r₀)) / 2 := by
+  have hR0 : 0 < R := hr₀.trans hR
+  obtain ⟨hT0, hT1, hcosT, hsT, hq0⟩ := arccos_ratio hr₀ hR
+  set T := arccos (r₀ / R) with hT
+  replace hT0 := hT0.le
+  have hcos : ∀ a ∈ Icc 0 T, r₀ / R ≤ cos a := fun a ha => hcosT ▸ (cos_mem_Icc_of_mem hT1 ha).2
+  have hpos : ∀ a ∈ uIcc 0 T, 0 < cos a ∧ 0 < 1 + cos a ∧ 0 < 1 + sin a := fun a ha => by
+    rw [uIcc_of_le hT0] at ha
+    have h1 := hq0.trans_le (hcos a ha)
+    have h2 := sin_nonneg_of_nonneg_of_le_pi ha.1 (by linarith [pi_pos, ha.2])
+    exact ⟨h1, by linarith, by linarith⟩
+  set F : ℝ → ℝ := fun a => log (1 + sin a) - log (cos a) + sin a / (1 + cos a) / 2 with hF
+  have hdF : ∀ a ∈ uIcc 0 T,
+      HasDerivAt F ((-(1 / 2) + cos a + (cos a + (1 + cos a)⁻¹) / 2) / cos a ^ 2) a := by
+    intro a ha
+    obtain ⟨h1, h2, h3⟩ := hpos a ha
+    refine (((((hasDerivAt_sin a).const_add 1).log h3.ne').sub
+      ((hasDerivAt_cos a).log h1.ne')).add (((hasDerivAt_sin a).fun_div
+        ((hasDerivAt_cos a).const_add 1) h2.ne').div_const 2)).congr_deriv ?_
+    have hs : sin a ^ 2 = 1 - cos a ^ 2 := sin_sq a
+    have e1 : cos a / (1 + sin a) - -sin a / cos a = 1 / cos a := by
+      have := h1.ne'
+      have := h3.ne'
+      field_simp
+      linear_combination hs
+    have e2 : (cos a * (1 + cos a) - sin a * -sin a) / (1 + cos a) ^ 2
+        = 1 / (1 + cos a) := by
+      have := h2.ne'
+      field_simp
+      linear_combination hs
+    rw [e1, e2]
+    have := h1.ne'
+    have := h2.ne'
+    field_simp
+    ring
+  have hi : IntervalIntegrable
+      (fun a => (-(1 / 2) + cos a + (cos a + (1 + cos a)⁻¹) / 2) / cos a ^ 2) volume 0 T := by
+    refine ContinuousOn.intervalIntegrable ?_
+    refine ((continuousOn_const.add continuousOn_cos).add
+      ((continuousOn_cos.add ((continuousOn_const.add continuousOn_cos).inv₀ fun a ha =>
+        (hpos a ha).2.1.ne')).div_const 2)).div (continuousOn_cos.pow 2) fun a ha =>
+        pow_ne_zero 2 (hpos a ha).1.ne'
+  have h0 : F 0 = 0 := by simp [hF]
+  rw [integral_eq_sub_of_hasDerivAt hdF hi, h0, sub_zero]
+  obtain ⟨-, -, h3⟩ := hpos T right_mem_uIcc
+  have hw : 0 ≤ R ^ 2 - r₀ ^ 2 := by nlinarith
+  have e1 : log (1 + sin T) - log (cos T) = log ((R + √(R ^ 2 - r₀ ^ 2)) / r₀) := by
+    rw [← log_div h3.ne' (hcosT ▸ hq0).ne', hsT, hcosT]
+    congr 1
+    have := hR0.ne'
+    have := hr₀.ne'
+    field_simp
+  have e2 : sin T / (1 + cos T) = √((R - r₀) / (R + r₀)) := by
+    have h4 : 0 < R + r₀ := by positivity
+    have h5 : √(R ^ 2 - r₀ ^ 2) / (R + r₀) = √((R - r₀) / (R + r₀)) := by
+      rw [eq_comm, sqrt_eq_iff_mul_self_eq (div_nonneg (by linarith) h4.le)
+        (div_nonneg (sqrt_nonneg _) h4.le), div_mul_div_comm, mul_self_sqrt hw,
+        div_eq_div_iff h4.ne' (mul_pos h4 h4).ne']
+      ring
+    rw [hsT, hcosT, ← h5]
+    have := hR0.ne'
+    have := h4.ne'
+    field_simp
+  simp only [hF]
+  rw [e1, e2]
+
 /-- **The Shapiro delay to first order**: the excess of the time over `√(R² - r₀²)`, divided by
 `r_s`, tends to `ln((R + √(R² - r₀²))/r₀) + ½ √((R - r₀)/(R + r₀))` as `r_s → 0`. -/
 theorem tendsto_radarTime_excess (hr₀ : 0 < r₀) (hR : r₀ < R) :
     Tendsto (fun rs => (radarTime rs r₀ R - √(R ^ 2 - r₀ ^ 2)) / rs) (𝓝[>] 0)
       (𝓝 (log ((R + √(R ^ 2 - r₀ ^ 2)) / r₀) + √((R - r₀) / (R + r₀)) / 2)) := by
-  have hR0 : 0 < R := hr₀.trans hR
-  have hq0 : 0 < r₀ / R := div_pos hr₀ hR0
-  have hq1 : r₀ / R < 1 := (div_lt_one hR0).2 hR
+  obtain ⟨hT0, hT1, hcosT, -, hq0⟩ := arccos_ratio hr₀ hR
   set T := arccos (r₀ / R) with hT
-  have hT0 : 0 ≤ T := arccos_nonneg _
-  have hT1 : T < π / 2 := arccos_lt_pi_div_two.2 hq0
-  have hcosT : cos T = r₀ / R := cos_arccos (by linarith) hq1.le
+  replace hT0 := hT0.le
   have hcos : ∀ a ∈ Icc 0 T, r₀ / R ≤ cos a := fun a ha => hcosT ▸ (cos_mem_Icc_of_mem hT1 ha).2
   have hsub : uIoc 0 T ⊆ Icc 0 T := by
     rw [uIoc_of_le hT0]
@@ -396,73 +459,8 @@ theorem tendsto_radarTime_excess (hr₀ : 0 < r₀) (hR : r₀ < R) :
     · refine Eventually.of_forall fun a ha => ?_
       have hc0 := hq0.trans_le (hcos a (hsub ha))
       exact (tendsto_timeFactor_slope.comp hx).div_const _
-  -- the value of the integral
-  have hval : ∫ a in (0 : ℝ)..T, (-(1 / 2) + cos a + (cos a + (1 + cos a)⁻¹) / 2) / cos a ^ 2
-      = log ((R + √(R ^ 2 - r₀ ^ 2)) / r₀) + √((R - r₀) / (R + r₀)) / 2 := by
-    have hpos : ∀ a ∈ uIcc 0 T, 0 < cos a ∧ 0 < 1 + cos a ∧ 0 < 1 + sin a := fun a ha => by
-      rw [uIcc_of_le hT0] at ha
-      have h1 := hq0.trans_le (hcos a ha)
-      have h2 := sin_nonneg_of_nonneg_of_le_pi ha.1 (by linarith [pi_pos, ha.2])
-      exact ⟨h1, by linarith, by linarith⟩
-    set F : ℝ → ℝ := fun a => log (1 + sin a) - log (cos a) + sin a / (1 + cos a) / 2 with hF
-    have hdF : ∀ a ∈ uIcc 0 T,
-        HasDerivAt F ((-(1 / 2) + cos a + (cos a + (1 + cos a)⁻¹) / 2) / cos a ^ 2) a := by
-      intro a ha
-      obtain ⟨h1, h2, h3⟩ := hpos a ha
-      refine (((((hasDerivAt_sin a).const_add 1).log h3.ne').sub
-        ((hasDerivAt_cos a).log h1.ne')).add (((hasDerivAt_sin a).fun_div
-          ((hasDerivAt_cos a).const_add 1) h2.ne').div_const 2)).congr_deriv ?_
-      have hs : sin a ^ 2 = 1 - cos a ^ 2 := sin_sq a
-      have e1 : cos a / (1 + sin a) - -sin a / cos a = 1 / cos a := by
-        have := h1.ne'
-        have := h3.ne'
-        field_simp
-        linear_combination hs
-      have e2 : (cos a * (1 + cos a) - sin a * -sin a) / (1 + cos a) ^ 2
-          = 1 / (1 + cos a) := by
-        have := h2.ne'
-        field_simp
-        linear_combination hs
-      rw [e1, e2]
-      have := h1.ne'
-      have := h2.ne'
-      field_simp
-      ring
-    have hi : IntervalIntegrable
-        (fun a => (-(1 / 2) + cos a + (cos a + (1 + cos a)⁻¹) / 2) / cos a ^ 2) volume 0 T := by
-      refine ContinuousOn.intervalIntegrable ?_
-      refine ((continuousOn_const.add continuousOn_cos).add
-        ((continuousOn_cos.add ((continuousOn_const.add continuousOn_cos).inv₀ fun a ha =>
-          (hpos a ha).2.1.ne')).div_const 2)).div (continuousOn_cos.pow 2) fun a ha =>
-          pow_ne_zero 2 (hpos a ha).1.ne'
-    have h0 : F 0 = 0 := by simp [hF]
-    rw [integral_eq_sub_of_hasDerivAt hdF hi, h0, sub_zero]
-    have hsT : sin T = √(R ^ 2 - r₀ ^ 2) / R := by
-      have h1 : 1 - (r₀ / R) ^ 2 = (R ^ 2 - r₀ ^ 2) / R ^ 2 := by
-        have := hR0.ne'
-        field_simp
-      rw [hT, sin_arccos, h1, sqrt_div (by nlinarith), sqrt_sq hR0.le]
-    obtain ⟨-, -, h3⟩ := hpos T right_mem_uIcc
-    have hw : 0 ≤ R ^ 2 - r₀ ^ 2 := by nlinarith
-    have e1 : log (1 + sin T) - log (cos T) = log ((R + √(R ^ 2 - r₀ ^ 2)) / r₀) := by
-      rw [← log_div h3.ne' (hcosT ▸ hq0).ne', hsT, hcosT]
-      congr 1
-      have := hR0.ne'
-      have := hr₀.ne'
-      field_simp
-    have e2 : sin T / (1 + cos T) = √((R - r₀) / (R + r₀)) := by
-      have h4 : 0 < R + r₀ := by positivity
-      have h5 : √(R ^ 2 - r₀ ^ 2) / (R + r₀) = √((R - r₀) / (R + r₀)) := by
-        rw [eq_comm, sqrt_eq_iff_mul_self_eq (div_nonneg (by linarith) h4.le)
-          (div_nonneg (sqrt_nonneg _) h4.le), div_mul_div_comm, mul_self_sqrt hw,
-          div_eq_div_iff h4.ne' (mul_pos h4 h4).ne']
-        ring
-      rw [hsT, hcosT, ← h5]
-      have := hR0.ne'
-      have := h4.ne'
-      field_simp
-    simp only [hF]
-    rw [e1, e2]
+  have hval := integral_delay_slope hr₀ hR
+  rw [← hT] at hval
   rw [hval] at hlim
   refine hlim.congr' ?_
   filter_upwards [hsmall] with rs h

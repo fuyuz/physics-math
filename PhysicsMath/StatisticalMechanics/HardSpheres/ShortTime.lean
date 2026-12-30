@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.PiShear
 public import Mathlib.MeasureTheory.Constructions.Polish.Basic
 public import PhysicsMath.StatisticalMechanics.HardSpheres.MatchedFlow
 
@@ -608,130 +609,25 @@ theorem exists_volume_nearTriples_le (hε : 0 < ε) (L : ℝ) :
       exacts [(measurableSet_shell ε h).prod hballm, hballm.prod hballm]
     set F : Set (State N) := univ.pi S with hF
     have hFm : MeasurableSet F := .univ_pi hSm
-    have hEm : MeasurableSet (E i j k) := by
-      have hpart : ∀ l : Fin N, Measurable fun z : State N => z l := fun l => measurable_pi_apply l
-      have hsh : ∀ p : Fin N, MeasurableSet {z : State N | (z p).1 - (z i).1 ∈ shell ε h} :=
-        fun p => ((measurable_fst.comp (hpart p)).sub (measurable_fst.comp (hpart i)))
-          (measurableSet_shell ε h)
-      have hv : ∀ p : Fin N, MeasurableSet {z : State N | (z p).2 ∈ ball} := fun p =>
-        (measurable_snd.comp (hpart p)) hballm
-      have hb : MeasurableSet {z : State N | ∀ l, l ≠ j → l ≠ k → z l ∈ box} := by
-        have : {z : State N | ∀ l, l ≠ j → l ≠ k → z l ∈ box}
-            = ⋂ l, ⋂ _ : l ≠ j, ⋂ _ : l ≠ k, {z | z l ∈ box} := by
-          ext z
-          simp
-        rw [this]
-        exact .iInter fun l => .iInter fun _ => .iInter fun _ => hpart l (hballm.prod hballm)
-      exact (MeasurableSet.const _).inter ((MeasurableSet.const _).inter
-        ((MeasurableSet.const _).inter (hb.inter ((hsh j).inter ((hv j).inter
-          ((hsh k).inter (hv k)))))))
     have hle : volume (E i j k) ≤ volume F := by
-      have hf : Measurable ((E i j k).indicator (1 : State N → ℝ≥0∞)) :=
-        measurable_one.indicator hEm
-      have hg : Measurable (F.indicator (1 : State N → ℝ≥0∞)) := measurable_one.indicator hFm
-      have hmarg : (∫⋯∫⁻_{j, k}, (E i j k).indicator 1 ∂fun _ => (volume : Measure Particle))
-          ≤ ∫⋯∫⁻_{j, k}, F.indicator 1 ∂fun _ => (volume : Measure Particle) := by
-        intro z
-        have htwo : ∀ f : State N → ℝ≥0∞, Measurable f →
-            (∫⋯∫⁻_{j, k}, f ∂fun _ => (volume : Measure Particle)) z
-              = ∫⁻ p, ∫⁻ q, f (Function.update (Function.update z j p) k q) := by
-          intro f hf
-          refine (lmarginal_insert f hf (by simpa using hjk) z).trans
-            (lintegral_congr fun p => ?_)
-          rw [lmarginal_singleton]
-        rw [htwo _ hf, htwo _ hg]
-        set upd := fun p q : Particle => Function.update (Function.update z j p) k q with hupd
-        have huj : ∀ p q, upd p q j = p := fun p q => by
-          simp only [hupd, Function.update_of_ne hjk, Function.update_self]
-        have huk : ∀ p q, upd p q k = q := fun p q => by simp only [hupd, Function.update_self]
-        have hul : ∀ p q l, l ≠ j → l ≠ k → upd p q l = z l := fun p q l h1 h2 => by
-          simp only [hupd, Function.update_of_ne h2, Function.update_of_ne h1]
-        by_cases hz : ∀ l, l ≠ j → l ≠ k → z l ∈ box
-        swap
-        · have : ∀ p q, (E i j k).indicator (1 : State N → ℝ≥0∞) (upd p q) = 0 := by
-            intro p q
-            refine indicator_of_notMem (fun h => hz fun l h1 h2 => ?_) _
-            exact hul p q l h1 h2 ▸ h.2.2.2.1 l h1 h2
-          show ∫⁻ p, ∫⁻ q, (E i j k).indicator 1 (upd p q) ≤ _
-          simp only [this, lintegral_zero]
-          exact zero_le
-        -- translate the shells to the origin
-        set A : Set Particle := shell ε h ×ˢ ball with hA
-        have hAm : MeasurableSet A := (measurableSet_shell ε h).prod hballm
-        set τ : Particle := ((z i).1, 0) with hτ
-        have h1 : ∀ p q, (E i j k).indicator (1 : State N → ℝ≥0∞) (upd p q)
-            ≤ A.indicator 1 (-τ + p) * A.indicator 1 (-τ + q) := by
-          intro p q
-          by_cases h : upd p q ∈ E i j k
-          swap
-          · rw [indicator_of_notMem h]
-            exact zero_le
-          have hi := hul p q i hij hik
-          obtain ⟨-, -, -, -, h5, h6, h7, h8⟩ := h
-          rw [huj, hi] at h5
-          rw [huj] at h6
-          rw [huk, hi] at h7
-          rw [huk] at h8
-          have hp : -τ + p ∈ A := ⟨by simpa [hτ, neg_add_eq_sub] using h5, by simpa [hτ] using h6⟩
-          have hq : -τ + q ∈ A := ⟨by simpa [hτ, neg_add_eq_sub] using h7, by simpa [hτ] using h8⟩
-          rw [indicator_of_mem hp, indicator_of_mem hq, Pi.one_apply, Pi.one_apply, mul_one]
-          exact indicator_le_self' (fun _ _ => zero_le) _
-        have h2 : ∀ p q, F.indicator (1 : State N → ℝ≥0∞) (upd p q)
-            = A.indicator 1 p * A.indicator 1 q := by
-          intro p q
-          have hiff : upd p q ∈ F ↔ p ∈ A ∧ q ∈ A := by
-            constructor
-            · intro h
-              have h3 := h j (mem_univ _)
-              have h4 := h k (mem_univ _)
-              simp only [hS, huj, true_or, ite_true] at h3
-              simp only [hS, huk, or_true, ite_true] at h4
-              exact ⟨h3, h4⟩
-            · rintro ⟨hp, hq⟩ l -
-              by_cases hlj : l = j
-              · subst hlj
-                simpa only [hS, huj, true_or, ite_true] using hp
-              by_cases hlk : l = k
-              · subst hlk
-                simpa only [hS, huk, or_true, ite_true] using hq
-              simp only [hS, hlj, hlk, or_self, ite_false, hul p q l hlj hlk]
-              exact hz l hlj hlk
-          by_cases hp : p ∈ A
-          swap
-          · rw [indicator_of_notMem (mt (fun h => (hiff.1 h).1) hp), indicator_of_notMem hp,
-              zero_mul]
-          by_cases hq : q ∈ A
-          swap
-          · rw [indicator_of_notMem (mt (fun h => (hiff.1 h).2) hq), indicator_of_notMem hq,
-              mul_zero]
-          rw [indicator_of_mem (hiff.2 ⟨hp, hq⟩), indicator_of_mem hp, indicator_of_mem hq,
-            Pi.one_apply, Pi.one_apply, Pi.one_apply, mul_one]
-        show ∫⁻ p, ∫⁻ q, (E i j k).indicator 1 (upd p q)
-          ≤ ∫⁻ p, ∫⁻ q, F.indicator 1 (upd p q)
-        have htr : (volume : Measure Particle).IsAddLeftInvariant := by
-          rw [Measure.volume_eq_prod]
-          infer_instance
-        have h3 : ∫⁻ p, A.indicator (1 : Particle → ℝ≥0∞) (-τ + p)
-            = ∫⁻ p, A.indicator 1 p := lintegral_add_left_eq_self _ _
-        have h4 : Measurable (A.indicator (1 : Particle → ℝ≥0∞)) := measurable_one.indicator hAm
-        have h5 : Measurable fun p => A.indicator (1 : Particle → ℝ≥0∞) (-τ + p) :=
-          h4.comp (measurable_const_add _)
-        calc ∫⁻ p, ∫⁻ q, (E i j k).indicator 1 (upd p q)
-            ≤ ∫⁻ p, ∫⁻ q, A.indicator 1 (-τ + p) * A.indicator 1 (-τ + q) :=
-              lintegral_mono fun p => lintegral_mono fun q => h1 p q
-          _ = ∫⁻ p, ∫⁻ q, A.indicator (1 : Particle → ℝ≥0∞) p * A.indicator 1 q := by
-              simp only [lintegral_const_mul _ h5, lintegral_const_mul _ h4,
-                lintegral_mul_const _ h5, lintegral_mul_const _ h4, h3]
-          _ = ∫⁻ p, ∫⁻ q, F.indicator 1 (upd p q) := by simp only [h2]
-      have hu : (Finset.univ : Finset (Fin N)) = (Finset.univ \ {j, k}) ∪ {j, k} :=
-        (Finset.sdiff_union_of_subset (Finset.subset_univ _)).symm
-      rw [← lintegral_indicator_one hEm, ← lintegral_indicator_one hFm, volume_pi]
-      rcases isEmpty_or_nonempty (State N) with h | ⟨⟨x⟩⟩
-      · simp
-      rw [lintegral_eq_lmarginal_univ x, lintegral_eq_lmarginal_univ x, hu,
-        lmarginal_union _ _ hf Finset.sdiff_disjoint,
-        lmarginal_union _ _ hg Finset.sdiff_disjoint]
-      exact lmarginal_mono hmarg x
+      -- translate the positions of `j` and `k` by the position of `i`
+      have : (volume : Measure Particle).IsAddRightInvariant := by
+        rw [Measure.volume_eq_prod]
+        infer_instance
+      have hT := measurePreserving_pi_sub_apply (volume : Measure Particle)
+        (fun l : Fin N => l = j ∨ l = k) (i := i) (by simp [hij, hik])
+        (τ := fun q => (q.1, 0)) (by fun_prop)
+      refine (measure_mono (fun z hz => ?_)).trans_eq
+        (hT.measure_preimage hFm.nullMeasurableSet)
+      obtain ⟨-, -, -, hb, h5, h6, h7, h8⟩ := hz
+      intro l _
+      by_cases hl : l = j ∨ l = k
+      · simp only [hS, hl, ite_true]
+        rcases hl with rfl | rfl
+        · exact ⟨h5, by simpa using h6⟩
+        · exact ⟨h7, by simpa using h8⟩
+      · simp only [hS, hl, ite_false]
+        exact hb l (fun h => hl (Or.inl h)) fun h => hl (Or.inr h)
     refine hle.trans ?_
     have hS1 : ∀ l, volume (S l) ≤ c j k l * (if l = j ∨ l = k then ENNReal.ofReal h else 1) := by
       intro l

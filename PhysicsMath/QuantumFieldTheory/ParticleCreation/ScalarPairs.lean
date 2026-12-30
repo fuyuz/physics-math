@@ -224,6 +224,90 @@ private theorem scalarWave_connection (μ : ℝ) :
   · simp only [mul_re, add_re, neg_re, ofReal_re, ofReal_im, I_re, I_im, mul_im, add_im, neg_im]
     ring
 
+private theorem isSecondOrderSolution_scalarWave {μ : ℝ} (hμ : 0 ≤ μ) :
+    IsSecondOrderSolution (fun t => -rescaledEnergy μ t ^ 2) (scalarWave μ)
+      (scalarWaveDeriv μ) := by
+  refine ⟨hasDerivAt_scalarWave μ, continuous_iff_continuousAt.2 fun t =>
+    (hasDerivAt_scalarWaveDeriv μ t).continuousAt, ∅, countable_empty, fun t _ => ?_⟩
+  refine (hasDerivAt_scalarWaveDeriv μ t).congr_deriv ?_
+  rw [rescaledEnergy, Real.sq_sqrt (add_nonneg (sq_nonneg _) hμ), real_smul]
+  push_cast
+  ring
+
+/-- The Wronskian `x x̄' - x̄ x' = 2 i Im(x(0) x̄'(0))` at every time. -/
+private theorem wronskian_scalarWave {μ : ℝ} (hμ : 0 ≤ μ) (t : ℝ) :
+    scalarWave μ t * conj (scalarWaveDeriv μ t) - conj (scalarWave μ t) * scalarWaveDeriv μ t
+      = I * (2 * (scalarWave μ 0 * conj (scalarWaveDeriv μ 0)).im : ℝ) := by
+  have hsol := isSecondOrderSolution_scalarWave hμ
+  have hW0 : scalarWave μ 0 * conj (scalarWaveDeriv μ 0)
+      - conj (scalarWave μ 0) * scalarWaveDeriv μ 0
+      = I * (2 * (scalarWave μ 0 * conj (scalarWaveDeriv μ 0)).im : ℝ) := by
+    have h := sub_conj (scalarWave μ 0 * conj (scalarWaveDeriv μ 0))
+    rw [map_mul, conj_conj] at h
+    rw [h]
+    push_cast
+    ring
+  have this := hsol.wronskian_eq (hsol.map (Complex.conjCLE : ℂ →L[ℝ] ℂ)) t 0
+  simp only [ContinuousLinearEquiv.coe_coe, conjCLE_apply] at this
+  linear_combination this + hW0
+
+/-- **The reflected wave**: `x(-t) = c x(t) + d x̄(t)` with `c = 2 R/(i D)` and
+`d = -2 x(0) x'(0)/(i D)`, where `R + i D/2 = x(0) x̄'(0)`. -/
+private theorem scalarWave_neg {μ R D : ℝ} (hμ : 0 ≤ μ) (hD0 : D ≠ 0)
+    (hR : R = (scalarWave μ 0 * conj (scalarWaveDeriv μ 0)).re)
+    (hD : D = 2 * (scalarWave μ 0 * conj (scalarWaveDeriv μ 0)).im) {c d : ℂ}
+    (hc : c = 2 * R / (I * D))
+    (hd : d = -(2 * scalarWave μ 0 * scalarWaveDeriv μ 0) / (I * D)) (t : ℝ) :
+    scalarWave μ (-t) = c * scalarWave μ t + d * conj (scalarWave μ t) ∧
+      -scalarWaveDeriv μ (-t)
+        = c * scalarWaveDeriv μ t + d * conj (scalarWaveDeriv μ t) := by
+  have hsol := isSecondOrderSolution_scalarWave hμ
+  have hconj := hsol.map (Complex.conjCLE : ℂ →L[ℝ] ℂ)
+  simp only [ContinuousLinearEquiv.coe_coe, conjCLE_apply] at hconj
+  have hW0 := wronskian_scalarWave hμ 0
+  rw [← hD] at hW0
+  set x₀ := scalarWave μ 0 with hx₀
+  set x₁ := scalarWaveDeriv μ 0 with hx₁
+  have hID : I * (D : ℂ) ≠ 0 := mul_ne_zero I_ne_zero (ofReal_ne_zero.2 hD0)
+  have hRe : (2 : ℂ) * R = x₀ * conj x₁ + conj x₀ * x₁ := by
+    have h := add_conj (x₀ * conj x₁)
+    rw [map_mul, conj_conj, ← hR] at h
+    rw [h]
+    push_cast
+    ring
+  have hrefl : IsSecondOrderSolution (fun t => -rescaledEnergy μ t ^ 2)
+      (fun t => scalarWave μ (-t)) (fun t => -scalarWaveDeriv μ (-t)) := by
+    have h1 : ∀ t, HasDerivAt (fun t => scalarWave μ (-t)) (-scalarWaveDeriv μ (-t)) t :=
+      fun t => ((hasDerivAt_scalarWave μ (-t)).scomp t (hasDerivAt_neg t)).congr_deriv
+        (neg_one_smul ℝ _)
+    have h2 : ∀ t, HasDerivAt (fun t => -scalarWaveDeriv μ (-t))
+        ((-rescaledEnergy μ t ^ 2 : ℝ) • scalarWave μ (-t)) t := fun t => by
+      refine ((hasDerivAt_scalarWaveDeriv μ (-t)).scomp t (hasDerivAt_neg t)).fun_neg
+        |>.congr_deriv ?_
+      simp only [rescaledEnergy, Real.sq_sqrt (add_nonneg (sq_nonneg _) hμ), real_smul]
+      push_cast
+      ring
+    exact ⟨h1, continuous_iff_continuousAt.2 fun t => (h2 t).continuousAt, ∅,
+      countable_empty, fun t _ => h2 t⟩
+  have hcomb := (hsol.map ((ContinuousLinearMap.mul ℂ ℂ c).restrictScalars ℝ)).add
+    (hconj.map ((ContinuousLinearMap.mul ℂ ℂ d).restrictScalars ℝ))
+  simp only [ContinuousLinearMap.coe_restrictScalars', ContinuousLinearMap.mul_apply']
+    at hcomb
+  have hq_cont : Continuous fun t => -rescaledEnergy μ t ^ 2 := by
+    unfold rescaledEnergy
+    fun_prop
+  have h0 : scalarWave μ (-0) = c * scalarWave μ 0 + d * conj (scalarWave μ 0) := by
+    rw [neg_zero, ← hx₀, hc, hd, hRe]
+    field_simp
+    linear_combination -(x₀ * hW0)
+  have h0' : -scalarWaveDeriv μ (-0)
+      = c * scalarWaveDeriv μ 0 + d * conj (scalarWaveDeriv μ 0) := by
+    rw [neg_zero, ← hx₁, hc, hd, hRe]
+    field_simp
+    linear_combination x₁ * hW0
+  have h := hrefl.ext hcomb (isRegularCoefficient_of_continuous hq_cont) (x₀ := 0) h0 h0'
+  exact ⟨congrFun h.1 t, congrFun h.2 t⟩
+
 /-- The rescaled mode that is the vacuum in the past, `N x̄(-τ)`, and the one that it becomes. -/
 private theorem exists_rescaled_mode {μ : ℝ} (hμ : 0 ≤ μ) :
     ∃ q p : ℝ → ℂ, IsModeSolution (rescaledEnergy μ) q p ∧
@@ -243,29 +327,10 @@ private theorem exists_rescaled_mode {μ : ℝ} (hμ : 0 ≤ μ) :
   set N : ℝ := (√D)⁻¹ with hN
   have hN2 : N ^ 2 * D = 1 := by
     rw [hN, inv_pow, Real.sq_sqrt hD0.le, inv_mul_cancel₀ hD0.ne']
-  have hW0 : x₀ * conj x₁ - conj x₀ * x₁ = I * D := by
-    have h := sub_conj (x₀ * conj x₁)
-    rw [map_mul, conj_conj, ← hJ] at h
-    rw [h, hD]
-    push_cast
-    ring
-  have hsol : IsSecondOrderSolution (fun t => -rescaledEnergy μ t ^ 2) (scalarWave μ)
-      (scalarWaveDeriv μ) := by
-    refine ⟨hasDerivAt_scalarWave μ, continuous_iff_continuousAt.2 fun t =>
-      (hasDerivAt_scalarWaveDeriv μ t).continuousAt, ∅, countable_empty, fun t _ => ?_⟩
-    refine (hasDerivAt_scalarWaveDeriv μ t).congr_deriv ?_
-    rw [rescaledEnergy, Real.sq_sqrt (add_nonneg (sq_nonneg _) hμ), real_smul]
-    push_cast
-    ring
-  have hconj := hsol.map (Complex.conjCLE : ℂ →L[ℝ] ℂ)
-  simp only [ContinuousLinearEquiv.coe_coe, conjCLE_apply] at hconj
-  -- the Wronskian at every time
+  have hsol := isSecondOrderSolution_scalarWave hμ
   have hW : ∀ t, scalarWave μ t * conj (scalarWaveDeriv μ t)
-      - conj (scalarWave μ t) * scalarWaveDeriv μ t = I * D := fun t => by
-    have h := hsol.map (Complex.conjCLE : ℂ →L[ℝ] ℂ)
-    have := hsol.wronskian_eq h t 0
-    simp only [ContinuousLinearEquiv.coe_coe, conjCLE_apply] at this
-    linear_combination this + hW0
+      - conj (scalarWave μ t) * scalarWaveDeriv μ t = I * D :=
+    wronskian_scalarWave hμ
   -- the mode
   set q : ℝ → ℂ := fun t => N * conj (scalarWave μ (-t)) with hq
   set p : ℝ → ℂ := fun t => -(N * conj (scalarWaveDeriv μ (-t))) with hp
@@ -313,49 +378,7 @@ private theorem exists_rescaled_mode {μ : ℝ} (hμ : 0 ≤ μ) :
   · -- expand `x(-t)` in `x` and `x̄`
     set c : ℂ := 2 * R / (I * D) with hc
     set d : ℂ := -(2 * x₀ * x₁) / (I * D) with hd
-    have hID : I * (D : ℂ) ≠ 0 := mul_ne_zero I_ne_zero (ofReal_ne_zero.2 hD0.ne')
-    have hRe : (2 : ℂ) * R = x₀ * conj x₁ + conj x₀ * x₁ := by
-      have h := add_conj (x₀ * conj x₁)
-      rw [map_mul, conj_conj, ← hR] at h
-      rw [h]
-      push_cast
-      ring
-    have hrefl : IsSecondOrderSolution (fun t => -rescaledEnergy μ t ^ 2)
-        (fun t => scalarWave μ (-t)) (fun t => -scalarWaveDeriv μ (-t)) := by
-      have h1 : ∀ t, HasDerivAt (fun t => scalarWave μ (-t)) (-scalarWaveDeriv μ (-t)) t :=
-        fun t => ((hasDerivAt_scalarWave μ (-t)).scomp t (hasDerivAt_neg t)).congr_deriv
-          (neg_one_smul ℝ _)
-      have h2 : ∀ t, HasDerivAt (fun t => -scalarWaveDeriv μ (-t))
-          ((-rescaledEnergy μ t ^ 2 : ℝ) • scalarWave μ (-t)) t := fun t => by
-        refine ((hasDerivAt_scalarWaveDeriv μ (-t)).scomp t (hasDerivAt_neg t)).fun_neg
-          |>.congr_deriv ?_
-        simp only [rescaledEnergy, Real.sq_sqrt (add_nonneg (sq_nonneg _) hμ), real_smul]
-        push_cast
-        ring
-      exact ⟨h1, continuous_iff_continuousAt.2 fun t => (h2 t).continuousAt, ∅,
-        countable_empty, fun t _ => h2 t⟩
-    have hcomb := (hsol.map ((ContinuousLinearMap.mul ℂ ℂ c).restrictScalars ℝ)).add
-      (hconj.map ((ContinuousLinearMap.mul ℂ ℂ d).restrictScalars ℝ))
-    simp only [ContinuousLinearMap.coe_restrictScalars', ContinuousLinearMap.mul_apply']
-      at hcomb
-    have hq_cont : Continuous fun t => -rescaledEnergy μ t ^ 2 := by
-      unfold rescaledEnergy
-      fun_prop
-    have h0 : scalarWave μ (-0) = c * scalarWave μ 0 + d * conj (scalarWave μ 0) := by
-      rw [neg_zero, ← hx₀, hc, hd, hRe]
-      field_simp
-      linear_combination -(x₀ * hW0)
-    have h0' : -scalarWaveDeriv μ (-0)
-        = c * scalarWaveDeriv μ 0 + d * conj (scalarWaveDeriv μ 0) := by
-      rw [neg_zero, ← hx₁, hc, hd, hRe]
-      field_simp
-      linear_combination x₁ * hW0
-    have hexp : ∀ t, scalarWave μ (-t) = c * scalarWave μ t + d * conj (scalarWave μ t) ∧
-        -scalarWaveDeriv μ (-t)
-          = c * scalarWaveDeriv μ t + d * conj (scalarWaveDeriv μ t) := by
-      intro t
-      have h := hrefl.ext hcomb (isRegularCoefficient_of_continuous hq_cont) (x₀ := 0) h0 h0'
-      exact ⟨congrFun h.1 t, congrFun h.2 t⟩
+    have hexp := scalarWave_neg hμ hD0.ne' hR hD hc hd
     have key : ∀ t, negativeAmplitude (rescaledEnergy μ t) (q t) (p t)
         = N * (conj c * conj (positiveAmplitude (rescaledEnergy μ t) (scalarWave μ t)
             (scalarWaveDeriv μ t))

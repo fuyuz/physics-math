@@ -236,7 +236,7 @@ theorem comes_from_infinity_iff (h : IsEquatorialGeodesic rs hrs 0 x s) (hrs0 : 
     have e : (fun l => copyCurve z E c t₀ σ φ₀ l 1) = fun l => z (E * l + c) 1 :=
       funext fun l => by simp [copyCurve]
     rw [e]
-    exact (hz.tendsto_radius_atBot hr₀).comp
+    exact (hz.tendsto_radius_atBot).comp
       (tendsto_atBot_add_const_right _ c (tendsto_id.const_mul_atBot hE))
 
 /-- **On the photon sphere the half of the sky on the side of the black hole is dark**: no light

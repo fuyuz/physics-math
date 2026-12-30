@@ -136,7 +136,7 @@ theorem mean_wall_eq (hp : SolvesMasterEquation (fun _ => chainRates 1) p (Ici 0
     meanOf (p t) (fun σ => occupation (walls σ) e) = ringSolution N t (1 : ZMod N).val / 2 := by
   have hinv : IsTranslationInvariant (p t) := isTranslationInvariant_of_solves hp
     (h0 ▸ isTranslationInvariant_uniformSpins) ht
-  have hsum := (isDistribution_of_solves_Ici (isRateMatrix_chainRates zero_le_one le_rfl) hp
+  have hsum := (isDistribution_of_solves_Ici (isRateMatrix_chainRates (by norm_num) le_rfl) hp
     (h0 ▸ isDistribution_uniformSpins) ht).sum_eq_one
   have h := meanOf_spin_mul_of_invariant hinv e (e + 1)
   rw [add_sub_cancel_left] at h

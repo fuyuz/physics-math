@@ -4,6 +4,7 @@ public import Mathlib.Analysis.Calculus.ContDiff.RCLike
 public import Mathlib.Analysis.ODE.ExistUnique
 public import Mathlib.Analysis.SpecialFunctions.Complex.Arg
 public import PhysicsMath.ClassicalMechanics.Kepler.EllipticMotion
+public import PhysicsMath.Mathematics.AutonomousUniqueness
 
 /-!
 # Every bound orbit is elliptic: Kepler's third law
@@ -51,28 +52,7 @@ theorem eqOn_of_hasDerivAt {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F
     (hy : ∀ t ∈ s, y t ∈ U ∧ HasDerivAt y (f (y t)) t)
     (hz : ∀ t ∈ s, z t ∈ U ∧ HasDerivAt z (f (z t)) t) {t₀ : ℝ} (h₀ : t₀ ∈ s)
     (h : y t₀ = z t₀) : EqOn y z s := by
-  have local_unique : ∀ t ∈ s, y t = z t → y =ᶠ[𝓝 t] z := by
-    intro t ht heq
-    obtain ⟨K, V, hV, hK⟩ := (hf.contDiffAt (hU.mem_nhds (hy t ht).1)).exists_lipschitzOnWith
-    have hmem : ∀ w : ℝ → F, (∀ r ∈ s, w r ∈ U ∧ HasDerivAt w (f (w r)) r) → w t = y t →
-        ∀ᶠ r in 𝓝 t, HasDerivAt w (f (w r)) r ∧ w r ∈ V := by
-      intro w hw hwt
-      have hcont : ContinuousAt w t := (hw t ht).2.continuousAt
-      filter_upwards [hs.mem_nhds ht, hcont.preimage_mem_nhds (hwt ▸ hV)] with r hr hr'
-      exact ⟨(hw r hr).2, hr'⟩
-    exact ODE_solution_unique_of_eventually (v := fun _ => f) (s := fun _ => V) (K := K)
-      (Eventually.of_forall fun _ => hK) (hmem y hy rfl) (hmem z hz heq.symm) heq
-  have hsub : s ⊆ {t | y =ᶠ[𝓝 t] z} := by
-    refine hs'.subset_of_closure_inter_subset isOpen_setOfPred_eventually_nhds
-      ⟨t₀, h₀, local_unique t₀ h₀ h⟩ ?_
-    rintro t ⟨htc, ht⟩
-    refine local_unique t ht ?_
-    have : (𝓝[{t | y =ᶠ[𝓝 t] z}] t).NeBot := mem_closure_iff_nhdsWithin_neBot.1 htc
-    refine tendsto_nhds_unique_of_eventuallyEq
-      ((hy t ht).2.continuousAt.tendsto.mono_left nhdsWithin_le_nhds)
-      ((hz t ht).2.continuousAt.tendsto.mono_left (nhdsWithin_le_nhds (s := {t | y =ᶠ[𝓝 t] z}))) ?_
-    exact eventually_nhdsWithin_of_forall fun r hr => hr.self_of_nhds
-  exact fun t ht => (hsub ht).self_of_nhds
+  exact Mathematics.eqOn_of_hasDerivAt_contDiffOn hU hf hs hs' hy hz h₀ h
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 

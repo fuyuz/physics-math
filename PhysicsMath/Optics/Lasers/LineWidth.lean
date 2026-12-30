@@ -17,9 +17,10 @@ noise makes it diffuse, `∂ₜp = D ∂_φ² p` with `D = q/(2 I₀)`. Then `�
 `D`: the line becomes narrower in proportion to the inverse of the intensity.
 
 ## Physical assumptions
-The diffusion of the phase on the circle (`IsPhaseDiffusion`) is an input; `q` measures the noise
-of spontaneous emission. The spectrum of the field is taken to be that of its phase at constant
-amplitude, with the correlation `⟨e^{iφ(t)}⟩/⟨e^{iφ(0)}⟩` of a phase that is known at the start.
+The diffusion of the phase on the circle (`IsPhaseDiffusion`) is an input, and so is the value
+`D = q/(2 I₀)` of its constant, where `q` measures the noise of spontaneous emission.
+The spectrum of the field is taken to be that of its phase at constant amplitude, with the correlation
+`⟨e^{iφ(t)}⟩/⟨e^{iφ(0)}⟩` of a phase that is known at the start.
 
 ## Main definitions
 - `IsPhaseDiffusion D p`, `phaseMoment p t`, `lineSpectrum D ν`
@@ -27,13 +28,14 @@ amplitude, with the correlation `⟨e^{iφ(t)}⟩/⟨e^{iφ(0)}⟩` of a phase t
 ## Main results
 - `IsPhaseDiffusion.phaseMoment_eq`: `⟨e^{iφ}⟩(t) = e^{-Dt} ⟨e^{iφ}⟩(0)`
 - `IsPhaseDiffusion.spectrum_eq`: **the Lorentzian line**
-- `lineSpectrum_halfWidth`, `lineWidth_strictAntiOn`: the half width `D = q/(2 I₀)` falls with
-  the intensity
+- `lineSpectrum_halfWidth`: the half width of the line is `D`
+- `lineWidth_strictAntiOn`: the value `q/(2 I₀)` assumed for `D` falls with the intensity
 - `isPhaseDiffusion_example`: a solution
 
 ## Not covered
-The derivation of the diffusion of the phase from the equation of the field with noise, the
-fluctuations of the amplitude, and the enhancement of the width in semiconductor lasers.
+The derivation of the diffusion of the phase and of its constant `q/(2 I₀)` from the equation of
+the field with noise, the fluctuations of the amplitude, and the enhancement of the width in
+semiconductor lasers.
 
 ## References
 - A. L. Schawlow, C. H. Townes, *Infrared and Optical Masers*, Phys. Rev. 112, 1940 (1958)
@@ -215,7 +217,8 @@ theorem lineSpectrum_halfWidth (hD : 0 < D) (ν : ℝ) :
   · rw [div_lt_div_iff_of_pos_left hD h2 h1, two_mul, add_lt_add_iff_left, sq_lt_sq,
       abs_of_pos hD]
 
-/-- **The width `q/(2 I₀)` of Schawlow and Townes falls with the intensity** `I₀`. -/
+/-- **The width of Schawlow and Townes falls with the intensity** `I₀`: the value `q/(2 I₀)` of the
+constant `D`, which is an input here, is strictly decreasing. -/
 theorem lineWidth_strictAntiOn {q : ℝ} (hq : 0 < q) :
     StrictAntiOn (fun I₀ : ℝ => q / (2 * I₀)) (Ioi 0) := fun x hx y _ hxy =>
   div_lt_div_of_pos_left hq (mul_pos two_pos hx) (by linarith)

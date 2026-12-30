@@ -2,6 +2,7 @@ module
 
 public import PhysicsMath.Mathematics.FiniteChainPoincare
 public import PhysicsMath.Mathematics.FirstJumpSeries
+public import PhysicsMath.Mathematics.HalfLineODE
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.Uncertainty.Poisson
 
 /-!
@@ -208,6 +209,93 @@ private theorem sum_stationary_generator_self (hπ : IsStationaryDistribution r 
   simp only [h2]
   rw [Finset.sum_sub_distrib, h0, h1, zero_sub]
 
+omit [DecidableEq ι] in
+/-- The mean of the norms is at most the root of the mean square. -/
+private theorem sum_mul_norm_le_sqrt (hd : IsDistribution π) (h : ι → ℂ) :
+    ∑ k, π k * ‖h k‖ ≤ √(∑ k, π k * ((h k).re ^ 2 + (h k).im ^ 2)) := by
+  have hE : ∑ k, π k * ((h k).re ^ 2 + (h k).im ^ 2) = ∑ k, π k * ‖h k‖ ^ 2 := by
+    refine Finset.sum_congr rfl fun k _ => ?_
+    rw [Complex.sq_norm, normSq_apply]
+    ring
+  refine Real.le_sqrt_of_sq_le ?_
+  have h1 := Finset.sum_mul_sq_le_sq_mul_sq Finset.univ (fun k => √(π k))
+    (fun k => √(π k) * ‖h k‖)
+  have e1 : ∀ k, √(π k) * (√(π k) * ‖h k‖) = π k * ‖h k‖ := fun k => by
+    rw [← mul_assoc, Real.mul_self_sqrt (hd.nonneg k)]
+  simp only [e1, mul_pow, Real.sq_sqrt (hd.nonneg _), hd.sum_eq_one, one_mul] at h1
+  rwa [hE]
+
+/-- **The mean square deviation relaxes**: deviations `h` with mean zero that obey
+`h' = lam (W h) + iΩ (h + b) - z`, with `‖b‖ ≤ 1`, have a mean square that decreases at the rate
+`lam γ` above the level `(M/(lam γ))²`, where `γ` is the gap of the chain and `|Ω| ≤ M`. -/
+private theorem energy_rate_le (hd : IsDistribution π) (hπ : IsStationaryDistribution r π)
+    {γ lam M : ℝ} (hγ : 0 < γ) (hlam : 0 < lam) (hM0 : 0 ≤ M) (hΩM : ∀ k, |Ω k| ≤ M)
+    (hP : ∀ f : ι → ℝ, ∑ k, π k * f k = 0 → γ * ∑ k, π k * f k ^ 2 ≤ chainDirichletForm r π f)
+    {h : ι → ℂ} {b z : ℂ} (hsum_re : ∑ k, π k * (h k).re = 0)
+    (hsum_im : ∑ k, π k * (h k).im = 0) (hb : ‖b‖ ≤ 1) {u : ι → ℂ}
+    (hu : ∀ k, u k = (lam : ℂ) * ∑ j, (jumpRate r k j : ℂ) * (h j - h k)
+      + Ω k * I * (h k + b) - z) :
+    ∑ k, π k * (2 * (h k).re * (u k).re + 2 * (h k).im * (u k).im)
+      + lam * γ * ((∑ k, π k * ((h k).re ^ 2 + (h k).im ^ 2)) - (M / (lam * γ)) ^ 2) ≤ 0 := by
+  set E : ℝ := ∑ k, π k * ((h k).re ^ 2 + (h k).im ^ 2) with hE
+  have hE0 : 0 ≤ E := Finset.sum_nonneg fun k _ => mul_nonneg (hd.nonneg k) (by positivity)
+  -- split into jumps, frequencies and the motion of the mean
+  have hsplit : ∀ k, π k * (2 * (h k).re * (u k).re + 2 * (h k).im * (u k).im)
+      = lam * (π k * (2 * (h k).re * ∑ j, jumpRate r k j * ((h j).re - (h k).re)))
+        + lam * (π k * (2 * (h k).im * ∑ j, jumpRate r k j * ((h j).im - (h k).im)))
+        + π k * (2 * Ω k * ((h k).im * b.re - (h k).re * b.im))
+        - (2 * z.re * (π k * (h k).re) + 2 * z.im * (π k * (h k).im)) := by
+    intro k
+    have hLre : (∑ j, (jumpRate r k j : ℂ) * (h j - h k)).re
+        = ∑ j, jumpRate r k j * ((h j).re - (h k).re) := by
+      simp only [re_sum, re_ofReal_mul, sub_re]
+    have hLim : (∑ j, (jumpRate r k j : ℂ) * (h j - h k)).im
+        = ∑ j, jumpRate r k j * ((h j).im - (h k).im) := by
+      simp only [im_sum, im_ofReal_mul, sub_im]
+    simp only [hu, ← hLre, ← hLim, sub_re, sub_im, add_re, add_im, mul_re, mul_im,
+      ofReal_re, ofReal_im, I_re, I_im]
+    ring
+  simp only [hsplit, Finset.sum_sub_distrib, Finset.sum_add_distrib, ← Finset.mul_sum, hsum_re,
+    hsum_im, sum_stationary_generator_self hπ, mul_zero, add_zero, sub_zero]
+  have hD := add_le_add (hP _ hsum_re) (hP _ hsum_im)
+  have hEsplit : γ * ∑ k, π k * (h k).re ^ 2 + γ * ∑ k, π k * (h k).im ^ 2 = γ * E := by
+    rw [← mul_add, ← Finset.sum_add_distrib]
+    simp only [hE, mul_add]
+  rw [hEsplit] at hD
+  have hcross : ∑ k, π k * (2 * Ω k * ((h k).im * b.re - (h k).re * b.im)) ≤ 2 * M * √E := by
+    refine le_trans ?_ (mul_le_mul_of_nonneg_left (sum_mul_norm_le_sqrt hd h)
+      (mul_nonneg zero_le_two hM0))
+    rw [Finset.mul_sum]
+    refine Finset.sum_le_sum fun k _ => ?_
+    have h1 : |(h k).im * b.re - (h k).re * b.im| ≤ ‖h k‖ := by
+      have h2 : (h k).im * b.re - (h k).re * b.im = (h k * conj b).im := by
+        rw [mul_im, conj_re, conj_im]
+        ring
+      rw [h2]
+      refine (abs_im_le_norm _).trans ?_
+      rw [norm_mul, norm_conj]
+      exact mul_le_of_le_one_right (norm_nonneg _) hb
+    have h3 : 2 * Ω k * ((h k).im * b.re - (h k).re * b.im) ≤ 2 * M * ‖h k‖ := by
+      refine (le_abs_self _).trans ?_
+      rw [abs_mul, abs_mul, abs_two]
+      exact mul_le_mul (mul_le_mul_of_nonneg_left (hΩM k) zero_le_two) h1 (abs_nonneg _)
+        (mul_nonneg zero_le_two hM0)
+    have h4 := mul_le_mul_of_nonneg_left h3 (hd.nonneg k)
+    linarith
+  have hc : 0 < lam * γ := mul_pos hlam hγ
+  have hyoung : 2 * M * √E ≤ lam * γ * E + lam * γ * (M / (lam * γ)) ^ 2 := by
+    have h1 := two_mul_le_add_sq (√E) (M / (lam * γ))
+    rw [Real.sq_sqrt hE0] at h1
+    have h2 := mul_le_mul_of_nonneg_left h1 hc.le
+    have e2 : lam * γ * (2 * √E * (M / (lam * γ))) = 2 * M * √E := by
+      have := hlam.ne'
+      have := hγ.ne'
+      field_simp
+    rw [e2, mul_add] at h2
+    exact h2
+  have h5 := mul_le_mul_of_nonneg_left hD hlam.le
+  linarith
+
 /-- **Motional narrowing**: if all rates of an irreducible chain are multiplied by `lam → ∞`, the
 phase factor at a fixed time tends to `e^{i⟨Ω⟩t}`, whatever the initial state is: only the mean
 frequency `⟨Ω⟩ = ∑ πᵢ Ωᵢ` is seen. -/
@@ -283,27 +371,11 @@ theorem tendsto_meanPhase_fast (hr : IsRateMatrix r) (hirr : IsIrreducible r)
         he]
       ring
     have hgbn : ∀ s, 0 ≤ s → ‖gb s‖ ≤ 1 := fun s hs => by
-      refine (norm_sum_le _ _).trans ?_
-      rw [← hd.sum_eq_one]
-      refine Finset.sum_le_sum fun k _ => ?_
-      rw [norm_mul, norm_real, Real.norm_of_nonneg (hd.nonneg k)]
-      exact mul_le_of_le_one_right (hd.nonneg k) (hg1 k s hs)
+      have e : gb s = jumpSignal (fun i j => lam * r i j) Ω π s := by
+        simp only [jumpSignal, hgb, gm _ s hs]
+      exact e ▸ norm_jumpSignal_le_one hr' Ω hd hs
     -- the mean square deviation from the mean
     set E : ℝ → ℝ := fun s => ∑ k, π k * ((h k s).re ^ 2 + (h k s).im ^ 2) with hE
-    have hE0 : ∀ s, 0 ≤ E s := fun s =>
-      Finset.sum_nonneg fun k _ => mul_nonneg (hd.nonneg k) (by positivity)
-    have hEn : ∀ s, E s = ∑ k, π k * ‖h k s‖ ^ 2 := fun s => by
-      refine Finset.sum_congr rfl fun k _ => ?_
-      rw [Complex.sq_norm, normSq_apply]
-      ring
-    have habs : ∀ s, ∑ k, π k * ‖h k s‖ ≤ √(E s) := fun s => by
-      refine Real.le_sqrt_of_sq_le ?_
-      have h1 := Finset.sum_mul_sq_le_sq_mul_sq Finset.univ (fun k => √(π k))
-        (fun k => √(π k) * ‖h k s‖)
-      have e1 : ∀ k, √(π k) * (√(π k) * ‖h k s‖) = π k * ‖h k s‖ := fun k => by
-        rw [← mul_assoc, Real.mul_self_sqrt (hd.nonneg k)]
-      simp only [e1, mul_pow, Real.sq_sqrt (hd.nonneg _), hd.sum_eq_one, one_mul] at h1
-      rwa [hEn]
     set B : ℝ := (M / (lam * γ)) ^ 2 with hB
     have hEd : ∀ s, 0 ≤ s → ∃ E', E' + lam * γ * (E s - B) ≤ 0 ∧ HasDerivAt E E' s := by
       intro s hs
@@ -316,94 +388,23 @@ theorem tendsto_meanPhase_fast (hr : IsRateMatrix r) (hirr : IsIrreducible r)
       have hEd := HasDerivAt.fun_sum (u := Finset.univ) fun k _ =>
         (((hre k).fun_pow 2).add ((him k).fun_pow 2)).const_mul (π k)
       refine ⟨_, ?_, hEd⟩
-      -- split into jumps, frequencies and the motion of the mean
-      set z : ℂ := Ωb * I * gb s + e s with hz
-      have hsplit : ∀ k, π k * (((2 : ℕ) : ℝ) * (h k s).re ^ (2 - 1) * (u k).re
-            + ((2 : ℕ) : ℝ) * (h k s).im ^ (2 - 1) * (u k).im)
-          = lam * (π k * (2 * (h k s).re * ∑ j, jumpRate r k j * ((h j s).re - (h k s).re)))
-            + lam * (π k * (2 * (h k s).im * ∑ j, jumpRate r k j * ((h j s).im - (h k s).im)))
-            + π k * (2 * Ω k * ((h k s).im * (gb s).re - (h k s).re * (gb s).im))
-            - (2 * z.re * (π k * (h k s).re) + 2 * z.im * (π k * (h k s).im)) := by
-        intro k
-        have hg : g k s = h k s + gb s := by simp only [hh, sub_add_cancel]
-        have hLre : (L k s).re = ∑ j, jumpRate r k j * ((h j s).re - (h k s).re) := by
-          simp only [hL, re_sum, re_ofReal_mul, sub_re]
-        have hLim : (L k s).im = ∑ j, jumpRate r k j * ((h j s).im - (h k s).im) := by
-          simp only [hL, im_sum, im_ofReal_mul, sub_im]
-        simp only [hu, hg, ← hLre, ← hLim, sub_re, sub_im, add_re, add_im, mul_re, mul_im,
-          ofReal_re, ofReal_im, I_re, I_im]
-        push_cast
-        ring
-      simp only [hsplit, Finset.sum_sub_distrib, Finset.sum_add_distrib, ← Finset.mul_sum, hsum_re,
-        hsum_im, sum_stationary_generator_self hπ, mul_zero, add_zero, sub_zero]
-      have hD := add_le_add (hP _ (hsum_re s)) (hP _ (hsum_im s))
-      have hEsplit : γ * ∑ k, π k * (h k s).re ^ 2 + γ * ∑ k, π k * (h k s).im ^ 2 = γ * E s := by
-        rw [← mul_add, ← Finset.sum_add_distrib]
-        simp only [hE, mul_add]
-      rw [hEsplit] at hD
-      have hcross : ∑ k, π k * (2 * Ω k * ((h k s).im * (gb s).re - (h k s).re * (gb s).im))
-          ≤ 2 * M * √(E s) := by
-        refine le_trans ?_ (mul_le_mul_of_nonneg_left (habs s)
-          (mul_nonneg zero_le_two hM0))
-        rw [Finset.mul_sum]
-        refine Finset.sum_le_sum fun k _ => ?_
-        have h1 : |(h k s).im * (gb s).re - (h k s).re * (gb s).im| ≤ ‖h k s‖ := by
-          have h2 : (h k s).im * (gb s).re - (h k s).re * (gb s).im
-              = (h k s * conj (gb s)).im := by
-            rw [mul_im, conj_re, conj_im]
-            ring
-          rw [h2]
-          refine (abs_im_le_norm _).trans ?_
-          rw [norm_mul, norm_conj]
-          exact mul_le_of_le_one_right (norm_nonneg _) (hgbn s hs)
-        have h3 : 2 * Ω k * ((h k s).im * (gb s).re - (h k s).re * (gb s).im)
-            ≤ 2 * M * ‖h k s‖ := by
-          refine (le_abs_self _).trans ?_
-          rw [abs_mul, abs_mul, abs_two]
-          exact mul_le_mul (mul_le_mul_of_nonneg_left (hΩM k) zero_le_two) h1 (abs_nonneg _)
-            (mul_nonneg zero_le_two hM0)
-        have h4 := mul_le_mul_of_nonneg_left h3 (hd.nonneg k)
-        linarith
-      have hc : 0 < lam * γ := mul_pos hlam hγ
-      have hyoung : 2 * M * √(E s) ≤ lam * γ * E s + lam * γ * B := by
-        have h1 := two_mul_le_add_sq (√(E s)) (M / (lam * γ))
-        rw [Real.sq_sqrt (hE0 s), ← hB] at h1
-        have h2 := mul_le_mul_of_nonneg_left h1 hc.le
-        have e2 : lam * γ * (2 * √(E s) * (M / (lam * γ))) = 2 * M * √(E s) := by
-          have := hlam.ne'
-          have := hγ.ne'
-          field_simp
-        rw [e2, mul_add] at h2
-        exact h2
-      have h5 := mul_le_mul_of_nonneg_left hD hlam.le
-      linarith
+      simp only [Nat.cast_ofNat, Nat.add_one_sub_one, pow_one]
+      refine energy_rate_le hd hπ hγ hlam hM0 hΩM hP (hsum_re s) (hsum_im s) (hgbn s hs)
+        (z := Ωb * I * gb s + e s) fun k => ?_
+      have hg : h k s + gb s = g k s := by simp only [hh, sub_add_cancel]
+      simp only [hu, hg, hL]
+    have h0 : ∀ k, h k 0 = 0 := fun k => by
+      simp only [hh, hgb, g0, mul_one, ← ofReal_sum, hd.sum_eq_one, ofReal_one, sub_self]
     have hEB : ∀ s, 0 ≤ s → E s ≤ B := by
       intro s hs
-      set F : ℝ → ℝ := fun s => (E s - B) * Real.exp (lam * γ * s) with hF
-      have hFd : ∀ s, 0 ≤ s → ∃ F' ≤ 0, HasDerivAt F F' s := fun s hs => by
-        obtain ⟨E', hle, hd'⟩ := hEd s hs
-        have hex : HasDerivAt (fun s => Real.exp (lam * γ * s))
-            (Real.exp (lam * γ * s) * (lam * γ)) s := by
-          simpa using ((hasDerivAt_id s).const_mul (lam * γ)).exp
-        refine ⟨_, ?_, (hd'.sub_const B).mul hex⟩
-        have h1 := mul_nonpos_of_nonpos_of_nonneg hle (Real.exp_pos (lam * γ * s)).le
-        linarith
-      have hanti : AntitoneOn F (Ici 0) := by
-        choose! F' hle hF' using hFd
-        refine antitoneOn_of_hasDerivWithinAt_nonpos (f' := F') (convex_Ici 0)
-          (fun s hs => (hF' s hs).continuousAt.continuousWithinAt) (fun s hs => ?_) fun s hs => ?_
-        · exact (hF' s (interior_subset (s := Ici (0 : ℝ)) hs)).hasDerivWithinAt
-        · exact hle s (interior_subset (s := Ici (0 : ℝ)) hs)
-      have h1 := hanti self_mem_Ici hs hs
-      have h2 : E 0 = 0 := by
-        have h3 : ∀ k, h k 0 = 0 := fun k => by
-          simp only [hh, hgb, g0, mul_one, ← ofReal_sum, hd.sum_eq_one, ofReal_one, sub_self]
-        simp [hE, h3]
-      have h4 : F 0 ≤ 0 := by
-        simp only [hF, h2, zero_sub, mul_zero, Real.exp_zero, mul_one, neg_nonpos]
+      choose! E' hle hE' using hEd
+      refine le_of_deriv_nonpos_above (fun s hs => (hE' s hs).hasDerivWithinAt) ?_
+        (fun s hs hlt => ?_) hs
+      · have h2 : E 0 = 0 := by simp [hE, h0]
+        rw [h2]
         exact sq_nonneg _
-      have h5 := nonpos_of_mul_nonpos_left (h1.trans h4) (Real.exp_pos _)
-      linarith
+      · have h1 := mul_pos (mul_pos hlam hγ) (sub_pos.2 hlt)
+        linarith [hle s hs]
     have hsqrt : ∀ s, 0 ≤ s → √(E s) ≤ M / (lam * γ) := fun s hs => by
       refine (Real.sqrt_le_sqrt (hEB s hs)).trans_eq (Real.sqrt_sq ?_)
       exact div_nonneg hM0 (mul_pos hlam hγ).le
@@ -412,7 +413,8 @@ theorem tendsto_meanPhase_fast (hr : IsRateMatrix r) (hirr : IsIrreducible r)
       rw [he]
       simp only [norm_mul, norm_I, one_mul]
       refine (norm_sum_le _ _).trans ?_
-      refine le_trans ?_ (mul_le_mul_of_nonneg_left ((habs s).trans (hsqrt s hs))
+      refine le_trans ?_ (mul_le_mul_of_nonneg_left
+        ((sum_mul_norm_le_sqrt hd fun k => h k s).trans (hsqrt s hs))
         (mul_nonneg zero_le_two hM0))
       rw [Finset.mul_sum]
       refine Finset.sum_le_sum fun k _ => ?_
@@ -424,40 +426,18 @@ theorem tendsto_meanPhase_fast (hr : IsRateMatrix r) (hirr : IsIrreducible r)
       have h2 := mul_le_mul_of_nonneg_right h1 (mul_nonneg (hd.nonneg k) (norm_nonneg (h k s)))
       linarith
     have hmean : ‖gb t - cexp (Ωb * t * I)‖ ≤ 2 * M * (M / (lam * γ)) * t := by
-      set D : ℝ → ℂ := fun s => cexp (-(Ωb * s * I)) * gb s with hD
-      have hDd : ∀ s : ℝ, HasDerivAt D (cexp (-(Ωb * s * I)) * e s) s := fun s => by
-        have h1 : HasDerivAt (fun s : ℝ => cexp (-(Ωb * s * I)))
-            (cexp (-(Ωb * s * I)) * -(Ωb * I)) s := by
-          simpa using (((hasDerivAt_id (s : ℂ)).const_mul (Ωb : ℂ)).mul_const I).neg.cexp
-            |>.comp_ofReal
-        refine (h1.mul (gbd s)).congr_deriv ?_
-        ring
-      have hbound := norm_image_sub_le_of_norm_deriv_le_segment' (f := D) (a := 0) (b := t)
-        (f' := fun s => cexp (-(Ωb * s * I)) * e s) (C := 2 * M * (M / (lam * γ)))
-        (fun s _ => (hDd s).hasDerivWithinAt) (fun s hs => ?_) t ⟨ht, le_rfl⟩
-      · have hD0 : D 0 = 1 := by
-          simp only [hD, ofReal_zero, mul_zero, zero_mul, neg_zero, Complex.exp_zero, hgb,
-            g0, mul_one, ← ofReal_sum, hd.sum_eq_one, ofReal_one]
-        have h1 : cexp (Ωb * t * I) * cexp (-(Ωb * t * I)) = 1 := by
-          rw [← Complex.exp_add, add_neg_cancel, Complex.exp_zero]
-        have h2 : gb t - cexp (Ωb * t * I) = cexp (Ωb * t * I) * (D t - 1) := by
-          simp only [hD]
-          linear_combination (-gb t) * h1
-        have h3 : ‖cexp (Ωb * t * I)‖ = 1 := by
-          rw [← ofReal_mul, norm_exp_ofReal_mul_I]
-        rw [h2, norm_mul, h3, one_mul, ← hD0]
-        rwa [sub_zero] at hbound
-      · have h1 : ‖cexp (-(Ωb * s * I))‖ = 1 := by
-          rw [← ofReal_mul, ← neg_mul, ← ofReal_neg, norm_exp_ofReal_mul_I]
-        rw [norm_mul, h1, one_mul]
-        exact hen s hs.1
+      refine norm_sub_cexp_le_of_deriv gbd ?_ hen ht
+      simp only [hgb, g0, mul_one, ← ofReal_sum, hd.sum_eq_one, ofReal_one]
     have hdev : ‖h i t‖ ≤ √(B / π i) := by
       refine Real.le_sqrt_of_sq_le ?_
       rw [le_div_iff₀ (hpos i), mul_comm]
       refine le_trans ?_ (hEB t ht)
-      rw [hEn]
-      exact Finset.single_le_sum (f := fun k => π k * ‖h k t‖ ^ 2)
-        (fun k _ => mul_nonneg (hd.nonneg k) (sq_nonneg _)) (Finset.mem_univ i)
+      have e1 : π i * ‖h i t‖ ^ 2 = π i * ((h i t).re ^ 2 + (h i t).im ^ 2) := by
+        rw [Complex.sq_norm, normSq_apply]
+        ring
+      rw [e1]
+      exact Finset.single_le_sum (f := fun k => π k * ((h k t).re ^ 2 + (h k t).im ^ 2))
+        (fun k _ => mul_nonneg (hd.nonneg k) (by positivity)) (Finset.mem_univ i)
     have hsplit : meanPhase (fun i j => lam * r i j) Ω i t - cexp (Ωb * t * I)
         = (gb t - cexp (Ωb * t * I)) + h i t := by
       rw [gm i t ht]

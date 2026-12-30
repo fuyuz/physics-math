@@ -174,6 +174,146 @@ private theorem hasDerivAt_const_div_pow (K c d : ℝ) (n : ℕ) {x : ℝ} (hx :
   field_simp
   ring
 
+private theorem iteratedDeriv_two_eq (p : ℝ → ℝ) : iteratedDeriv 2 p = deriv (deriv p) := by
+  rw [iteratedDeriv_succ, iteratedDeriv_one]
+
+private theorem iteratedDeriv_three_eq (p : ℝ → ℝ) :
+    iteratedDeriv 3 p = deriv (deriv (deriv p)) := by
+  rw [iteratedDeriv_succ, iteratedDeriv_two_eq]
+
+/-- A function with `p' > 0` and vanishing Schwarzian derivative is a Möbius map. -/
+private theorem exists_mobius_of_schwarzian_eq_zero {s : Set ℝ} (hs : IsOpen s)
+    (hc : IsPreconnected s) (hp : ContDiffOn ℝ 3 p s) (h0 : ∀ x ∈ s, 0 < deriv p x) {y : ℝ}
+    (hy : y ∈ s) (hS : ∀ x ∈ s, schwarzian p x = 0) :
+    ∃ a b c d : ℝ, 0 < a * d - b * c ∧
+      ∀ x ∈ s, c * x + d ≠ 0 ∧ p x = (a * x + b) / (c * x + d) := by
+  have hp1 : ContDiffOn ℝ 2 (deriv p) s := hp.deriv_of_isOpen hs (by norm_num)
+  have hp2 : ContDiffOn ℝ 1 (deriv (deriv p)) s := hp1.deriv_of_isOpen hs (by norm_num)
+  have d0 : ∀ x ∈ s, HasDerivAt p (deriv p x) x := fun x hx =>
+    ((hp.differentiableOn (by norm_num)).differentiableAt (hs.mem_nhds hx)).hasDerivAt
+  have d1 : ∀ x ∈ s, HasDerivAt (deriv p) (deriv (deriv p) x) x := fun x hx =>
+    ((hp1.differentiableOn (by norm_num)).differentiableAt (hs.mem_nhds hx)).hasDerivAt
+  have d2 : ∀ x ∈ s, HasDerivAt (deriv (deriv p)) (deriv (deriv (deriv p)) x) x := fun x hx =>
+    ((hp2.differentiableOn (by norm_num)).differentiableAt (hs.mem_nhds hx)).hasDerivAt
+  -- `w = p'^(-1/2)` is affine
+  set w : ℝ → ℝ := fun x => (√(deriv p x))⁻¹ with hw
+  set w' : ℝ → ℝ := fun x => -(deriv (deriv p) x / (2 * deriv p x) * w x) with hw'
+  have hwpos : ∀ x ∈ s, 0 < w x := fun x hx => inv_pos.2 (Real.sqrt_pos.2 (h0 x hx))
+  have hdw : ∀ x ∈ s, HasDerivAt w (w' x) x := fun x hx => by
+    have hq := Real.sqrt_pos.2 (h0 x hx)
+    refine (((d1 x hx).sqrt (h0 x hx).ne').fun_inv hq.ne').congr_deriv ?_
+    have hsq := Real.sq_sqrt (h0 x hx).le
+    have h0' := (h0 x hx).ne'
+    simp only [hw', hw]
+    rw [hsq]
+    field_simp
+  have hdw' : ∀ x ∈ s, HasDerivAt w' 0 x := fun x hx => by
+    have h0' := (h0 x hx).ne'
+    refine (((d2 x hx).fun_div ((d1 x hx).const_mul 2) (mul_ne_zero two_ne_zero h0')).fun_mul
+      (hdw x hx)).fun_neg.congr_deriv ?_
+    have h := hS x hx
+    rw [schwarzian, iteratedDeriv_two_eq, iteratedDeriv_three_eq] at h
+    field_simp at h
+    simp only [hw']
+    field_simp
+    linear_combination (-(√(deriv p x))⁻¹) * h
+  obtain ⟨α, hα⟩ := hs.exists_is_const_of_deriv_eq_zero hc
+    (fun x hx => (hdw' x hx).differentiableAt.differentiableWithinAt)
+    (fun x hx => (hdw' x hx).deriv)
+  obtain ⟨β, hβ⟩ := hs.exists_is_const_of_deriv_eq_zero hc (f := fun x => w x - α * x)
+    (fun x hx => ((hdw x hx).sub ((hasDerivAt_id x).const_mul α)).differentiableAt
+      |>.differentiableWithinAt)
+    (fun x hx => by
+      refine ((hdw x hx).fun_sub ((hasDerivAt_id x).const_mul α)).deriv.trans ?_
+      rw [hα x hx, mul_one, sub_self, Pi.zero_apply])
+  have haff : ∀ x ∈ s, α * x + β = w x := fun x hx => by
+    linear_combination -(hβ x hx)
+  have hne : ∀ x ∈ s, α * x + β ≠ 0 := fun x hx => by
+    rw [haff x hx]
+    exact (hwpos x hx).ne'
+  have hder : ∀ x ∈ s, deriv p x = 1 / (α * x + β) ^ 2 := fun x hx => by
+    rw [haff x hx, hw]
+    simp only
+    rw [inv_pow, Real.sq_sqrt (h0 x hx).le, one_div, inv_inv]
+  -- integrate `p' = (α x + β)⁻²`
+  have key : ∀ q : ℝ → ℝ, (∀ x ∈ s, HasDerivAt q (1 / (α * x + β) ^ 2) x) →
+      ∀ x ∈ s, p x = q x + (p y - q y) := by
+    intro q hq x hx
+    obtain ⟨C, hC⟩ := hs.exists_is_const_of_deriv_eq_zero hc (f := fun x => p x - q x)
+      (fun x hx => ((d0 x hx).sub (hq x hx)).differentiableAt.differentiableWithinAt)
+      (fun x hx => by
+        refine ((d0 x hx).fun_sub (hq x hx)).deriv.trans ?_
+        rw [hder x hx, sub_self, Pi.zero_apply])
+    linear_combination (hC x hx) - (hC y hy)
+  have hβ0 : α = 0 → β ≠ 0 := fun h => by
+    have := hne y hy
+    rwa [h, zero_mul, zero_add] at this
+  by_cases hα0 : α = 0
+  · have hb := hβ0 hα0
+    set C := p y - y / β ^ 2 with hC
+    refine ⟨1 / β ^ 2, C, 0, 1, ?_, fun x hx => ⟨?_, ?_⟩⟩
+    · rw [mul_one, mul_zero, sub_zero]
+      positivity
+    · rw [zero_mul, zero_add]
+      exact one_ne_zero
+    · have := key (fun x => x / β ^ 2) (fun x _ => by
+        refine ((hasDerivAt_id x).div_const (β ^ 2)).congr_deriv ?_
+        rw [hα0, zero_mul, zero_add]) x hx
+      rw [this, hC, zero_mul, zero_add, div_one]
+      ring
+  · set q : ℝ → ℝ := fun x => -(α * (α * x + β))⁻¹ with hq
+    set C := p y - q y with hC
+    refine ⟨C * α ^ 2, C * α * β - 1, α ^ 2, α * β, ?_, fun x hx => ?_⟩
+    · have e : C * α ^ 2 * (α * β) - (C * α * β - 1) * α ^ 2 = α ^ 2 := by ring
+      rw [e]
+      positivity
+    have hn := hne x hx
+    have e : α ^ 2 * x + α * β = α * (α * x + β) := by ring
+    refine ⟨e ▸ mul_ne_zero hα0 hn, ?_⟩
+    have := key q (fun x hx => by
+      have hn := hne x hx
+      refine (((((hasDerivAt_id x).const_mul α).add_const β).const_mul α).fun_inv
+        (mul_ne_zero hα0 hn)).fun_neg.congr_deriv ?_
+      simp only [id_eq]
+      field_simp) x hx
+    rw [this, e, eq_div_iff (mul_ne_zero hα0 hn), ← hC]
+    simp only [hq]
+    field_simp
+    ring
+
+/-- The Schwarzian derivative of a Möbius map with `p' ≠ 0` vanishes. -/
+private theorem schwarzian_eq_zero_of_mobius {s : Set ℝ} (hs : IsOpen s) {a b c d : ℝ}
+    (h : ∀ x ∈ s, c * x + d ≠ 0 ∧ p x = (a * x + b) / (c * x + d))
+    (h0 : ∀ x ∈ s, deriv p x ≠ 0) (hx : x ∈ s) : schwarzian p x = 0 := by
+  set K := a * d - b * c with hK
+  have m0 : ∀ x ∈ s, HasDerivAt p (K / (c * x + d) ^ 2) x := fun x hx => by
+    have hn := (h x hx).1
+    have h1 : HasDerivAt (fun x => (a * x + b) / (c * x + d)) (K / (c * x + d) ^ 2) x := by
+      refine ((((hasDerivAt_id x).const_mul a).add_const b).fun_div
+        (((hasDerivAt_id x).const_mul c).add_const d) hn).congr_deriv ?_
+      simp only [id_eq, hK]
+      ring
+    refine h1.congr_of_eventuallyEq ?_
+    filter_upwards [hs.mem_nhds hx] with z hz using (h z hz).2
+  have m1 : EqOn (deriv p) (fun x => K / (c * x + d) ^ 2) s := fun x hx => (m0 x hx).deriv
+  have m2 : EqOn (deriv (deriv p)) (fun x => -(2 * c * K) / (c * x + d) ^ 3) s := fun x hx => by
+    rw [(m1.eventuallyEq_of_mem (hs.mem_nhds hx)).deriv_eq,
+      (hasDerivAt_const_div_pow K c d 2 (h x hx).1).deriv]
+    norm_num
+  have m3 : deriv (deriv (deriv p)) x = 6 * c ^ 2 * K / (c * x + d) ^ 4 := by
+    rw [(m2.eventuallyEq_of_mem (hs.mem_nhds hx)).deriv_eq,
+      (hasDerivAt_const_div_pow _ c d 3 (h x hx).1).deriv]
+    norm_num
+    ring
+  have hn := (h x hx).1
+  have hK0 : K ≠ 0 := fun hK0 => by
+    refine h0 x hx ?_
+    rw [m1 hx]
+    simp only [hK0, zero_div]
+  rw [schwarzian, iteratedDeriv_two_eq, iteratedDeriv_three_eq, m3, m2 hx, m1 hx]
+  field_simp
+  ring
+
 /-- **The Schwarzian derivative vanishes exactly for Möbius maps**: for `p` three times
 continuously differentiable with `p' > 0` on an open interval `s`. -/
 theorem schwarzian_eq_zero_iff {s : Set ℝ} (hs : IsOpen s) (hc : IsPreconnected s)
@@ -183,133 +323,8 @@ theorem schwarzian_eq_zero_iff {s : Set ℝ} (hs : IsOpen s) (hc : IsPreconnecte
   rcases s.eq_empty_or_nonempty with rfl | ⟨y, hy⟩
   · simp only [mem_empty_iff_false, IsEmpty.forall_iff, implies_true, and_true, true_iff]
     exact ⟨1, 0, 0, 1, by norm_num⟩
-  have hp1 : ContDiffOn ℝ 2 (deriv p) s := hp.deriv_of_isOpen hs (by norm_num)
-  have hp2 : ContDiffOn ℝ 1 (deriv (deriv p)) s := hp1.deriv_of_isOpen hs (by norm_num)
-  have d0 : ∀ x ∈ s, HasDerivAt p (deriv p x) x := fun x hx =>
-    ((hp.differentiableOn (by norm_num)).differentiableAt (hs.mem_nhds hx)).hasDerivAt
-  have d1 : ∀ x ∈ s, HasDerivAt (deriv p) (deriv (deriv p) x) x := fun x hx =>
-    ((hp1.differentiableOn (by norm_num)).differentiableAt (hs.mem_nhds hx)).hasDerivAt
-  have d2 : ∀ x ∈ s, HasDerivAt (deriv (deriv p)) (deriv (deriv (deriv p)) x) x := fun x hx =>
-    ((hp2.differentiableOn (by norm_num)).differentiableAt (hs.mem_nhds hx)).hasDerivAt
-  have e2 : iteratedDeriv 2 p = deriv (deriv p) := by
-    rw [iteratedDeriv_succ, iteratedDeriv_one]
-  have e3 : iteratedDeriv 3 p = deriv (deriv (deriv p)) := by
-    rw [iteratedDeriv_succ, e2]
-  constructor
-  · intro hS
-    -- `w = p'^(-1/2)` is affine
-    set w : ℝ → ℝ := fun x => (√(deriv p x))⁻¹ with hw
-    set w' : ℝ → ℝ := fun x => -(deriv (deriv p) x / (2 * deriv p x) * w x) with hw'
-    have hwpos : ∀ x ∈ s, 0 < w x := fun x hx => inv_pos.2 (Real.sqrt_pos.2 (h0 x hx))
-    have hdw : ∀ x ∈ s, HasDerivAt w (w' x) x := fun x hx => by
-      have hq := Real.sqrt_pos.2 (h0 x hx)
-      refine (((d1 x hx).sqrt (h0 x hx).ne').fun_inv hq.ne').congr_deriv ?_
-      have hsq := Real.sq_sqrt (h0 x hx).le
-      have h0' := (h0 x hx).ne'
-      simp only [hw', hw]
-      rw [hsq]
-      field_simp
-    have hdw' : ∀ x ∈ s, HasDerivAt w' 0 x := fun x hx => by
-      have h0' := (h0 x hx).ne'
-      refine (((d2 x hx).fun_div ((d1 x hx).const_mul 2) (mul_ne_zero two_ne_zero h0')).fun_mul
-        (hdw x hx)).fun_neg.congr_deriv ?_
-      have h := hS x hx
-      rw [schwarzian, e2, e3] at h
-      field_simp at h
-      simp only [hw']
-      field_simp
-      linear_combination (-(√(deriv p x))⁻¹) * h
-    obtain ⟨α, hα⟩ := hs.exists_is_const_of_deriv_eq_zero hc
-      (fun x hx => (hdw' x hx).differentiableAt.differentiableWithinAt)
-      (fun x hx => (hdw' x hx).deriv)
-    obtain ⟨β, hβ⟩ := hs.exists_is_const_of_deriv_eq_zero hc (f := fun x => w x - α * x)
-      (fun x hx => ((hdw x hx).sub ((hasDerivAt_id x).const_mul α)).differentiableAt
-        |>.differentiableWithinAt)
-      (fun x hx => by
-        refine ((hdw x hx).fun_sub ((hasDerivAt_id x).const_mul α)).deriv.trans ?_
-        rw [hα x hx, mul_one, sub_self, Pi.zero_apply])
-    have haff : ∀ x ∈ s, α * x + β = w x := fun x hx => by
-      linear_combination -(hβ x hx)
-    have hne : ∀ x ∈ s, α * x + β ≠ 0 := fun x hx => by
-      rw [haff x hx]
-      exact (hwpos x hx).ne'
-    have hder : ∀ x ∈ s, deriv p x = 1 / (α * x + β) ^ 2 := fun x hx => by
-      rw [haff x hx, hw]
-      simp only
-      rw [inv_pow, Real.sq_sqrt (h0 x hx).le, one_div, inv_inv]
-    -- integrate `p' = (α x + β)⁻²`
-    have key : ∀ q : ℝ → ℝ, (∀ x ∈ s, HasDerivAt q (1 / (α * x + β) ^ 2) x) →
-        ∀ x ∈ s, p x = q x + (p y - q y) := by
-      intro q hq x hx
-      obtain ⟨C, hC⟩ := hs.exists_is_const_of_deriv_eq_zero hc (f := fun x => p x - q x)
-        (fun x hx => ((d0 x hx).sub (hq x hx)).differentiableAt.differentiableWithinAt)
-        (fun x hx => by
-          refine ((d0 x hx).fun_sub (hq x hx)).deriv.trans ?_
-          rw [hder x hx, sub_self, Pi.zero_apply])
-      linear_combination (hC x hx) - (hC y hy)
-    have hβ0 : α = 0 → β ≠ 0 := fun h => by
-      have := hne y hy
-      rwa [h, zero_mul, zero_add] at this
-    by_cases hα0 : α = 0
-    · have hb := hβ0 hα0
-      set C := p y - y / β ^ 2 with hC
-      refine ⟨1 / β ^ 2, C, 0, 1, ?_, fun x hx => ⟨?_, ?_⟩⟩
-      · rw [mul_one, mul_zero, sub_zero]
-        positivity
-      · rw [zero_mul, zero_add]
-        exact one_ne_zero
-      · have := key (fun x => x / β ^ 2) (fun x _ => by
-          refine ((hasDerivAt_id x).div_const (β ^ 2)).congr_deriv ?_
-          rw [hα0, zero_mul, zero_add]) x hx
-        rw [this, hC, zero_mul, zero_add, div_one]
-        ring
-    · set q : ℝ → ℝ := fun x => -(α * (α * x + β))⁻¹ with hq
-      set C := p y - q y with hC
-      refine ⟨C * α ^ 2, C * α * β - 1, α ^ 2, α * β, ?_, fun x hx => ?_⟩
-      · have e : C * α ^ 2 * (α * β) - (C * α * β - 1) * α ^ 2 = α ^ 2 := by ring
-        rw [e]
-        positivity
-      have hn := hne x hx
-      have e : α ^ 2 * x + α * β = α * (α * x + β) := by ring
-      refine ⟨e ▸ mul_ne_zero hα0 hn, ?_⟩
-      have := key q (fun x hx => by
-        have hn := hne x hx
-        refine (((((hasDerivAt_id x).const_mul α).add_const β).const_mul α).fun_inv
-          (mul_ne_zero hα0 hn)).fun_neg.congr_deriv ?_
-        simp only [id_eq]
-        field_simp) x hx
-      rw [this, e, eq_div_iff (mul_ne_zero hα0 hn), ← hC]
-      simp only [hq]
-      field_simp
-      ring
-  · rintro ⟨a, b, c, d, -, h⟩ x hx
-    set K := a * d - b * c with hK
-    have m0 : ∀ x ∈ s, HasDerivAt p (K / (c * x + d) ^ 2) x := fun x hx => by
-      have hn := (h x hx).1
-      have h1 : HasDerivAt (fun x => (a * x + b) / (c * x + d)) (K / (c * x + d) ^ 2) x := by
-        refine ((((hasDerivAt_id x).const_mul a).add_const b).fun_div
-          (((hasDerivAt_id x).const_mul c).add_const d) hn).congr_deriv ?_
-        simp only [id_eq, hK]
-        ring
-      refine h1.congr_of_eventuallyEq ?_
-      filter_upwards [hs.mem_nhds hx] with z hz using (h z hz).2
-    have m1 : EqOn (deriv p) (fun x => K / (c * x + d) ^ 2) s := fun x hx => (m0 x hx).deriv
-    have m2 : EqOn (deriv (deriv p)) (fun x => -(2 * c * K) / (c * x + d) ^ 3) s := fun x hx => by
-      rw [(m1.eventuallyEq_of_mem (hs.mem_nhds hx)).deriv_eq,
-        (hasDerivAt_const_div_pow K c d 2 (h x hx).1).deriv]
-      norm_num
-    have m3 : deriv (deriv (deriv p)) x = 6 * c ^ 2 * K / (c * x + d) ^ 4 := by
-      rw [(m2.eventuallyEq_of_mem (hs.mem_nhds hx)).deriv_eq,
-        (hasDerivAt_const_div_pow _ c d 3 (h x hx).1).deriv]
-      norm_num
-      ring
-    have hn := (h x hx).1
-    have hK0 : K ≠ 0 := fun hK0 => by
-      have := h0 x hx
-      rw [m1 hx] at this
-      simp only [hK0, zero_div, lt_self_iff_false] at this
-    rw [schwarzian, e2, e3, m3, m2 hx, m1 hx]
-    field_simp
-    ring
+  refine ⟨exists_mobius_of_schwarzian_eq_zero hs hc hp h0 hy, ?_⟩
+  rintro ⟨a, b, c, d, -, h⟩ x hx
+  exact schwarzian_eq_zero_of_mobius hs h (fun z hz => (h0 z hz).ne') hx
 
 end PhysicsMath.Mathematics

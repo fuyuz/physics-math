@@ -26,6 +26,9 @@ velocity.
 - `starSpin`: the direction of the spin against the distant stars, as a complex number
 
 ## Main results
+The normalization of the velocity and the orthogonality of the spin are asked at one parameter
+value; both are then true along the orbit.
+
 - `IsCircularOrbit.radialSpin_azimuthalSpin`
 - `IsCircularOrbit.starSpin_eq`, `IsCircularOrbit.starSpin_revolution`
 - `IsCircularOrbit.spin_polar_eq`
@@ -128,31 +131,28 @@ private theorem metric_spin_velocity (h : IsCircularOrbit rs hrs R x s) (hl : l 
 `μ = √(1 - 3r_s/(2R))` the components obey `z' = -i μ φ' z` for `z = S^r̂ + i S^φ̂`, hence
 `z(λ) = z(λ₀) e^{-iμ(φ(λ) - φ(λ₀))}`. -/
 theorem radialSpin_azimuthalSpin (h : IsCircularOrbit rs hrs R x s) (hs' : IsPreconnected s)
-    (hu : ∀ l ∈ s, deriv x l ⬝ᵥ ((schwarzschildMetric rs hrs).toFun (x l) *ᵥ deriv x l) = 1)
+    (hu : deriv x l₀ ⬝ᵥ ((schwarzschildMetric rs hrs).toFun (x l₀) *ᵥ deriv x l₀) = 1)
     (hS : IsParallelAlong (schwarzschildMetric rs hrs) x S s)
-    (horth : ∀ l ∈ s, S l ⬝ᵥ ((schwarzschildMetric rs hrs).toFun (x l) *ᵥ deriv x l) = 0)
+    (horth : S l₀ ⬝ᵥ ((schwarzschildMetric rs hrs).toFun (x l₀) *ᵥ deriv x l₀) = 0)
     (h₀ : l₀ ∈ s) (hl : l ∈ s) :
     (radialSpin rs R S l + azimuthalSpin rs R S l * I : ℂ)
       = (radialSpin rs R S l₀ + azimuthalSpin rs R S l₀ * I)
         * Complex.exp (-(√(1 - 3 * rs / (2 * R)) * (x l 3 - x l₀ 3) : ℝ) * I) := by
   have hR := h.radius_pos h₀
   have hRr : 0 < R - rs := sub_pos.2 (h.lt_radius h₀)
-  have h32 := h.lt_radius_of_timelike h₀ (hu l₀ h₀)
+  have h32 := h.lt_radius_of_timelike h₀ hu
   set μ := √(1 - 3 * rs / (2 * R)) with hμ
   have hμ0 : 0 < 1 - 3 * rs / (2 * R) := by
     rw [sub_pos, div_lt_one (by positivity)]
     linarith
   have hμ2 : μ ^ 2 = 1 - 3 * rs / (2 * R) := sq_sqrt hμ0.le
-  have hsf : 0 < √(1 - rs / R) := by
-    refine sqrt_pos.2 ?_
-    rw [sub_pos, div_lt_one hR]
-    exact h.lt_radius h₀
+  have hsf : 0 < √(1 - rs / R) := sqrt_pos.2 (one_sub_div_pos_of_lt hR (h.lt_radius h₀))
   set ω := deriv x l₀ 3 with hω
   set Z : ℝ → ℂ := fun t => radialSpin rs R S t + azimuthalSpin rs R S t * I with hZ
   -- `z' = -i μ ω z`
   have hdZ : ∀ t ∈ s, HasDerivAt Z (-(μ * ω : ℝ) * I * Z t) t := fun t ht => by
     have hv0 : deriv x t 0 ≠ 0 := fun h0 => by
-      have h1 := hu t ht
+      have h1 := (h.geodesic.metric_velocity_eq h.isOpen hs' ht h₀).trans hu
       rw [h.metric_velocity ht, h0] at h1
       simp at h1
     have hv3 : deriv x t 3 = ω := h.velocity_const hs' (Or.inr rfl) ht h₀
@@ -160,7 +160,8 @@ theorem radialSpin_azimuthalSpin (h : IsCircularOrbit rs hrs R x s) (hs' : IsPre
     rw [h.transport ht] at hpar
     have h1 : HasDerivAt (fun t => S t 1) ((R - 3 * rs / 2) * ω * S t 3) t := by
       refine (hasDerivAt_pi.1 hpar 1).congr_deriv ?_
-      have h0 := horth t ht
+      have h0 := (hS.metric_eq h.geodesic.isParallelAlong_velocity h.isOpen hs'
+        h.geodesic.differentiableAt h.geodesic.mem_domain ht h₀).trans horth
       rw [h.metric_spin_velocity ht] at h0
       have e : S t 0 = R ^ 2 * S t 3 * ω / ((1 - rs / R) * deriv x t 0) := by
         rw [eq_div_iff (mul_ne_zero (by
@@ -221,9 +222,9 @@ theorem radialSpin_azimuthalSpin (h : IsCircularOrbit rs hrs R x s) (hs' : IsPre
 /-- **Precession against the distant stars**: the direction of the spin turns by
 `(1 - √(1 - 3r_s/(2R))) Δφ`. -/
 theorem starSpin_eq (h : IsCircularOrbit rs hrs R x s) (hs' : IsPreconnected s)
-    (hu : ∀ l ∈ s, deriv x l ⬝ᵥ ((schwarzschildMetric rs hrs).toFun (x l) *ᵥ deriv x l) = 1)
+    (hu : deriv x l₀ ⬝ᵥ ((schwarzschildMetric rs hrs).toFun (x l₀) *ᵥ deriv x l₀) = 1)
     (hS : IsParallelAlong (schwarzschildMetric rs hrs) x S s)
-    (horth : ∀ l ∈ s, S l ⬝ᵥ ((schwarzschildMetric rs hrs).toFun (x l) *ᵥ deriv x l) = 0)
+    (horth : S l₀ ⬝ᵥ ((schwarzschildMetric rs hrs).toFun (x l₀) *ᵥ deriv x l₀) = 0)
     (h₀ : l₀ ∈ s) (hl : l ∈ s) :
     starSpin rs R x S l = starSpin rs R x S l₀
       * Complex.exp (((1 - √(1 - 3 * rs / (2 * R))) * (x l 3 - x l₀ 3) : ℝ) * I) := by
@@ -236,9 +237,9 @@ theorem starSpin_eq (h : IsCircularOrbit rs hrs R x s) (hs' : IsPreconnected s)
 /-- **The de Sitter precession**: after one revolution the spin has turned by
 `2π (1 - √(1 - 3r_s/(2R)))` against the distant stars, in the sense of the motion. -/
 theorem starSpin_revolution (h : IsCircularOrbit rs hrs R x s) (hs' : IsPreconnected s)
-    (hu : ∀ l ∈ s, deriv x l ⬝ᵥ ((schwarzschildMetric rs hrs).toFun (x l) *ᵥ deriv x l) = 1)
+    (hu : deriv x l₁ ⬝ᵥ ((schwarzschildMetric rs hrs).toFun (x l₁) *ᵥ deriv x l₁) = 1)
     (hS : IsParallelAlong (schwarzschildMetric rs hrs) x S s)
-    (horth : ∀ l ∈ s, S l ⬝ᵥ ((schwarzschildMetric rs hrs).toFun (x l) *ᵥ deriv x l) = 0)
+    (horth : S l₁ ⬝ᵥ ((schwarzschildMetric rs hrs).toFun (x l₁) *ᵥ deriv x l₁) = 0)
     (h₁ : l₁ ∈ s) (h₂ : l₂ ∈ s) (hrev : x l₂ 3 = x l₁ 3 + 2 * π) :
     starSpin rs R x S l₂ = starSpin rs R x S l₁
       * Complex.exp ((2 * π * (1 - √(1 - 3 * rs / (2 * R))) : ℝ) * I) := by
@@ -260,28 +261,26 @@ theorem spin_polar_eq (h : IsCircularOrbit rs hrs R x s) (hs' : IsPreconnected s
 parallel spin, orthogonal to the velocity, that has at `λ₀` the components `a` away from the
 centre and `b` along the motion. -/
 theorem exists_gyroscope (h : IsCircularOrbit rs hrs R x s) (hs' : IsPreconnected s)
-    (hu : ∀ l ∈ s, deriv x l ⬝ᵥ ((schwarzschildMetric rs hrs).toFun (x l) *ᵥ deriv x l) = 1)
+    (hu : deriv x l₀ ⬝ᵥ ((schwarzschildMetric rs hrs).toFun (x l₀) *ᵥ deriv x l₀) = 1)
     (h₀ : l₀ ∈ s) (a b : ℝ) :
     ∃ S : ℝ → Fin 4 → ℝ, IsParallelAlong (schwarzschildMetric rs hrs) x S s
       ∧ (∀ l ∈ s, S l ⬝ᵥ ((schwarzschildMetric rs hrs).toFun (x l) *ᵥ deriv x l) = 0)
       ∧ radialSpin rs R S l₀ = a ∧ azimuthalSpin rs R S l₀ = b := by
   have hR := h.radius_pos h₀
   have hRr : 0 < R - rs := sub_pos.2 (h.lt_radius h₀)
-  have h32 := h.lt_radius_of_timelike h₀ (hu l₀ h₀)
+  have h32 := h.lt_radius_of_timelike h₀ hu
   set μ := √(1 - 3 * rs / (2 * R)) with hμ
   have hμ0 : 0 < 1 - 3 * rs / (2 * R) := by
     rw [sub_pos, div_lt_one (by positivity)]
     linarith
   have hμpos : 0 < μ := sqrt_pos.2 hμ0
   have hμ2 : μ ^ 2 = 1 - 3 * rs / (2 * R) := sq_sqrt hμ0.le
-  have hf : 0 < 1 - rs / R := by
-    rw [sub_pos, div_lt_one hR]
-    exact h.lt_radius h₀
+  have hf : 0 < 1 - rs / R := one_sub_div_pos_of_lt hR (h.lt_radius h₀)
   have hsf : 0 < √(1 - rs / R) := sqrt_pos.2 hf
   set ω := deriv x l₀ 3 with hω
   set T := deriv x l₀ 0 with hT
   have hT0 : T ≠ 0 := fun h0 => by
-    have h1 := hu l₀ h₀
+    have h1 := hu
     rw [h.metric_velocity h₀, ← hT, h0] at h1
     simp at h1
   have hω2 : ω ^ 2 = rs / (2 * R ^ 3) * T ^ 2 := h.sq_deriv_angle h₀

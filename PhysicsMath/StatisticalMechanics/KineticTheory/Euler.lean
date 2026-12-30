@@ -165,17 +165,20 @@ theorem isIdealStress (m : ℝ) :
 theorem numberDensity_pos (y : Event) : 0 < numberDensity f y := by
   rw [h.numberDensity_eq]; exact h.density_pos y
 
+private theorem numberDensity_ne_zero (y : Event) : numberDensity f y ≠ 0 :=
+  (h.numberDensity_pos y).ne'
+
 theorem contDiff (hd : HasGaussianDecay f) :
     ContDiff ℝ 1 n ∧ ContDiff ℝ 1 u ∧ ContDiff ℝ 1 θ := by
   have hn := h.numberDensity_pos
   refine ⟨h.numberDensity_eq ▸ contDiff_numberDensity hd,
-    h.meanVelocity_eq ▸ contDiff_meanVelocity hd hn, ?_⟩
+    h.meanVelocity_eq ▸ contDiff_meanVelocity hd fun y => (hn y).ne', ?_⟩
   have e : θ = fun y => 2 / 3 * specificEnergy f y := by
     funext y
     rw [h.specificEnergy_eq]
     ring
   rw [e]
-  exact contDiff_const.mul (contDiff_specificEnergy hd hn)
+  exact contDiff_const.mul (contDiff_specificEnergy hd fun y => (hn y).ne')
 
 end IsLocalMaxwellian
 
@@ -196,7 +199,7 @@ include hf h hd
 /-- **The continuity equation** for `ρ = m n`. -/
 theorem SolvesBoltzmann.solvesContinuity_of_maxwellian (m : ℝ) :
     SolvesContinuity (fun y => m * n y) u := by
-  have hmass := isMassConserved hd h.numberDensity_pos
+  have hmass := isMassConserved hd h.numberDensity_ne_zero
     (hf.satisfiesTransport_zero_of_maxwellian h) conserves_zero m
   rw [h.massDensity_eq, h.meanVelocity_eq] at hmass
   obtain ⟨hn, hu, _⟩ := h.contDiff hd
@@ -204,7 +207,7 @@ theorem SolvesBoltzmann.solvesContinuity_of_maxwellian (m : ℝ) :
 
 private theorem momentum_balanced_of_maxwellian (m : ℝ) (hg : Continuous g) :
     IsMomentumBalanced (fun y => m * n y) u (kineticStress m f) g := by
-  have hmom := isMomentumBalanced (m := m) hd h.numberDensity_pos
+  have hmom := isMomentumBalanced (m := m) hd h.numberDensity_ne_zero
     (hf.satisfiesTransport_zero_of_maxwellian h) conserves_zero hg
   rwa [h.massDensity_eq, h.meanVelocity_eq] at hmom
 
@@ -213,7 +216,7 @@ theorem SolvesBoltzmann.solvesEuler_of_maxwellian (m : ℝ) (hg : Continuous g) 
     SolvesEuler (fun y => m * n y) u (fun y => m * n y * θ y) g := by
   obtain ⟨hn, hu, _⟩ := h.contDiff hd
   have hσ : ∀ i j, ContDiff ℝ 1 fun x => kineticStress m f x i j := fun i j =>
-    contDiff_kineticStress hd h.numberDensity_pos i j
+    contDiff_kineticStress hd h.numberDensity_ne_zero i j
   exact (h.isIdealStress m).solvesMomentum_iff.1
     ((isMomentumBalanced_iff (contDiff_const.mul hn) hu hσ hg
       ((isMassConserved_iff (contDiff_const.mul hn) hu).2
@@ -227,8 +230,8 @@ theorem SolvesBoltzmann.energy_of_maxwellian (m : ℝ) (hg : Continuous g) (y : 
   obtain ⟨hn, hu, hθ⟩ := h.contDiff hd
   have hρ : ContDiff ℝ 1 fun z => m * n z := contDiff_const.mul hn
   have hσ : ∀ i j, ContDiff ℝ 1 fun x => kineticStress m f x i j := fun i j =>
-    contDiff_kineticStress hd h.numberDensity_pos i j
-  have hen := isEnergyBalanced (m := m) hd h.numberDensity_pos
+    contDiff_kineticStress hd h.numberDensity_ne_zero i j
+  have hen := isEnergyBalanced (m := m) hd h.numberDensity_ne_zero
     (hf.satisfiesTransport_zero_of_maxwellian h) conserves_zero hg
   have hq : heatFlux m f = 0 := funext fun z =>
     heatFlux_maxwellian (h.eq z) (h.variance_pos z) (h.density_pos z).ne'
@@ -259,16 +262,18 @@ theorem SolvesBoltzmann.variance_of_maxwellian (hg : Continuous g) (y : Event) :
   linear_combination (2 / 3 : ℝ) * key
 
 /-- **The flow is isentropic**: `p ρ^{-5/3}` is constant along the flow. -/
-theorem SolvesBoltzmann.isentropic_of_maxwellian (hm : 0 < m) (hg : Continuous g) (y : Event) :
+theorem SolvesBoltzmann.isentropic_of_maxwellian (m : ℝ) (hg : Continuous g) (y : Event) :
     materialDeriv u (fun z => (m * n z * θ z) * (m * n z) ^ (-(5 / 3) : ℝ)) y = 0 := by
   obtain ⟨hn, hu, hθ⟩ := h.contDiff hd
   have hρ : ContDiff ℝ 1 fun z => m * n z := contDiff_const.mul hn
-  have hρ0 : ∀ z, 0 < m * n z := fun z => mul_pos hm (h.density_pos z)
+  rcases eq_or_ne m 0 with rfl | hm
+  · simp [materialDeriv]
+  have hρ0 : ∀ z, m * n z ≠ 0 := fun z => mul_ne_zero hm (h.density_pos z).ne'
   have e : (fun z => (m * n z * θ z) * (m * n z) ^ (-(5 / 3) : ℝ))
       = fun z => θ z * (m * n z) ^ (-(2 / 3) : ℝ) := by
     funext z
     have h1 : (m * n z) ^ (-(2 / 3) : ℝ) = m * n z * (m * n z) ^ (-(5 / 3) : ℝ) := by
-      rw [show (-(2 / 3) : ℝ) = 1 + -(5 / 3) by norm_num, rpow_add (hρ0 z), rpow_one]
+      rw [show (-(2 / 3) : ℝ) = -(5 / 3) + 1 by norm_num, rpow_add_one (hρ0 z), mul_comm]
     rw [h1]; ring
   -- the continuity equation as `Dρ/Dt = -ρ ∇·u`
   have hc : materialDeriv u (fun z => m * n z) y = -(m * n y) * spatialDiv u y := by
@@ -292,10 +297,10 @@ theorem SolvesBoltzmann.isentropic_of_maxwellian (hm : 0 < m) (hg : Continuous g
   have hD := hf.variance_of_maxwellian h hd hg y
   have hpow : HasFDerivAt (fun z => (m * n z) ^ (-(2 / 3) : ℝ))
       ((-(2 / 3) * (m * n y) ^ (-(2 / 3) - 1 : ℝ)) • fderiv ℝ (fun z => m * n z) y) y :=
-    ((hρ.differentiable one_ne_zero y).hasFDerivAt).rpow_const (Or.inl (hρ0 y).ne')
+    ((hρ.differentiable one_ne_zero y).hasFDerivAt).rpow_const (Or.inl (hρ0 y))
   have hmul := ((hθ.differentiable one_ne_zero y).hasFDerivAt).fun_mul hpow
   have h5 : (m * n y) ^ (-(2 / 3) : ℝ) = (m * n y) ^ (-(2 / 3) - 1 : ℝ) * (m * n y) := by
-    rw [rpow_sub_one (hρ0 y).ne', div_mul_cancel₀ _ (hρ0 y).ne']
+    rw [rpow_sub_one (hρ0 y), div_mul_cancel₀ _ (hρ0 y)]
   rw [materialDeriv_eq_fderiv] at hc hD ⊢
   rw [e, hmul.fderiv]
   simp only [_root_.add_apply, _root_.smul_apply, smul_eq_mul]

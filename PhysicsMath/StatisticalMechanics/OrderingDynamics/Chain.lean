@@ -21,8 +21,8 @@ grows like the square of the correlation length: the dynamic exponent is `z = 2`
 
 ## Physical assumptions
 Those of `Glauber.lean`: a Markov jump process with Glauber's rates, which are inputs that describe
-the system. `chainRate` allows every `γ ∈ [0, 1]`; `γ = 1` is defined as the limit of zero
-temperature.
+the system. The rates are those of a jump process for every `γ ∈ [-1, 1]`, negative for an
+antiferromagnetic coupling; `γ = 1` is defined as the limit of zero temperature.
 
 ## Main definitions
 - `chainRate γ i σ`, `chainRates γ`, `chainCouplings N J`
@@ -74,17 +74,17 @@ theorem chainCouplings_comm (J : ℝ) (i j : ZMod N) :
   rw [eq_sub_iff_add_eq, eq_sub_iff_add_eq, or_comm]
   exact or_congr eq_comm eq_comm
 
-theorem chainRate_nonneg {γ : ℝ} (h0 : 0 ≤ γ) (h1 : γ ≤ 1) (i : ZMod N) (σ : ZMod N → ℤˣ) :
+theorem chainRate_nonneg {γ : ℝ} (h0 : -1 ≤ γ) (h1 : γ ≤ 1) (i : ZMod N) (σ : ZMod N → ℤˣ) :
     0 ≤ chainRate γ i σ := by
   have h : |spin σ i * (spin σ (i - 1) + spin σ (i + 1))| ≤ 2 := by
     rw [abs_mul, abs_spin, one_mul]
     refine (abs_add_le _ _).trans ?_
     rw [abs_spin, abs_spin, one_add_one_eq_two]
-  have h2 := (abs_le.1 h).2
+  have h2 := abs_le.1 h
   unfold chainRate
   nlinarith
 
-theorem isRateMatrix_chainRates [NeZero N] {γ : ℝ} (h0 : 0 ≤ γ) (h1 : γ ≤ 1) :
+theorem isRateMatrix_chainRates [NeZero N] {γ : ℝ} (h0 : -1 ≤ γ) (h1 : γ ≤ 1) :
     IsRateMatrix (chainRates (N := N) γ) :=
   isRateMatrix_moveRates fun i σ => chainRate_nonneg h0 h1 i σ
 

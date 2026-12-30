@@ -5,6 +5,7 @@ public import Mathlib.Combinatorics.Enumerative.Catalan.Basic
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Tactic.FieldSimp
 public import Mathlib.Tactic.LinearCombination
+public import PhysicsMath.Mathematics.CentralBinomialLimit
 
 /-!
 # Ballot numbers
@@ -254,17 +255,13 @@ theorem centralBinom_sq_mul_le (n : ℕ) : n.centralBinom ^ 2 * (2 * n + 1) ≤ 
 
 theorem tendsto_centralBinom_div_four_pow :
     Tendsto (fun n => (n.centralBinom : ℝ) / 4 ^ n) atTop (𝓝 0) := by
-  have h : Tendsto (fun n : ℕ => √(1 / ((n : ℝ) + 1))) atTop (𝓝 0) := by
-    simpa using tendsto_one_div_add_atTop_nhds_zero_nat.sqrt
-  refine squeeze_zero (fun n => by positivity) (fun n => Real.le_sqrt_of_sq_le ?_) h
-  have h1 : (n.centralBinom : ℝ) ^ 2 * (2 * n + 1) ≤ 16 ^ n := by
-    exact_mod_cast centralBinom_sq_mul_le n
-  have h2 : ((4 : ℝ) ^ n) ^ 2 = 16 ^ n := by
-    rw [← pow_mul, mul_comm, pow_mul]
-    norm_num
-  rw [div_pow, h2, div_le_div_iff₀ (by positivity) (by positivity), one_mul]
-  refine le_trans (mul_le_mul_of_nonneg_left ?_ (sq_nonneg _)) h1
-  linarith [(Nat.cast_nonneg n : (0 : ℝ) ≤ n)]
+  have h : Tendsto (fun n : ℕ => √(Real.pi * n)) atTop atTop :=
+    Real.tendsto_sqrt_atTop.comp (tendsto_natCast_atTop_atTop.const_mul_atTop Real.pi_pos)
+  refine (Mathematics.tendsto_sqrt_mul_centralBinom_div_four_pow.div_atTop h).congr'
+    ((eventually_gt_atTop 0).mono fun n hn => ?_)
+  have h0 : √(Real.pi * n) ≠ 0 :=
+    (Real.sqrt_pos.2 (mul_pos Real.pi_pos (Nat.cast_pos.2 hn))).ne'
+  field_simp
 
 /-- **The ratios of the ballot numbers**, `B L (p+1) / B L 1 → (p+1) / 2^p`. -/
 theorem tendsto_ballotNumber_div (p : ℕ) :

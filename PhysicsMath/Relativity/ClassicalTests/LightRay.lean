@@ -277,10 +277,14 @@ include h
 
 theorem radius_zero : y 0 1 = r₀ := by rw [h.radius, h.param_zero, cos_zero, div_one]
 
+/-- The closest approach of a light ray is positive: it is a radius of the exterior region. -/
+theorem closestApproach_pos : 0 < r₀ :=
+  h.radius_zero ▸ h.geodesic.radius_pos (mem_univ 0)
+
 /-- `r₀` is the smallest radius. -/
-theorem le_radius (hr : 0 < r₀) (l : ℝ) : r₀ ≤ y l 1 := by
+theorem le_radius (l : ℝ) : r₀ ≤ y l 1 := by
   rw [h.radius, le_div_iff₀ (cos_pos_of_mem_Ioo (h.mem l))]
-  exact mul_le_of_le_one_right hr.le (cos_le_one _)
+  exact mul_le_of_le_one_right h.closestApproach_pos.le (cos_le_one _)
 
 theorem tendsto_param_atTop : Tendsto τ atTop (𝓝 (π / 2)) := by
   refine tendsto_atTop_isLUB h.strictMono.monotone ?_
@@ -296,19 +300,19 @@ theorem tendsto_param_atBot : Tendsto τ atBot (𝓝 (-(π / 2))) := by
   rw [e]
   exact isGLB_Ioo (by linarith [pi_pos])
 
-private theorem tendsto_radius {l : Filter ℝ} {c : ℝ} (hr : 0 < r₀) (hc : cos c = 0)
+private theorem tendsto_radius {l : Filter ℝ} {c : ℝ} (hc : cos c = 0)
     (ht : Tendsto τ l (𝓝 c)) : Tendsto (fun a => y a 1) l atTop := by
   have h0 : Tendsto (fun a => cos (τ a)) l (𝓝[>] 0) := by
     refine tendsto_nhdsWithin_iff.2 ⟨hc ▸ (continuous_cos.tendsto c).comp ht, ?_⟩
     exact Eventually.of_forall fun a => cos_pos_of_mem_Ioo (h.mem a)
-  refine ((tendsto_inv_nhdsGT_zero.comp h0).const_mul_atTop hr).congr fun a => ?_
+  refine ((tendsto_inv_nhdsGT_zero.comp h0).const_mul_atTop h.closestApproach_pos).congr fun a => ?_
   rw [Function.comp_apply, h.radius, div_eq_mul_inv]
 
-theorem tendsto_radius_atTop (hr : 0 < r₀) : Tendsto (fun l => y l 1) atTop atTop :=
-  h.tendsto_radius hr cos_pi_div_two h.tendsto_param_atTop
+theorem tendsto_radius_atTop : Tendsto (fun l => y l 1) atTop atTop :=
+  h.tendsto_radius cos_pi_div_two h.tendsto_param_atTop
 
-theorem tendsto_radius_atBot (hr : 0 < r₀) : Tendsto (fun l => y l 1) atBot atTop :=
-  h.tendsto_radius hr (by rw [cos_neg, cos_pi_div_two]) h.tendsto_param_atBot
+theorem tendsto_radius_atBot : Tendsto (fun l => y l 1) atBot atTop :=
+  h.tendsto_radius (by rw [cos_neg, cos_pi_div_two]) h.tendsto_param_atBot
 
 private theorem tendsto_rayAngle (hr : 0 ≤ rs / r₀) (hx : rs / r₀ < 2 / 3) {l : Filter ℝ} {c : ℝ}
     (hc : c ∈ Icc (-(π / 2)) (π / 2)) (ht : Tendsto τ l (𝓝 c)) :
@@ -328,10 +332,11 @@ private theorem tendsto_rayAngle (hr : 0 ≤ rs / r₀) (hx : rs / r₀ < 2 / 3)
   exact ((hprim c hc).tendsto.comp htw).congr fun a => (h.angle a).symm
 
 /-- The direction from which the ray comes and the one into which it leaves. -/
-theorem tendsto_angle (hx : 0 ≤ rs / r₀) (hx' : rs / r₀ < 2 / 3) :
+theorem tendsto_angle (hx' : rs / r₀ < 2 / 3) :
     Tendsto (fun l => y l 3) atTop (𝓝 ((π + deflectionAngle (rs / r₀)) / 2)) ∧
       Tendsto (fun l => y l 3) atBot (𝓝 (-((π + deflectionAngle (rs / r₀)) / 2))) := by
   have hπ : (0 : ℝ) < π / 2 := by positivity
+  have hx : 0 ≤ rs / r₀ := div_nonneg hrs h.closestApproach_pos.le
   have h1 := h.tendsto_rayAngle hx hx' ⟨by linarith, le_rfl⟩ h.tendsto_param_atTop
   have h2 := h.tendsto_rayAngle hx hx' ⟨le_rfl, by linarith⟩ h.tendsto_param_atBot
   have hodd : rayAngle (rs / r₀) (-(π / 2)) = -rayAngle (rs / r₀) (π / 2) := by

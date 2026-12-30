@@ -119,17 +119,24 @@ private theorem integral_weight (y : ℝ) :
   rw [h, equilibrium_zero]
   ring
 
-private theorem integrableOn_weight : IntegrableOn weight (Ioi 0) ∧
-    ∫ s in Ioi (0 : ℝ), weight s = 1 / 2 := by
-  have hd : ∀ s ∈ Ici (0 : ℝ),
+/-- Minus the derivative of the equilibrium fraction is continuous. -/
+theorem continuous_equilibriumNeutronDensity :
+    Continuous fun y : ℝ => exp (-y) / (1 + exp (-y)) ^ 2 :=
+  continuous_weight
+
+/-- What minus the derivative adds up to beyond `t` is the equilibrium fraction at `t`. -/
+theorem integral_Ioi_equilibriumNeutronDensity (t : ℝ) :
+    IntegrableOn (fun y => exp (-y) / (1 + exp (-y)) ^ 2) (Ioi t) ∧
+      ∫ y in Ioi t, exp (-y) / (1 + exp (-y)) ^ 2 = equilibriumNeutronFraction t := by
+  have hd : ∀ s ∈ Ici t,
       HasDerivAt (fun s => -equilibriumNeutronFraction s) (weight s) s := fun s _ =>
     (hasDerivAt_equilibrium s).neg.congr_deriv (neg_neg _)
   have hl : Tendsto (fun s => -equilibriumNeutronFraction s) atTop (𝓝 0) := by
     simpa using tendsto_equilibriumNeutronFraction_atTop.neg
   refine ⟨integrableOn_Ioi_deriv_of_nonneg' hd (fun s _ => (weight_pos s).le) hl, ?_⟩
-  rw [integral_Ioi_of_hasDerivAt_of_nonneg' hd (fun s _ => (weight_pos s).le) hl,
-    equilibrium_zero]
-  ring
+  change ∫ s in Ioi t, weight s = _
+  rw [integral_Ioi_of_hasDerivAt_of_nonneg' hd (fun s _ => (weight_pos s).le) hl, zero_sub,
+    neg_neg]
 
 private theorem freezeOutExponent_nonneg {y : ℝ} (hy : 0 ≤ y) : 0 ≤ freezeOutExponent y := by
   unfold freezeOutExponent
@@ -207,7 +214,7 @@ private theorem aestronglyMeasurable_damped (b : ℝ) (μ : Measure ℝ) :
     ((measurable_freezeOutExponent.const_mul b).neg.exp)).aestronglyMeasurable
 
 private theorem integrableOn_damped (hb : 0 ≤ b) : IntegrableOn (damped b) (Ioi 0) :=
-  integrableOn_weight.1.mono' (aestronglyMeasurable_damped _ _)
+  (integral_Ioi_equilibriumNeutronDensity 0).1.mono' (aestronglyMeasurable_damped _ _)
     ((ae_restrict_iff' measurableSet_Ioi).2
       (ae_of_all _ fun _ hs => norm_damped_le hb (le_of_lt hs)))
 
@@ -273,15 +280,8 @@ theorem neutronFraction_mem_Icc (hb : 0 ≤ b) (hy : 0 ≤ y) :
     refine integral_mono_on_of_le_Ioo hy ((intervalIntegrable_damped hb hy).const_mul _)
       (continuous_weight.intervalIntegrable _ _) fun s hs => ?_
     have hs0 : 0 < s := hs.1
-    have hle : freezeOutExponent y ≤ freezeOutExponent s := by
-      have hanti : AntitoneOn freezeOutExponent (Ioi 0) := by
-        refine antitoneOn_of_hasDerivWithinAt_nonpos (convex_Ioi _)
-          (fun t ht => (hasDerivAt_freezeOutExponent (ne_of_gt ht)).continuousAt.continuousWithinAt)
-          (fun t ht => (hasDerivAt_freezeOutExponent
-            (ne_of_gt (interior_subset ht : t ∈ Ioi (0 : ℝ)))).hasDerivWithinAt) fun t ht => ?_
-        have ht0 : (0 : ℝ) < t := interior_subset ht
-        exact neg_nonpos.2 (by positivity)
-      exact hanti hs0 (hs0.trans hs.2) hs.2.le
+    have hle : freezeOutExponent y ≤ freezeOutExponent s :=
+      antitoneOn_freezeOutExponent hs0 (hs0.trans hs.2) hs.2.le
     rw [damped, mul_left_comm, ← exp_add]
     refine mul_le_of_le_one_right (weight_pos s).le (exp_le_one_iff.2 ?_)
     have := mul_le_mul_of_nonneg_left hle hb
@@ -385,7 +385,8 @@ private theorem tendsto_neutronFreezeOut {l : Filter ℝ} [l.IsCountablyGenerate
     (hg : ∀ s ∈ Ioi (0 : ℝ), Tendsto (fun b => damped b s) l (𝓝 (g s))) :
     Tendsto neutronFreezeOut l (𝓝 (∫ s in Ioi (0 : ℝ), g s)) := by
   refine tendsto_integral_filter_of_dominated_convergence weight
-    (Eventually.of_forall fun b => aestronglyMeasurable_damped _ _) ?_ integrableOn_weight.1
+    (Eventually.of_forall fun b => aestronglyMeasurable_damped _ _) ?_
+    (integral_Ioi_equilibriumNeutronDensity 0).1
     ((ae_restrict_iff' measurableSet_Ioi).2 (ae_of_all _ hg))
   filter_upwards [hl] with b hb
   exact (ae_restrict_iff' measurableSet_Ioi).2
@@ -393,7 +394,9 @@ private theorem tendsto_neutronFreezeOut {l : Filter ℝ} [l.IsCountablyGenerate
 
 /-- Slow reactions leave half of the particles as neutrons. -/
 theorem tendsto_neutronFreezeOut_zero : Tendsto neutronFreezeOut (𝓝[>] 0) (𝓝 (1 / 2)) := by
-  rw [← integrableOn_weight.2]
+  have h : ∫ s in Ioi (0 : ℝ), weight s = 1 / 2 :=
+    (integral_Ioi_equilibriumNeutronDensity 0).2.trans equilibrium_zero
+  rw [← h]
   refine tendsto_neutronFreezeOut ?_ fun s _ => ?_
   · filter_upwards [self_mem_nhdsWithin] with b hb
     exact le_of_lt hb
