@@ -218,17 +218,7 @@ theorem lieb_repulsion_singlet {t : Matrix (Fin N) (Fin N) ℝ} (ht : t.IsSymm)
   simp only [hNn] at h
   obtain ⟨hg, hg0, hgs, hgE, hgun⟩ := h
   set g := (particleHole ε)ᴴ *ᵥ φ with hgd
-  have hEE : E = E' + U * n := by
-    have h1 : ∀ (F F' : ℝ), IsLeastEnergy (hubbard t U)
-        (fun S => (spinSet S 0).card = n ∧ (spinSet S 1).card = n) F →
-        IsLeastEnergy (hubbard t U)
-          (fun S => (spinSet S 0).card = n ∧ (spinSet S 1).card = n) F' → F ≤ F' := by
-      intro F F' hF hF'
-      obtain ⟨v, hv, hvs, hvE⟩ := hF'.exists_eigenvector
-      have h := hF.le_quadForm v hvs
-      rw [quadForm_of_mulVec_eq hvE] at h
-      exact le_of_mul_le_mul_right h (sqNorm_pos hv)
-    exact le_antisymm (h1 _ _ hE hg) (h1 _ _ hg hE)
+  have hEE : E = E' + U * n := hE.unique hg
   -- `ψ` is a multiple of `g`
   obtain ⟨c, rfl⟩ := hgun ψ hψ (hEE ▸ hψE)
   rw [mulVec_smul]

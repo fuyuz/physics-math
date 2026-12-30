@@ -69,6 +69,17 @@ theorem quadForm_of_mulVec_eq (h : M *ᵥ ψ = (E : ℂ) • ψ) : quadForm M ψ
 theorem sqNorm_smul (c : ℂ) (ψ : m → ℂ) : sqNorm (c • ψ) = Complex.normSq c * sqNorm ψ := by
   simp only [sqNorm_eq_sum, Pi.smul_apply, smul_eq_mul, map_mul, mul_sum]
 
+/-- The lowest energy is unique. -/
+theorem IsLeastEnergy.unique {E' : ℝ} (h : IsLeastEnergy M p E) (h' : IsLeastEnergy M p E') :
+    E = E' := by
+  have key : ∀ F F' : ℝ, IsLeastEnergy M p F → IsLeastEnergy M p F' → F ≤ F' := by
+    intro F F' hF hF'
+    obtain ⟨v, hv, hvs, hvE⟩ := hF'.exists_eigenvector
+    have h := hF.le_quadForm v hvs
+    rw [quadForm_of_mulVec_eq hvE] at h
+    exact le_of_mul_le_mul_right h (sqNorm_pos hv)
+  exact le_antisymm (key _ _ h h') (key _ _ h' h)
+
 omit [Fintype m] in
 theorem IsSupported.add (h : IsSupported p ψ) (h' : IsSupported p φ) : IsSupported p (ψ + φ) :=
   fun i hi => by rw [Pi.add_apply, h i hi, h' i hi, add_zero]
