@@ -801,6 +801,7 @@ public import PhysicsMath.Mathematics.TraceProduct
 public import PhysicsMath.Mathematics.TransportDistance
 public import PhysicsMath.Mathematics.TransversePolarizations
 public import PhysicsMath.Mathematics.TriangleFourier
+public import PhysicsMath.Mathematics.TrigTaylor
 public import PhysicsMath.Mathematics.TwoLevelHeat
 public import PhysicsMath.Mathematics.UniformAverage
 public import PhysicsMath.Mathematics.UnitTransfer
