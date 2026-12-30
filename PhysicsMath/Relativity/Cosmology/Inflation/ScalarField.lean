@@ -97,7 +97,8 @@ theorem scalarStressEnergy_flrwMetric (hy : y ∈ flrwDomain a k)
     by_cases hi : i = 0
     · subst hi
       simp only [Matrix.sub_apply, Matrix.vecMulVec_apply, Pi.single_eq_same, Matrix.smul_apply,
-        Matrix.diagonal_apply_eq, flrwDiagonal_zero, smul_eq_mul, ↓reduceIte, fieldPressure, fieldEnergyDensity]
+        Matrix.diagonal_apply_eq, flrwDiagonal_zero, smul_eq_mul, ↓reduceIte, fieldPressure,
+        fieldEnergyDensity]
       ring
     · simp [Matrix.vecMulVec_apply, hi]
   · have h : (Pi.single 0 (deriv φ (y 0)) : Fin 4 → ℝ) i

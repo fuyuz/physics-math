@@ -148,7 +148,8 @@ theorem hubbleOfField_isHamiltonJacobi (hs : IsOpen s) (hs' : IsPreconnected s)
 theorem integral_efoldsPerField_eq_log (hs : IsOpen s) (hs' : IsPreconnected s)
     (hsa : s ⊆ a.times)
     (hF : ∀ t ∈ s, FriedmannEquations a 0 0 κ (fieldEnergyDensity V φ) (fieldPressure V φ) t)
-    (hφ : ∀ t ∈ s, DifferentiableAt ℝ φ t) (hne : ∀ t ∈ s, deriv φ t ≠ 0) (hκ : κ ≠ 0) (h₁ : t₁ ∈ s) (h₂ : t₂ ∈ s) :
+    (hφ : ∀ t ∈ s, DifferentiableAt ℝ φ t) (hne : ∀ t ∈ s, deriv φ t ≠ 0) (hκ : κ ≠ 0)
+    (h₁ : t₁ ∈ s) (h₂ : t₂ ∈ s) :
     ∫ u in φ t₁..φ t₂,
         efoldsPerField κ (hubbleOfField a φ s) (fun u => -(κ * deriv φ (invFunOn φ s u)) / 2) u
       = log (a.toFun t₂) - log (a.toFun t₁) := by

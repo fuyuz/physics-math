@@ -456,7 +456,8 @@ theorem einstein_flrwMetric (hy : y ∈ flrwDomain a k) :
       field_simp
     rw [ChartMetric.scalarCurvature, hinv, ricci_flrwMetric hy, Matrix.diagonal_mul_diagonal,
       Matrix.trace_diagonal, Fin.sum_univ_four]
-    simp only [Fin.reduceEq, ↓reduceIte, flrwDiagonal_zero, h 1 (by decide), h 2 (by decide), h 3 (by decide)]
+    simp only [Fin.reduceEq, ↓reduceIte, flrwDiagonal_zero,
+      h 1 (by decide), h 2 (by decide), h 3 (by decide)]
     ring
   rw [ChartMetric.einstein, hR, ricci_flrwMetric hy, flrwMetric_toFun, ← Matrix.diagonal_smul,
     Matrix.diagonal_sub]
