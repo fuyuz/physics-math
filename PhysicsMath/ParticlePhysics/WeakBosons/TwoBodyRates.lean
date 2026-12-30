@@ -126,7 +126,7 @@ theorem isDecayRate₂_equal_iff {M m Γ : ℝ} (hm : 0 < m) (hM : 2 * m < M)
     rw [hval]
   · exact le_add_of_le_of_nonneg (norm_le_particleEnergy _ _) (particleEnergy_nonneg _ _)
   · rw [hW p hp, particleEnergy_neg]
-    rfl
+    simp only [particleEnergy, hf]
 
 /-- **Two particles without mass**: if `W(p, -p) = 4 |p|² h |p|`, the rate is `M h(M/2)/(16π)`. -/
 theorem isDecayRate₂_massless_iff {M Γ : ℝ} (hM : 0 < M) {W : Momentum → Momentum → ℝ}

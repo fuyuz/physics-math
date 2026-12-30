@@ -183,7 +183,8 @@ theorem isSWave_wExchange_iff (g : ℝ) {m s : ℝ} (hm : m ≠ 0) (hs : 0 ≤ s
   have hi : IntervalIntegrable (wExchangeAmplitude g m s) volume (-1) 1 :=
     (continuousOn_const.div (by fun_prop) fun z hz => (hpos z hz).ne').intervalIntegrable
   have hd : ∀ z ∈ Set.uIcc (-1 : ℝ) 1, HasDerivAt
-      (fun z => -(2 * g ^ 2) * Real.log (m ^ 2 + s * (1 - z) / 2)) (wExchangeAmplitude g m s z) z := by
+      (fun z => -(2 * g ^ 2) * Real.log (m ^ 2 + s * (1 - z) / 2))
+      (wExchangeAmplitude g m s z) z := by
     intro z hz
     have h1 : HasDerivAt (fun z => m ^ 2 + s * (1 - z) / 2) (-(s / 2)) z := by
       have h2 := ((((hasDerivAt_id' z).const_sub 1).const_mul s).div_const 2).const_add (m ^ 2)

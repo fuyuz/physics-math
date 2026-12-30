@@ -73,7 +73,8 @@ theorem vectorFermionSquare_eq (h : IsGammaFamily γ) (hcard : Fintype.card n = 
   set b := fourMomentum 0 q with hb
   have h1 : ∀ i, ∑ s, ∑ t, normSq (vertexAmplitude γ cL cR (ε i) (u p s) (v q t))
       = 2 * (cL ^ 2 + cR ^ 2)
-        * (2 * (minkowski a (ε i) * minkowski b (ε i)) - minkowski (ε i) (ε i) * minkowski a b) := by
+        * (2 * (minkowski a (ε i) * minkowski b (ε i))
+          - minkowski (ε i) (ε i) * minkowski a b) := by
     intro i
     simp only [vertexAmplitude]
     rw [sum_normSq_chiralVertex h hcard cL cR (ε i) a b (spinSum_massless h hcard (hu p))

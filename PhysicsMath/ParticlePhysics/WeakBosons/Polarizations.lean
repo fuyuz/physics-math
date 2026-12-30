@@ -284,11 +284,15 @@ theorem abs_longitudinalPolarization_sub_le (hM : 0 < M) {p : Momentum} (hp : p 
       field_simp
     rw [e]
     exact key _ hj
-  fin_cases μ
-  · have e : ‖p‖ / M - E / M = (E - ‖p‖) / M * (-1) := by ring
-    change |‖p‖ / M - E / M| ≤ M / E
+  have h0 : |‖p‖ / M - E / M| ≤ M / E := by
+    have e : ‖p‖ / M - E / M = (E - ‖p‖) / M * (-1) := by ring
     rw [e]
     exact key _ (by simp)
+  fin_cases μ <;>
+    simp only [longitudinalPolarization, fourVec, fourMomentum, ← hE, PiLp.smul_apply,
+      smul_eq_mul, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Matrix.cons_val_zero,
+      Matrix.cons_val_one, Matrix.cons_val]
+  · exact h0
   · exact hspace 0
   · exact hspace 1
   · exact hspace 2

@@ -40,7 +40,7 @@ theorem diracAdjoint_slash_antichiral (h : IsGammaFamily γ) (x : FourVector) :
   have e : slash γ x * (1 + gamma5 γ)
       = ((2 : ℝ) : ℂ) • slash γ x + ((-1 : ℝ) : ℂ) • (slash γ x * (1 - gamma5 γ)) := by
     rw [Matrix.mul_add, Matrix.mul_sub, Matrix.mul_one, ofReal_neg, ofReal_one,
-      show ((2 : ℝ) : ℂ) = 2 from rfl]
+      ofReal_ofNat]
     module
   rw [e, diracAdjoint_add, diracAdjoint_smul, diracAdjoint_smul, diracAdjoint_slash h,
     diracAdjoint_slash_chiral h]
@@ -179,7 +179,8 @@ theorem sum_normSq_chiralVertex (h : IsGammaFamily γ) (hcard : Fintype.card n =
     have := trace_chiral_square h.toIsClifford hcard x a b 0 0
     simpa only [zero_smul, add_zero] using this
   have hRR : (R * slash γ b * R * slash γ a).trace
-      = ((8 * (2 * (minkowski x a * minkowski x b) - minkowski x x * minkowski a b) : ℝ) : ℂ) := by
+      = ((8 * (2 * (minkowski x a * minkowski x b)
+          - minkowski x x * minkowski a b) : ℝ) : ℂ) := by
     rw [hR, trace_antichiral h.toIsClifford hcard,
       trace_chiral_square h.toIsClifford hcard, minkowski_comm b a,
       mul_comm (minkowski x b)]

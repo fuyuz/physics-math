@@ -215,7 +215,7 @@ theorem isDecayRate_top_iff (h : IsGammaFamily γ) (hcard : Fintype.card n = 4) 
       * (1 + 2 * Mathematics.shellEnergy m r * (Mathematics.shellEnergy m r + r) / m ^ 2))
     hm hM (by fun_prop) (fun p _ => by
       rw [topSquare_back_to_back h hcard g V hM0.le hm.ne' hε hb ht]
-      rfl)]
+      simp only [particleEnergy])]
   obtain ⟨hE, hn⟩ := top_energy hm hM
   rw [particleEnergy, hn] at hE
   refine Eq.congr_right ?_
@@ -238,7 +238,7 @@ theorem isDecayRate_topLongitudinal_iff (h : IsGammaFamily γ) (hcard : Fintype.
       * (1 + 2 * r * (Mathematics.shellEnergy m r + r) / m ^ 2))
     hm hM (by fun_prop) (fun p hp => by
       rw [topLongitudinalSquare_back_to_back h hcard g V hM0.le hm hb ht hp]
-      rfl)]
+      simp only [particleEnergy])]
   obtain ⟨hE, hn⟩ := top_energy hm hM
   rw [particleEnergy, hn] at hE
   refine Eq.congr_right ?_

@@ -137,8 +137,6 @@ private theorem sum_normSq_currentProduct (h : IsGammaFamily γ) (hcard : Fintyp
     fun i β => diracAdjoint_gamma_chiralMatrix h i β
   simp only [currentProduct]
   rw [sum_normSq_current_mul_current_unitFour h _ _ _ _ (hV i) (hV j),
-    show (256 : ℝ) * (minkowski (![a, b] i) (![d, c] j) * minkowski (![b, a] i) (![c, d] j))
-      = 256 * (minkowski (![a, b] i) (![d, c] j) * minkowski (![b, a] i) (![c, d] j)) from rfl,
     ← contract_chiral (![a, b] i) (![b, a] i) (![c, d] j) (![d, c] j), ha, hb, hc, hd]
   have key : ∀ (i : Fin 2) (x y p k : FourVector),
       (slash γ x * chiralMatrix γ i * slash γ p * (slash γ y * chiralMatrix γ i)

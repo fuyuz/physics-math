@@ -113,7 +113,8 @@ theorem wWidth_three_families (h : IsGammaFamily γ) (hcard : Fintype.card n = 4
       * vectorFermionSquare γ (g / √2) 0 ε u w p q) (Γq i j)) :
     3 * Γℓ + ∑ i, ∑ j, Γq i j = 9 * Γℓ
       ∧ 9 * Γℓ = 3 * fermiCouplingOfW g v * wMass g v ^ 3 / (2 * √2 * π) := by
-  have hℓ' := (isDecayRate_wLepton_iff h hcard hg hv 1 hε hu hw).1 (by simpa only [one_mul] using hℓ)
+  have hℓ' := (isDecayRate_wLepton_iff h hcard hg hv 1 hε hu hw).1
+    (by simpa only [one_mul] using hℓ)
   rw [one_mul] at hℓ'
   have hq' : ∀ i j, Γq i j = 3 * normSq (U i.castSucc j) * Γℓ := fun i j => by
     rw [hℓ']

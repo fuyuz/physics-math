@@ -70,8 +70,8 @@ theorem higgsPotential_doubletOfReal (lam v : ℝ) (w : Fin 4 → ℝ) :
   have h2 : √2 * √2 = (2 : ℝ) := mul_self_sqrt zero_le_two
   have h : ∀ a b : ℝ, normSq (((a : ℂ) + b * I) / (√2 : ℝ)) = (a ^ 2 + b ^ 2) / 2 := fun a b => by
     rw [normSq_div, normSq_add_mul_I, normSq_ofReal, h2]
-  have h0 : doubletOfReal w 0 = ((w 0 : ℂ) + w 1 * I) / (√2 : ℝ) := rfl
-  have h1 : doubletOfReal w 1 = ((w 2 : ℂ) + w 3 * I) / (√2 : ℝ) := rfl
+  have h0 : doubletOfReal w 0 = ((w 0 : ℂ) + w 1 * I) / (√2 : ℝ) := by simp [doubletOfReal]
+  have h1 : doubletOfReal w 1 = ((w 2 : ℂ) + w 3 * I) / (√2 : ℝ) := by simp [doubletOfReal]
   rw [higgsPotential, quarticPotential, norm_sq_doublet, h0, h1, h, h, Fin.sum_univ_four]
   ring
 
@@ -146,7 +146,7 @@ theorem fourth_fieldDerivative_quarticPotential (lam v : ℝ) (a b c d : Fin 4) 
     ((hasDerivAt_component w a c).mul_const (kd d b))).fun_add
     ((hasDerivAt_component w a b).mul_const (kd d c))).const_mul (2 * lam)
   refine (h.congr_deriv ?_).deriv
-  change 2 * lam * (kd c b * kd d a + kd c a * kd d b + kd b a * kd d c) = _
+  simp only [← kd.eq_1]
   simp only [kd_eq, eq_comm (a := b) (b := a), eq_comm (a := c) (b := a),
     eq_comm (a := d) (b := a), eq_comm (a := c) (b := b), eq_comm (a := d) (b := b),
     eq_comm (a := d) (b := c)]
