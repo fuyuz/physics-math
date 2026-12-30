@@ -312,10 +312,7 @@ theorem hasSum_meanSquareDisplacement (ħ τ K ω t : ℝ) :
   refine h.congr_fun fun n => ?_
   have hn := coe_mul_exp_apply_single z (-conj z) n
   have hUt : propagator ħ (drivenChain τ K ω) t = U := propagator_drivenChain ħ τ K ω t
-  rw [hUt]
-  change _ = ‖exp (z • shiftOp + (-conj z) • star shiftOp) v n‖ ^ 2
-  rw [← hn, norm_mul, mul_pow, Complex.norm_intCast, sq_abs]
-  rfl
+  rw [hUt, hU, chainExponent, hv, ← hn, norm_mul, mul_pow, Complex.norm_intCast, sq_abs]
 
 /-- **The mean square displacement** `∑ n² |⟨n|U t|0⟩|²` of a particle that starts at the site
 `0`. The series converges, see `hasSum_meanSquareDisplacement`. -/
