@@ -258,6 +258,26 @@ private theorem eqOn_right {ψ φ : ℝ → ℂ} (h : S.IsState ħ E ψ φ) (hE 
 private theorem exp_mul_exp_neg (z : ℂ) : exp z * exp (-z) = 1 := by
   rw [← exp_add, add_neg_cancel, exp_zero]
 
+private theorem normSq_mul_exp_I (z : ℂ) (a b : ℝ) : normSq (z * exp (I * a * b)) = normSq z := by
+  rw [normSq_mul, mul_assoc, ← ofReal_mul, normSq_eq_norm_sq (exp _), mul_comm I,
+    norm_exp_ofReal_mul_I, one_pow, mul_one]
+
+private theorem normSq_mul_exp_neg_I (z : ℂ) (a b : ℝ) :
+    normSq (z * exp (-(I * a * b))) = normSq z := by
+  have e : -(I * a * b) = I * a * ((-b : ℝ) : ℂ) := by rw [ofReal_neg, mul_neg]
+  rw [e, normSq_mul_exp_I]
+
+/-- Where a state is a combination of plane waves, its derivative is that of the waves. -/
+private theorem deriv_of_eqOn_planeWaves {f f' : ℝ → ℂ} (hf : S.IsState ħ E f f') {k : ℝ}
+    {α β : ℂ} {s : Set ℝ} {x : ℝ} (hs : UniqueDiffWithinAt ℝ s x) (hx : x ∈ s)
+    (hfs : ∀ y ∈ s, f y = α * exp (I * k * y) + β * exp (-(I * k * y))) :
+    f' x = I * k * (α * exp (I * k * x) - β * exp (-(I * k * x))) := by
+  have d := (isSecondOrderSolution_planeWaves k α β).hasDerivAt x
+  have := (hf.hasDerivAt x).hasDerivWithinAt.congr_of_mem (s := s)
+    (f₁ := fun y : ℝ => α * exp (I * k * y) + β * exp (-(I * k * y)))
+    (fun y hy => (hfs y hy).symm) hx
+  exact hs.eq_deriv _ this d.hasDerivWithinAt
+
 variable (hħ : 0 < ħ) (hE : 0 < E)
 include hħ hE
 
@@ -288,14 +308,6 @@ theorem normSq_incident : normSq (S.incident ħ E) = 1 + normSq (S.reflected ħ 
   have hk := (S.wavenumber_pos hħ hE).ne'
   have cur := IsStationaryState.current_eq (S.isState_rightSolution ħ E) S.left S.right
   obtain ⟨h0, h1⟩ := S.rightSolution_left_eq hħ hE
-  have unit : ∀ y : ℝ, normSq (exp (I * y)) = 1 := fun y => by
-    rw [normSq_eq_norm_sq, mul_comm, norm_exp_ofReal_mul_I, one_pow]
-  have n1 : normSq (S.incident ħ E * exp (I * S.wavenumber ħ E * S.left))
-      = normSq (S.incident ħ E) := by
-    rw [normSq_mul, mul_assoc, ← ofReal_mul, unit, mul_one]
-  have n2 : normSq (S.reflected ħ E * exp (-(I * S.wavenumber ħ E * S.left)))
-      = normSq (S.reflected ħ E) := by
-    rw [normSq_mul, mul_assoc, ← ofReal_mul, ← mul_neg, ← ofReal_neg, unit, mul_one]
   have flux : ∀ u v : ℂ, (conj (u + v) * (I * S.wavenumber ħ E * (u - v))).im
       = S.wavenumber ħ E * (normSq u - normSq v) := fun u v => by
     simp only [map_add, mul_im, add_re, add_im, sub_re, sub_im, conj_re, conj_im, mul_re, I_re,
@@ -303,7 +315,8 @@ theorem normSq_incident : normSq (S.incident ħ E) = 1 + normSq (S.reflected ħ 
     ring
   have rhs : (conj (1 : ℂ) * (I * S.wavenumber ħ E)).im = S.wavenumber ħ E := by simp
   unfold current at cur
-  rw [h0, h1, flux, n1, n2, S.rightSolution_right, S.rightDeriv_right, rhs] at cur
+  rw [h0, h1, flux, normSq_mul_exp_I, normSq_mul_exp_neg_I, S.rightSolution_right,
+    S.rightDeriv_right, rhs] at cur
   have := mul_left_cancel₀ (div_ne_zero hħ.ne' S.mass_pos.ne') cur
   have key : normSq (S.incident ħ E) - normSq (S.reflected ħ E) = 1 :=
     mul_left_cancel₀ hk (this.trans (mul_one _).symm)
@@ -319,20 +332,13 @@ theorem incident_ne_zero : S.incident ħ E ≠ 0 := by
 theorem transmission_eq_inv : S.transmission ħ E = (normSq (S.incident ħ E))⁻¹ := by
   have hk := (S.wavenumber_pos hħ hE).ne'
   obtain ⟨h0, h1⟩ := S.rightSolution_left_eq hħ hE
-  have unit : ∀ y : ℝ, normSq (exp (I * y)) = 1 := fun y => by
-    rw [normSq_eq_norm_sq, mul_comm, norm_exp_ofReal_mul_I, one_pow]
-  have n1 : normSq (S.incident ħ E * exp (I * S.wavenumber ħ E * S.left))
-      = normSq (S.incident ħ E) := by
-    rw [normSq_mul, mul_assoc, ← ofReal_mul, unit, mul_one]
-  have n2 : normSq (S.reflected ħ E * exp (-(I * S.wavenumber ħ E * S.left)))
-      = normSq (S.reflected ħ E) := by
-    rw [normSq_mul, mul_assoc, ← ofReal_mul, ← mul_neg, ← ofReal_neg, unit, mul_one]
   have hd : normSq (S.rightDeriv ħ E S.left) / S.wavenumber ħ E ^ 2
       = normSq (S.incident ħ E * exp (I * S.wavenumber ħ E * S.left)
         - S.reflected ħ E * exp (-(I * S.wavenumber ħ E * S.left))) := by
     rw [h1, normSq_mul, normSq_mul, normSq_I, one_mul, normSq_ofReal, ← sq]
     field_simp
-  rw [transmission, hd, h0, add_assoc, normSq_add, normSq_sub, n1, n2]
+  rw [transmission, hd, h0, add_assoc, normSq_add, normSq_sub, normSq_mul_exp_I,
+    normSq_mul_exp_neg_I]
   have inc := S.normSq_incident hħ hE
   have hpos : 0 < normSq (S.incident ħ E) := normSq_pos.2 (S.incident_ne_zero hħ hE)
   rw [show ∀ x y z : ℝ, 2 + (x + y + z + (x + y - z)) = 2 + 2 * x + 2 * y from
@@ -380,32 +386,27 @@ theorem IsScattering.unique {ψ φ : ℝ → ℂ} {r t : ℂ} (h : S.IsScatterin
   have e := exp_mul_exp_neg (I * S.wavenumber ħ E * S.right)
   set k := S.wavenumber ħ E with hk
   have hψ : ψ S.right = t * exp (I * k * S.right) := h.right_eq _ le_rfl
-  have hφ : φ S.right = t * (exp (I * k * S.right) * (I * k)) := by
-    have d : HasDerivAt (fun x : ℝ => t * exp (I * k * x))
-        (t * (exp (I * k * S.right) * (I * k))) S.right := by
-      simpa using ((((hasDerivAt_id S.right).ofReal_comp.const_mul (I * k)).cexp).const_mul t)
-    have := (h.state.hasDerivAt S.right).hasDerivWithinAt.congr_of_mem
-      (s := Ici S.right) (f₁ := fun x : ℝ => t * exp (I * k * x))
-      (fun x hx => (h.right_eq x hx).symm) self_mem_Ici
-    exact (uniqueDiffOn_Ici S.right _ self_mem_Ici).eq_deriv _ this d.hasDerivWithinAt
+  have hφ : φ S.right = I * k * (t * exp (I * k * S.right)) := by
+    have d := S.deriv_of_eqOn_planeWaves h.state (k := k) (α := t) (β := 0)
+      (uniqueDiffOn_Ici S.right _ self_mem_Ici) self_mem_Ici
+      (fun x hx => by rw [zero_mul, add_zero]; exact h.right_eq x hx)
+    rwa [zero_mul, sub_zero] at d
   have hsm : S.IsState ħ E (fun x => t * exp (I * k * S.right) * S.rightSolution ħ E x)
       (fun x => t * exp (I * k * S.right) * S.rightDeriv ħ E x) :=
     IsSecondOrderSolution.map (ContinuousLinearMap.mul ℝ ℂ (t * exp (I * k * S.right)))
       (S.isState_rightSolution ħ E)
   obtain ⟨eψ, eφ⟩ := IsStationaryState.ext h.state hsm S.isRegularCoefficient_potential
     (x₀ := S.right) (by rw [hψ, S.rightSolution_right, mul_one])
-    (by rw [hφ, S.rightDeriv_right, ← hk]; ring)
+    (by rw [hφ, S.rightDeriv_right, ← hk, mul_comm])
   -- compare with the wave on the left
   obtain ⟨h0, h1⟩ := S.rightSolution_left_eq hħ hE
   rw [← hk] at h0 h1
   have lψ : ψ S.left = exp (I * k * S.left) + r * exp (-(I * k * S.left)) := h.left_eq _ le_rfl
   have lφ : φ S.left = I * k * (exp (I * k * S.left) - r * exp (-(I * k * S.left))) := by
-    have d := (isSecondOrderSolution_planeWaves k 1 r).hasDerivAt S.left
-    simp only [one_mul] at d
-    have := (h.state.hasDerivAt S.left).hasDerivWithinAt.congr_of_mem (s := Iic S.left)
-      (f₁ := fun x : ℝ => exp (I * k * x) + r * exp (-(I * k * x)))
-      (fun x hx => (h.left_eq x hx).symm) self_mem_Iic
-    exact (uniqueDiffOn_Iic S.left _ self_mem_Iic).eq_deriv _ this d.hasDerivWithinAt
+    have d := S.deriv_of_eqOn_planeWaves h.state (k := k) (α := 1) (β := r)
+      (uniqueDiffOn_Iic S.left _ self_mem_Iic) self_mem_Iic
+      (fun x hx => by rw [one_mul]; exact h.left_eq x hx)
+    rwa [one_mul] at d
   have e0 := congrFun eψ S.left
   have e1 := congrFun eφ S.left
   rw [lψ, h0] at e0
@@ -437,8 +438,7 @@ theorem existsUnique_isScattering :
 theorem IsScattering.normSq_eq_transmission {ψ φ : ℝ → ℂ} {r t : ℂ}
     (h : S.IsScattering ħ E ψ φ r t) : normSq t = S.transmission ħ E := by
   have u : normSq (exp (-(I * S.wavenumber ħ E * S.right))) = 1 := by
-    rw [normSq_eq_norm_sq, mul_assoc, ← ofReal_mul, mul_comm I, ← neg_mul, ← ofReal_neg,
-      norm_exp_ofReal_mul_I, one_pow]
+    simpa using normSq_mul_exp_neg_I 1 (S.wavenumber ħ E) S.right
   rw [(IsScattering.unique S hħ hE h).2.2.2, normSq_div, u, one_div,
     S.transmission_eq_inv hħ hE]
 
@@ -471,6 +471,18 @@ theorem mirror_potential (x : ℝ) : S.mirror.potential x = S.potential (-x) := 
   · exact (indicator_of_mem h _).trans (indicator_of_mem (this.1 h) _).symm
   · exact (indicator_of_notMem h _).trans (indicator_of_notMem (mt this.2 h) _).symm
 
+/-- The mirror image of a state. -/
+theorem IsState.mirror {ψ φ : ℝ → ℂ} (h : S.IsState ħ E ψ φ) :
+    S.mirror.IsState ħ E (fun x => ψ (-x)) fun x => -φ (-x) := by
+  have e : (fun x => waveCoefficient S.mass ħ S.potential E (-x))
+      = waveCoefficient S.mirror.mass ħ S.mirror.potential E := by
+    funext x
+    rw [waveCoefficient, waveCoefficient, S.mirror_potential]
+    simp only [Scatterer.mirror]
+  have := IsSecondOrderSolution.comp_neg h
+  rw [e] at this
+  exact this
+
 /-- A wave from the right is the mirror image of a wave from the left. -/
 theorem isScatteringFromRight_of_mirror {ψ φ : ℝ → ℂ} {r t : ℂ}
     (h : S.mirror.IsScattering ħ E ψ φ r t) :
@@ -479,14 +491,8 @@ theorem isScatteringFromRight_of_mirror {ψ φ : ℝ → ℂ} {r t : ℂ}
   have neg : ∀ x : ℝ, I * S.wavenumber ħ E * ((-x : ℝ) : ℂ) = -(I * S.wavenumber ħ E * x) :=
     fun x => by rw [ofReal_neg, mul_neg]
   refine ⟨?_, fun x hx => ?_, fun x hx => ?_⟩
-  · have e : (fun x => waveCoefficient S.mirror.mass ħ S.mirror.potential E (-x))
-        = waveCoefficient S.mass ħ S.potential E := by
-      funext x
-      rw [waveCoefficient, waveCoefficient, S.mirror_potential, neg_neg]
-      simp only [mirror]
-    have := IsSecondOrderSolution.comp_neg h.state
-    rw [e] at this
-    exact this
+  · have e : S.mirror.mirror = S := by simp [mirror]
+    exact e ▸ h.state.mirror
   · have := h.right_eq (-x) (neg_le_neg hx)
     rwa [hk, neg] at this
   · have := h.left_eq (-x) (neg_le_neg hx)
@@ -505,30 +511,19 @@ right, also if the potential is not symmetric. -/
 theorem IsScattering.transmission_reciprocity {ψ φ η ξ : ℝ → ℂ} {r t r' t' : ℂ}
     (h : S.IsScattering ħ E ψ φ r t) (h' : S.IsScatteringFromRight ħ E η ξ r' t') : t = t' := by
   set k := S.wavenumber ħ E with hk
-  -- derivatives of the two solutions outside the potential
-  have outer : ∀ (f f' : ℝ → ℂ), S.IsState ħ E f f' → ∀ (α β : ℂ) (s : Set ℝ) (x : ℝ),
-      UniqueDiffWithinAt ℝ s x → x ∈ s →
-      (∀ y ∈ s, f y = α * exp (I * k * y) + β * exp (-(I * k * y))) →
-      f' x = I * k * (α * exp (I * k * x) - β * exp (-(I * k * x))) := by
-    intro f f' hf α β s x hs hx hfs
-    have d := (isSecondOrderSolution_planeWaves k α β).hasDerivAt x
-    have := (hf.hasDerivAt x).hasDerivWithinAt.congr_of_mem (s := s)
-      (f₁ := fun y : ℝ => α * exp (I * k * y) + β * exp (-(I * k * y)))
-      (fun y hy => (hfs y hy).symm) hx
-    exact hs.eq_deriv _ this d.hasDerivWithinAt
   have w := IsStationaryState.wronskian_eq h.state h'.state S.left S.right
   have l1 : ψ S.left = exp (I * k * S.left) + r * exp (-(I * k * S.left)) := h.left_eq _ le_rfl
   have l2 : η S.left = t' * exp (-(I * k * S.left)) := h'.left_eq _ le_rfl
   have r1 : ψ S.right = t * exp (I * k * S.right) := h.right_eq _ le_rfl
   have r2 : η S.right = exp (-(I * k * S.right)) + r' * exp (I * k * S.right) :=
     h'.right_eq _ le_rfl
-  have d1 := outer ψ φ h.state 1 r (Iic S.left) S.left (uniqueDiffOn_Iic _ _ self_mem_Iic)
+  have d1 := S.deriv_of_eqOn_planeWaves h.state (k := k) (α := 1) (β := r) (s := Iic S.left) (x := S.left) (uniqueDiffOn_Iic _ _ self_mem_Iic)
     self_mem_Iic (fun y hy => by rw [one_mul]; exact h.left_eq y hy)
-  have d2 := outer η ξ h'.state 0 t' (Iic S.left) S.left (uniqueDiffOn_Iic _ _ self_mem_Iic)
+  have d2 := S.deriv_of_eqOn_planeWaves h'.state (k := k) (α := 0) (β := t') (s := Iic S.left) (x := S.left) (uniqueDiffOn_Iic _ _ self_mem_Iic)
     self_mem_Iic (fun y hy => by rw [zero_mul, zero_add]; exact h'.left_eq y hy)
-  have d3 := outer ψ φ h.state t 0 (Ici S.right) S.right (uniqueDiffOn_Ici _ _ self_mem_Ici)
+  have d3 := S.deriv_of_eqOn_planeWaves h.state (k := k) (α := t) (β := 0) (s := Ici S.right) (x := S.right) (uniqueDiffOn_Ici _ _ self_mem_Ici)
     self_mem_Ici (fun y hy => by rw [zero_mul, add_zero]; exact h.right_eq y hy)
-  have d4 := outer η ξ h'.state r' 1 (Ici S.right) S.right (uniqueDiffOn_Ici _ _ self_mem_Ici)
+  have d4 := S.deriv_of_eqOn_planeWaves h'.state (k := k) (α := r') (β := 1) (s := Ici S.right) (x := S.right) (uniqueDiffOn_Ici _ _ self_mem_Ici)
     self_mem_Ici (fun y hy => by rw [one_mul, add_comm]; exact h'.right_eq y hy)
   rw [l1, l2, r1, r2, d1, d2, d3, d4] at w
   have ea := exp_mul_exp_neg (I * k * S.left)

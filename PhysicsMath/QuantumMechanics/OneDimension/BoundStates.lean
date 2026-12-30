@@ -130,18 +130,6 @@ theorem tendsto_atTop_iff (h : S.IsState ħ E ψ φ) (hħ : 0 < ħ) (hE : E < 0)
     filter_upwards [eventually_ge_atTop S.right] with x hx
     rw [form x hx, hA0, zero_mul, zero_add]
 
-/-- The mirror image of a state. -/
-theorem IsState.mirror (h : S.IsState ħ E ψ φ) :
-    S.mirror.IsState ħ E (fun x => ψ (-x)) fun x => -φ (-x) := by
-  have e : (fun x => waveCoefficient S.mass ħ S.potential E (-x))
-      = waveCoefficient S.mirror.mass ħ S.mirror.potential E := by
-    funext x
-    rw [waveCoefficient, waveCoefficient, S.mirror_potential]
-    simp only [Scatterer.mirror]
-  have := IsSecondOrderSolution.comp_neg h
-  rw [e] at this
-  exact this
-
 /-- **The condition at the left end**: `ψ` tends to zero for `x → -∞` exactly if
 `ψ'(a) = κ ψ(a)`. -/
 theorem tendsto_atBot_iff (h : S.IsState ħ E ψ φ) (hħ : 0 < ħ) (hE : E < 0) :
