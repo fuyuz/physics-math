@@ -497,12 +497,14 @@ noncomputable def softPhotonNumber (e m : ℝ) (p p' : Momentum) (κ E : ℝ) : 
   e ^ 2 * ∫ k in {k : Momentum | κ < ‖k‖ ∧ ‖k‖ < E},
     ‖transverseCurrent m p p' k‖ ^ 2 / ((2 * π) ^ 3 * (2 * ‖k‖))
 
-/-- **The number of photons of low energy** is `(α/π) f(q²) log(E²/κ²)`. -/
-theorem softPhotonNumber_eq (e : ℝ) {m : ℝ} (hm : 0 < m) (p p' : Momentum) {κ E : ℝ}
-    (hκ : 0 < κ) (hE : κ ≤ E) :
-    softPhotonNumber e m p p' κ E
-      = e ^ 2 / (4 * π) / π * infraredFunction m (momentumTransfer m p p')
-        * Real.log (E ^ 2 / κ ^ 2) := by
+/-- **The spectrum of the soft photons**: for a weight `φ(ω)`,
+`∫_{κ<ω<E} φ(ω) |j_⊥|² d³k/((2π)³ 2ω) = (f/2π²) ∫_κ^E φ(ω) dω/ω`. -/
+theorem integral_softSpectrum {m : ℝ} (hm : 0 < m) (p p' : Momentum) {κ E : ℝ} (hκ : 0 < κ)
+    (hE : κ ≤ E) {φ : ℝ → ℝ} (hφ : Continuous φ) :
+    ∫ k in {k : Momentum | κ < ‖k‖ ∧ ‖k‖ < E},
+        φ ‖k‖ * (‖transverseCurrent m p p' k‖ ^ 2 / ((2 * π) ^ 3 * (2 * ‖k‖)))
+      = infraredFunction m (momentumTransfer m p p') / (2 * π ^ 2)
+        * ∫ r in κ..E, φ r / r := by
   set P := fourMomentum m p with hP
   set P' := fourMomentum m p' with hP'
   have hF : IsFuture P := isFuture_fourMomentum hm p
@@ -534,8 +536,9 @@ theorem softPhotonNumber_eq (e : ℝ) {m : ℝ} (hm : 0 < m) (p p' : Momentum) {
     simp only [hg, e1, softCurrent, map_sub, map_smul, LinearMap.sub_apply,
       LinearMap.smul_apply, smul_eq_mul, minkowski_comm P' P, hPP, hPP']
     ring
-  set w : ℝ → ℝ := (Ioo κ E).indicator fun r => (r ^ 3)⁻¹ * ((2 * π) ^ 3 * 2)⁻¹ with hw
-  have hw2 : ∀ r, r ^ 2 * w r = (Ioo κ E).indicator (fun r => r⁻¹ * ((2 * π) ^ 3 * 2)⁻¹) r := by
+  set w : ℝ → ℝ := (Ioo κ E).indicator fun r => φ r * (r ^ 3)⁻¹ * ((2 * π) ^ 3 * 2)⁻¹ with hw
+  have hw2 : ∀ r, r ^ 2 * w r
+      = (Ioo κ E).indicator (fun r => φ r / r * ((2 * π) ^ 3 * 2)⁻¹) r := by
     intro r
     by_cases hr : r ∈ Ioo κ E
     · have h0 := (hκ.trans hr.1).ne'
@@ -547,16 +550,17 @@ theorem softPhotonNumber_eq (e : ℝ) {m : ℝ} (hm : 0 < m) (p p' : Momentum) {
     refine Integrable.integrableOn ((integrable_indicator_iff measurableSet_Ioo).2 ?_)
     refine (ContinuousOn.integrableOn_Icc (ContinuousOn.mul ?_ continuousOn_const)).mono_set
       Ioo_subset_Icc_self
-    exact continuousOn_id.inv₀ fun r hr => (hκ.trans_le hr.1).ne'
-  have hwv : ∫ r in Ioi (0 : ℝ), r ^ 2 * w r = Real.log (E / κ) * ((2 * π) ^ 3 * 2)⁻¹ := by
+    exact hφ.continuousOn.div continuousOn_id fun r hr => (hκ.trans_le hr.1).ne'
+  have hwv : ∫ r in Ioi (0 : ℝ), r ^ 2 * w r
+      = (∫ r in κ..E, φ r / r) * ((2 * π) ^ 3 * 2)⁻¹ := by
     have hsub : Ioo κ E ⊆ Ioi 0 := fun r hr => hκ.trans hr.1
     simp only [hw2]
     rw [setIntegral_indicator measurableSet_Ioo, inter_eq_right.2 hsub,
       ← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le hE,
-      intervalIntegral.integral_mul_const, integral_inv_of_pos hκ (hκ.trans_le hE)]
+      intervalIntegral.integral_mul_const]
   have hpt : ∀ k : Momentum,
       {k : Momentum | κ < ‖k‖ ∧ ‖k‖ < E}.indicator
-          (fun k => ‖transverseCurrent m p p' k‖ ^ 2 / ((2 * π) ^ 3 * (2 * ‖k‖))) k
+          (fun k => φ ‖k‖ * (‖transverseCurrent m p p' k‖ ^ 2 / ((2 * π) ^ 3 * (2 * ‖k‖)))) k
         = w (radius (WithLp.ofLp k))
           * g ((radius (WithLp.ofLp k))⁻¹ • WithLp.ofLp k) := by
     intro k
@@ -591,12 +595,26 @@ theorem softPhotonNumber_eq (e : ℝ) {m : ℝ} (hm : 0 < m) (p p' : Momentum) {
     refine integral_congr_ae ?_
     filter_upwards [ae_dotProduct_self_eq_one (d := 3)] with n hn
     exact hgj n hn
-  rw [softPhotonNumber, ← integral_indicator hset]
+  rw [← integral_indicator hset]
   simp only [hpt]
   rw [(PiLp.volume_preserving_ofLp (Fin 3)).integral_comp
       (MeasurableEquiv.toLp 2 (Fin 3 → ℝ)).symm.measurableEmbedding
       (fun y => w (radius y) * g ((radius y)⁻¹ • y)),
-    integral_radial_mul_direction hgc hwi, hwv, hsphere, ← div_pow, Real.log_pow, Nat.cast_ofNat]
+    integral_radial_mul_direction hgc hwi, hwv, hsphere]
+  have := Real.pi_ne_zero
+  field_simp
+  ring
+
+/-- **The number of photons of low energy** is `(α/π) f(q²) log(E²/κ²)`. -/
+theorem softPhotonNumber_eq (e : ℝ) {m : ℝ} (hm : 0 < m) (p p' : Momentum) {κ E : ℝ}
+    (hκ : 0 < κ) (hE : κ ≤ E) :
+    softPhotonNumber e m p p' κ E
+      = e ^ 2 / (4 * π) / π * infraredFunction m (momentumTransfer m p p')
+        * Real.log (E ^ 2 / κ ^ 2) := by
+  have h := integral_softSpectrum hm p p' hκ hE (φ := fun _ => 1) continuous_const
+  simp only [one_mul, one_div] at h
+  rw [softPhotonNumber, h, integral_inv_of_pos hκ (hκ.trans_le hE), ← div_pow, Real.log_pow,
+    Nat.cast_ofNat]
   have := Real.pi_ne_zero
   field_simp
   ring
