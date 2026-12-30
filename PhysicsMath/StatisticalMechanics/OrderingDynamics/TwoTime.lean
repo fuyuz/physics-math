@@ -25,6 +25,7 @@ property of the process; it is the definition `twoTime` here.
 
 ## Main results
 - `hasDerivAt_transitionOp`, `transitionOp_unique`
+- `hasDerivWithinAt_sum_mul_transitionOp`: the comparison of two processes (Duhamel's formula)
 - `backwardOp_moveRates`: the generator of rates given by moves
 - `transitionOp_comp_of_invariant`: a symmetry of the rates commutes with the semigroup
 - `sum_mul_eq_transitionOp`: `∑ p_t f = ∑ p_s (P_{t-s} f)`
@@ -79,6 +80,10 @@ theorem hasDerivAt_transitionOp (r : ι → ι → ℝ) (f : ι → ℝ) (τ : �
     rw [map_zero, add_zero, mul_apply_eq_comp]
     rfl)
 
+theorem continuous_transitionOp (r : ι → ι → ℝ) (f : ι → ℝ) :
+    Continuous fun τ => transitionOp r τ f :=
+  continuous_iff_continuousAt.2 fun τ => (hasDerivAt_transitionOp r f τ).continuousAt
+
 /-- `P_τ f` is the only solution of `u' = L u` with `u(0) = f`. -/
 theorem transitionOp_unique {r : ι → ι → ℝ} {u : ℝ → ι → ℝ} {f : ι → ℝ} (h0 : u 0 = f)
     (hu : ∀ τ, HasDerivAt u (backwardOp r (u τ)) τ) (τ : ℝ) : u τ = transitionOp r τ f := by
@@ -113,22 +118,34 @@ theorem sum_masterRHS_mul_backward (r : ι → ι → ℝ) (p f : ι → ℝ) :
   · simp [h]
   · rw [mul_assoc]
 
+/-- The evolved observable of the rates `r`, averaged over a solution with the rates `q`, changes by
+the difference of the two generators. -/
+theorem hasDerivWithinAt_sum_mul_transitionOp {r : ι → ι → ℝ} {q : ℝ → ι → ι → ℝ}
+    {p : ℝ → ι → ℝ} {s : Set ℝ} (hp : SolvesMasterEquation q p s) (f : ι → ℝ) (t : ℝ) {u : ℝ}
+    (hu : u ∈ s) :
+    HasDerivWithinAt (fun u => ∑ x, p u x * transitionOp r (t - u) f x)
+      (∑ x, p u x * ∑ y, (q u x y - r x y)
+        * (transitionOp r (t - u) f y - transitionOp r (t - u) f x)) s u := by
+  have hP : ∀ x, HasDerivAt (fun u => transitionOp r (t - u) f x)
+      (-(backwardOp r (transitionOp r (t - u) f) x)) u := fun x => by
+    have h := (hasDerivAt_pi.1 (hasDerivAt_transitionOp r f (t - u)) x).comp u
+      ((hasDerivAt_id u).const_sub t)
+    rwa [mul_neg_one] at h
+  refine (HasDerivWithinAt.fun_sum fun x _ =>
+    (hp u hu x).mul (hP x).hasDerivWithinAt).congr_deriv ?_
+  rw [sum_add_distrib, sum_masterRHS_mul_backward, ← sum_add_distrib]
+  refine sum_congr rfl fun x _ => ?_
+  simp only [backwardOp_apply, sub_mul, sum_sub_distrib]
+  ring
+
 /-- **The mean at a later time** is the mean of the evolved observable:
 `∑ p_t f = ∑ p_s (P_{t-s} f)` for `0 ≤ s ≤ t`. -/
 theorem sum_mul_eq_transitionOp {r : ι → ι → ℝ} {p : ℝ → ι → ℝ}
     (hp : SolvesMasterEquation (fun _ => r) p (Ici 0)) {s t : ℝ} (hs : 0 ≤ s) (hst : s ≤ t)
     (f : ι → ℝ) : ∑ x, p t x * f x = ∑ x, p s x * transitionOp r (t - s) f x := by
   set G : ℝ → ℝ := fun u => ∑ x, p u x * transitionOp r (t - u) f x with hG
-  have hd : ∀ u ∈ Ici (0 : ℝ), HasDerivWithinAt G 0 (Ici 0) u := fun u hu => by
-    have hP : ∀ x, HasDerivAt (fun u => transitionOp r (t - u) f x)
-        (-(backwardOp r (transitionOp r (t - u) f) x)) u := fun x => by
-      have h := (hasDerivAt_pi.1 (hasDerivAt_transitionOp r f (t - u)) x).comp u
-        ((hasDerivAt_id u).const_sub t)
-      rwa [mul_neg_one] at h
-    refine (HasDerivWithinAt.fun_sum fun x _ =>
-      (hp u hu x).mul (hP x).hasDerivWithinAt).congr_deriv ?_
-    rw [sum_add_distrib, sum_masterRHS_mul_backward, ← sum_add_distrib]
-    exact sum_eq_zero fun x _ => by ring
+  have hd : ∀ u ∈ Ici (0 : ℝ), HasDerivWithinAt G 0 (Ici 0) u := fun u hu =>
+    (hasDerivWithinAt_sum_mul_transitionOp hp f t hu).congr_deriv (by simp)
   have h := constant_of_has_deriv_right_zero (a := s) (b := t) (f := G)
     (fun u hu => (hd u (hs.trans hu.1)).continuousWithinAt.mono
       fun v hv => hs.trans hv.1)

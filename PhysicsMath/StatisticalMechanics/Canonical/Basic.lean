@@ -42,6 +42,15 @@ structure IsDistribution (p : ι → ℝ) : Prop where
   nonneg : ∀ i, 0 ≤ p i
   sum_eq_one : ∑ i, p i = 1
 
+/-- A mean of a quantity of absolute value at most `M` has absolute value at most `M`. -/
+theorem IsDistribution.abs_sum_mul_le {p a : ι → ℝ} (hp : IsDistribution p) {M : ℝ}
+    (ha : ∀ i, |a i| ≤ M) : |∑ i, p i * a i| ≤ M := by
+  refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
+  refine (Finset.sum_le_sum (g := fun i => p i * M) fun i _ => ?_).trans_eq
+    (by rw [← Finset.sum_mul, hp.sum_eq_one, one_mul])
+  rw [abs_mul, abs_of_nonneg (hp.nonneg i)]
+  exact mul_le_mul_of_nonneg_left (ha i) (hp.nonneg i)
+
 /-- The distribution concentrated on one state. -/
 theorem isDistribution_single [DecidableEq ι] (i : ι) :
     IsDistribution (Pi.single i (1 : ℝ)) :=

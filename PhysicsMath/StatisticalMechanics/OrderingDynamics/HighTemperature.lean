@@ -172,10 +172,6 @@ theorem abs_mean_spin_le (hβ : 0 ≤ β) {q : ℝ}
     have h := sum_mul_eq_transitionOp hp le_rfl ht fun σ => spin σ k
     rwa [sub_zero] at h
   rw [hmean]
-  refine (abs_sum_le_sum_abs _ _).trans ?_
-  refine (sum_le_sum (g := fun σ => p 0 σ * exp (-(1 - q) * t)) fun σ _ => ?_).trans_eq
-    (by rw [← sum_mul, h0.sum_eq_one, one_mul])
-  rw [abs_mul, abs_of_nonneg (h0.nonneg σ)]
-  exact mul_le_mul_of_nonneg_left (hubound σ) (h0.nonneg σ)
+  exact h0.abs_sum_mul_le hubound
 
 end PhysicsMath.StatisticalMechanics.OrderingDynamics
