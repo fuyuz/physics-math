@@ -57,6 +57,37 @@ private theorem intervalIntegrable_product (hM : SourceGrowth q M 0) (c : ℝ) (
   intervalIntegrable_of_continuousOn_Ioc ((continuousOn_outLight hM hτ).mul
     (continuousOn_inLight hM.continuous c τ)) fun _ => abs_product_le hM c hτ
 
+/-- The defect of the quadratic integral is at most half the anisotropy. -/
+private theorem abs_sq_sub_integral_le (h : IsHopfFunction c q) (hM : SourceGrowth q M 0) {t : ℝ}
+    (ht : 0 ≤ t) :
+    |q t ^ 2 - ∫ μ in (0 : ℝ)..1, outLight q t μ * inLight c q t μ|
+      ≤ anisotropy c q t / 2 := by
+  have hs : IntervalIntegrable (fun μ => outLight q t μ + inLight c q t μ) volume 0 1 :=
+    (intervalIntegrable_outLight hM ht).add (intervalIntegrable_inLight hM c ht)
+  have hp := intervalIntegrable_product hM c ht
+  have i1 : IntervalIntegrable (fun μ => outLight q t μ * inLight c q t μ
+      - q t * (outLight q t μ + inLight c q t μ)) volume 0 1 := hp.sub (hs.const_mul _)
+  have e : ∫ μ in (0 : ℝ)..1, (outLight q t μ - q t) * (inLight c q t μ - q t) = -(q t ^ 2 - ∫ μ in (0 : ℝ)..1, outLight q t μ * inLight c q t μ) := by
+    have e1 : ∀ μ, (outLight q t μ - q t) * (inLight c q t μ - q t)
+        = (outLight q t μ * inLight c q t μ - q t * (outLight q t μ + inLight c q t μ))
+          + q t ^ 2 := fun μ => by ring
+    simp only [e1]
+    rw [intervalIntegral.integral_add i1 intervalIntegrable_const,
+      intervalIntegral.integral_sub hp (hs.const_mul _), intervalIntegral.integral_const_mul,
+      h.integral_outLight_add_inLight ht, intervalIntegral.integral_const]
+    simp only [sub_zero, smul_eq_mul, one_mul]
+    ring
+  have hb := intervalIntegral.norm_integral_le_of_norm_le zero_le_one
+    (f := fun μ => (outLight q t μ - q t) * (inLight c q t μ - q t))
+    (g := fun μ => ((outLight q t μ - q t) ^ 2 + (inLight c q t μ - q t) ^ 2) / 2)
+    (μ := volume) (ae_of_all _ fun μ _ => by
+      rw [Real.norm_eq_abs, abs_le]
+      constructor
+      · nlinarith [sq_nonneg (outLight q t μ - q t + (inLight c q t μ - q t))]
+      · nlinarith [sq_nonneg (outLight q t μ - q t - (inLight c q t μ - q t))])
+    ((intervalIntegrable_anisotropy hM c ht).div_const 2)
+  rwa [e, norm_neg, Real.norm_eq_abs, intervalIntegral.integral_div] at hb
+
 /-- **The quadratic integral of Milne's problem**: `q² = ∫₀¹ i(τ, μ) i(τ, -μ) dμ` at every
 depth. -/
 theorem sq_eq_integral (h : IsHopfFunction c q) (hτ : 0 ≤ τ) :
@@ -67,7 +98,7 @@ theorem sq_eq_integral (h : IsHopfFunction c q) (hτ : 0 ≤ τ) :
   set P : ℝ → ℝ := fun t => ∫ μ in (0 : ℝ)..1, outLight q t μ * inLight c q t μ with hP
   set Q : ℝ → ℝ := fun t => q t ^ 2 - P t with hQ
   have hPc : ContinuousOn P (Ici 0) := by
-    refine continuousOn_integral_light (fun t ht => intervalIntegrable_product hM c ht)
+    refine continuousOn_integral_zero_one (fun t ht => intervalIntegrable_product hM c ht)
       (fun t ht μ hμ => abs_product_le hM c ht hμ) fun μ hμ => ?_
     have a : Continuous fun t => outLight q t μ :=
       continuous_iff_continuousAt.2 fun t => (hasDerivAt_outLight hM hμ.1 t).continuousAt
@@ -78,7 +109,7 @@ theorem sq_eq_integral (h : IsHopfFunction c q) (hτ : 0 ≤ τ) :
   have hQd : ∀ t, 0 < t → HasDerivAt Q 0 t := by
     intro t ht
     have h2 : 0 < t / 2 := half_pos ht
-    have key := hasDerivAt_integral_light (τ := t)
+    have key := hasDerivAt_integral_zero_one (τ := t)
       (F := fun t μ => outLight q t μ * inLight c q t μ)
       (F' := fun t μ => q t * ((outLight q t μ - inLight c q t μ) / μ))
       (bound := fun μ => M * (2 * (4 * M + |c| / 2) * μ ^ (-(1 / 2) : ℝ) + M / (t / 2) + |c|)) ht
@@ -100,33 +131,8 @@ theorem sq_eq_integral (h : IsHopfFunction c q) (hτ : 0 ≤ τ) :
     rw [intervalIntegral.integral_const_mul]
     push_cast
     ring
-  have hQD : ∀ t, 0 ≤ t → |Q t| ≤ anisotropy c q t / 2 := by
-    intro t ht
-    have hs : IntervalIntegrable (fun μ => outLight q t μ + inLight c q t μ) volume 0 1 :=
-      (intervalIntegrable_outLight hM ht).add (intervalIntegrable_inLight hM c ht)
-    have hp := intervalIntegrable_product hM c ht
-    have i1 : IntervalIntegrable (fun μ => outLight q t μ * inLight c q t μ
-        - q t * (outLight q t μ + inLight c q t μ)) volume 0 1 := hp.sub (hs.const_mul _)
-    have e : ∫ μ in (0 : ℝ)..1, (outLight q t μ - q t) * (inLight c q t μ - q t) = -Q t := by
-      have e1 : ∀ μ, (outLight q t μ - q t) * (inLight c q t μ - q t)
-          = (outLight q t μ * inLight c q t μ - q t * (outLight q t μ + inLight c q t μ))
-            + q t ^ 2 := fun μ => by ring
-      simp only [e1]
-      rw [intervalIntegral.integral_add i1 intervalIntegrable_const,
-        intervalIntegral.integral_sub hp (hs.const_mul _), intervalIntegral.integral_const_mul,
-        h.integral_outLight_add_inLight ht, intervalIntegral.integral_const]
-      simp only [hQ, hP, sub_zero, smul_eq_mul, one_mul]
-      ring
-    have hb := intervalIntegral.norm_integral_le_of_norm_le zero_le_one
-      (f := fun μ => (outLight q t μ - q t) * (inLight c q t μ - q t))
-      (g := fun μ => ((outLight q t μ - q t) ^ 2 + (inLight c q t μ - q t) ^ 2) / 2)
-      (μ := volume) (ae_of_all _ fun μ _ => by
-        rw [Real.norm_eq_abs, abs_le]
-        constructor
-        · nlinarith [sq_nonneg (outLight q t μ - q t + (inLight c q t μ - q t))]
-        · nlinarith [sq_nonneg (outLight q t μ - q t - (inLight c q t μ - q t))])
-      ((intervalIntegrable_anisotropy hM c ht).div_const 2)
-    rwa [e, norm_neg, Real.norm_eq_abs, intervalIntegral.integral_div] at hb
+  have hQD : ∀ t, 0 ≤ t → |Q t| ≤ anisotropy c q t / 2 := fun t ht =>
+    h.abs_sq_sub_integral_le hM ht
   have hQ0 : Q τ = 0 := by
     have hconst : ∀ t, 0 ≤ t → Q t = Q 0 := fun t ht => eq_of_hasDerivAt_zero_Ioi hQc hQd ht
     have h0 : |Q 0| ≤ 0 := by
@@ -255,78 +261,81 @@ theorem apply_zero (h : IsHopfFunction 1 q) : q 0 = 1 / √3 := by
   refine (sq_eq_sq₀ h0 (div_nonneg zero_le_one (sqrt_nonneg _))).1 ?_
   rw [h.sq_apply_zero, div_pow, sq_sqrt (by norm_num : (0 : ℝ) ≤ 3)]
 
+/-- The distance from the value `3k` at great depth is controlled by the anisotropy. -/
+private theorem sq_sub_le_anisotropy (h : IsHopfFunction c q) (hM : SourceGrowth q M 0) {t : ℝ}
+    (ht : 0 ≤ t) : (q t - 3 * lightPressure c q 0) ^ 2 ≤ 9 / 2 * anisotropy c q t := by
+  have hs : IntervalIntegrable (fun μ => outLight q t μ + inLight c q t μ) volume 0 1 :=
+    (intervalIntegrable_outLight hM ht).add (intervalIntegrable_inLight hM c ht)
+  have i1 : IntervalIntegrable (fun μ => μ ^ 2 * (outLight q t μ + inLight c q t μ)) volume 0 1 :=
+    hs.continuousOn_mul (continuous_pow 2).continuousOn
+  have i2 : IntervalIntegrable (fun μ : ℝ => 2 * q t * μ ^ 2) volume 0 1 :=
+    (by fun_prop : Continuous fun μ : ℝ => 2 * q t * μ ^ 2).intervalIntegrable _ _
+  set w : ℝ → ℝ := fun μ => μ ^ 2 * (outLight q t μ + inLight c q t μ - 2 * q t) with hw
+  have hwi : IntervalIntegrable w volume 0 1 :=
+    (hs.sub intervalIntegrable_const).continuousOn_mul (continuous_pow 2).continuousOn
+  have hwe : ∫ μ in (0 : ℝ)..1, w μ = 2 * (3 * lightPressure c q 0 - q t) / 3 := by
+    have e : ∀ μ, w μ = μ ^ 2 * (outLight q t μ + inLight c q t μ) - 2 * q t * μ ^ 2 :=
+      fun μ => by
+        simp only [hw]
+        ring
+    have hk := h.lightPressure_eq ht
+    rw [lightPressure] at hk
+    simp only [e]
+    rw [intervalIntegral.integral_sub i1 i2, intervalIntegral.integral_const_mul (2 * q t),
+      integral_pow, ← hk]
+    norm_num
+    ring
+  have hwc : ContinuousOn w (Ioc 0 1) :=
+    ((continuous_pow 2).continuousOn).mul (((continuousOn_outLight hM ht).add
+      (continuousOn_inLight h.continuous c t)).sub continuousOn_const)
+  have hwb : ∀ μ, μ ∈ Ioc (0 : ℝ) 1 →
+      w μ ^ 2 ≤ 2 * ((outLight q t μ - q t) ^ 2 + (inLight c q t μ - q t) ^ 2) := by
+    intro μ hμ
+    have e : w μ = μ ^ 2 * ((outLight q t μ - q t) + (inLight c q t μ - q t)) := by
+      simp only [hw]
+      ring
+    rw [e, mul_pow]
+    refine (mul_le_of_le_one_left (sq_nonneg _)
+      (pow_le_one₀ (sq_nonneg _) (pow_le_one₀ hμ.1.le hμ.2))).trans ?_
+    nlinarith [sq_nonneg (outLight q t μ - q t - (inLight c q t μ - q t))]
+  have hw2 : IntervalIntegrable (fun μ => w μ ^ 2) volume 0 1 := by
+    refine ((intervalIntegrable_anisotropy hM c ht).const_mul 2).mono_fun' ?_ ?_
+    · rw [uIoc_of_le zero_le_one]
+      exact (hwc.pow 2).aestronglyMeasurable measurableSet_Ioc
+    · rw [uIoc_of_le zero_le_one]
+      exact (ae_restrict_mem measurableSet_Ioc).mono fun μ hμ => by
+        dsimp only
+        rw [Real.norm_of_nonneg (sq_nonneg _)]
+        exact hwb μ hμ
+  set m := ∫ μ in (0 : ℝ)..1, w μ with hm
+  have hjensen : m ^ 2 ≤ ∫ μ in (0 : ℝ)..1, w μ ^ 2 := by
+    have h0 : 0 ≤ ∫ μ in (0 : ℝ)..1, (w μ - m) ^ 2 :=
+      intervalIntegral.integral_nonneg zero_le_one fun _ _ => sq_nonneg _
+    have e : ∀ μ, (w μ - m) ^ 2 = w μ ^ 2 - 2 * m * w μ + m ^ 2 := fun μ => by ring
+    simp only [e] at h0
+    have j : IntervalIntegrable (fun μ => w μ ^ 2 - 2 * m * w μ) volume 0 1 :=
+      hw2.sub (hwi.const_mul _)
+    rw [intervalIntegral.integral_add j intervalIntegrable_const,
+      intervalIntegral.integral_sub hw2 (hwi.const_mul _),
+      intervalIntegral.integral_const_mul (2 * m), ← hm, intervalIntegral.integral_const] at h0
+    simp only [sub_zero, smul_eq_mul, one_mul] at h0
+    linarith
+  have h3 : ∫ μ in (0 : ℝ)..1, w μ ^ 2 ≤ 2 * anisotropy c q t := by
+    rw [anisotropy, ← intervalIntegral.integral_const_mul]
+    exact intervalIntegral.integral_mono_on_of_le_Ioo zero_le_one hw2
+      ((intervalIntegrable_anisotropy hM c ht).const_mul 2) fun μ hμ =>
+      hwb μ (Ioo_subset_Ioc_self hμ)
+  have h4 := hjensen.trans h3
+  rw [hwe] at h4
+  nlinarith
+
 /-- **In the depth `q` tends to the constant `3k`**, `k = ½∫μ² i`. -/
 theorem tendsto (h : IsHopfFunction c q) : Tendsto q atTop (𝓝 (3 * lightPressure c q 0)) := by
   obtain ⟨M, hM⟩ := h.sourceGrowth
   set L := 3 * lightPressure c q 0 with hL
   set f : ℝ → ℝ := fun t => (q t - L) ^ 2 with hf
-  have hfD : ∀ t, 0 ≤ t → f t ≤ 9 / 2 * anisotropy c q t := by
-    intro t ht
-    have hs : IntervalIntegrable (fun μ => outLight q t μ + inLight c q t μ) volume 0 1 :=
-      (intervalIntegrable_outLight hM ht).add (intervalIntegrable_inLight hM c ht)
-    have i1 : IntervalIntegrable (fun μ => μ ^ 2 * (outLight q t μ + inLight c q t μ)) volume 0 1 :=
-      hs.continuousOn_mul (continuous_pow 2).continuousOn
-    have i2 : IntervalIntegrable (fun μ : ℝ => 2 * q t * μ ^ 2) volume 0 1 :=
-      (by fun_prop : Continuous fun μ : ℝ => 2 * q t * μ ^ 2).intervalIntegrable _ _
-    set w : ℝ → ℝ := fun μ => μ ^ 2 * (outLight q t μ + inLight c q t μ - 2 * q t) with hw
-    have hwi : IntervalIntegrable w volume 0 1 :=
-      (hs.sub intervalIntegrable_const).continuousOn_mul (continuous_pow 2).continuousOn
-    have hwe : ∫ μ in (0 : ℝ)..1, w μ = 2 * (L - q t) / 3 := by
-      have e : ∀ μ, w μ = μ ^ 2 * (outLight q t μ + inLight c q t μ) - 2 * q t * μ ^ 2 :=
-        fun μ => by
-          simp only [hw]
-          ring
-      have hk := h.lightPressure_eq ht
-      rw [lightPressure] at hk
-      simp only [e]
-      rw [intervalIntegral.integral_sub i1 i2, intervalIntegral.integral_const_mul (2 * q t),
-        integral_pow, hL, ← hk]
-      norm_num
-      ring
-    have hwc : ContinuousOn w (Ioc 0 1) :=
-      ((continuous_pow 2).continuousOn).mul (((continuousOn_outLight hM ht).add
-        (continuousOn_inLight h.continuous c t)).sub continuousOn_const)
-    have hwb : ∀ μ, μ ∈ Ioc (0 : ℝ) 1 →
-        w μ ^ 2 ≤ 2 * ((outLight q t μ - q t) ^ 2 + (inLight c q t μ - q t) ^ 2) := by
-      intro μ hμ
-      have e : w μ = μ ^ 2 * ((outLight q t μ - q t) + (inLight c q t μ - q t)) := by
-        simp only [hw]
-        ring
-      rw [e, mul_pow]
-      refine (mul_le_of_le_one_left (sq_nonneg _)
-        (pow_le_one₀ (sq_nonneg _) (pow_le_one₀ hμ.1.le hμ.2))).trans ?_
-      nlinarith [sq_nonneg (outLight q t μ - q t - (inLight c q t μ - q t))]
-    have hw2 : IntervalIntegrable (fun μ => w μ ^ 2) volume 0 1 := by
-      refine ((intervalIntegrable_anisotropy hM c ht).const_mul 2).mono_fun' ?_ ?_
-      · rw [uIoc_of_le zero_le_one]
-        exact (hwc.pow 2).aestronglyMeasurable measurableSet_Ioc
-      · rw [uIoc_of_le zero_le_one]
-        exact (ae_restrict_mem measurableSet_Ioc).mono fun μ hμ => by
-          dsimp only
-          rw [Real.norm_of_nonneg (sq_nonneg _)]
-          exact hwb μ hμ
-    set m := ∫ μ in (0 : ℝ)..1, w μ with hm
-    have hjensen : m ^ 2 ≤ ∫ μ in (0 : ℝ)..1, w μ ^ 2 := by
-      have h0 : 0 ≤ ∫ μ in (0 : ℝ)..1, (w μ - m) ^ 2 :=
-        intervalIntegral.integral_nonneg zero_le_one fun _ _ => sq_nonneg _
-      have e : ∀ μ, (w μ - m) ^ 2 = w μ ^ 2 - 2 * m * w μ + m ^ 2 := fun μ => by ring
-      simp only [e] at h0
-      have j : IntervalIntegrable (fun μ => w μ ^ 2 - 2 * m * w μ) volume 0 1 :=
-        hw2.sub (hwi.const_mul _)
-      rw [intervalIntegral.integral_add j intervalIntegrable_const,
-        intervalIntegral.integral_sub hw2 (hwi.const_mul _),
-        intervalIntegral.integral_const_mul (2 * m), ← hm, intervalIntegral.integral_const] at h0
-      simp only [sub_zero, smul_eq_mul, one_mul] at h0
-      linarith
-    have h3 : ∫ μ in (0 : ℝ)..1, w μ ^ 2 ≤ 2 * anisotropy c q t := by
-      rw [anisotropy, ← intervalIntegral.integral_const_mul]
-      exact intervalIntegral.integral_mono_on_of_le_Ioo zero_le_one hw2
-        ((intervalIntegrable_anisotropy hM c ht).const_mul 2) fun μ hμ =>
-        hwb μ (Ioo_subset_Ioc_self hμ)
-    have h4 := hjensen.trans h3
-    rw [hwe] at h4
-    simp only [hf]
-    nlinarith
+  have hfD : ∀ t, 0 ≤ t → f t ≤ 9 / 2 * anisotropy c q t := fun t ht =>
+    h.sq_sub_le_anisotropy hM ht
   have hfi : IntegrableOn f (Ioi 0) := by
     refine (h.integrableOn_anisotropy.const_mul (9 / 2)).mono'
       ((h.continuous.sub continuous_const).pow 2).aestronglyMeasurable

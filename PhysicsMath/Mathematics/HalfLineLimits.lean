@@ -97,4 +97,16 @@ theorem tendsto_zero_of_integrableOn_of_sqrt {f : ℝ → ℝ} {C : ℝ} (hf : I
       h0 x (ht0.trans hx.le)) (ae_of_all _ fun _ hx => hsub hx)
   linarith
 
+/-- A Hölder continuous function of exponent `1/2` is continuous. -/
+theorem continuous_of_abs_sub_le_sqrt {f : ℝ → ℝ} {C : ℝ}
+    (h : ∀ x y, |f x - f y| ≤ C * √|x - y|) : Continuous f := by
+  refine continuous_iff_continuousAt.2 fun x => ?_
+  have h0 : Tendsto (fun y => C * √|y - x|) (𝓝 x) (𝓝 0) := by
+    have hc : Continuous fun y => C * √|y - x| := by fun_prop
+    simpa using hc.tendsto x
+  exact tendsto_iff_norm_sub_tendsto_zero.2 (squeeze_zero (fun _ => norm_nonneg _)
+    (fun y => by
+      rw [Real.norm_eq_abs]
+      exact h y x) h0)
+
 end PhysicsMath.Mathematics

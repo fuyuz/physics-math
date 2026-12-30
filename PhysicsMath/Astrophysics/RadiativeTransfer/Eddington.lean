@@ -44,10 +44,10 @@ variable {H σ Te τ μ : ℝ} {I : ℝ → ℝ → ℝ} {T TE : ℝ → ℝ}
 /-- **Eddington's approximation**: if the radiation pressure is `K = J/3` and `J(0) = 2H`, then
 `J = 3H (τ + 2/3)`. -/
 theorem eddington_meanLight (h : ∀ t, IsConservativeLayer t I)
-    (hK : ∀ τ, 0 ≤ τ → pressureLight I τ = meanLight I τ / 3)
-    (h0 : meanLight I 0 = 2 * fluxLight I 0) (hτ : 0 ≤ τ) :
-    meanLight I τ = 3 * fluxLight I 0 * (τ + 2 / 3) := by
-  have h1 := (h τ).pressureLight_eq ⟨hτ, le_rfl⟩
+    (hK : ∀ τ, 0 ≤ τ → layerPressure I τ = meanLight I τ / 3)
+    (h0 : meanLight I 0 = 2 * layerFlux I 0) (hτ : 0 ≤ τ) :
+    meanLight I τ = 3 * layerFlux I 0 * (τ + 2 / 3) := by
+  have h1 := (h τ).layerPressure_eq ⟨hτ, le_rfl⟩
   rw [hK τ hτ, hK 0 le_rfl, h0] at h1
   linear_combination 3 * h1
 
@@ -84,18 +84,18 @@ boundary condition that no light falls on the surface.) -/
 theorem isConservativeLayer_diffusion (H t : ℝ) :
     IsConservativeLayer t (fun τ μ => 3 * H * (τ + 2 / 3) + 3 * H * μ) ∧
       (∀ τ, meanLight (fun τ μ => 3 * H * (τ + 2 / 3) + 3 * H * μ) τ = 3 * H * (τ + 2 / 3)) ∧
-      (∀ τ, fluxLight (fun τ μ => 3 * H * (τ + 2 / 3) + 3 * H * μ) τ = H) ∧
-      ∀ τ, pressureLight (fun τ μ => 3 * H * (τ + 2 / 3) + 3 * H * μ) τ
+      (∀ τ, layerFlux (fun τ μ => 3 * H * (τ + 2 / 3) + 3 * H * μ) τ = H) ∧
+      ∀ τ, layerPressure (fun τ μ => 3 * H * (τ + 2 / 3) + 3 * H * μ) τ
         = meanLight (fun τ μ => 3 * H * (τ + 2 / 3) + 3 * H * μ) τ / 3 := by
   set I : ℝ → ℝ → ℝ := fun τ μ => 3 * H * (τ + 2 / 3) + 3 * H * μ with hI
   have hJ : ∀ τ, meanLight I τ = 3 * H * (τ + 2 / 3) := fun τ => by
     simp only [meanLight, hI, (moments_diffusion _ _).1]
     ring
-  have hF : ∀ τ, fluxLight I τ = H := fun τ => by
-    simp only [fluxLight, hI, (moments_diffusion _ _).2.1]
+  have hF : ∀ τ, layerFlux I τ = H := fun τ => by
+    simp only [layerFlux, hI, (moments_diffusion _ _).2.1]
     ring
-  have hP : ∀ τ, pressureLight I τ = meanLight I τ / 3 := fun τ => by
-    rw [hJ, pressureLight]
+  have hP : ∀ τ, layerPressure I τ = meanLight I τ / 3 := fun τ => by
+    rw [hJ, layerPressure]
     simp only [hI, (moments_diffusion _ _).2.2]
     ring
   refine ⟨⟨fun τ _ => ?_, ?_, fun τ _ μ _ => ?_⟩, hJ, hF, hP⟩
@@ -119,8 +119,8 @@ theorem isConservativeLayer_diffusion (H t : ℝ) :
 `T⁴ = ¾ T_e⁴ (τ + 2/3)`. So the effective temperature is found at `τ = 2/3`, and the surface has
 `T(0)⁴ = ½ T_e⁴`. -/
 theorem eddington_temperature (hσ : 0 < σ) (h : ∀ t, IsConservativeLayer t I)
-    (hK : ∀ τ, 0 ≤ τ → pressureLight I τ = meanLight I τ / 3)
-    (h0 : meanLight I 0 = 2 * fluxLight I 0) (hH : fluxLight I 0 = σ * Te ^ 4 / (4 * π))
+    (hK : ∀ τ, 0 ≤ τ → layerPressure I τ = meanLight I τ / 3)
+    (h0 : meanLight I 0 = 2 * layerFlux I 0) (hH : layerFlux I 0 = σ * Te ^ 4 / (4 * π))
     (hT : ∀ τ, 0 ≤ τ → σ * T τ ^ 4 / π = meanLight I τ) :
     (∀ τ, 0 ≤ τ → T τ ^ 4 = 3 / 4 * Te ^ 4 * (τ + 2 / 3)) ∧
       T 0 ^ 4 = Te ^ 4 / 2 ∧ T (2 / 3) ^ 4 = Te ^ 4 := by
