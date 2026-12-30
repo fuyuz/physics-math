@@ -208,6 +208,17 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | E. H. Lieb, *Variational Principle for Many-Fermion Systems*, [Phys. Rev. Lett. 46, 457 (1981)](https://doi.org/10.1103/PhysRevLett.46.457); V. Bach, E. H. Lieb, M. Loss, J. P. Solovej, *There are no unfilled shells in unrestricted Hartree-Fock theory*, [Phys. Rev. Lett. 72, 2981 (1994)](https://doi.org/10.1103/PhysRevLett.72.2981) | Properties of the minimum of Hartree and Fock | bibliographic data only |
 | E. H. Lieb, B. Simon, *The Thomas-Fermi theory of atoms, molecules and solids*, [Adv. Math. 23, 22 (1977)](https://doi.org/10.1016/0001-8708%2877%2990108-6); E. H. Lieb, *Thomas-Fermi and related theories of atoms and molecules*, [Rev. Mod. Phys. 53, 603 (1981)](https://doi.org/10.1103/RevModPhys.53.603) | Convexity, uniqueness and scaling | bibliographic data only |
 
+### Electrons and lattice vibrations
+
+| Source | Used for | Read |
+|---|---|---|
+| H. Fröhlich, *Electrons in lattice fields*, [Adv. Phys. 3, 325 (1954)](https://doi.org/10.1080/00018735400101213); T. D. Lee, F. E. Low, D. Pines, *The Motion of Slow Electrons in a Polar Crystal*, [Phys. Rev. 90, 297 (1953)](https://doi.org/10.1103/PhysRev.90.297); E. H. Lieb, K. Yamazaki, *Ground-State Energy and Effective Mass of the Polaron*, [Phys. Rev. 111, 728 (1958)](https://doi.org/10.1103/PhysRev.111.728) | Bounds for a moving electron: `CondensedMatter/ElectronPhonon/` | bibliographic data only |
+| T. Holstein, *Studies of polaron motion*, [Ann. Phys. 8, 325 (1959)](https://doi.org/10.1016/0003-4916%2859%2990002-8) and [343 (1959)](https://doi.org/10.1016/0003-4916%2859%2990003-X); I. G. Lang, Yu. A. Firsov, *Kinetic theory of semiconductors with low mobility*, Sov. Phys. JETP 16, 1301 (1963) | Electrons that hop between sites | bibliographic data only |
+| E. H. Lieb, *Existence and Uniqueness of the Minimizing Solution of Choquard's Nonlinear Equation*, [Stud. Appl. Math. 57, 93 (1977)](https://doi.org/10.1002/sapm197757293); M. D. Donsker, S. R. S. Varadhan, *Asymptotics for the polaron*, [Commun. Pure Appl. Math. 36, 505 (1983)](https://doi.org/10.1002/cpa.3160360408); E. H. Lieb, L. E. Thomas, *Exact Ground State Energy of the Strong-Coupling Polaron*, [Commun. Math. Phys. 183, 511 (1997)](https://doi.org/10.1007/s002200050040) | Strong coupling; the uniqueness and the limit are not formalized | bibliographic data only |
+| K. Huang, A. Rhys, *Theory of light absorption and non-radiative transitions in F-centres*, [Proc. R. Soc. Lond. A 204, 406 (1950)](https://doi.org/10.1098/rspa.1950.0184) | Weights of the lines of a displaced oscillator | bibliographic data only |
+| W. E. Lamb, *Capture of Neutrons by Atoms in a Crystal*, [Phys. Rev. 55, 190 (1939)](https://doi.org/10.1103/PhysRev.55.190); R. L. Mössbauer, *Kernresonanzfluoreszenz von Gammastrahlung in Ir191*, [Z. Phys. 151, 124 (1958)](https://doi.org/10.1007/BF01344210); H. J. Lipkin, *Some simple features of the Mössbauer effect*, [Ann. Phys. 9, 332 (1960)](https://doi.org/10.1016/0003-4916%2860%2990035-X) | Emission without recoil: `CondensedMatter/LatticeVibrations/RecoilFreeEmission.lean` | bibliographic data only |
+| G. M. Palma, K.-A. Suominen, A. K. Ekert, *Quantum computers and dissipation*, [Proc. R. Soc. Lond. A 452, 567 (1996)](https://doi.org/10.1098/rspa.1996.0029) | Loss of coherence: `QuantumMechanics/OpenSystems/PureDephasing.lean` | bibliographic data only |
+
 ### Semiconductors
 
 | Source | Used for | Read |
@@ -359,6 +370,18 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | J. M. Deutsch, *Quantum statistical mechanics in a closed system*, [Phys. Rev. A 43, 2046 (1991)](https://doi.org/10.1103/PhysRevA.43.2046) | Thermalization of eigenstates: `StatisticalMechanics/ClosedQuantumSystems/Thermalization.lean` | bibliographic data only |
 | M. Srednicki, *Chaos and quantum thermalization*, [Phys. Rev. E 50, 888 (1994)](https://doi.org/10.1103/PhysRevE.50.888) | The same | bibliographic data only |
 | P. Mazur, *Non-ergodicity of phase functions in certain systems*, [Physica 43, 533 (1969)](https://doi.org/10.1016/0031-8914(69)90185-2) | Conserved quantities: `StatisticalMechanics/ClosedQuantumSystems/Mazur.lean` | bibliographic data only |
+
+### Random matrices and quantum chaos
+
+| Source | Used for | Read |
+|---|---|---|
+| E. P. Wigner, *Characteristic Vectors of Bordered Matrices With Infinite Dimensions*, [Ann. Math. 62, 548 (1955)](https://doi.org/10.2307/1970079); *On the Distribution of the Roots of Certain Symmetric Matrices*, [Ann. Math. 67, 325 (1958)](https://doi.org/10.2307/1970008); L. A. Pastur, *On the spectrum of random matrices*, [Theor. Math. Phys. 10, 67 (1972)](https://doi.org/10.1007/BF01035768) | The semicircle law: `QuantumMechanics/QuantumChaos/SemicircleLaw.lean` | bibliographic data only |
+| F. J. Dyson, *Statistical Theory of the Energy Levels of Complex Systems. I*, [J. Math. Phys. 3, 140 (1962)](https://doi.org/10.1063/1.1703773); *The Threefold Way*, [J. Math. Phys. 3, 1199 (1962)](https://doi.org/10.1063/1.1703863) | The ensembles and their symmetry | bibliographic data only |
+| C. E. Porter, N. Rosenzweig, *Statistical properties of atomic and nuclear spectra*, Ann. Acad. Sci. Fenn. A VI 44 (1960) | Independent entries: `QuantumMechanics/QuantumChaos/IndependentEntries.lean` | bibliographic data only |
+| C. E. Porter, R. G. Thomas, *Fluctuations of Nuclear Reaction Widths*, [Phys. Rev. 104, 483 (1956)](https://doi.org/10.1103/PhysRev.104.483) | Resonance widths: `QuantumMechanics/QuantumChaos/PorterThomas.lean` | bibliographic data only |
+| M. V. Berry, M. Tabor, *Level clustering in the regular spectrum*, [Proc. R. Soc. Lond. A 356, 375 (1977)](https://doi.org/10.1098/rspa.1977.0140); O. Bohigas, M. J. Giannoni, C. Schmit, *Characterization of Chaotic Quantum Spectra and Universality of Level Fluctuation Laws*, [Phys. Rev. Lett. 52, 1 (1984)](https://doi.org/10.1103/PhysRevLett.52.1) | The conjectures for regular and for chaotic systems; not formalized | bibliographic data only |
+| H. U. Baranger, P. A. Mello, *Mesoscopic transport through chaotic cavities: A random S-matrix theory approach*, [Phys. Rev. Lett. 73, 142 (1994)](https://doi.org/10.1103/PhysRevLett.73.142); R. A. Jalabert, J.-L. Pichard, C. W. J. Beenakker, *Universal Quantum Signatures of Chaos in Ballistic Transport*, [Europhys. Lett. 27, 255 (1994)](https://doi.org/10.1209/0295-5075/27/4/001); C. W. J. Beenakker, *Random-matrix theory of quantum transport*, [Rev. Mod. Phys. 69, 731 (1997)](https://doi.org/10.1103/RevModPhys.69.731) | Conductance and noise of a cavity: `QuantumMechanics/QuantumChaos/ChaoticCavity.lean`, `CavityNoise.lean` | bibliographic data only |
+| L. D'Alessio, Y. Kafri, A. Polkovnikov, M. Rigol, *From quantum chaos and eigenstate thermalization to statistical mechanics and thermodynamics*, [Adv. Phys. 65, 239 (2016)](https://doi.org/10.1080/00018732.2016.1198134) | Random eigenvectors: `QuantumMechanics/QuantumChaos/EigenvectorThermalization.lean` (with the article of Deutsch cited above) | bibliographic data only |
 
 ### Radiation of moving charges
 
