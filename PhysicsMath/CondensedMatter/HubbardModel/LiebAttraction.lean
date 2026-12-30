@@ -21,7 +21,8 @@ with the singlet `W = 1` in which the sites are doubly occupied.
 Those of `HubbardModel/Basic.lean`.
 
 ## Main results
-- `lieb_attraction`
+- `lieb_attraction`: the ground state is unique, a singlet, and as a matrix it has positive
+  diagonal entries, those of the doubly occupied sites
 
 ## References
 - E. H. Lieb, Phys. Rev. Lett. **62**, 1201 (1989)
@@ -396,7 +397,8 @@ theorem lieb_attraction {t : Matrix (Fin N) (Fin N) ℝ} (ht : t.IsSymm)
         ∧ hubbard t U *ᵥ ψ = (E : ℂ) • ψ
         ∧ (∀ φ, IsSupported (fun S => (spinSet S 0).card = n ∧ (spinSet S 1).card = n) φ →
             hubbard t U *ᵥ φ = (E : ℂ) • φ → ∃ c : ℂ, φ = c • ψ)
-        ∧ electronSpinSq N *ᵥ ψ = 0 := by
+        ∧ electronSpinSq N *ᵥ ψ = 0
+        ∧ ∃ W : PairState N, ψ = ofPairs W ∧ ∀ α : Finset (Fin N), α.card = n → 0 < W α α := by
   have : Nonempty (Sets N n) := by
     obtain ⟨s, -, hs⟩ := exists_subset_card_eq (s := (univ : Finset (Fin N))) (n := n)
       (by rwa [card_univ, Fintype.card_fin])
@@ -466,7 +468,11 @@ theorem lieb_attraction {t : Matrix (Fin N) (Fin N) ℝ} (ht : t.IsSymm)
       rwa [extend_apply, extend_apply] at this
     obtain ⟨c, rfl⟩ := huniq W h'
     exact ⟨c, by rw [hext, map_smul]⟩
-  refine ⟨E, ψ, ⟨⟨ψ, hψ0, hψs, hψE⟩, fun φ hφ => ?_⟩, hψ0, hψs, hψE, hun, ?_⟩
+  have hdiagpos : ∀ α : Finset (Fin N), α.card = n → 0 < extend W₀ α α := fun α hα => by
+    rw [extend_apply W₀ ⟨α, hα⟩ ⟨α, hα⟩]
+    exact hpos.diag_pos
+  refine ⟨E, ψ, ⟨⟨ψ, hψ0, hψs, hψE⟩, fun φ hφ => ?_⟩, hψ0, hψs, hψE, hun, ?_,
+    extend W₀, hψ, hdiagpos⟩
   · obtain ⟨W, rfl⟩ := exists_extend hφ
     rw [quadForm, hH, star_ofPairs_dotProduct, trace_extend, sqNorm_ofPairs_extend]
     exact hlow W
