@@ -47,7 +47,7 @@ fields and their perturbations.
 
 @[expose] public section
 
-open scoped Matrix
+open scoped Matrix Topology
 open PhysicsMath.Mathematics PhysicsMath.Mathematics.PseudoRiemannian
 open PhysicsMath.Relativity.General
 
@@ -121,10 +121,11 @@ theorem satisfiesEinsteinEquation_scalarField_iff
   refine forall₂_congr fun y (hy : y ∈ flrwDomain a k) => ?_
   rw [scalarStressEnergy_flrwMetric hy (hφ _ hy.1)]
 
-/-- The continuity equation of a homogeneous field, `φ' (φ'' + 3 H φ' + V'(φ)) = 0`. -/
+/-- The continuity equation of a homogeneous field, `φ' (φ'' + 3 H φ' + V'(φ)) = 0`, if the
+Friedmann equations hold near the time `t`. -/
 theorem deriv_mul_scalarField_equation
-    (h : ∀ t ∈ a.times,
-      FriedmannEquations a k Λ κ (fieldEnergyDensity V φ) (fieldPressure V φ) t)
+    (h : ∀ᶠ s in 𝓝 t,
+      FriedmannEquations a k Λ κ (fieldEnergyDensity V φ) (fieldPressure V φ) s)
     (hκ : κ ≠ 0) (ht : t ∈ a.times) {φ'' V' : ℝ} (hφ : DifferentiableAt ℝ φ t)
     (hφ' : HasDerivAt (deriv φ) φ'' t) (hV : HasDerivAt V V' (φ t)) :
     deriv φ t * (φ'' + 3 * hubbleRate a t * deriv φ t + V') = 0 := by
@@ -132,7 +133,7 @@ theorem deriv_mul_scalarField_equation
     refine (((hφ'.fun_pow 2).div_const 2).fun_add (hV.comp t hφ.hasDerivAt)).congr_deriv ?_
     push_cast
     ring
-  have h2 := h1.unique (hasDerivAt_energyDensity h hκ ht)
+  have h2 := h1.unique (hasDerivAt_energyDensity_of_eventually h hκ ht)
   have h3 : fieldEnergyDensity V φ t + fieldPressure V φ t = deriv φ t ^ 2 := by
     rw [fieldEnergyDensity, fieldPressure]
     ring
@@ -141,8 +142,8 @@ theorem deriv_mul_scalarField_equation
 
 /-- **The field equation** `φ'' + 3 H φ' + V'(φ) = 0` of the inflaton, where `φ' ≠ 0`. -/
 theorem scalarField_equation
-    (h : ∀ t ∈ a.times,
-      FriedmannEquations a k Λ κ (fieldEnergyDensity V φ) (fieldPressure V φ) t)
+    (h : ∀ᶠ s in 𝓝 t,
+      FriedmannEquations a k Λ κ (fieldEnergyDensity V φ) (fieldPressure V φ) s)
     (hκ : κ ≠ 0) (ht : t ∈ a.times) {φ'' V' : ℝ} (hφ : DifferentiableAt ℝ φ t)
     (hφ' : HasDerivAt (deriv φ) φ'' t) (hV : HasDerivAt V V' (φ t)) (h0 : deriv φ t ≠ 0) :
     φ'' + 3 * hubbleRate a t * deriv φ t + V' = 0 :=

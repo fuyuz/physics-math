@@ -157,17 +157,18 @@ theorem hasDerivAt_energyDensity (h : ∀ t ∈ a.times, FriedmannEquations a k 
   hasDerivAt_energyDensity_of_eventually
     (Filter.eventually_of_mem (a.isOpen_times.mem_nhds ht) h) hκ ht
 
-/-- **The second Friedmann equation from the first one and continuity**, where `a' ≠ 0`. -/
+/-- **The second Friedmann equation from the first one and continuity**, where `a' ≠ 0`. The
+first one is needed near the time `t` only. -/
 theorem second_of_first_of_continuity
-    (h : ∀ t ∈ a.times, 3 * (deriv a.toFun t ^ 2 + k) / a.toFun t ^ 2 - Λ = κ * ε t)
+    (h : ∀ᶠ s in 𝓝 t, 3 * (deriv a.toFun s ^ 2 + k) / a.toFun s ^ 2 - Λ = κ * ε s)
     (ht : t ∈ a.times)
     (hc : HasDerivAt ε (-3 * (deriv a.toFun t / a.toFun t) * (ε t + p t)) t)
     (ha' : deriv a.toFun t ≠ 0) :
     FriedmannEquations a k Λ κ ε p t := by
-  refine ⟨h t ht, ?_⟩
+  refine ⟨h.self_of_nhds, ?_⟩
   have heq : (fun t => κ * ε t)
       =ᶠ[𝓝 t] fun t => 3 * (deriv a.toFun t ^ 2 + k) / a.toFun t ^ 2 - Λ :=
-    Filter.eventuallyEq_of_mem (a.isOpen_times.mem_nhds ht) fun s hs => (h s hs).symm
+    h.mono fun s hs => hs.symm
   have hu := ((hasDerivAt_first a k Λ ht).congr_of_eventuallyEq heq).unique (hc.const_mul κ)
   have hH : deriv a.toFun t / a.toFun t ≠ 0 := div_ne_zero ha' (a.ne_zero ht)
   have h3 : deriv (deriv a.toFun) t / a.toFun t - (deriv a.toFun t ^ 2 + k) / a.toFun t ^ 2
@@ -175,7 +176,7 @@ theorem second_of_first_of_continuity
     refine mul_left_cancel₀ (mul_ne_zero (by norm_num : (6 : ℝ) ≠ 0) hH) ?_
     rw [hu]
     ring
-  linear_combination 2 * h3 + h t ht
+  linear_combination 2 * h3 + h.self_of_nhds
 
 /-- The Friedmann equations only see the values of `ε` and `p` at the time `t`. -/
 theorem FriedmannEquations.congr {ε' p' : ℝ → ℝ} (h : FriedmannEquations a k Λ κ ε p t)

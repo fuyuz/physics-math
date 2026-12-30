@@ -22,6 +22,8 @@ The volume is any additive Haar measure on `E × E*`; all of them differ by a co
 
 ## Not covered
 The existence of the flow and its regularity, and Liouville's equation for probability densities.
+For Poincaré recurrence and Zermelo's objection, which follow from the conservation of volume, see
+`StatisticalMechanics/Irreversibility/Zermelo.lean`.
 
 ## Main results
 - `divergence_vectorField`: `div X_H = 0`
