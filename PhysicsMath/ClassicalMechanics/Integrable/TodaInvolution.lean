@@ -316,7 +316,8 @@ theorem poissonBracket_todaInvariant (m n : ℕ) (x : Phase (Fin N → ℝ)) :
   set L := todaL x.1 (todaMomentum x) with hL
   set M := L ^ (n - 1) with hM
   change fderiv ℝ (todaInvariant N m) x (poissonTensor (fderiv ℝ (todaInvariant N n) x)) = 0
-  rw [fderiv_todaInvariant, todaLDeriv_poissonTensor_todaInvariant, ← hL, ← hM, Matrix.mul_smul, trace_smul, Matrix.mul_sub,
+  rw [fderiv_todaInvariant, todaLDeriv_poissonTensor_todaInvariant, ← hL, ← hM, Matrix.mul_smul,
+    trace_smul, Matrix.mul_sub,
     trace_sub]
   have cyc : (L ^ (m - 1) * (upperSubLower M * L)).trace
       = (L ^ (m - 1) * (L * upperSubLower M)).trace := by
