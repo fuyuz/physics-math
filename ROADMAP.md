@@ -77,9 +77,11 @@ Status: **done** (on `main`), **in progress**, **next**, **later**, **open** (no
 | The free electromagnetic field, the space of `n` particles in Fock space | later | |
 | Phase transition of the Ising model in two, three and more dimensions | done | |
 | Ising model: decay of correlations up to the critical temperature, lower bound for the magnetization, divergence of the susceptibility | done | |
-| Ising model: continuity of the magnetization at the critical temperature in three dimensions | later | infrared bound |
+| Ising model: continuity of the magnetization at the critical temperature in three dimensions | later | states of the infinite lattice; the infrared bound is proved on the torus |
 | Ising model in two dimensions: the spontaneous magnetization sets in at Onsager's critical coupling `½ log (1 + √2)` | done | |
 | Ising model in two dimensions: formula for the spontaneous magnetization (Yang) | later | determinants of Toeplitz matrices |
+| Classical spins with a continuous symmetry (plane rotators, Heisenberg's magnet): Gaussian domination and the infrared bound, order and spontaneous magnetization in three and more dimensions, bound by a power for the correlations in one and two dimensions | done | |
+| Classical spins with a continuous symmetry: states of the infinite lattice, exponential decay at high temperature, the phase of Kosterlitz and Thouless, spin waves at low temperature | later | |
 | Renormalization group: exact decimation of the Ising chain and of a hierarchical lattice with its critical exponent, laws of scaling, Rushbrooke's inequality, the central limit theorem as a fixed point, the flows of Wilson and Fisher and of Kosterlitz and Thouless | done | |
 | Renormalization group: the flow equations from the models (perturbation theory with a cutoff), the magnetic exponents and the free energy of hierarchical lattices, uniqueness of their critical point, Dyson's hierarchical model, critical exponents of the Ising model in two dimensions | later | |
 | Percolation: monotonicity, zero-one law, inequality of Harris, formula of Russo, the exact solution on trees, two phases on the lattice in two and more dimensions, sharpness of the transition | done | |

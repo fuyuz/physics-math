@@ -699,6 +699,7 @@ public import PhysicsMath.Mathematics.ConvolutionEquation
 public import PhysicsMath.Mathematics.CooperativeSource
 public import PhysicsMath.Mathematics.CooperativeSystem
 public import PhysicsMath.Mathematics.CoordinateLine
+public import PhysicsMath.Mathematics.CoordinateRotation
 public import PhysicsMath.Mathematics.CoordinateVectors
 public import PhysicsMath.Mathematics.CosCoshBounds
 public import PhysicsMath.Mathematics.CoshCosRemainder
@@ -793,6 +794,7 @@ public import PhysicsMath.Mathematics.GaugedSectorGround
 public import PhysicsMath.Mathematics.GaussianDecay
 public import PhysicsMath.Mathematics.GaussianIntegrationByParts
 public import PhysicsMath.Mathematics.GaussianInterpolation
+public import PhysicsMath.Mathematics.GaussianKernelPositivity
 public import PhysicsMath.Mathematics.GaussianLatticeSum
 public import PhysicsMath.Mathematics.GaussianLinearForms
 public import PhysicsMath.Mathematics.GaussianLogSum
@@ -885,6 +887,7 @@ public import PhysicsMath.Mathematics.LinearODEUnique
 public import PhysicsMath.Mathematics.LinearOscillator
 public import PhysicsMath.Mathematics.LinearRiccati
 public import PhysicsMath.Mathematics.LipschitzRiemannSum
+public import PhysicsMath.Mathematics.LipschitzSubsequence
 public import PhysicsMath.Mathematics.LocalExtension
 public import PhysicsMath.Mathematics.LogCosIntegral
 public import PhysicsMath.Mathematics.LogMeanInequality
@@ -943,6 +946,7 @@ public import PhysicsMath.Mathematics.PauliExchange
 public import PhysicsMath.Mathematics.PauliMatrices
 public import PhysicsMath.Mathematics.PeriodBoxDeriv
 public import PhysicsMath.Mathematics.PeriodicBox
+public import PhysicsMath.Mathematics.PeriodicContourShift
 public import PhysicsMath.Mathematics.PeriodicHeat
 public import PhysicsMath.Mathematics.PeriodicSums
 public import PhysicsMath.Mathematics.PerronFrobenius
@@ -1131,6 +1135,8 @@ public import PhysicsMath.Mathematics.TimeSpaceSplit
 public import PhysicsMath.Mathematics.ToeplitzMatrices
 public import PhysicsMath.Mathematics.TorusCharacters
 public import PhysicsMath.Mathematics.TorusMatrix
+public import PhysicsMath.Mathematics.TorusRadius
+public import PhysicsMath.Mathematics.TorusReflection
 public import PhysicsMath.Mathematics.TorusTranslation
 public import PhysicsMath.Mathematics.TorusWeights
 public import PhysicsMath.Mathematics.TracePower
@@ -1146,6 +1152,7 @@ public import PhysicsMath.Mathematics.UniformFarField
 public import PhysicsMath.Mathematics.UnimodularBounded
 public import PhysicsMath.Mathematics.UnimodularRecurrence
 public import PhysicsMath.Mathematics.UnitFieldJacobian
+public import PhysicsMath.Mathematics.UnitSphereUniform
 public import PhysicsMath.Mathematics.UnitTransfer
 public import PhysicsMath.Mathematics.UnitVectorDerivative
 public import PhysicsMath.Mathematics.UnitarityCircle
@@ -2170,6 +2177,15 @@ public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.SpeedLim
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.Stationary
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.Uncertainty
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.Uncertainty.Poisson
+public import PhysicsMath.StatisticalMechanics.VectorSpins.Basic
+public import PhysicsMath.StatisticalMechanics.VectorSpins.Dichotomy
+public import PhysicsMath.StatisticalMechanics.VectorSpins.GaussianDomination
+public import PhysicsMath.StatisticalMechanics.VectorSpins.InfraredBound
+public import PhysicsMath.StatisticalMechanics.VectorSpins.LongRangeOrder
+public import PhysicsMath.StatisticalMechanics.VectorSpins.LowDimensions
+public import PhysicsMath.StatisticalMechanics.VectorSpins.Magnetization
+public import PhysicsMath.StatisticalMechanics.VectorSpins.NComponents
+public import PhysicsMath.StatisticalMechanics.VectorSpins.Rotators
 public import PhysicsMath.Thermodynamics.AdiabaticAccessibility.Basic
 public import PhysicsMath.Thermodynamics.AdiabaticAccessibility.Cancellation
 public import PhysicsMath.Thermodynamics.AdiabaticAccessibility.Concavity

@@ -15,8 +15,8 @@ magnetization `M = L^{-d} ∑_x φ_x`:
 
 `⟨‖M‖²⟩ ≥ 1 - N/β`  for every even `L`.
 
-So for `β > N` the spins order, for every `N`: a continuous symmetry is broken, and the
-correlations do not decay in the mean (Fröhlich, Simon, Spencer).
+So for `β > N` the spins order and the correlations do not decay in the mean. For `N ≥ 2` a
+continuous symmetry is broken (Fröhlich, Simon, Spencer).
 
 ## Physical assumptions
 Those of `Basic.lean`: the canonical state of the nearest neighbour energy, the spins being unit

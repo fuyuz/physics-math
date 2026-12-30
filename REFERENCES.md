@@ -32,6 +32,15 @@ Two kinds of literature are recorded in this project.
 
 Another Lean 4 project on the Ising model exists ([project page](https://phasetr.github.io/ising-model/)). Its code was neither read nor used.
 
+### Order with a continuous symmetry
+
+| Source | Used for | Read |
+|---|---|---|
+| J. Fröhlich, B. Simon, T. Spencer, *Infrared bounds, phase transitions and continuous symmetry breaking*, [Commun. Math. Phys. 50, 79 (1976)](https://doi.org/10.1007/BF01608557); J. Fröhlich, R. Israel, E. H. Lieb, B. Simon, *Phase transitions and reflection positivity. I. General theory and long range lattice models*, [Commun. Math. Phys. 62, 1 (1978)](https://doi.org/10.1007/BF01940327) | Gaussian domination, the infrared bound, order in three dimensions: `StatisticalMechanics/VectorSpins/` | bibliographic data only |
+| R. B. Griffiths, *Spontaneous Magnetization in Idealized Ferromagnets*, [Phys. Rev. 152, 240 (1966)](https://doi.org/10.1103/PhysRev.152.240) | From order to a spontaneous magnetization | bibliographic data only |
+| O. A. McBryan, T. Spencer, *On the decay of correlations in SO(n)-symmetric ferromagnets*, [Commun. Math. Phys. 53, 299 (1977)](https://doi.org/10.1007/BF01609854); N. D. Mermin, *Absence of Ordering in Certain Classical Systems*, [J. Math. Phys. 8, 1061 (1967)](https://doi.org/10.1063/1.1705316) | No order in one and two dimensions | bibliographic data only |
+| F. J. Dyson, E. H. Lieb, B. Simon, *Phase transitions in quantum spin systems with isotropic and nonisotropic interactions*, [J. Stat. Phys. 18, 335 (1978)](https://doi.org/10.1007/BF01106729) | The quantum case, which is not covered | bibliographic data only |
+
 ### Renormalization group
 
 | Source | Used for | Read |
