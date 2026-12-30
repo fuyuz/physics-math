@@ -5,7 +5,7 @@ public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 public import PhysicsMath.Mathematics.ExponentialDecay
 public import PhysicsMath.Mathematics.HarmonicIntegrals
-public import PhysicsMath.Mathematics.MomentDetermination
+public import PhysicsMath.Mathematics.MomentEquations
 
 /-!
 # The evolution of the quarks with the resolution
@@ -132,13 +132,6 @@ theorem continuous_splittingOperator {K : ℝ≥0} (h : LipschitzWith K φ) :
     linarith
   · have := h.continuous
     exact (by fun_prop : Continuous fun y => splittingKernel z * (φ (z * y) - φ y)).continuousAt
-
-/-- A function that is `C¹` on `[0, 1]` agrees there with a Lipschitz function. -/
-theorem exists_lipschitzWith_eqOn (h : ContDiffOn ℝ 1 φ (Icc 0 1)) :
-    ∃ (Φ : ℝ → ℝ) (K : ℝ≥0), LipschitzWith K Φ ∧ EqOn Φ φ (Icc 0 1) := by
-  obtain ⟨K, hK⟩ := h.exists_lipschitzOnWith one_ne_zero (convex_Icc 0 1) isCompact_Icc
-  obtain ⟨Φ, hΦ, he⟩ := hK.extend_real
-  exact ⟨Φ, K, hΦ, he.symm⟩
 
 /-- On `[0, 1]` the operator only sees the values of the function there. -/
 theorem splittingOperator_eqOn {Φ : ℝ → ℝ} (h : EqOn Φ φ (Icc 0 1)) :
