@@ -21,7 +21,7 @@ radiation this is the horizon problem.
 - Einstein's equation, through `FriedmannEquations`, for the statement about one fluid.
 
 ## Inputs
-The symmetric form of the metric and the matter.
+The symmetric form of the metric and the matter; for one fluid, `p = w ε`.
 
 ## Main definitions
 - `particleHorizon`
@@ -85,7 +85,7 @@ theorem not_integrableOn_inv_exponentialScaleFactor {H : ℝ} (hH : 0 ≤ H) (t 
   rw [integrableOn_const_iff] at h1
   simp at h1
 
-/-- **One fluid**: let the scale factor of a flat universe with `p = w ε`, `ε > 0`, run through all
+/-- **One fluid**: let the scale factor of a flat universe with `p = w ε`, run through all
 values between `0` and `A` while the times run through the interval `s`. Then the conformal time
 `∫_s dx⁰/a` is finite exactly if `w > -1/3`. -/
 theorem integrableOn_inv_scaleFactor_iff {A t₀ : ℝ}

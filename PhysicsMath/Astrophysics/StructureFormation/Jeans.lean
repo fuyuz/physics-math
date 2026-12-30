@@ -20,9 +20,12 @@ universe the background is a solution (`NewtonianCosmology.lean`) and perturbati
 power of the time instead (`Shell.lean`).
 
 ## Physical assumptions
-- The linearized equations of continuity and Euler and Poisson's equation,
-  `IsLinearizedPerturbation`.
-- A barotropic medium: the pressure perturbation is `c_s² ρ₁`.
+- Conservation of mass and balance of momentum of a continuum, and Newton's law of gravity; their
+  linearization is derived in `JeansDerivation.lean`.
+
+## Inputs
+The linearized system about a uniform medium at rest, `IsLinearizedPerturbation`, and a barotropic
+medium: the pressure perturbation is `c_s² ρ₁`.
 
 ## Main definitions
 - `IsLinearizedPerturbation`

@@ -20,8 +20,12 @@ scale factor, not exponentially as in a static medium (`Jeans.lean`). In a de Si
 without matter term they freeze.
 
 ## Physical assumptions
-- The motion of a shell in Newtonian gravity, `IsShellOrbit`, with a spherically symmetric
-  perturbation whose shells do not cross.
+- The motion of a shell in Newtonian gravity, `IsShellOrbit`.
+
+## Inputs
+A spherically symmetric perturbation whose shells do not cross, and its linearized equation
+`IsShellPerturbation` (derived in `LinearizedShell.lean`). The background shell of an expanding
+universe follows from the Friedmann equations (`BackgroundShell.lean`).
 
 ## Main definitions
 - `IsShellOrbit`, `IsShellPerturbation`, `densityContrast`

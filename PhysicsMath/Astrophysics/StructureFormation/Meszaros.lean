@@ -20,7 +20,11 @@ solved by `δ = 1 + 3y/2`: until equality, `y = 1`, the perturbation grows by a 
 
 ## Physical assumptions
 - Einstein's equation, through `FriedmannEquations`.
-- The radiation is not perturbed (it is smooth on the scales considered).
+- The motion of a shell in Newtonian gravity, for the perturbation of the matter.
+
+## Inputs
+Matter and radiation with `p = ε_r/3`, each conserved by itself, and radiation that is not perturbed
+(it is smooth on the scales considered).
 
 ## Main definitions
 - `meszarosOperator`
@@ -30,6 +34,10 @@ solved by `δ = 1 + 3y/2`: until equality, `y = 1`, the perturbation grows by a 
 - `satisfiesEinsteinEquation_matterRadiation`
 - `isGrowthSolution_iff_meszaros`
 - `isGrowthSolution_matterRadiation`: `δ = 1 + 3y/2`
+
+## References
+- P. Meszaros, *The behaviour of point masses in an expanding cosmological substratum*,
+  Astron. Astrophys. 37, 225 (1974)
 -/
 
 @[expose] public section

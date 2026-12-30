@@ -11,6 +11,9 @@ public import PhysicsMath.Relativity.Cosmology.Friedmann
 ## Physical assumptions
 - Einstein's equation, through `FriedmannEquations` (`Cosmology/Friedmann.lean`).
 
+## Inputs
+The symmetric form of the metric and the matter.
+
 ## Main definitions
 - `hubbleRate`
 

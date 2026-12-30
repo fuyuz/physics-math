@@ -14,11 +14,12 @@ perturbation of such a shell obeys `δ'' + 2 H δ' = (κ ε_m/2) δ`. The variab
 
 ## Physical assumptions
 - Einstein's equation, through `FriedmannEquations`.
-- The motion of a perturbed shell in Newtonian gravity, `IsShellPerturbation`.
+- The motion of a shell in Newtonian gravity, for the perturbed shell.
 
 ## Inputs
-The symmetric form of the metric, the matter and radiation with `p = ε_r/3`, and that the matter is
-conserved by itself: `ε_m a³` is constant.
+The symmetric form of the metric, the matter and radiation with `p = ε_r/3`, that the matter is
+conserved by itself (`ε_m a³` is constant), and the linearized equation `IsShellPerturbation`
+(derived in `LinearizedShell.lean`).
 
 ## Main results
 - `isShellOrbit_of_friedmann`
