@@ -24,6 +24,8 @@ analysis; no physical assumption is used.
 ## Main results
 - `IsOscillatorSolutionOn.wronskian_eq`
 - `IsOscillatorSolutionOn.exists_eq_combination`: `w = α u + β ū` if `u v̄ - ū v = i`
+- `IsOscillatorSolutionOn.eqOn_of_tendsto_sub`: a solution on `(-∞, 0)` is determined by its
+  difference from `b e^(-ikx)` tending to zero
 - `eq_zero_of_tendsto_exp_add_exp`: `c e^(-ikx) + d e^(ikx) → 0` at `-∞` only if `c = d = 0`
 -/
 
@@ -210,5 +212,44 @@ theorem eq_zero_of_tendsto_exp_add_exp {k : ℝ} (hk : k ≠ 0) {c d : ℂ}
     have : (c - d) * Complex.I = 0 := by linear_combination -h1
     exact (mul_eq_zero.1 this).resolve_right Complex.I_ne_zero
   exact ⟨by linear_combination (h0 + h2) / 2, by linear_combination (h0 - h2) / 2⟩
+
+/-- **A solution is determined by its asymptotic form**: two solutions on `(-∞, 0)` whose
+difference tends to zero at `-∞` agree, if there is a normalized solution `u ≈ b e^(-ikx)`. -/
+theorem IsOscillatorSolutionOn.eqOn_of_tendsto_sub {w' z' : ℝ → ℂ} {b : ℂ} {k : ℝ}
+    (h : IsOscillatorSolutionOn q (Iio 0) u v) (h₁ : IsOscillatorSolutionOn q (Iio 0) w z)
+    (h₂ : IsOscillatorSolutionOn q (Iio 0) w' z')
+    (hW : ∀ x ∈ Iio (0 : ℝ), modeWronskian u v x = Complex.I) (hk : k ≠ 0) (hb : b ≠ 0)
+    (hu : Tendsto (fun x : ℝ => u x - b * Complex.exp (-(Complex.I * (k * x)))) atBot (𝓝 0))
+    (hw : Tendsto (fun x => w x - w' x) atBot (𝓝 0)) :
+    EqOn w w' (Iio 0) ∧ EqOn z z' (Iio 0) := by
+  have hmem : (-1 : ℝ) ∈ Iio (0 : ℝ) := by norm_num
+  obtain ⟨c, d, hcd⟩ : ∃ c d : ℂ, ∀ x ∈ Iio (0 : ℝ),
+      (w - w') x = c * u x + d * conj (u x) ∧ (z - z') x = c * v x + d * conj (v x) :=
+    ⟨_, _, h.exists_eq_combination (h₁.sub h₂) isOpen_Iio isPreconnected_Iio hW hmem⟩
+  have hconj : Tendsto (fun x : ℝ => conj (u x)
+      - conj b * Complex.exp (Complex.I * (k * x))) atBot (𝓝 0) := by
+    have := (Complex.continuous_conj.tendsto 0).comp hu
+    rw [map_zero] at this
+    refine this.congr fun x => ?_
+    simp only [Function.comp_apply, map_sub, map_mul, ← Complex.exp_conj, map_neg, Complex.conj_I,
+      Complex.conj_ofReal, neg_mul, neg_neg]
+  have h0 : Tendsto (fun x : ℝ => c * b * Complex.exp (-(Complex.I * (k * x)))
+      + d * conj b * Complex.exp (Complex.I * (k * x))) atBot (𝓝 0) := by
+    have := (hw.sub (hu.const_mul c)).sub (hconj.const_mul d)
+    rw [mul_zero, mul_zero, sub_zero, sub_zero] at this
+    refine this.congr' ?_
+    filter_upwards [Iio_mem_atBot (0 : ℝ)] with x hx
+    have := (hcd x hx).1
+    rw [Pi.sub_apply] at this
+    rw [this]
+    ring
+  obtain ⟨hc, hd⟩ := eq_zero_of_tendsto_exp_add_exp hk h0
+  have hc' : c = 0 := (mul_eq_zero.1 hc).resolve_right hb
+  have hd' : d = 0 := (mul_eq_zero.1 hd).resolve_right ((map_ne_zero _).2 hb)
+  refine ⟨fun x hx => ?_, fun x hx => ?_⟩
+  · have := (hcd x hx).1
+    rwa [hc', hd', zero_mul, zero_mul, add_zero, Pi.sub_apply, sub_eq_zero] at this
+  · have := (hcd x hx).2
+    rwa [hc', hd', zero_mul, zero_mul, add_zero, Pi.sub_apply, sub_eq_zero] at this
 
 end PhysicsMath.Mathematics
