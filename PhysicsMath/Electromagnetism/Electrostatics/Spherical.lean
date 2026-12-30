@@ -2,7 +2,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Projection.Reflection
 public import PhysicsMath.Electromagnetism.Electrostatics.Coulomb
-public import PhysicsMath.Electromagnetism.Electrostatics.Uniqueness
+public import PhysicsMath.Mathematics.SphereShell
 
 /-!
 # Spherically symmetric charge distributions
@@ -13,10 +13,12 @@ is no field (Newton's shell theorem).
 
 ## Physical assumptions
 - Poisson's equation, through its solution `Electrostatics/Poisson.lean`.
-- The charge density is `C²`, has compact support and depends on `|x|` only.
+- The charge density is continuous, has compact support and depends on `|x|` only.
 
 ## Main results
 - `newtonPotential_isRadial`: the potential of a spherical distribution is spherical
+- `newtonPotential_radial`: the potential as an integral over shells (Newton's shell theorem for
+  each of them, `Mathematics/SphereShell.lean`)
 - `potential_outside`: `φ = Q/(4π|x|)` outside the charge
 - `potential_inside_shell`, `field_inside_shell`: `φ` is constant inside a shell
 
@@ -111,74 +113,49 @@ theorem tendsto_radius_mul_newtonPotential (hρ : Continuous ρ) (hρs : HasComp
   have h8 : 0 < radius x - R := by linarith
   exact div_le_div₀ hR0.le h4 (by positivity) (mul_le_mul_of_nonneg_left h2 (by positivity))
 
+/-- **The potential of a spherical charge distribution** as an integral over its shells: a shell of
+radius `s` acts at the distance `r` like a point charge at the distance `max r s`. -/
+theorem newtonPotential_radial (hρ : Continuous ρ) (hρs : HasCompactSupport ρ) (hrad : IsRadial ρ)
+    (x : Space) : newtonPotential ρ x
+      = ∫ s in Ioi (0 : ℝ), s ^ 2 * ρ (Pi.single 0 s) / max (radius x) s := by
+  have e : ∀ y : Space, newtonKernel (x - y) * ρ y
+      = (4 * π)⁻¹ * (ρ (Pi.single 0 (radius y)) / radius (x - y)) := fun y => by
+    rw [newtonKernel, hrad (Pi.single 0 (radius y)) y (radius_single _ (radius_nonneg y))]
+    ring
+  have hi : Integrable fun y : Space => ρ (Pi.single 0 (radius y)) / radius (x - y) := by
+    refine ((integrable_newtonKernel_sub_mul hρ hρs x).const_mul (4 * π)).congr
+      (ae_of_all _ fun y => ?_)
+    simp only [e, mul_inv_cancel_left₀ (by positivity : (4 : ℝ) * π ≠ 0)]
+  simp only [newtonPotential, e]
+  rw [integral_const_mul,
+    integral_radial_div_radius_sub (f := fun s => ρ (Pi.single 0 s)) x hi,
+    inv_mul_cancel_left₀ (by positivity : (4 : ℝ) * π ≠ 0)]
+
 /-- **Outside a spherical charge distribution** the potential is that of a point charge with the
 total charge `Q = ∫ρ` at the centre. -/
-theorem potential_outside (hρ : ContDiff ℝ 2 ρ) (hρs : HasCompactSupport ρ) (hrad : IsRadial ρ)
-    (hR0 : 0 ≤ R) (hR : SupportedInRadius ρ R) {x : Space} (hx : R < radius x) :
+theorem potential_outside (hρ : Continuous ρ) (hρs : HasCompactSupport ρ) (hrad : IsRadial ρ)
+    (hR : SupportedInRadius ρ R) {x : Space} (hx : R < radius x) :
     newtonPotential ρ x = coulombPotential (∫ y, ρ y) x := by
-  obtain ⟨s, hRs, hsx⟩ := exists_between hx
-  have hs : 0 < s := hR0.trans_lt hRs
-  set φ := newtonPotential ρ with hφ
-  set p : Space := Pi.single 0 s with hp
-  have hps : radius p = s := radius_single s hs.le
-  have hG : ∀ y : Space, radius y = s → newtonKernel y = (4 * π * s)⁻¹ := fun y hy => by
-    rw [newtonKernel, hy, one_div]
-  set c := φ p * (4 * π * s) with hc
-  set U : Set Space := {y | s < radius y} with hU
-  have hUo : IsOpen U := isOpen_lt continuous_const continuous_radius
-  have hcl : closure U ⊆ {y | s ≤ radius y} :=
-    closure_lt_subset_le continuous_const continuous_radius
-  have h0 : ∀ y ∈ closure U, y ≠ 0 := fun y hy h => by
-    have := hcl hy
-    rw [h] at this
-    simp only [mem_ofPred_eq, radius_zero] at this
-    linarith
-  have hφ2 : ContDiff ℝ 2 φ := contDiff_coulombSolution hρ hρs
-  have hφh : IsHarmonicOn φ U := by
-    refine ⟨hφ2.contDiffOn, fun y hy => ?_⟩
-    rw [hφ, laplacian_newtonPotential hρ hρs, hR y (hRs.trans hy), neg_zero]
-  have hw : IsHarmonicOn (fun y => φ y + (-c) * newtonKernel y) U :=
-    hφh.add_const_mul (isHarmonicOn_newtonKernel.mono fun y hy => h0 y (subset_closure hy)) hUo _
-  have hwc : ContinuousOn (fun y => φ y + (-c) * newtonKernel y) (closure U) :=
-    hφ2.continuous.continuousOn.add <| continuousOn_const.mul fun y hy =>
-      (contDiffAt_newtonKernel (n := 0) (h0 y hy)).continuousAt.continuousWithinAt
-  have hfr : EqOn (fun y => φ y + (-c) * newtonKernel y) 0 (frontier U) := by
-    intro y hy
-    have hys : radius y = s :=
-      (frontier_lt_subset_eq continuous_const continuous_radius hy).symm
-    have h1 : φ y = φ p := newtonPotential_isRadial hrad y p (by rw [hys, hps])
-    have := Real.pi_pos.ne'
-    have := hs.ne'
-    simp only [hG y hys, h1, hc, Pi.zero_apply]
-    field_simp
-    ring
-  have hlim : Tendsto (fun y => φ y + (-c) * newtonKernel y) (cocompact Space) (𝓝 0) := by
-    have h1 : Tendsto newtonKernel (cocompact Space) (𝓝 0) := by
-      have h2 := ((tendsto_radius_cocompact (d := 3)).const_mul_atTop
-        (by positivity : (0 : ℝ) < 4 * π)).inv_tendsto_atTop
-      exact h2.congr fun y => by simp [newtonKernel]
-    simpa using (tendsto_coulombSolution hρ.continuous hρs).add (h1.const_mul (-c))
-  have hzero := hw.eqOn_zero_of_tendsto hUo hwc hfr (hlim.mono_left inf_le_left)
-  -- so `φ = c G` outside the sphere, and `c` is the total charge
-  have hφc : ∀ y ∈ U, φ y = c * newtonKernel y := fun y hy => by
-    have := hzero hy
-    simp only [Pi.zero_apply] at this
-    linarith
-  have hcQ : c = ∫ y, ρ y := by
-    have h1 : Tendsto (fun y => radius y * φ y) (cocompact Space) (𝓝 (c / (4 * π))) := by
-      refine tendsto_const_nhds.congr' ?_
-      filter_upwards [tendsto_radius_cocompact.eventually_gt_atTop s] with y hy
-      have := Real.pi_pos.ne'
-      have := (hs.trans hy).ne'
-      rw [hφc y hy, newtonKernel]
-      field_simp
-    have h2 := tendsto_nhds_unique h1 (tendsto_radius_mul_newtonPotential hρ.continuous hρs)
-    exact (div_left_inj₀ (by positivity)).1 h2
-  rw [hφc x hsx, hcQ, coulombPotential]
+  have e : ∀ y : Space, ρ (Pi.single 0 (radius y)) = ρ y := fun y =>
+    hrad _ _ (radius_single _ (radius_nonneg y))
+  have hQ : ∫ y, ρ y = 4 * π * ∫ s in Ioi (0 : ℝ), s ^ 2 * ρ (Pi.single 0 s) := by
+    have h := integral_radial (f := fun s => ρ (Pi.single 0 s))
+      (by simpa only [e] using hρ.integrable_of_hasCompactSupport (μ := volume) hρs)
+    simpa only [e] using h
+  have h : ∫ s in Ioi (0 : ℝ), s ^ 2 * ρ (Pi.single 0 s) / max (radius x) s
+      = (∫ s in Ioi (0 : ℝ), s ^ 2 * ρ (Pi.single 0 s)) / radius x := by
+    rw [← integral_div]
+    refine setIntegral_congr_fun measurableSet_Ioi fun s hs => ?_
+    rcases le_or_gt s R with h | h
+    · simp only [max_eq_left (h.trans hx.le)]
+    · simp only [hR _ (h.trans_eq (radius_single s (le_of_lt hs)).symm), mul_zero, zero_div]
+  rw [newtonPotential_radial hρ hρs hrad, h, coulombPotential, hQ, newtonKernel]
+  have := Real.pi_pos.ne'
+  rw [mul_one_div, mul_div_mul_left _ _ (by positivity : (4 : ℝ) * π ≠ 0)]
 
 /-- **Outside a spherical charge distribution** the field is the Coulomb field of the total
 charge. -/
-theorem field_outside (hρ : ContDiff ℝ 2 ρ) (hρs : HasCompactSupport ρ) (hrad : IsRadial ρ)
+theorem field_outside (hρ : Continuous ρ) (hρs : HasCompactSupport ρ) (hrad : IsRadial ρ)
     (hR0 : 0 ≤ R) (hR : SupportedInRadius ρ R) {x : Space} (hx : R < radius x) :
     negGrad (newtonPotential ρ) x = coulombField (∫ y, ρ y) x := by
   have hx0 : x ≠ 0 := fun h => by
@@ -186,39 +163,24 @@ theorem field_outside (hρ : ContDiff ℝ 2 ρ) (hρs : HasCompactSupport ρ) (h
     linarith
   have he : newtonPotential ρ =ᶠ[𝓝 x] coulombPotential (∫ y, ρ y) := by
     filter_upwards [(isOpen_lt continuous_const continuous_radius).mem_nhds hx] with y hy
-    exact potential_outside hρ hρs hrad hR0 hR hy
+    exact potential_outside hρ hρs hrad hR hy
   rw [← negGrad_coulombPotential _ hx0]
   funext i
   simp only [negGrad, partialDeriv_congr_of_eventuallyEq he]
 
 /-- **Inside a spherical shell** of charge the potential is constant. -/
-theorem potential_inside_shell (hρ : ContDiff ℝ 2 ρ) (hρs : HasCompactSupport ρ)
+theorem potential_inside_shell (hρ : Continuous ρ) (hρs : HasCompactSupport ρ)
     (hrad : IsRadial ρ) (ha : ∀ y, radius y < a → ρ y = 0) {x : Space} (hx : radius x < a) :
     newtonPotential ρ x = newtonPotential ρ 0 := by
-  obtain ⟨s, hxs, hsa⟩ := exists_between hx
-  have hs : 0 < s := (radius_nonneg x).trans_lt hxs
-  set φ := newtonPotential ρ with hφ
-  set p : Space := Pi.single 0 s with hp
-  have hps : radius p = s := radius_single s hs.le
-  set U : Set Space := {y | radius y < s} with hU
-  have hUo : IsOpen U := isOpen_lt continuous_radius continuous_const
-  have hUb : Bornology.IsBounded U :=
-    (Metric.isBounded_closedBall (x := (0 : Space)) (r := s)).subset fun y hy =>
-      mem_closedBall_zero_iff.2 ((norm_le_radius y).trans (le_of_lt hy))
-  have hφ2 : ContDiff ℝ 2 φ := contDiff_coulombSolution hρ hρs
-  have hφh : IsHarmonicOn φ U := by
-    refine ⟨hφ2.contDiffOn, fun y hy => ?_⟩
-    rw [hφ, laplacian_newtonPotential hρ hρs, ha y (lt_trans hy hsa), neg_zero]
-  have h : EqOn φ (fun _ => φ p) U := by
-    refine hφh.eqOn_of_eqOn_frontier ⟨contDiffOn_const, fun y _ => laplacian_const _ y⟩ hUo hUb
-      hφ2.continuous.continuousOn continuousOn_const fun y hy => ?_
-    have hys : radius y = s := frontier_lt_subset_eq continuous_radius continuous_const hy
-    exact newtonPotential_isRadial hrad y p (by rw [hys, hps])
-  have h0 : (0 : Space) ∈ U := by simpa [hU] using hs
-  rw [h hxs, h h0]
+  rw [newtonPotential_radial hρ hρs hrad, newtonPotential_radial hρ hρs hrad]
+  refine setIntegral_congr_fun measurableSet_Ioi fun s hs => ?_
+  have hs0 : (0 : ℝ) ≤ s := le_of_lt hs
+  rcases lt_or_ge s a with h | h
+  · simp only [ha _ ((radius_single s hs0).trans_lt h), mul_zero, zero_div]
+  · simp only [radius_zero, max_eq_right hs0, max_eq_right (hx.le.trans h)]
 
 /-- **Inside a spherical shell** of charge there is no field. -/
-theorem field_inside_shell (hρ : ContDiff ℝ 2 ρ) (hρs : HasCompactSupport ρ) (hrad : IsRadial ρ)
+theorem field_inside_shell (hρ : Continuous ρ) (hρs : HasCompactSupport ρ) (hrad : IsRadial ρ)
     (ha : ∀ y, radius y < a → ρ y = 0) {x : Space} (hx : radius x < a) :
     negGrad (newtonPotential ρ) x = 0 := by
   have he : newtonPotential ρ =ᶠ[𝓝 x] fun _ => newtonPotential ρ 0 := by
