@@ -39,8 +39,7 @@ structure, two-photon decay (which gives `2s` its lifetime).
 ## References
 - P. A. M. Dirac, *The quantum theory of the emission and absorption of radiation*,
   Proc. R. Soc. Lond. A **114**, 243 (1927)
-- L. D. Landau, E. M. Lifshitz, *Quantum Mechanics*, §36
-- J. J. Sakurai, *Modern Quantum Mechanics*, §5
+- J. J. Sakurai, *Modern Quantum Mechanics*
 -/
 
 @[expose] public section

@@ -38,7 +38,7 @@ decomposition of `l ⊗ s` into all its multiplets, and that a branch of eigenva
 
 ## References
 - L. D. Landau, E. M. Lifshitz, *Quantum Mechanics*, §113
-- J. J. Sakurai, *Modern Quantum Mechanics*, §5.3
+- J. J. Sakurai, *Modern Quantum Mechanics*
 -/
 
 @[expose] public section

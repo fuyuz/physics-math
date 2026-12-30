@@ -27,7 +27,7 @@ of several particles and higher multipoles.
 
 ## References
 - L. D. Landau, E. M. Lifshitz, *Quantum Mechanics*, §106, §107
-- J. J. Sakurai, *Modern Quantum Mechanics*, §3.11, §5.7
+- J. J. Sakurai, *Modern Quantum Mechanics*
 -/
 
 @[expose] public section

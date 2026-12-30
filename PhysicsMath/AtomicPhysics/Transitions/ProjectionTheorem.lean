@@ -19,7 +19,7 @@ None beyond quantum mechanics. The angular momentum is an input, and the operato
 - `exists_vector_eq_smul_J`: in a space of dimension `2j + 1` with `J² = ħ² j(j+1)`, `V = c J`
 
 ## References
-- J. J. Sakurai, *Modern Quantum Mechanics*, §3.11
+- J. J. Sakurai, *Modern Quantum Mechanics*
 - L. D. Landau, E. M. Lifshitz, *Quantum Mechanics*, §107
 -/
 

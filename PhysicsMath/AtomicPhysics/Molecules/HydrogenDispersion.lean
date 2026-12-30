@@ -40,7 +40,6 @@ theory of `H₂`).
 - R. Eisenschitz, F. London, *Über das Verhältnis der van der Waalsschen Kräfte zu den
   homöopolaren Bindungskräften*, Z. Phys. **60**, 491 (1930)
 - J. C. Slater, J. G. Kirkwood, *The Van Der Waals Forces in Gases*, Phys. Rev. **37**, 682 (1931)
-- L. D. Landau, E. M. Lifshitz, *Quantum Mechanics*, §89
 -/
 
 @[expose] public section

@@ -39,7 +39,6 @@ momentum, the slow conversion between ortho- and parahydrogen.
 ## References
 - D. M. Dennison, *A note on the specific heat of the hydrogen molecule*, Proc. R. Soc. Lond. A
   **115**, 483 (1927)
-- L. D. Landau, E. M. Lifshitz, *Quantum Mechanics*, §82, §86
 -/
 
 @[expose] public section

@@ -25,7 +25,7 @@ None beyond quantum mechanics. The angular momentum is an input (`AngularMomentu
   `exists_multiplet_spanning_spinRep`
 
 ## References
-- J. J. Sakurai, *Modern Quantum Mechanics*, §3.5
+- J. J. Sakurai, *Modern Quantum Mechanics*
 -/
 
 @[expose] public section

@@ -36,7 +36,6 @@ atoms overlap.
 - F. London, *Zur Theorie und Systematik der Molekularkräfte*, Z. Phys. **63**, 245 (1930)
 - R. Eisenschitz, F. London, *Über das Verhältnis der van der Waalsschen Kräfte zu den
   homöopolaren Bindungskräften*, Z. Phys. **60**, 491 (1930)
-- L. D. Landau, E. M. Lifshitz, *Quantum Mechanics*, §89
 -/
 
 @[expose] public section

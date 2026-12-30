@@ -37,7 +37,7 @@ Tensor operators of half-integer rank.
 ## References
 - E. Wigner, *Einige Folgerungen aus der Schrödingerschen Theorie für die Termstrukturen*,
   Z. Phys. **43**, 624 (1927)
-- J. J. Sakurai, *Modern Quantum Mechanics*, §3.10
+- J. J. Sakurai, *Modern Quantum Mechanics*
 - L. D. Landau, E. M. Lifshitz, *Quantum Mechanics*, §107
 -/
 

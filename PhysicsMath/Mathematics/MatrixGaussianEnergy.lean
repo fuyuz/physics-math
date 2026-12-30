@@ -108,7 +108,8 @@ theorem integral_sum_sq_eq {ψ : Eₙ → ℝ} (h : IsFiniteEnergy ψ) (κ : ℝ
     ∫ x, ∑ j, (coordDeriv ψ j x + κ * (linForm Ω j x * ψ x)) ^ 2
       = (∫ x, ∑ j, coordDeriv ψ j x ^ 2) + κ ^ 2 * (∫ x, ∑ j, (linForm Ω j x * ψ x) ^ 2)
         - κ * Ω.trace * ∫ x, ψ x ^ 2 := by
-  have h1 : ∀ j, Integrable fun x => coordDeriv ψ j x ^ 2 := fun j => (h.memLp_deriv j).integrable_sq
+  have h1 : ∀ j,
+    Integrable fun x => coordDeriv ψ j x ^ 2 := fun j => (h.memLp_deriv j).integrable_sq
   have h2 : ∀ j, Integrable fun x => (linForm Ω j x * ψ x) ^ 2 := fun j =>
     (h.memLp_linForm Ω j).integrable_sq
   have h3 : ∀ j, Integrable fun x => coordDeriv ψ j x * (linForm Ω j x * ψ x) := fun j =>

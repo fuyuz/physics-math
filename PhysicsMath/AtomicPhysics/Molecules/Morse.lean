@@ -33,7 +33,6 @@ normalization, the continuum `E ≥ 0`, rotation–vibration coupling.
 ## References
 - P. M. Morse, *Diatomic Molecules According to the Wave Mechanics. II. Vibrational Levels*,
   Phys. Rev. **34**, 57 (1929)
-- L. D. Landau, E. M. Lifshitz, *Quantum Mechanics*, §23
 -/
 
 @[expose] public section

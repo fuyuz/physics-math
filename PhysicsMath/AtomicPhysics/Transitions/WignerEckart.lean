@@ -36,7 +36,7 @@ is not proved.
   Z. Phys. **43**, 624 (1927)
 - C. Eckart, *The Application of Group theory to the Quantum Dynamics of Monatomic Systems*,
   Rev. Mod. Phys. **2**, 305 (1930)
-- J. J. Sakurai, *Modern Quantum Mechanics*, §3.11
+- J. J. Sakurai, *Modern Quantum Mechanics*
 - L. D. Landau, E. M. Lifshitz, *Quantum Mechanics*, §107
 -/
 
