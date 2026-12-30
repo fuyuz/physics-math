@@ -92,10 +92,9 @@ theorem feynmanMass_pos (hm : 0 < m) (hM : 0 < M) (hq : q2 ≤ 0) {r : ℝ × �
   (mul_pos (by norm_num) (lt_min (pow_pos hm 2) (pow_pos hM 2))).trans_le (le_feynmanMass hq m M hr)
 
 /-- **`F₁ - 1` has a limit for `ε → 0+`**, for a massive photon. -/
-theorem tendsto_formFactorOne (α : ℝ) (hm : 0 < m) (hM : 0 < M) (hΛ : M ≤ Λ) (hq : q2 ≤ 0) :
+theorem tendsto_formFactorOne (α : ℝ) (hm : 0 < m) (hM : 0 < M) (hΛ : 0 < Λ) (hq : q2 ≤ 0) :
     Tendsto (fun ε => formFactorOne α m M Λ ε q2) (𝓝[>] 0)
       (𝓝 (formFactorOneLimit α m M Λ q2 : ℂ)) := by
-  have hΛ0 : 0 < Λ := hM.trans_le hΛ
   set N : ℝ × ℝ → ℝ := fun r => chargeNumerator m q2 r.1 r.2 with hN
   have hNc : Continuous N := continuous_chargeNumerator m q2
   have hci : ∀ {f : ℝ × ℝ → ℝ}, ContinuousOn f unitTriangle →
@@ -115,8 +114,8 @@ theorem tendsto_formFactorOne (α : ℝ) (hm : 0 < m) (hM : 0 < M) (hΛ : M ≤ 
         Complex.log ((feynmanMass m M' q2 r.1 r.2 : ℂ) - ε * I)) (𝓝[>] 0)
       (𝓝 ((∫ r in unitTriangle, Real.log (feynmanMass m M' q2 r.1 r.2) : ℝ) : ℂ)) := fun M' h =>
     tendsto_setIntegral_log_sub_mul_I isCompact_unitTriangle (hΔc M') (hpos M' h)
-  have lim := ((((h1 M hM).sub (h1 Λ hΛ0)).const_mul ((α : ℂ) / (2 * π))).add
-    ((((h2 Λ hΛ0).sub (h2 M hM)).const_mul (2 * π : ℂ)).const_mul ((α : ℂ) / (4 * π ^ 2))))
+  have lim := ((((h1 M hM).sub (h1 Λ hΛ)).const_mul ((α : ℂ) / (2 * π))).add
+    ((((h2 Λ hΛ).sub (h2 M hM)).const_mul (2 * π : ℂ)).const_mul ((α : ℂ) / (4 * π ^ 2))))
   have hinvc : ∀ M' : ℝ, 0 < M' →
       ContinuousOn (fun r : ℝ × ℝ => (feynmanMass m M' q2 r.1 r.2)⁻¹) unitTriangle :=
     fun M' h => (hΔc M').inv₀ fun r hr => (hpos M' h r hr).ne'
@@ -142,10 +141,10 @@ theorem tendsto_formFactorOne (α : ℝ) (hm : 0 < m) (hM : 0 < M) (hΛ : M ≤ 
           + ((∫ r in unitTriangle, Real.log (feynmanMass m Λ q2 r.1 r.2))
             - ∫ r in unitTriangle, Real.log (feynmanMass m M q2 r.1 r.2))) := by
       have j1 : IntegrableOn (fun r : ℝ × ℝ => N r * (feynmanMass m M q2 r.1 r.2)⁻¹
-          - N r * (feynmanMass m Λ q2 r.1 r.2)⁻¹) unitTriangle := (i1 M hM).sub (i1 Λ hΛ0)
+          - N r * (feynmanMass m Λ q2 r.1 r.2)⁻¹) unitTriangle := (i1 M hM).sub (i1 Λ hΛ)
       have j2 : IntegrableOn (fun r : ℝ × ℝ => Real.log (feynmanMass m Λ q2 r.1 r.2)
-          - Real.log (feynmanMass m M q2 r.1 r.2)) unitTriangle := (i2 Λ hΛ0).sub (i2 M hM)
-      rw [← integral_sub (i1 M hM) (i1 Λ hΛ0), ← integral_sub (i2 Λ hΛ0) (i2 M hM),
+          - Real.log (feynmanMass m M q2 r.1 r.2)) unitTriangle := (i2 Λ hΛ).sub (i2 M hM)
+      rw [← integral_sub (i1 M hM) (i1 Λ hΛ), ← integral_sub (i2 Λ hΛ) (i2 M hM),
         ← integral_add j1 j2, formFactorOneLimit]
       simp only [hN, mul_sub]
     have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.2 Real.pi_ne_zero
