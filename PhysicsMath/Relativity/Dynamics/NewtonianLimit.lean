@@ -111,19 +111,29 @@ private theorem tendsto_bound (m k : ℝ) (v : E) :
 
 omit [InnerProductSpace ℝ E] in
 /-- **Newtonian limit of the energy**: `γ m c² - m c² → m‖v‖²/2` as `c → ∞`. -/
-theorem tendsto_kineticEnergy (hm : 0 ≤ m) (v : E) :
+theorem tendsto_kineticEnergy (m : ℝ) (v : E) :
     Tendsto (fun c => gamma c v * m * c ^ 2 - m * c ^ 2 - m * ‖v‖ ^ 2 / 2) atTop (𝓝 0) := by
-  refine squeeze_zero' ?_ ?_ (tendsto_bound m (‖v‖ ^ 4) v)
-  all_goals
-    filter_upwards [eventually_gt_atTop ‖v‖] with c hv
-  · exact kineticEnergy_sub_newtonian_nonneg hm hv
-  · exact kineticEnergy_sub_newtonian_le hm hv
+  have h : Tendsto (fun c => gamma c v * 1 * c ^ 2 - 1 * c ^ 2 - 1 * ‖v‖ ^ 2 / 2) atTop
+      (𝓝 0) := by
+    refine squeeze_zero' ?_ ?_ (tendsto_bound 1 (‖v‖ ^ 4) v)
+    all_goals
+      filter_upwards [eventually_gt_atTop ‖v‖] with c hv
+    · exact kineticEnergy_sub_newtonian_nonneg zero_le_one hv
+    · exact kineticEnergy_sub_newtonian_le zero_le_one hv
+  have hm := h.const_mul m
+  rw [mul_zero] at hm
+  exact hm.congr fun c => by ring
 
 /-- **Newtonian limit of the momentum**: `γ m v → m v` as `c → ∞`. -/
-theorem tendsto_relativisticMomentum (hm : 0 ≤ m) (v : E) :
+theorem tendsto_relativisticMomentum (m : ℝ) (v : E) :
     Tendsto (fun c => relativisticMomentum m c v - m • v) atTop (𝓝 0) := by
-  refine squeeze_zero_norm' ?_ (tendsto_bound m (‖v‖ ^ 3) v)
-  filter_upwards [eventually_gt_atTop ‖v‖] with c hv
-  exact norm_relativisticMomentum_sub_le hm hv
+  have h : Tendsto (fun c => relativisticMomentum 1 c v - (1 : ℝ) • v) atTop (𝓝 0) := by
+    refine squeeze_zero_norm' ?_ (tendsto_bound 1 (‖v‖ ^ 3) v)
+    filter_upwards [eventually_gt_atTop ‖v‖] with c hv
+    exact norm_relativisticMomentum_sub_le zero_le_one hv
+  have hm := h.const_smul m
+  rw [smul_zero] at hm
+  refine hm.congr fun c => ?_
+  simp only [relativisticMomentum, smul_sub, smul_smul, one_smul, mul_one, mul_comm m]
 
 end PhysicsMath.Relativity.Dynamics
