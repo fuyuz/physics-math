@@ -16,6 +16,10 @@ start with `(1, 0)` and `(0, 1)`. Its determinant is one. If `K` has the period 
 after `n` periods is `Mⁿ` applied to the first state, `M` the matrix at `s = L`, so that
 `OnePeriod.lean` applies.
 
+The same equation occurs, with other names for the solutions, in
+`CondensedMatter/Electrons/Hill.lean` (complex, with an energy), and for a coefficient that may jump
+in `Mathematics/SecondOrderLinear.lean`.
+
 ## Physical assumptions
 - Input that describes the system: the linear equation with a given **continuous** focusing
   function `K`. Magnets with sharp edges are described by products of matrices

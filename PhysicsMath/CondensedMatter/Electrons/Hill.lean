@@ -23,7 +23,9 @@ exactly if `|D(E)| ≤ 2`: these energies form the bands, the others the gaps. F
 solutions are bounded and two Bloch waves `ψ(x + a) = e^{±iθ} ψ(x)` with `D = 2 cos θ` form a
 basis.
 
-Hill's equation in time describes the trap of Paul: `AtomicPhysics/IonTraps/PaulTrap.lean`.
+Hill's equation in time describes the trap of Paul: `AtomicPhysics/IonTraps/PaulTrap.lean`, and in
+the length along the orbit the focusing of particle beams:
+`Electromagnetism/ParticleBeams/Focusing/HillEquation.lean`.
 
 ## Physical assumptions
 - The time-independent Schrödinger equation with a real, continuous and periodic potential.

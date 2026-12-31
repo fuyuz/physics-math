@@ -16,7 +16,8 @@ Nine observables of two qubits, arranged in a square:
 The observables of each row, and of each column, commute, so they can be measured together. The
 product along every row and along the first two columns is `+1`, along the third column it is
 `-1`. Hence they cannot all have values, independent of which row or column is measured, that
-multiply as the operators do. This holds in every state.
+multiply as the operators do. This holds in every state. A proof with 18 vectors and nine
+measurements is in `QuantumMechanics/Contextuality/KochenSpecker.lean`.
 
 ## Main results
 - `commute_square_row`, `commute_square_col`

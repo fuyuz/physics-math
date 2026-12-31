@@ -11,6 +11,9 @@ nine sums would add up to nine, but every vector is counted twice. Hence the out
 projective measurements of a four-level system cannot be fixed beforehand by a value that belongs
 to the projection alone, whatever measurement it is part of.
 
+A proof for two qubits with nine observables instead of projections onto vectors is in
+`QuantumMechanics/Nonlocality/PeresMermin.lean`.
+
 ## Physical assumptions
 The measurements are projective measurements in the sense of `Foundations`. The **hypothesis that
 is refuted** is that there are values that do not depend on the context: a number for each
