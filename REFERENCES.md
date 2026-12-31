@@ -288,7 +288,7 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | F. C. Frank, J. H. van der Merwe, *One-dimensional dislocations. II. Misfitting monolayers and oriented overgrowth*, [Proc. R. Soc. Lond. A 198, 216 (1949)](https://doi.org/10.1098/rspa.1949.0096) | `CondensedMatter/ChargeDensityWaves/Commensurability.lean` | bibliographic data only |
 | R. H. Ritchie, *Plasma Losses by Fast Electrons in Thin Films*, [Phys. Rev. 106, 874 (1957)](https://doi.org/10.1103/PhysRev.106.874) | `Optics/SurfaceWaves/` | bibliographic data only |
 
-### Semiconductors
+### Semiconductors, emission of electrons and tunnel junctions
 
 | Source | Used for | Read |
 |---|---|---|
@@ -301,6 +301,13 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | M. G. A. Bernard, G. Duraffourg, *Laser Conditions in Semiconductors*, [Phys. Status Solidi 1, 699 (1961)](https://doi.org/10.1002/pssb.19610010703) | The condition for a laser: `CondensedMatter/Semiconductors/Light/` | bibliographic data only |
 | W. Shockley, H. J. Queisser, *Detailed Balance Limit of Efficiency of p-n Junction Solar Cells*, [J. Appl. Phys. 32, 510 (1961)](https://doi.org/10.1063/1.1736034) | The limit of the solar cell | bibliographic data only |
 | P. Würfel, *The chemical potential of radiation*, [J. Phys. C 15, 3967 (1982)](https://doi.org/10.1088/0022-3719/15/18/012) | Light with a chemical potential | bibliographic data only |
+| S. Dushman, *Electron Emission from Metals as a Function of Temperature*, [Phys. Rev. 21, 623 (1923)](https://doi.org/10.1103/PhysRev.21.623); W. Schottky, *Über kalte und warme Elektronenentladungen*, [Z. Phys. 14, 63 (1923)](https://doi.org/10.1007/BF01340034) | Emission by heat, the image force: `CondensedMatter/ElectronEmission/` | bibliographic data only |
+| R. H. Fowler, L. Nordheim, *Electron emission in intense electric fields*, [Proc. R. Soc. Lond. A 119, 173 (1928)](https://doi.org/10.1098/rspa.1928.0091); E. L. Murphy, R. H. Good, *Thermionic Emission, Field Emission, and the Transition Region*, [Phys. Rev. 102, 1464 (1956)](https://doi.org/10.1103/PhysRev.102.1464) | Emission by a field | bibliographic data only |
+| C. D. Child, *Discharge From Hot CaO*, [Phys. Rev. (Series I) 32, 492 (1911)](https://doi.org/10.1103/PhysRevSeriesI.32.492); I. Langmuir, *The Effect of Space Charge and Residual Gases on Thermionic Currents in High Vacuum*, [Phys. Rev. 2, 450 (1913)](https://doi.org/10.1103/PhysRev.2.450) | The current limited by space charge: `CondensedMatter/ElectronEmission/SpaceCharge.lean` | bibliographic data only |
+| W. Schottky, *Zur Halbleitertheorie der Sperrschicht- und Spitzengleichrichter*, [Z. Phys. 113, 367 (1939)](https://doi.org/10.1007/BF01340116); C. R. Crowell, S. M. Sze, *Current transport in metal-semiconductor barriers*, [Solid-State Electron. 9, 1035 (1966)](https://doi.org/10.1016/0038-1101%2866%2990127-4) | The contact of a metal and a semiconductor: `CondensedMatter/Semiconductors/Contacts/` | bibliographic data only |
+| C. T. Sah, *Characteristics of the metal-oxide-semiconductor transistors*, [IEEE Trans. Electron Devices 11, 324 (1964)](https://doi.org/10.1109/T-ED.1964.15336) | `CondensedMatter/Semiconductors/FieldEffect/` | bibliographic data only |
+| W. Shockley, W. T. Read, *Statistics of the Recombinations of Holes and Electrons*, [Phys. Rev. 87, 835 (1952)](https://doi.org/10.1103/PhysRev.87.835); R. N. Hall, *Electron-Hole Recombination in Germanium*, [Phys. Rev. 87, 387 (1952)](https://doi.org/10.1103/PhysRev.87.387) | `CondensedMatter/Semiconductors/Contacts/Recombination.lean` | bibliographic data only |
+| J. Bardeen, *Tunnelling from a Many-Particle Point of View*, [Phys. Rev. Lett. 6, 57 (1961)](https://doi.org/10.1103/PhysRevLett.6.57); L. Esaki, *New Phenomenon in Narrow Germanium p-n Junctions*, [Phys. Rev. 109, 603 (1958)](https://doi.org/10.1103/PhysRev.109.603) | `CondensedMatter/TunnelJunctions/` | bibliographic data only |
 
 ### Disordered crystals
 
@@ -1411,6 +1418,24 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | M. C. Cross, P. C. Hohenberg, *Pattern formation outside of equilibrium*, [Rev. Mod. Phys. 65, 851 (1993)](https://doi.org/10.1103/RevModPhys.65.851) | Overview | bibliographic data only |
 | J. Swift, P. C. Hohenberg, *Hydrodynamic fluctuations at the convective instability*, [Phys. Rev. A 15, 319 (1977)](https://doi.org/10.1103/PhysRevA.15.319) | A model equation for patterns | bibliographic data only |
 | Lord Rayleigh, *On convection currents in a horizontal layer of fluid, when the higher temperature is on the under side*, [Philos. Mag. 32, 529 (1916)](https://doi.org/10.1080/14786441608635602) | The onset of convection | bibliographic data only |
+
+### Enzymes, rare switches and evolution
+
+| Source | Used for | Read |
+|---|---|---|
+| K. A. Johnson, R. S. Goody, *The Original Michaelis Constant: Translation of the 1913 Michaelis–Menten Paper*, [Biochemistry 50, 8264 (2011)](https://doi.org/10.1021/bi201284u) | `StatisticalMechanics/EnzymeKinetics/MichaelisMenten.lean`, `MassAction.lean` | bibliographic data only |
+| J. Monod, J. Wyman, J.-P. Changeux, *On the nature of allosteric transitions: A plausible model*, [J. Mol. Biol. 12, 88 (1965)](https://doi.org/10.1016/S0022-2836%2865%2980285-6) | `StatisticalMechanics/EnzymeKinetics/CooperativeBinding.lean` | bibliographic data only |
+| J. J. Hopfield, *Kinetic Proofreading: A New Mechanism for Reducing Errors in Biosynthetic Processes Requiring High Specificity*, [Proc. Natl. Acad. Sci. 71, 4135 (1974)](https://doi.org/10.1073/pnas.71.10.4135) | `StatisticalMechanics/EnzymeKinetics/Proofreading.lean` | bibliographic data only |
+| M. J. Schnitzer, S. M. Block, *Statistical Kinetics of Processive Enzymes*, [Cold Spring Harb. Symp. Quant. Biol. 60, 793 (1995)](https://doi.org/10.1101/sqb.1995.060.01.085) | `StatisticalMechanics/EnzymeKinetics/Randomness.lean` | bibliographic data only |
+| H. C. Berg, E. M. Purcell, *Physics of chemoreception*, [Biophys. J. 20, 193 (1977)](https://doi.org/10.1016/S0006-3495%2877%2985544-6) | `StatisticalMechanics/EnzymeKinetics/BergPurcell.lean` | bibliographic data only |
+| C. R. Doering, K. V. Sargsyan, L. M. Sander, *Extinction Times for Birth-Death Processes: Exact Results, Continuum Asymptotics, and the Failure of the Fokker–Planck Approximation*, [Multiscale Model. Simul. 3, 283 (2005)](https://doi.org/10.1137/030602800) | The time to switch and the diffusion approximation: `StatisticalMechanics/RareSwitches/` | bibliographic data only |
+| F. Schlögl, *Chemical reaction models for non-equilibrium phase transitions*, [Z. Phys. 253, 147 (1972)](https://doi.org/10.1007/BF01379769) | `StatisticalMechanics/RareSwitches/Schlogl.lean` | bibliographic data only |
+| P. A. P. Moran, *Random processes in genetics*, [Math. Proc. Camb. Philos. Soc. 54, 60 (1958)](https://doi.org/10.1017/S0305004100033193); M. Kimura, *Evolutionary Rate at the Molecular Level*, [Nature 217, 624 (1968)](https://doi.org/10.1038/217624a0) | `StatisticalMechanics/Evolution/Moran.lean` | bibliographic data only |
+| P. D. Taylor, L. B. Jonker, *Evolutionary stable strategies and game dynamics*, [Math. Biosci. 40, 145 (1978)](https://doi.org/10.1016/0025-5564%2878%2990077-9) | `StatisticalMechanics/Evolution/Replicator.lean`, `StableStrategies.lean` | bibliographic data only |
+| A. J. Lotka, *Analytical Note on Certain Rhythmic Relations in Organic Systems*, [Proc. Natl. Acad. Sci. 6, 410 (1920)](https://doi.org/10.1073/pnas.6.7.410); V. Volterra, *Fluctuations in the Abundance of a Species considered Mathematically*, [Nature 118, 558 (1926)](https://doi.org/10.1038/118558a0) | `StatisticalMechanics/Evolution/LotkaVolterra.lean`, `Competition.lean` | bibliographic data only |
+| M. Eigen, *Selforganization of matter and the evolution of biological macromolecules*, [Naturwissenschaften 58, 465 (1971)](https://doi.org/10.1007/BF00623322) | `StatisticalMechanics/Evolution/Quasispecies.lean` | bibliographic data only |
+| S. E. Luria, M. Delbrück, *Mutations of Bacteria from Virus Sensitivity to Virus Resistance*, [Genetics 28, 491 (1943)](https://doi.org/10.1093/genetics/28.6.491); D. E. Lea, C. A. Coulson, *The distribution of the numbers of mutants in bacterial populations*, [J. Genet. 49, 264 (1949)](https://doi.org/10.1007/BF02986080) | `StatisticalMechanics/Evolution/LuriaDelbruck.lean` | bibliographic data only |
+| J. F. C. Kingman, *The coalescent*, [Stoch. Process. Appl. 13, 235 (1982)](https://doi.org/10.1016/0304-4149%2882%2990011-4) | `StatisticalMechanics/Evolution/Coalescent.lean` | bibliographic data only |
 
 ### Electrons in nanostructures
 
