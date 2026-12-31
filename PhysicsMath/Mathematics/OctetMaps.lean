@@ -5,6 +5,7 @@ public import Mathlib.Analysis.Calculus.FDeriv.Bilinear
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 public import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
 public import PhysicsMath.Mathematics.AdjointSU
+public import PhysicsMath.Mathematics.ConjugationProduct
 
 /-!
 # The equivariant maps `8 ⊗ 8 → 8` of `SU(3)`
@@ -131,12 +132,6 @@ theorem coe_octetD (T B : sl₃) :
   congr 2
   ring
 
-private theorem conj_mul_conj {g : M₃} (hg : g ∈ specialUnitaryGroup (Fin 3) ℂ) (X Y : M₃) :
-    g * X * gᴴ * (g * Y * gᴴ) = g * (X * Y) * gᴴ := by
-  have h : gᴴ * g = 1 := mem_unitaryGroup_iff'.1 (mem_specialUnitaryGroup_iff.1 hg).1
-  simp only [Matrix.mul_assoc]
-  rw [← Matrix.mul_assoc gᴴ g, h, Matrix.one_mul]
-
 private theorem tracelessPart_conj {g : M₃} (hg : g ∈ specialUnitaryGroup (Fin 3) ℂ) (X : M₃) :
     tracelessPart (g * X * gᴴ) = adjointSU g hg (tracelessPart X) := by
   refine Subtype.ext ?_
@@ -155,14 +150,16 @@ theorem isAdjointEquivariant_octetF : IsAdjointEquivariant octetF := by
   refine Subtype.ext ?_
   change g * (T : M₃) * gᴴ * (g * (B : M₃) * gᴴ) - g * (B : M₃) * gᴴ * (g * (T : M₃) * gᴴ)
     = g * ((T : M₃) * B - (B : M₃) * T) * gᴴ
-  rw [conj_mul_conj hg, conj_mul_conj hg, Matrix.mul_sub, Matrix.sub_mul]
+  have h : gᴴ * g = 1 := mem_unitaryGroup_iff'.1 (mem_specialUnitaryGroup_iff.1 hg).1
+  rw [conj_mul_conj h, conj_mul_conj h, Matrix.mul_sub, Matrix.sub_mul]
 
 theorem isAdjointEquivariant_octetD : IsAdjointEquivariant octetD := by
   intro g hg T B
   change tracelessPart (g * (T : M₃) * gᴴ * (g * (B : M₃) * gᴴ)
       + g * (B : M₃) * gᴴ * (g * (T : M₃) * gᴴ))
     = adjointSU g hg (tracelessPart ((T : M₃) * (B : M₃) + (B : M₃) * (T : M₃)))
-  rw [conj_mul_conj hg, conj_mul_conj hg, ← tracelessPart_conj hg, Matrix.mul_add,
+  have h : gᴴ * g = 1 := mem_unitaryGroup_iff'.1 (mem_specialUnitaryGroup_iff.1 hg).1
+  rw [conj_mul_conj h, conj_mul_conj h, ← tracelessPart_conj hg, Matrix.mul_add,
     Matrix.add_mul]
 
 /-! ### The infinitesimal form of equivariance -/

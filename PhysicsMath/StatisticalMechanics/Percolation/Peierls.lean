@@ -64,91 +64,18 @@ private theorem exists_closed_contour (h : (cluster (latticeGraph 2) ω 0).Finit
   classical
   set K := h.toFinset with hK
   have hmemK : ∀ x, x ∈ K ↔ x ∈ cluster (latticeGraph 2) ω 0 := fun x => h.mem_toFinset
-  -- The sign that is `-1` on the cluster, and the bonds across which it changes.
-  set sgn : Point → ℤˣ := fun x => if x ∈ K then -1 else 1 with hsgn
-  set D : Finset Edge := (univ.biUnion fun i => K.image (fun x => (x, i)) ∪
-      K.image (fun x => (x - e i, i))).filter fun b => sgn b.1 * sgn (b.1 + e b.2) = -1 with hD
-  have hsign : ∀ b, bondSign D b = sgn b.1 * sgn (b.1 + e b.2) := fun b => by
-    unfold bondSign
-    split_ifs with hb
-    · exact (mem_filter.1 hb).2.symm
-    rcases Int.units_eq_one_or (sgn b.1 * sgn (b.1 + e b.2)) with h' | h'
-    · exact h'.symm
-    refine (hb ?_).elim
-    rw [hD]
-    refine mem_filter.2 ⟨mem_biUnion.2 ⟨b.2, mem_univ _, mem_union.2 ?_⟩, h'⟩
-    by_cases h1 : b.1 ∈ K
-    · exact Or.inl (mem_image.2 ⟨b.1, h1, rfl⟩)
-    by_cases h2 : b.1 + e b.2 ∈ K
-    · exact Or.inr (mem_image.2 ⟨_, h2, by simp⟩)
-    simp only [hsgn, ite_eq_right h1, ite_eq_right h2, mul_one] at h'
-    exact absurd h' (by decide)
+  -- the bonds that leave the cluster
+  set D : Finset Edge := boundaryBonds K with hD
   have hclosed : ∀ b ∈ D, squareBond b ∉ ω := fun b hb hopen => by
     have hadj : (openGraph (latticeGraph 2) ω).Adj b.1 (b.1 + e b.2) :=
       openGraph_adj.2 ⟨adj_squareBond b, hopen⟩
-    have hiff : b.1 ∈ K ↔ b.1 + e b.2 ∈ K := by
-      rw [hmemK, hmemK]
-      exact ⟨fun h => Reachable.trans h hadj.reachable,
-        fun h => Reachable.trans h hadj.symm.reachable⟩
-    have := (mem_filter.1 hb).2
-    simp only [hsgn, hiff] at this
-    split_ifs at this <;> exact absurd this (by decide)
-  have heven : IsEvenBondSet D := fun q => by
-    have h1 : q ≠ q + e 1 := fun h => by simpa using congrFun h 1
-    have h0 : q ≠ q + e 0 := fun h => by simpa using congrFun h 0
-    have hcomm : q + e 0 + e 1 = q + e 1 + e 0 := add_right_comm _ _ _
-    rw [plaquette, prod_insert (by simp [h1]), prod_insert (by simp), prod_insert (by simp [h0]),
-      Finset.prod_singleton]
-    simp only [hsign, hcomm]
-    generalize sgn q = a
-    generalize sgn (q + e 0) = b
-    generalize sgn (q + e 1) = c
-    generalize sgn (q + e 1 + e 0) = f
-    rcases Int.units_eq_one_or a with rfl | rfl <;>
-    rcases Int.units_eq_one_or b with rfl | rfl <;>
-    rcases Int.units_eq_one_or c with rfl | rfl <;>
-    rcases Int.units_eq_one_or f with rfl | rfl <;> decide
-  -- `insideSign D` times `sgn` is constant on the ray from the origin.
-  have hstep : ∀ x : Point, insideSign D (x + e 0) * sgn (x + e 0) = insideSign D x * sgn x :=
-    fun x => by
-      have h := insideSign_mul_insideSign heven (x, 0)
-      rw [hsign] at h
-      dsimp only at h
-      revert h
-      generalize insideSign D x = a
-      generalize insideSign D (x + e 0) = b
-      generalize sgn x = c
-      generalize sgn (x + e 0) = f
-      rcases Int.units_eq_one_or a with rfl | rfl <;>
-      rcases Int.units_eq_one_or b with rfl | rfl <;>
-      rcases Int.units_eq_one_or c with rfl | rfl <;>
-      rcases Int.units_eq_one_or f with rfl | rfl <;> decide
-  have hline : ∀ n : ℕ, insideSign D (n • e 0) * sgn (n • e 0) = insideSign D 0 * sgn 0 :=
-    fun n => by
-    induction n with
-    | zero => rw [zero_nsmul]
-    | succ n ih => rw [succ_nsmul, hstep, ih]
+    refine mem_boundaryBonds.1 hb ?_
+    rw [hmemK, hmemK]
+    exact ⟨fun h => Reachable.trans h hadj.reachable,
+      fun h => Reachable.trans h hadj.symm.reachable⟩
+  have heven : IsEvenBondSet D := isEvenBondSet_boundaryBonds K
   have h0 : insideSign D 0 = -1 := by
-    set M : ℕ := (D.image (fun b => b.1) ∪ K).sup fun x => univ.sup fun i => (x i).natAbs with hM
-    have hbound : ∀ x ∈ D.image (fun b => b.1) ∪ K, ∀ i, |x i| ≤ (M : ℤ) := fun x hx i => by
-      rw [Int.abs_eq_natAbs]
-      exact_mod_cast (le_sup (f := fun j => (x j).natAbs) (mem_univ i)).trans
-        (le_sup (f := fun x : Point => univ.sup fun j => (x j).natAbs) hx)
-    have hfar : ¬∀ i, |((M + 1) • e 0 : Point) i| ≤ (M : ℤ) := fun h => by
-      have := h 0
-      simp [abs_le] at this
-    have hout : insideSign D ((M + 1) • e 0) = 1 :=
-      insideSign_eq_one_of_outside heven (N := M) (fun b hb => Or.inl
-        (hbound _ (mem_union_left _ (mem_image_of_mem _ hb)))) hfar
-    have hsgnfar : sgn ((M + 1) • e 0) = 1 := ite_eq_right fun hmem =>
-      hfar (hbound _ (mem_union_right _ hmem))
-    have hsgn0 : sgn 0 = -1 := ite_eq_left ((hmemK 0).2 (Reachable.refl _))
-    have := hline (M + 1)
-    rw [hout, hsgnfar, one_mul, hsgn0] at this
-    rcases Int.units_eq_one_or (insideSign D 0) with ha | ha
-    · rw [ha] at this
-      exact absurd this (by decide)
-    · exact ha
+    rw [insideSign_boundaryBonds, setSign, ite_eq_left ((hmemK 0).2 (Reachable.refl _))]
   obtain ⟨C, hCD, -, -, hC⟩ := exists_contour heven h0
   exact ⟨C, hC, fun b hb => hclosed b (hCD hb)⟩
 

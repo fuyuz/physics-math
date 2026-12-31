@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.ConjugationProduct
 public import PhysicsMath.Mathematics.EvolutionRemainder
 public import PhysicsMath.QuantumMechanics.DrivenSystems.Prethermalization.Heating
 
@@ -85,11 +86,6 @@ theorem total_conjPotential (Φ : LocalPotential Q) :
     total (conjPotential hloc Φ) = star X * total Φ * X := by
   simp only [total_apply, conjPotential_apply, mul_sum, sum_mul]
 
-private theorem conj_mul_conj (hX : X ∈ unitary (Op Q)) (A B : Op Q) :
-    star X * A * X * (star X * B * X) = star X * (A * B) * X := by
-  simp only [mul_assoc]
-  rw [← mul_assoc X (star X), Unitary.mul_star_self_of_mem hX, one_mul]
-
 /-- The symmetry commutes with the commutator of potentials. -/
 theorem conjPotential_ad (hX : X ∈ unitary (Op Q)) (A Φ : LocalPotential Q) :
     conjPotential hloc (ad A Φ) = ad (conjPotential hloc A) (conjPotential hloc Φ) := by
@@ -97,7 +93,7 @@ theorem conjPotential_ad (hX : X ∈ unitary (Op Q)) (A Φ : LocalPotential Q) :
   simp only [conjPotential_apply, ad_apply, mul_sum, sum_mul]
   refine sum_congr rfl fun a _ => sum_congr rfl fun b _ => ?_
   split_ifs
-  · simp only [adOp_apply, conj_mul_conj hX, mul_sub, sub_mul]
+  · simp only [adOp_apply, conj_mul_conj (Unitary.mul_star_self_of_mem hX), mul_sub, sub_mul]
   · rw [mul_zero, zero_mul]
 
 private theorem conjPotential_exp (hX : X ∈ unitary (Op Q)) (s : ℝ) (A Φ : LocalPotential Q) :
@@ -271,7 +267,7 @@ theorem rotationFrame_half (hT : T ≠ 0) (n : ℕ) :
       rw [show ((Unitary.toUnits ⟨X, hX⟩)⁻¹ : (Op Q)ˣ).val = star X from rfl,
         show (Unitary.toUnits ⟨X, hX⟩).val = X from rfl] at h1
       rw [← h1, mul_smul_comm, smul_mul_assoc]
-    rw [rotationFrame, rotationFrame, ih, e, conj_mul_conj hX]
+    rw [rotationFrame, rotationFrame, ih, e, conj_mul_conj (Unitary.mul_star_self_of_mem hX)]
 
 /-- **The response with twice the period.** Let `U` solve `U' = -i (D + V t) U`, `U 0 = 1`,
 `F = X U (T/2)`, `Y₀` the frame at `t = 0` after `N` steps, `H* = D*`, and `‖∑ V* t‖ ≤ w`.

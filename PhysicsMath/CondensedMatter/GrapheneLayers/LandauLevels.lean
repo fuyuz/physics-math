@@ -43,51 +43,6 @@ variable {p : ChargedParticle} {v γ L₁ L₂ θ₁ θ₂ : ℝ} {N : ℕ}
 
 /-! ### The eigenvalues of the number operator -/
 
-/-- An eigenvalue of `a† a` on the torus is a natural number. -/
-private theorem eq_natCast_of_number (h₁ : 0 < L₁) (h₂ : 0 < L₂)
-    {u : torusStates p L₁ L₂ θ₁ θ₂} (hu : u ≠ 0) {ν : ℂ}
-    (h : torusRaise p L₁ L₂ θ₁ θ₂ (torusLower p L₁ L₂ θ₁ θ₂ u) = ν • u) : ∃ n : ℕ, ν = n := by
-  have hH : torusHamiltonian p L₁ L₂ θ₁ θ₂ u
-      = (((p.hbar * p.cyclotronFreq : ℝ) : ℂ) * (ν + 1 / 2)) • u := by
-    have e : torusHamiltonian p L₁ L₂ θ₁ θ₂ u = ((p.hbar * p.cyclotronFreq : ℝ) : ℂ)
-        • (torusRaise p L₁ L₂ θ₁ θ₂ (torusLower p L₁ L₂ θ₁ θ₂ u) + (1 / 2 : ℂ) • u) := rfl
-    rw [e, h, ← add_smul, smul_smul]
-  obtain ⟨n, hn⟩ := exists_torus_energy_eq h₁ h₂ hu hH
-  refine ⟨n, ?_⟩
-  have hw : ((p.hbar * p.cyclotronFreq : ℝ) : ℂ) ≠ 0 :=
-    ofReal_ne_zero.2 (mul_pos p.hbar_pos p.cyclotronFreq_pos).ne'
-  rw [ofReal_mul (p.hbar * p.cyclotronFreq)] at hn
-  have := mul_left_cancel₀ hw hn
-  push_cast at this
-  linear_combination this
-
-/-- There is a state with `a† a = n` for every `n`. -/
-private theorem exists_number_state (h₁ : 0 < L₁) (h₂ : 0 < L₂)
-    (hflux : L₁ * L₂ = 2 * π * N * p.magneticLength ^ 2) (n : ℕ) :
-    ∃ u : torusStates p L₁ L₂ θ₁ θ₂, u ≠ 0
-      ∧ torusRaise p L₁ L₂ θ₁ θ₂ (torusLower p L₁ L₂ θ₁ θ₂ u) = (n : ℂ) • u := by
-  have d := finrank_torusHamiltonian_eigenspace (θ₁ := θ₁) (θ₂ := θ₂) h₁ h₂ hflux n
-  have ne : Module.End.eigenspace (R := ℂ) (M := torusStates p L₁ L₂ θ₁ θ₂)
-      (torusHamiltonian p L₁ L₂ θ₁ θ₂) ((p.hbar * p.cyclotronFreq * (n + 1 / 2) : ℝ) : ℂ)
-      ≠ ⊥ := fun h => by
-    rw [h, finrank_bot] at d
-    exact (pos_of_flux h₁ h₂ hflux).ne d
-  obtain ⟨u, hu, u0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot ne
-  refine ⟨u, u0, ?_⟩
-  rw [Module.End.mem_eigenspace_iff] at hu
-  have hw : ((p.hbar * p.cyclotronFreq : ℝ) : ℂ) ≠ 0 :=
-    ofReal_ne_zero.2 (mul_pos p.hbar_pos p.cyclotronFreq_pos).ne'
-  have e : torusHamiltonian p L₁ L₂ θ₁ θ₂ u = ((p.hbar * p.cyclotronFreq : ℝ) : ℂ)
-      • (torusRaise p L₁ L₂ θ₁ θ₂ (torusLower p L₁ L₂ θ₁ θ₂ u) + (1 / 2 : ℂ) • u) := rfl
-  have e' : ((p.hbar * p.cyclotronFreq * (n + 1 / 2) : ℝ) : ℂ) • u
-      = ((p.hbar * p.cyclotronFreq : ℝ) : ℂ) • ((n : ℂ) • u + (1 / 2 : ℂ) • u) := by
-    rw [← add_smul, smul_smul]
-    congr 1
-    push_cast
-    ring
-  rw [e, e'] at hu
-  exact add_right_cancel (smul_right_injective _ hw hu)
-
 /-- A quadratic equation `α N² x + β N x + δ x = 0` for the number operator `N = a† a`, `x ≠ 0`,
 has a natural number as a root. -/
 private theorem exists_natCast_root (h₁ : 0 < L₁) (h₂ : 0 < L₂)
@@ -119,9 +74,9 @@ private theorem exists_natCast_root (h₁ : 0 < L₁) (h₂ : 0 < L₂)
   obtain ⟨n, hn⟩ : ∃ n : ℕ, ν₁ = n ∨ ν₂ = n := by
     by_cases h0 : M x + (-ν₂) • x = 0
     · have h' : M x = ν₂ • x := by linear_combination (norm := module) h0
-      obtain ⟨n, hn⟩ := eq_natCast_of_number h₁ h₂ x0 h'
+      obtain ⟨n, hn⟩ := eq_natCast_of_torus_number h₁ h₂ x0 h'
       exact ⟨n, Or.inr hn⟩
-    · obtain ⟨n, hn⟩ := eq_natCast_of_number h₁ h₂ h0 factor
+    · obtain ⟨n, hn⟩ := eq_natCast_of_torus_number h₁ h₂ h0 factor
       exact ⟨n, Or.inl hn⟩
   have z : α * (((n : ℂ) - ν₁) * ((n : ℂ) - ν₂)) = 0 := by
     rcases hn with h | h <;> rw [h] <;> ring
@@ -169,12 +124,12 @@ theorem exists_one_layer_eigenvector_iff (h₁ : 0 < L₁) (h₂ : 0 < L₂)
       change c ^ 2 • _ = c ^ 2 • ((E ^ 2 / c ^ 2) • (ψ 0).1)
       rw [smul_smul (c ^ 2), mul_div_cancel₀ _ (pow_ne_zero 2 c0)]
       linear_combination (norm := module) c • e + E • c1
-    obtain ⟨n, hn⟩ := eq_natCast_of_number h₁ h₂ u0 h
+    obtain ⟨n, hn⟩ := eq_natCast_of_torus_number h₁ h₂ u0 h
     exact ⟨n, by rw [← hn, mul_div_cancel₀ _ (pow_ne_zero 2 c0)]⟩
   · rintro ⟨n, hn⟩
-    obtain ⟨u, u0, hu⟩ := exists_number_state (θ₁ := θ₁) (θ₂ := θ₂) h₁ h₂ hflux n
+    obtain ⟨u, u0, hu⟩ := exists_torus_number_state (θ₁ := θ₁) (θ₂ := θ₂) h₁ h₂ hflux n
     rcases eq_or_ne E 0 with rfl | hE
-    · obtain ⟨w, hw, w0⟩ := exists_number_state (θ₁ := θ₁) (θ₂ := θ₂) h₁ h₂ hflux 0
+    · obtain ⟨w, hw, w0⟩ := exists_torus_number_state (θ₁ := θ₁) (θ₂ := θ₂) h₁ h₂ hflux 0
       have low : torusLower p L₁ L₂ θ₁ θ₂ w = 0 := by
         refine torusRaise_injective h₁ h₂ ?_
         rw [w0, map_zero, Nat.cast_zero, zero_smul]
@@ -313,7 +268,7 @@ theorem exists_two_layer_eigenvector_iff (h₁ : 0 < L₁) (h₂ : 0 < L₂)
     obtain ⟨n, hn⟩ := exists_natCast_root h₁ h₂ x0 (pow_ne_zero 4 c0) quad
     exact ⟨n, by linear_combination hn⟩
   · rintro ⟨n, hn⟩
-    obtain ⟨u, u0, hu⟩ := exists_number_state (θ₁ := θ₁) (θ₂ := θ₂) h₁ h₂ hflux n
+    obtain ⟨u, u0, hu⟩ := exists_torus_number_state (θ₁ := θ₁) (θ₂ := θ₂) h₁ h₂ hflux n
     rw [← ha, ← hb] at hu
     set x := ((γ : ℂ) * E) • u with hx
     set y := (E ^ 2 - c ^ 2 * (n + 1)) • u with hy

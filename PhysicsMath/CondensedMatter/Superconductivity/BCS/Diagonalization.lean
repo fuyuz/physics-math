@@ -1,6 +1,7 @@
 module
 
 public import PhysicsMath.CondensedMatter.Superconductivity.BCS.MeanField
+public import PhysicsMath.Mathematics.ConjugationProduct
 
 /-!
 # The diagonalization of the mean-field Hamiltonian
@@ -261,14 +262,9 @@ theorem quasiOp_down (ξ : Fin n → ℝ) (Δ : ℂ) (k : Fin n) :
   bogoliubovUnitary_conj ((isFermionPair k).pairRotation_mul_otherMode
     (uCoeff_sq_add_normSq_vCoeff _ _))
 
-/-- Conjugation by the Bogoliubov transformation is multiplicative. -/
-private theorem conj_mul_conj (X Y : FockOp n) :
-    (bogoliubovUnitary ξ Δ * X * star (bogoliubovUnitary ξ Δ))
-        * (bogoliubovUnitary ξ Δ * Y * star (bogoliubovUnitary ξ Δ))
-      = bogoliubovUnitary ξ Δ * (X * Y) * star (bogoliubovUnitary ξ Δ) := by
-  have h := Unitary.star_mul_self_of_mem (bogoliubovUnitary_mem_unitary ξ Δ)
-  simp only [mul_assoc]
-  rw [← mul_assoc (star (bogoliubovUnitary ξ Δ)) (bogoliubovUnitary ξ Δ), h, one_mul]
+private theorem star_mul_bogoliubov (ξ : Fin n → ℝ) (Δ : ℂ) :
+    star (bogoliubovUnitary ξ Δ) * bogoliubovUnitary ξ Δ = 1 :=
+  Unitary.star_mul_self_of_mem (bogoliubovUnitary_mem_unitary ξ Δ)
 
 theorem star_quasiOp (ξ : Fin n → ℝ) (Δ : ℂ) (m : Fin (n * 2)) :
     star (quasiOp ξ Δ m)
@@ -278,14 +274,18 @@ theorem star_quasiOp (ξ : Fin n → ℝ) (Δ : ℂ) (m : Fin (n * 2)) :
 /-- `{γ_l, γ_m} = 0`. -/
 theorem quasiOp_anticomm (ξ : Fin n → ℝ) (Δ : ℂ) (l m : Fin (n * 2)) :
     quasiOp ξ Δ l * quasiOp ξ Δ m + quasiOp ξ Δ m * quasiOp ξ Δ l = 0 := by
-  rw [quasiOp, quasiOp, conj_mul_conj, conj_mul_conj, ← add_mul, ← mul_add,
+  rw [quasiOp, quasiOp,
+    conj_mul_conj (star_mul_bogoliubov ξ Δ), conj_mul_conj (star_mul_bogoliubov ξ Δ),
+    ← add_mul, ← mul_add,
     annihilate_anticomm, mul_zero, zero_mul]
 
 /-- `{γ_l, γ_m*} = δ_lm`. -/
 theorem quasiOp_anticomm_star (ξ : Fin n → ℝ) (Δ : ℂ) (l m : Fin (n * 2)) :
     quasiOp ξ Δ l * star (quasiOp ξ Δ m) + star (quasiOp ξ Δ m) * quasiOp ξ Δ l
       = if l = m then 1 else 0 := by
-  rw [star_quasiOp, quasiOp, conj_mul_conj, conj_mul_conj, ← add_mul, ← mul_add,
+  rw [star_quasiOp, quasiOp,
+    conj_mul_conj (star_mul_bogoliubov ξ Δ), conj_mul_conj (star_mul_bogoliubov ξ Δ),
+    ← add_mul, ← mul_add,
     star_eq_conjTranspose (annihilate m), annihilate_anticomm_create]
   split_ifs
   · rw [mul_one, Unitary.mul_star_self_of_mem (bogoliubovUnitary_mem_unitary ξ Δ)]
@@ -407,7 +407,8 @@ theorem commutator_meanFieldHamiltonian_quasiOp (ξ : Fin n → ℝ) (G : ℝ) (
     · have h0 : star (annihilate (mode k σ) : FockOp n) S T = 0 := by
         rw [star_apply, annihilate, of_apply, ite_eq_right h, star_zero]
       rw [h0, mul_zero, mul_zero]
-  rw [meanFieldHamiltonian_eq_conj_diagonal, star_quasiOp, conj_mul_conj, conj_mul_conj,
+  rw [meanFieldHamiltonian_eq_conj_diagonal, star_quasiOp,
+    conj_mul_conj (star_mul_bogoliubov ξ Δ), conj_mul_conj (star_mul_bogoliubov ξ Δ),
     ← sub_mul, ← mul_sub, h, mul_smul_comm, smul_mul_assoc]
 
 /-! ### The ground state -/

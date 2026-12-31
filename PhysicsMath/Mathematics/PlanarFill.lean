@@ -169,47 +169,6 @@ private theorem exists_filled {K : Finset Point} (h0 : (0 : Point) ∈ K)
   · have hiU : x + e i ∈ U := by_contra fun h => hi ((hmem _).2 h)
     exact ⟨hleave x hx _ hiU ⟨i, Or.inl rfl⟩, hUK _ hiU⟩
 
-/-- The bonds with exactly one end in `S`. -/
-private def boundary (S : Finset Point) : Finset Edge :=
-  (univ.biUnion fun i => S.image (fun x => (x, i)) ∪ S.image (fun x => (x - e i, i))).filter
-    fun b => ¬(b.1 ∈ S ↔ b.1 + e b.2 ∈ S)
-
-private theorem mem_boundary {S : Finset Point} {b : Edge} :
-    b ∈ boundary S ↔ ¬(b.1 ∈ S ↔ b.1 + e b.2 ∈ S) := by
-  rw [boundary, mem_filter, and_iff_right_iff_imp]
-  intro h
-  refine mem_biUnion.2 ⟨b.2, mem_univ _, mem_union.2 ?_⟩
-  by_cases h1 : b.1 ∈ S
-  · exact Or.inl (mem_image.2 ⟨b.1, h1, rfl⟩)
-  have h2 : b.1 + e b.2 ∈ S := by_contra fun h2 => h (iff_of_false h1 h2)
-  exact Or.inr (mem_image.2 ⟨_, h2, by simp⟩)
-
-/-- The sign that is `-1` on `S`. -/
-private def setSign (S : Finset Point) (x : Point) : ℤˣ := if x ∈ S then -1 else 1
-
-private theorem bondSign_boundary (S : Finset Point) (b : Edge) :
-    bondSign (boundary S) b = setSign S b.1 * setSign S (b.1 + e b.2) := by
-  unfold bondSign setSign
-  simp only [mem_boundary]
-  by_cases h1 : b.1 ∈ S <;> by_cases h2 : b.1 + e b.2 ∈ S <;> simp [h1, h2]
-
-private theorem isEvenBondSet_boundary (S : Finset Point) :
-    IsEvenBondSet (boundary S) := fun q => by
-  have h1 : q ≠ q + e 1 := fun h => by simpa using congrFun h 1
-  have h0 : q ≠ q + e 0 := fun h => by simpa using congrFun h 0
-  have hcomm : q + e 0 + e 1 = q + e 1 + e 0 := add_right_comm _ _ _
-  rw [plaquette, prod_insert (by simp [h1]), prod_insert (by simp), prod_insert (by simp [h0]),
-    Finset.prod_singleton]
-  simp only [bondSign_boundary, hcomm]
-  generalize setSign S q = a
-  generalize setSign S (q + e 0) = b
-  generalize setSign S (q + e 1) = c
-  generalize setSign S (q + e 1 + e 0) = f
-  rcases Int.units_eq_one_or a with rfl | rfl <;>
-  rcases Int.units_eq_one_or b with rfl | rfl <;>
-  rcases Int.units_eq_one_or c with rfl | rfl <;>
-  rcases Int.units_eq_one_or f with rfl | rfl <;> decide
-
 /-- A function that does not change along the bonds inside `A` is constant on connected parts. -/
 private theorem eq_of_reflTransGen {A : Set Point} {f : Point → ℤˣ}
     (hf : ∀ x i, x ∈ A → x + e i ∈ A → f (x + e i) = f x) {x y : Point}
@@ -221,78 +180,37 @@ private theorem eq_of_reflTransGen {A : Set Point} {f : Point → ℤˣ}
     · rw [hf b i hb hc, ih]
     · rw [← hf c i hc hb, ih]
 
-/-- The function that changes sign across the boundary of `S` is the sign of `S`. -/
-private theorem insideSign_boundary (S : Finset Point) (x : Point) :
-    insideSign (boundary S) x = setSign S x := by
-  have heven := isEvenBondSet_boundary S
-  set f : Point → ℤˣ := fun y => insideSign (boundary S) y * setSign S y with hf
-  have hstep : ∀ y i, f (y + e i) = f y := fun y i => by
-    have h := insideSign_mul_insideSign heven (y, i)
-    rw [bondSign_boundary] at h
-    simp only [hf]
-    revert h
-    generalize insideSign (boundary S) y = a
-    generalize insideSign (boundary S) (y + e i) = b
-    generalize setSign S y = c
-    generalize setSign S (y + e i) = d
-    rcases Int.units_eq_one_or a with rfl | rfl <;>
-    rcases Int.units_eq_one_or b with rfl | rfl <;>
-    rcases Int.units_eq_one_or c with rfl | rfl <;>
-    rcases Int.units_eq_one_or d with rfl | rfl <;> decide
-  -- far away both signs are `1`
-  obtain ⟨M, hM⟩ := exists_box ((boundary S).image (fun b => b.1) ∪ S)
-  set z : Point := ![(M : ℤ) + 1, 0] with hz
-  have hfar : ¬∀ i, |z i| ≤ (M : ℤ) := fun h => by
-    have := (le_abs_self _).trans (h 0)
-    simp [hz] at this
-  have hfz : f z = 1 := by
-    have h1 : insideSign (boundary S) z = 1 := insideSign_eq_one_of_outside heven (N := M)
-      (fun b hb => Or.inl (hM _ (mem_union_left _ (mem_image_of_mem _ hb)))) hfar
-    have h2 : setSign S z = 1 := ite_eq_right fun h => hfar (hM _ (mem_union_right _ h))
-    simp only [hf, h1, h2, mul_one]
-  have hfx : f x = f z := by
-    have a := reflTransGen_update (A := Set.univ) z 0 (fun _ _ => trivial) (x 0)
-    have b := reflTransGen_update (A := Set.univ) (Function.update z 0 (x 0)) 1
-      (fun _ _ => trivial) (x 1)
-    have e0 : Function.update (Function.update z 0 (x 0)) 1 (x 1) = x := by
-      funext k
-      fin_cases k <;> simp
-    exact eq_of_reflTransGen (fun y i _ _ => hstep y i) (a.trans (e0 ▸ b))
-  have h := hfx.trans hfz
-  simp only [hf] at h
-  exact (mul_eq_one_iff_eq_inv.1 h).trans (Int.units_inv_eq_self _)
-
 /-- One leaves a finite set as often as one enters it: exactly half of the boundary bonds have
 their lower end inside. -/
-private theorem two_mul_card_boundary_filter (S : Finset Point) :
-    2 * #((boundary S).filter fun b => b.1 ∈ S) = #(boundary S) := by
-  have key : #((boundary S).filter fun b => b.1 ∈ S)
-      = #((boundary S).filter fun b => b.1 ∉ S) := by
-    have split : ∀ p : Edge → Prop, ∀ [DecidablePred p], #((boundary S).filter p)
-        = ∑ i, #(((boundary S).filter p).filter fun b => b.2 = i) := fun p _ =>
+private theorem two_mul_card_boundaryBonds_filter (S : Finset Point) :
+    2 * #((boundaryBonds S).filter fun b => b.1 ∈ S) = #(boundaryBonds S) := by
+  have key : #((boundaryBonds S).filter fun b => b.1 ∈ S)
+      = #((boundaryBonds S).filter fun b => b.1 ∉ S) := by
+    have split : ∀ p : Edge → Prop, ∀ [DecidablePred p], #((boundaryBonds S).filter p)
+        = ∑ i, #(((boundaryBonds S).filter p).filter fun b => b.2 = i) := fun p _ =>
       card_eq_sum_card_fiberwise fun _ _ => mem_univ _
     rw [split, split]
     refine sum_congr rfl fun i _ => ?_
-    have hout : #(((boundary S).filter fun b => b.1 ∈ S).filter fun b => b.2 = i)
+    have hout : #(((boundaryBonds S).filter fun b => b.1 ∈ S).filter fun b => b.2 = i)
         = #(S.filter fun x => x + e i ∉ S) := by
       refine card_nbij' (fun b => b.1) (fun x => (x, i)) (fun b hb => ?_) (fun x hx => ?_)
         (fun b hb => ?_) fun x _ => rfl
-      · simp only [coe_filter, mem_filter, mem_boundary, Set.mem_ofPred_eq] at hb ⊢
+      · simp only [coe_filter, mem_filter, mem_boundaryBonds, Set.mem_ofPred_eq] at hb ⊢
         obtain ⟨⟨h, h1⟩, rfl⟩ := hb
         exact ⟨h1, fun h2 => h (iff_of_true h1 h2)⟩
-      · simp only [coe_filter, mem_filter, mem_boundary, Set.mem_ofPred_eq] at hx ⊢
+      · simp only [coe_filter, mem_filter, mem_boundaryBonds, Set.mem_ofPred_eq] at hx ⊢
         exact ⟨⟨fun h => hx.2 (h.1 hx.1), hx.1⟩, trivial⟩
       · simp only [coe_filter, mem_filter, Set.mem_ofPred_eq] at hb
         rw [← hb.2]
-    have hin : #(((boundary S).filter fun b => b.1 ∉ S).filter fun b => b.2 = i)
+    have hin : #(((boundaryBonds S).filter fun b => b.1 ∉ S).filter fun b => b.2 = i)
         = #(S.filter fun x => x - e i ∉ S) := by
       refine card_nbij' (fun b => b.1 + e i) (fun x => (x - e i, i)) (fun b hb => ?_)
         (fun x hx => ?_) (fun b hb => ?_) fun x _ => sub_add_cancel _ _
-      · simp only [coe_filter, mem_filter, mem_boundary, Set.mem_ofPred_eq] at hb ⊢
+      · simp only [coe_filter, mem_filter, mem_boundaryBonds, Set.mem_ofPred_eq] at hb ⊢
         obtain ⟨⟨h, h1⟩, rfl⟩ := hb
         refine ⟨by_contra fun h2 => h (iff_of_false h1 h2), ?_⟩
         rwa [add_sub_cancel_right]
-      · simp only [coe_filter, mem_filter, mem_boundary, Set.mem_ofPred_eq,
+      · simp only [coe_filter, mem_filter, mem_boundaryBonds, Set.mem_ofPred_eq,
           sub_add_cancel] at hx ⊢
         exact ⟨⟨fun h => hx.2 (h.2 hx.1), hx.2⟩, trivial⟩
       · simp only [coe_filter, mem_filter, Set.mem_ofPred_eq] at hb
@@ -311,7 +229,7 @@ private theorem two_mul_card_boundary_filter (S : Finset Point) :
     have h1 := card_filter_add_card_filter_not (s := S) fun x => x + e i ∈ S
     have h2 := card_filter_add_card_filter_not (s := S) fun x => x - e i ∈ S
     omega
-  have := card_filter_add_card_filter_not (s := boundary S) fun b => b.1 ∈ S
+  have := card_filter_add_card_filter_not (s := boundaryBonds S) fun b => b.1 ∈ S
   omega
 
 /-- **The contour around a finite connected set.** There is a contour of which exactly half of the
@@ -323,13 +241,13 @@ theorem exists_contour_around {K : Finset Point} (h0 : (0 : Point) ∈ K)
       ∧ 2 * #(C.filter fun b => insideSign C b.1 = -1) = #C
       ∧ ∀ b ∈ C.filter (fun b => insideSign C b.1 = -1), b.1 ∈ K ∧ b.1 + e b.2 ∉ K := by
   obtain ⟨S, z, h0S, hzS, hS, hSc, hexit⟩ := exists_filled h0 hK
-  have hin : insideSign (boundary S) 0 = -1 := by
-    rw [insideSign_boundary, setSign, ite_eq_left h0S]
-  obtain ⟨C, hCB, hC, hC0, hcont⟩ := exists_contour (isEvenBondSet_boundary S) hin
+  have hin : insideSign (boundaryBonds S) 0 = -1 := by
+    rw [insideSign_boundaryBonds, setSign, ite_eq_left h0S]
+  obtain ⟨C, hCB, hC, hC0, hcont⟩ := exists_contour (isEvenBondSet_boundaryBonds S) hin
   -- a contour inside the boundary is the whole boundary
   have hconst : ∀ x i, (x ∈ S ↔ x + e i ∈ S) → insideSign C (x + e i) = insideSign C x := by
     intro x i h
-    have hb : (x, i) ∉ C := fun hb => mem_boundary.1 (hCB hb) h
+    have hb : (x, i) ∉ C := fun hb => mem_boundaryBonds.1 (hCB hb) h
     have := insideSign_mul_insideSign hC (x, i)
     rw [bondSign, ite_eq_right hb, mul_eq_one_iff_eq_inv, Int.units_inv_eq_self] at this
     exact this.symm
@@ -351,8 +269,8 @@ theorem exists_contour_around {K : Finset Point} (h0 : (0 : Point) ∈ K)
         (fun b hb => Or.inl (hM _ (mem_union_left _ (mem_image_of_mem _ hb)))) hfar
       have hwS : w ∉ S := fun h => hfar (hM _ (mem_union_right _ h))
       rw [eq_of_reflTransGen hA (hSc x hx), ← eq_of_reflTransGen hA (hSc w hwS), h1]
-  have hCeq : C = boundary S := by
-    refine hCB.antisymm fun b hb => by_contra fun hbC => mem_boundary.1 hb ?_
+  have hCeq : C = boundaryBonds S := by
+    refine hCB.antisymm fun b hb => by_contra fun hbC => mem_boundaryBonds.1 hb ?_
     have := insideSign_mul_insideSign hC b
     rw [bondSign, ite_eq_right hbC, hsign, hsign] at this
     unfold setSign at this
@@ -360,15 +278,15 @@ theorem exists_contour_around {K : Finset Point} (h0 : (0 : Point) ∈ K)
     exacts [iff_of_true h1 h2, absurd this (by decide), absurd this (by decide),
       iff_of_false h1 h2]
   have hfilter : C.filter (fun b => insideSign C b.1 = -1)
-      = (boundary S).filter fun b => b.1 ∈ S := by
+      = (boundaryBonds S).filter fun b => b.1 ∈ S := by
     rw [filter_congr fun b _ => show insideSign C b.1 = -1 ↔ b.1 ∈ S by
       rw [hsign, setSign]
       split_ifs with h
       · simp [h]
       · simp [h], hCeq]
   refine ⟨C, hcont, ?_, fun b hb => ?_⟩
-  · rw [hfilter, hCeq, two_mul_card_boundary_filter]
-  · rw [hfilter, mem_filter, mem_boundary] at hb
+  · rw [hfilter, hCeq, two_mul_card_boundaryBonds_filter]
+  · rw [hfilter, mem_filter, mem_boundaryBonds] at hb
     exact hexit _ hb.2 _ fun h => hb.1 (iff_of_true hb.2 h)
 
 end PhysicsMath.Mathematics.PlanarContours

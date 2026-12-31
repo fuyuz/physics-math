@@ -3,9 +3,10 @@ module
 public import Mathlib.Analysis.Calculus.Deriv.MeanValue
 public import Mathlib.Analysis.Calculus.Deriv.Prod
 public import Mathlib.Analysis.InnerProductSpace.Calculus
+public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
-public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+public import PhysicsMath.Mathematics.AntisymmetricSum
 public import PhysicsMath.Mathematics.DecayBound
 
 /-!
@@ -100,19 +101,6 @@ theorem norm_sub_le_spread (y : ι → E) (i j : ι) : ‖y j - y i‖ ≤ √2 
   refine (sq_le_sq₀ (add_nonneg (norm_nonneg _) (norm_nonneg _)) h4).1 ?_
   rw [mul_pow, sq_sqrt zero_le_two]
   nlinarith [sq_nonneg (‖y j - average y‖ - ‖y i - average y‖)]
-
-/-- The sum over all pairs of an antisymmetric quantity vanishes. -/
-theorem sum_sum_antisymm {M : Type*} [AddCommGroup M] [Module ℝ M] (F : ι → ι → M)
-    (h : ∀ i j, F j i = -F i j) : ∑ i, ∑ j, F i j = 0 := by
-  have h1 : ∑ i, ∑ j, F i j = -∑ i, ∑ j, F i j := by
-    conv_lhs => rw [sum_comm]
-    simp only [← sum_neg_distrib]
-    exact sum_congr rfl fun i _ => sum_congr rfl fun j _ => h i j
-  have h2 : (2 : ℝ) • ∑ i, ∑ j, F i j = 0 := by
-    rw [two_smul]
-    nth_rw 2 [h1]
-    exact add_neg_cancel _
-  exact (smul_eq_zero.1 h2).resolve_left two_ne_zero
 
 theorem sum_alignment (K : ℝ) (ψ : ℝ → ℝ) (X V : ι → E) : ∑ i, alignment K ψ X V i = 0 := by
   unfold alignment

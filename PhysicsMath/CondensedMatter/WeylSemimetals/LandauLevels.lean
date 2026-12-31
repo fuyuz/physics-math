@@ -1,6 +1,6 @@
 module
 
-public import PhysicsMath.CondensedMatter.QuantumHall.TorusLevels
+public import PhysicsMath.CondensedMatter.QuantumHall.TorusNumber
 
 /-!
 # Landau levels of a Weyl particle
@@ -139,11 +139,6 @@ theorem coe_landauHamiltonian_snd (u w : torusStates p L₁ L₂ θ₁ θ₂) :
   rw [landauHamiltonian_apply, ← h]
   rfl
 
-private theorem lower_raise' (w : torusStates p L₁ L₂ θ₁ θ₂) :
-    torusLower p L₁ L₂ θ₁ θ₂ (torusRaise p L₁ L₂ θ₁ θ₂ w)
-      = torusRaise p L₁ L₂ θ₁ θ₂ (torusLower p L₁ L₂ θ₁ θ₂ w) + w := by
-  linear_combination (norm := module) torusLower_torusRaise p L₁ L₂ θ₁ θ₂ w
-
 /-- **`H² = v² (ħ²k² + c² (a†a + (1 - σ_z)/2))`** for `χ = ±1`. -/
 theorem landauHamiltonian_sq (hχ : χ ^ 2 = 1) (u w : torusStates p L₁ L₂ θ₁ θ₂) :
     landauHamiltonian p χ v k L₁ L₂ θ₁ θ₂ (landauHamiltonian p χ v k L₁ L₂ θ₁ θ₂ (u, w))
@@ -159,20 +154,9 @@ theorem landauHamiltonian_sq (hχ : χ ^ 2 = 1) (u w : torusStates p L₁ L₂ �
   · simp only [map_smul, map_add]
     push_cast
     match_scalars <;> ring_nf <;> simp only [h] <;> ring
-  · simp only [map_smul, map_add, lower_raise']
+  · simp only [map_smul, map_add, lower_raise_apply]
     push_cast
     match_scalars <;> ring_nf <;> simp only [h] <;> ring
-
-/-- `a† w = 0` only for `w = 0`: `a a† = a†a + 1` is positive. -/
-private theorem eq_zero_of_lower_raise (h₁ : 0 < L₁) (h₂ : 0 < L₂)
-    {w : torusStates p L₁ L₂ θ₁ θ₂}
-    (h : torusLower p L₁ L₂ θ₁ θ₂ (torusRaise p L₁ L₂ θ₁ θ₂ w) = 0) : w = 0 := by
-  by_contra h0
-  have h' : torusRaise p L₁ L₂ θ₁ θ₂ (torusLower p L₁ L₂ θ₁ θ₂ w) = (-1 : ℂ) • w := by
-    rw [lower_raise'] at h
-    linear_combination (norm := module) h
-  have := torus_number_nonneg h₁ h₂ (-1) w h0 h'
-  norm_num at this
 
 /-- The eigenvalue equation in components, with `λ = E/(χv)`. -/
 private theorem eigen_components (hχv : χ * v ≠ 0) {u w : torusStates p L₁ L₂ θ₁ θ₂} {l E : ℂ}

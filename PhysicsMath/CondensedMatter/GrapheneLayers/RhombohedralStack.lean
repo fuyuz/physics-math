@@ -210,38 +210,6 @@ variable {p v γ} {L₁ L₂ θ₁ θ₂ : ℝ} {N : ℕ}
 theorem layerCoupling_ne_zero (hv : v ≠ 0) : (layerCoupling p v : ℂ) ≠ 0 :=
   ofReal_ne_zero.2 (mul_ne_zero hv (coupling_pos p).ne')
 
-/-- `a a† = a† a + 1` on the torus. -/
-theorem ladder_torus : torusLower p L₁ L₂ θ₁ θ₂ * torusRaise p L₁ L₂ θ₁ θ₂
-    = torusRaise p L₁ L₂ θ₁ θ₂ * torusLower p L₁ L₂ θ₁ θ₂ + 1 := by
-  refine LinearMap.ext fun w => ?_
-  rw [mul_apply_eq_comp, LinearMap.add_apply, mul_apply_eq_comp, one_apply_eq_self]
-  linear_combination (norm := module) torusLower_torusRaise p L₁ L₂ θ₁ θ₂ w
-
-/-- `a a† w = a† a w + w`. -/
-theorem lower_raise_apply (w : torusStates p L₁ L₂ θ₁ θ₂) :
-    torusLower p L₁ L₂ θ₁ θ₂ (torusRaise p L₁ L₂ θ₁ θ₂ w)
-      = torusRaise p L₁ L₂ θ₁ θ₂ (torusLower p L₁ L₂ θ₁ θ₂ w) + w :=
-  LinearMap.congr_fun ladder_torus w
-
-/-- `a†` kills no state. -/
-theorem torusRaise_injective (h₁ : 0 < L₁) (h₂ : 0 < L₂) :
-    Function.Injective (torusRaise p L₁ L₂ θ₁ θ₂) := by
-  refine (injective_iff_map_eq_zero _).2 fun w hw => ?_
-  by_contra h0
-  have h : torusRaise p L₁ L₂ θ₁ θ₂ (torusLower p L₁ L₂ θ₁ θ₂ w) = (-1 : ℂ) • w := by
-    have e := lower_raise_apply w
-    rw [hw, map_zero] at e
-    linear_combination (norm := module) -(1 : ℂ) • e
-  have := torus_number_nonneg h₁ h₂ (-1) w h0 h
-  norm_num at this
-
-/-- A torus of positive area is pierced by at least one flux quantum. -/
-theorem pos_of_flux (h₁ : 0 < L₁) (h₂ : 0 < L₂)
-    (hflux : L₁ * L₂ = 2 * π * N * p.magneticLength ^ 2) : 0 < N := by
-  refine Nat.pos_of_ne_zero fun h => ?_
-  rw [h, Nat.cast_zero, mul_zero, zero_mul] at hflux
-  exact (mul_pos h₁ h₂).ne' hflux
-
 /-- **The level of energy zero of `J` layers has `J N` states.** -/
 theorem finrank_ker_stackHamiltonian (h₁ : 0 < L₁) (h₂ : 0 < L₂)
     (hflux : L₁ * L₂ = 2 * π * N * p.magneticLength ^ 2) (hv : v ≠ 0) (hγ : γ ≠ 0) (J : ℕ) :
