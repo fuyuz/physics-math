@@ -286,6 +286,17 @@ private theorem cast_fin_le {N : ℕ} (hN : (N : ℝ) ≤ b * V) (i : Fin (N + 1
     ((i : ℕ) : ℝ) ≤ b * V :=
   le_trans (by exact_mod_cast Nat.lt_succ_iff.1 i.isLt) hN
 
+/-- Weights in detailed balance, divided by their sum, are a stationary distribution. -/
+theorem isStationaryDistribution_of_detailedBalance {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {r : ι → ι → ℝ} {w : ι → ℝ} (h : ∀ i j, w i * r i j = w j * r j i) (Z : ℝ) :
+    IsStationaryDistribution r fun i => w i / Z := by
+  refine fun i => Finset.sum_eq_zero fun j _ => ?_
+  unfold flux
+  rcases eq_or_ne j i with rfl | hji
+  · simp
+  rw [ite_eq_right hji, ite_eq_right hji.symm, div_mul_eq_mul_div, div_mul_eq_mul_div, h,
+    sub_self]
+
 /-- **The normalized weights are the stationary distribution** of the chain. -/
 theorem volumeDistribution_eq_stationaryDistribution (h : AdmissibleRates wUp wDown b)
     (hV : 0 < V) {N : ℕ} (hN : (N : ℝ) ≤ b * V) :
@@ -298,7 +309,7 @@ theorem volumeDistribution_eq_stationaryDistribution (h : AdmissibleRates wUp wD
     (isIrreducible_volumeRates h hV hN)
     ⟨fun i => div_nonneg (hw i).le hZ.le, by
       simp only [volumeDistribution]
-      rw [← Finset.sum_div, div_self hZ.ne']⟩ fun i => ?_
+      rw [← Finset.sum_div, div_self hZ.ne']⟩ (isStationaryDistribution_of_detailedBalance ?_ _)
   have hdb : ∀ y z : Fin (N + 1), (z : ℕ) = y + 1 →
       volumeWeight wUp wDown V y * (V * wUp ((y : ℕ) / V))
         = volumeWeight wUp wDown V z * (V * wDown ((z : ℕ) / V)) := fun y z hz => by
@@ -307,22 +318,13 @@ theorem volumeDistribution_eq_stationaryDistribution (h : AdmissibleRates wUp wD
       rwa [hz, Nat.cast_add_one] at this
     rw [hz]
     exact volumeWeight_detailedBalance h hV hy
-  have hsym : ∀ y z : Fin (N + 1), volumeWeight wUp wDown V y * volumeRates wUp wDown V N y z
-      = volumeWeight wUp wDown V z * volumeRates wUp wDown V N z y := by
-    intro y z
-    unfold volumeRates chainRates
-    split_ifs with h1 h2 h3 h4 h5 h6 <;> first
-      | omega
-      | exact hdb y z h1
-      | exact (hdb z y (by omega)).symm
-      | rw [mul_zero, mul_zero]
-  refine Finset.sum_eq_zero fun j _ => ?_
-  unfold flux
-  rcases eq_or_ne j i with rfl | hji
-  · simp
-  rw [ite_eq_right hji, ite_eq_right hji.symm]
-  simp only [volumeDistribution]
-  rw [div_mul_eq_mul_div, div_mul_eq_mul_div, hsym, sub_self]
+  intro y z
+  unfold volumeRates chainRates
+  split_ifs with h1 h2 h3 h4 h5 h6 <;> first
+    | omega
+    | exact hdb y z h1
+    | exact (hdb z y (by omega)).symm
+    | rw [mul_zero, mul_zero]
 
 /-- **The stationary distribution in a large volume**: `-(1/V) log p ⌊xV⌋ → φ x - min φ`,
 uniformly on `[0, b]`. -/
