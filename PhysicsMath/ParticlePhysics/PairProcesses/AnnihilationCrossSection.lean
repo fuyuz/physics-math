@@ -161,6 +161,40 @@ theorem annihilationPoly_shell (e : ℝ) {m E β z : ℝ} (hE : 0 < E)
   field_simp
   ring
 
+/-- The energy `E = m/√(1 - β²)` of a particle of speed `β`: its momentum is `βE`, and the pair
+in the centre-of-mass system has `s = 4E²`. -/
+theorem shell_kinematics {m β E : ℝ} (hm : 0 < m) (h0 : 0 ≤ β) (h1 : β < 1)
+    (hE : E = m / √(1 - β ^ 2)) :
+    0 < E ∧ m ^ 2 = E ^ 2 * (1 - β ^ 2) ∧ 4 * m ^ 2 / (1 - β ^ 2) = 4 * E ^ 2 ∧
+      √(4 * E ^ 2) = 2 * E ∧ shellEnergy m (β * E) = E := by
+  have hμ : 0 < 1 - β ^ 2 := by
+    have := pow_lt_one₀ h0 h1 two_ne_zero
+    linarith
+  have hE0 : 0 < E := hE ▸ div_pos hm (sqrt_pos.2 hμ)
+  have hmE : m ^ 2 = E ^ 2 * (1 - β ^ 2) := by
+    rw [hE, div_pow, sq_sqrt hμ.le, div_mul_cancel₀ _ hμ.ne']
+  refine ⟨hE0, hmE, ?_, ?_, ?_⟩
+  · rw [hmE]
+    have := hμ.ne'
+    field_simp
+  · rw [show 4 * E ^ 2 = (2 * E) ^ 2 by ring, sqrt_sq (by positivity)]
+  · have h2 : (β * E) ^ 2 + m ^ 2 = E ^ 2 := by
+      rw [hmE]
+      ring
+    rw [shellEnergy, h2, sqrt_sq hE0.le]
+
+/-- **The angular integral of Compton's polynomial on the shell** of the energy `E`. -/
+theorem integral_annihilationPoly_shell (e : ℝ) {m E β : ℝ} (hE : 0 < E) (h0 : 0 < β)
+    (h1 : β < 1) (hm : m ^ 2 = E ^ 2 * (1 - β ^ 2)) :
+    ∫ z in (-1 : ℝ)..1, -comptonPoly e m (-(E * (E - β * E * z))) (E * (E + β * E * z))
+        (-(2 * E ^ 2)) (-(E ^ 2 + (β * E) ^ 2)) (E * (E + β * E * z)) (-(E * (E - β * E * z)))
+      = 2 * e ^ 4
+        * (2 * ((3 - β ^ 4) / β * Real.log ((1 + β) / (1 - β)) - 2 * (2 - β ^ 2))) := by
+  rw [← integral_annihilationAngular h0 h1, ← intervalIntegral.integral_const_mul]
+  refine intervalIntegral.integral_congr fun z hz => ?_
+  rw [uIcc_of_le (by norm_num)] at hz
+  exact annihilationPoly_shell e hE h0.le h1 hm hz
+
 /-- The density of states of `e⁻ e⁺ → γ γ` in polar coordinates around the momentum of the
 electron. -/
 private theorem annihilationSquareOn_div_eq (h : IsGammaFamily γ) (hcard : Fintype.card n = 4)
@@ -231,26 +265,13 @@ theorem isCrossSection_annihilation_iff (h : IsGammaFamily γ) (hcard : Fintype.
     linarith
   have hrμ : 0 < √(1 - β ^ 2) := sqrt_pos.2 hμ
   obtain ⟨E, hE⟩ : ∃ E, E = m / √(1 - β ^ 2) := ⟨_, rfl⟩
-  have hE0 : 0 < E := hE ▸ div_pos hm hrμ
-  have hmE : m ^ 2 = E ^ 2 * (1 - β ^ 2) := by
-    rw [hE, div_pow, sq_sqrt hμ.le, div_mul_cancel₀ _ hμ.ne']
+  obtain ⟨hE0, hmE, hs, hrs, hsh⟩ := shell_kinematics hm h0.le h1 hE
   set q := β * E with hq
   have hq0 : 0 < q := mul_pos h0 hE0
   have hqE : q < E := mul_lt_of_lt_one_left hE0 h1
   have hkq : ‖k‖ = q := by
     rw [hk, hq, hE]
     ring
-  have hsh : shellEnergy m q = E := by
-    have h2 : q ^ 2 + m ^ 2 = E ^ 2 := by
-      rw [hq, hmE]
-      ring
-    rw [shellEnergy, h2, sqrt_sq hE0.le]
-  have hs : 4 * m ^ 2 / (1 - β ^ 2) = 4 * E ^ 2 := by
-    rw [hmE]
-    have := hμ.ne'
-    field_simp
-  have hrs : √(4 * E ^ 2) = 2 * E := by
-    rw [show 4 * E ^ 2 = (2 * E) ^ 2 by ring, sqrt_sq (by positivity)]
   have hcE' : c < E := hE ▸ hcE
   set w : Momentum := q⁻¹ • k with hw
   have hw1 : ‖w‖ = 1 := by
@@ -280,11 +301,16 @@ theorem isCrossSection_annihilation_iff (h : IsGammaFamily γ) (hcard : Fintype.
   -- the value of the angular integral on the shell
   have hshell : ∫ z in (-1 : ℝ)..1, g E z = e ^ 4 / (4 * E ^ 2)
       * (2 * ((3 - β ^ 4) / β * Real.log ((1 + β) / (1 - β)) - 2 * (2 - β ^ 2))) := by
-    rw [← integral_annihilationAngular h0 h1, ← intervalIntegral.integral_const_mul]
-    refine intervalIntegral.integral_congr fun z hz => ?_
-    rw [uIcc_of_le (by norm_num)] at hz
-    simp only [hg, ite_eq_left hcE'.le]
-    rw [annihilationDensity, hq, annihilationPoly_shell e hE0 h0.le h1 hmE hz]
+    have e1 : ∫ z in (-1 : ℝ)..1, g E z = ∫ z in (-1 : ℝ)..1, (8 * E ^ 2)⁻¹
+        * -comptonPoly e m (-(E * (E - β * E * z))) (E * (E + β * E * z)) (-(2 * E ^ 2))
+          (-(E ^ 2 + (β * E) ^ 2)) (E * (E + β * E * z)) (-(E * (E - β * E * z))) :=
+      intervalIntegral.integral_congr fun z _ => by
+        simp only [hg, ite_eq_left hcE'.le]
+        rw [annihilationDensity, hq]
+        ring
+    rw [e1, intervalIntegral.integral_const_mul, integral_annihilationPoly_shell e hE0 h0 h1 hmE]
+    have := hE0.ne'
+    field_simp
     ring
   have hcont : ContinuousAt (fun r => r ^ 2 * ∫ z in (-1 : ℝ)..1, g r z) E := by
     -- away from the cut the density is continuous

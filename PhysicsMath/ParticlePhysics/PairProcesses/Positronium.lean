@@ -141,6 +141,61 @@ private theorem gamma_one_two_three (h : IsClifford γ) :
   simp only [← Matrix.mul_assoc]
   rw [h.gamma_zero_mul_self, Matrix.one_mul]
 
+/-- **The matrices of the two diagrams** for transverse polarizations add up to a multiple of `γ⁰`
+and one of `γ¹γ²γ³`. -/
+private theorem spaceSlash_two_diagrams (hc : IsClifford γ) (m : ℝ) {N e₁ e₂ : Fin 3 → ℝ}
+    (h₁ : e₁ ⬝ᵥ N = 0) (h₂ : e₂ ⬝ᵥ N = 0) :
+    spaceSlash γ e₂ * ((m : ℂ) • spaceSlash γ N - (m : ℂ) • γ 0) * spaceSlash γ e₁
+      + spaceSlash γ e₁ * (((-m : ℝ) : ℂ) • spaceSlash γ N - (m : ℂ) • γ 0) * spaceSlash γ e₂
+        = ((-2 * m * (e₁ ⬝ᵥ e₂) : ℝ) : ℂ) • γ 0
+          + ((2 * m * (crossProduct e₂ N ⬝ᵥ e₁) : ℝ) : ℂ) • (γ 1 * γ 2 * γ 3) := by
+  have h3 : ∀ x y : Fin 3 → ℝ, spaceSlash γ x * γ 0 * spaceSlash γ y
+      = -(γ 0 * (spaceSlash γ x * spaceSlash γ y)) := fun x y => by
+    rw [eq_neg_iff_add_eq_zero, ← Matrix.mul_assoc (γ 0), gamma_zero_mul_spaceSlash hc,
+      Matrix.neg_mul, add_neg_cancel]
+  have h4 := spaceSlash_mul_add hc e₁ e₂
+  have hdet : crossProduct e₁ N ⬝ᵥ e₂ = -(crossProduct e₂ N ⬝ᵥ e₁) := by
+    simp only [dotProduct, Fin.sum_univ_three, cross_apply, Matrix.cons_val_zero,
+      Matrix.cons_val_one, Matrix.cons_val]
+    ring
+  have hN₁ : N ⬝ᵥ e₁ = 0 := by rw [dotProduct_comm, h₁]
+  have hN₂ : N ⬝ᵥ e₂ = 0 := by rw [dotProduct_comm, h₂]
+  have h5 : γ 0 * (spaceSlash γ e₂ * spaceSlash γ e₁)
+      + γ 0 * (spaceSlash γ e₁ * spaceSlash γ e₂) = ((-2 * (e₁ ⬝ᵥ e₂) : ℝ) : ℂ) • γ 0 := by
+    rw [← Matrix.mul_add, add_comm, h4, Matrix.mul_smul, Matrix.mul_one]
+  simp only [Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_smul, Matrix.smul_mul, h3,
+    spaceSlash_three hc e₂ N e₁, spaceSlash_three hc e₁ N e₂, h₁, h₂, hN₁, hN₂, hdet,
+    dotProduct_comm e₂ e₁]
+  rw [eq_neg_of_add_eq_zero_left (show γ 0 * (spaceSlash γ e₂ * spaceSlash γ e₁)
+      + (γ 0 * (spaceSlash γ e₁ * spaceSlash γ e₂)
+        - ((-2 * (e₁ ⬝ᵥ e₂) : ℝ) : ℂ) • γ 0) = 0 by rw [← add_sub_assoc, h5, sub_self])]
+  push_cast
+  module
+
+/-- For an electron and a positron at rest, `v̄γ⁰u = 0` and `v̄γ¹γ²γ³u = i v̄γ⁵u`. -/
+private theorem diracBar_atRest (h : IsGammaFamily γ) {u v : n → ℂ} (hu0 : γ 0 *ᵥ u = u)
+    (hv0 : γ 0 *ᵥ v = -v) :
+    diracBar γ v (γ 0) u = 0 ∧
+      diracBar γ v (γ 1 * γ 2 * γ 3) u = I * diracBar γ v (gamma5 γ) u := by
+  have hc := h.toIsClifford
+  have h00 := hc.gamma_zero_mul_self
+  -- `v̄ X = -v† X` for the positron at rest
+  have hbar : star v ᵥ* γ 0 = -star v := by
+    have h1 := congrArg star hv0
+    rwa [star_mulVec, h.conjTranspose_gamma_zero, star_neg] at h1
+  have hb : ∀ X : Matrix n n ℂ, diracBar γ v X u = -(star v ⬝ᵥ X *ᵥ u) := fun X => by
+    rw [diracBar, ← mulVec_mulVec, dotProduct_mulVec, hbar, neg_dotProduct]
+  constructor
+  · have h1 : diracBar γ v (γ 0) u = star v ⬝ᵥ u := by
+      rw [diracBar, h00, one_mulVec]
+    have h2 := hb (γ 0)
+    rw [h1, hu0] at h2
+    rw [h1]
+    exact self_eq_neg.1 h2
+  · have h1 : diracBar γ v (γ 0 * gamma5 γ) u = -diracBar γ v (gamma5 γ) u := by
+      rw [diracBar, ← Matrix.mul_assoc, h00, Matrix.one_mul, hb, neg_neg]
+    rw [gamma_one_two_three hc, diracBar_smul, h1, neg_mul_neg]
+
 /-- **The amplitude of the annihilation at rest**: for photons with the momenta `(m, ±m N)`,
 `|N| = 1`, and polarizations `e₁`, `e₂` perpendicular to `N` it is
 `-i (e²/m) ((e₁ × e₂)·N) v̄ γ⁵ u`. -/
@@ -152,7 +207,6 @@ theorem annihilationAmplitude_atRest (h : IsGammaFamily γ) (e : ℝ) {m : ℝ} 
         (spatialFour e₁) (spatialFour e₂) v u
       = -I * ((e ^ 2 / m * (crossProduct e₁ e₂ ⬝ᵥ N) : ℝ) : ℂ) * diracBar γ v (gamma5 γ) u := by
   have hc := h.toIsClifford
-  have h00 := hc.gamma_zero_mul_self
   have hm' : (m : ℂ) ≠ 0 := ofReal_ne_zero.2 hm
   have hrest : slash γ (Fin.cons m 0) = (m : ℂ) • γ 0 := by
     rw [slash_cons]
@@ -163,23 +217,7 @@ theorem annihilationAmplitude_atRest (h : IsGammaFamily γ) (e : ℝ) {m : ℝ} 
   have hv0 : γ 0 *ᵥ v = -v := by
     rw [hrest, smul_mulVec, neg_smul, ← smul_neg] at hv
     exact smul_right_injective _ hm' hv
-  -- `v̄ X = -v† X` for the positron at rest
-  have hbar : star v ᵥ* γ 0 = -star v := by
-    have h1 := congrArg star hv0
-    rwa [star_mulVec, h.conjTranspose_gamma_zero, star_neg] at h1
-  have hb : ∀ X : Matrix n n ℂ, diracBar γ v X u = -(star v ⬝ᵥ X *ᵥ u) := fun X => by
-    rw [diracBar, ← mulVec_mulVec, dotProduct_mulVec, hbar, neg_dotProduct]
-  have hγ0 : diracBar γ v (γ 0) u = 0 := by
-    have h1 : diracBar γ v (γ 0) u = star v ⬝ᵥ u := by
-      rw [diracBar, h00, one_mulVec]
-    have h2 := hb (γ 0)
-    rw [h1, hu0] at h2
-    rw [h1]
-    exact self_eq_neg.1 h2
-  have hG : diracBar γ v (γ 1 * γ 2 * γ 3) u = I * diracBar γ v (gamma5 γ) u := by
-    have h1 : diracBar γ v (γ 0 * gamma5 γ) u = -diracBar γ v (gamma5 γ) u := by
-      rw [diracBar, ← Matrix.mul_assoc, h00, Matrix.one_mul, hb, neg_neg]
-    rw [gamma_one_two_three hc, diracBar_smul, h1, neg_mul_neg]
+  obtain ⟨hγ0, hG⟩ := diracBar_atRest h hu0 hv0
   -- the first diagram, with `(a̸ + m) e̸ u = 0`
   have hdiag : ∀ (x y : Fin 3 → ℝ) (s : ℝ), slash γ (Fin.cons m 0 - Fin.cons m (s • N)) = 
       (m : ℂ) • γ 0 - (m : ℂ) • γ 0 + (s : ℂ) • spaceSlash γ N →
@@ -224,37 +262,12 @@ theorem annihilationAmplitude_atRest (h : IsGammaFamily γ) (e : ℝ) {m : ℝ} 
   have hneg : -(m • N) = (-m) • N := by rw [neg_smul]
   rw [annihilationAmplitude, hneg, hx, hx, hdiag _ _ m (hsl m), hdiag _ _ (-m) (hsl (-m)),
     ← mul_add, ← diracBar_add]
-  have hsum : spaceSlash γ e₂ * ((m : ℂ) • spaceSlash γ N - (m : ℂ) • γ 0) * spaceSlash γ e₁
-      + spaceSlash γ e₁ * (((-m : ℝ) : ℂ) • spaceSlash γ N - (m : ℂ) • γ 0) * spaceSlash γ e₂
-        = ((-2 * m * (e₁ ⬝ᵥ e₂) : ℝ) : ℂ) • γ 0
-          + ((2 * m * (crossProduct e₂ N ⬝ᵥ e₁) : ℝ) : ℂ) • (γ 1 * γ 2 * γ 3) := by
-    have h3 : ∀ x y : Fin 3 → ℝ, spaceSlash γ x * γ 0 * spaceSlash γ y
-        = -(γ 0 * (spaceSlash γ x * spaceSlash γ y)) := fun x y => by
-      rw [eq_neg_iff_add_eq_zero, ← Matrix.mul_assoc (γ 0), gamma_zero_mul_spaceSlash hc,
-        Matrix.neg_mul, add_neg_cancel]
-    have h4 := spaceSlash_mul_add hc e₁ e₂
-    have hdet : crossProduct e₁ N ⬝ᵥ e₂ = -(crossProduct e₂ N ⬝ᵥ e₁) := by
-      simp only [dotProduct, Fin.sum_univ_three, cross_apply, Matrix.cons_val_zero,
-        Matrix.cons_val_one, Matrix.cons_val]
-      ring
-    have hN₁ : N ⬝ᵥ e₁ = 0 := by rw [dotProduct_comm, h₁]
-    have hN₂ : N ⬝ᵥ e₂ = 0 := by rw [dotProduct_comm, h₂]
-    have h5 : γ 0 * (spaceSlash γ e₂ * spaceSlash γ e₁)
-        + γ 0 * (spaceSlash γ e₁ * spaceSlash γ e₂) = ((-2 * (e₁ ⬝ᵥ e₂) : ℝ) : ℂ) • γ 0 := by
-      rw [← Matrix.mul_add, add_comm, h4, Matrix.mul_smul, Matrix.mul_one]
-    simp only [Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_smul, Matrix.smul_mul, h3,
-      spaceSlash_three hc e₂ N e₁, spaceSlash_three hc e₁ N e₂, h₁, h₂, hN₁, hN₂, hdet,
-      dotProduct_comm e₂ e₁]
-    rw [eq_neg_of_add_eq_zero_left (show γ 0 * (spaceSlash γ e₂ * spaceSlash γ e₁)
-        + (γ 0 * (spaceSlash γ e₁ * spaceSlash γ e₂)
-          - ((-2 * (e₁ ⬝ᵥ e₂) : ℝ) : ℂ) • γ 0) = 0 by rw [← add_sub_assoc, h5, sub_self])]
-    push_cast
-    module
   have hdet : crossProduct e₂ N ⬝ᵥ e₁ = crossProduct e₁ e₂ ⬝ᵥ N := by
     simp only [dotProduct, Fin.sum_univ_three, cross_apply, Matrix.cons_val_zero,
       Matrix.cons_val_one, Matrix.cons_val]
     ring
-  rw [hsum, diracBar_add, diracBar_smul, diracBar_smul, hγ0, hG, hdet, mul_zero, zero_add]
+  rw [spaceSlash_two_diagrams hc m h₁ h₂, diracBar_add, diracBar_smul, diracBar_smul,
+    hγ0, hG, hdet, mul_zero, zero_add]
   push_cast
   field_simp
 

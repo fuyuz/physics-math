@@ -13,8 +13,10 @@ public import PhysicsMath.StatisticalMechanics.KineticTheory.Transport
 /-!
 # Boltzmann's H-theorem
 
-`∫ Q(f,f) log f dv ≤ 0`, with equality exactly for a Maxwell distribution. Hence, for a solution of
-the Boltzmann equation, `∂_t ∫ f log f + ∇·∫ v f log f ≤ 0`, and for a gas that is uniform in space
+`∫ Q(f,f) log f dv ≤ 0`, with equality exactly for a Maxwell distribution (for a continuous,
+positive, integrable `f` and a kernel that is positive for almost all collisions). Hence, for a
+solution of the Boltzmann equation with Gaussian bounds from above and below,
+`∂_t ∫ f log f + ∇·∫ v f log f ≤ 0`, and for a gas that is uniform in space
 `H(t) = ∫ f log f dv` does not increase. Up to a constant, `-H` is the entropy per volume.
 
 ## Physical assumptions

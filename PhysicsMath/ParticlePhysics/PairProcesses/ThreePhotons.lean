@@ -126,6 +126,39 @@ private noncomputable def spectrumRegular (y : ℝ) : ℝ :=
 private noncomputable def spectrumSingular (y : ℝ) : ℝ :=
   2 * (1 + y) / (1 - y) + 4 * y * log y / (1 - y) ^ 2
 
+/-- The bounds `0 ≤ 2 (1 - y²) + 4 y log y ≤ 2 (1 - y)²` for `0 < y ≤ 1`, from
+`(y² - 1)/2y ≤ log y ≤ 2 (y - 1)/(y + 1)`. -/
+private theorem singular_numerator_bounds {y : ℝ} (hy0 : 0 < y) (hy1 : y ≤ 1) :
+    0 ≤ 2 * (1 - y ^ 2) + 4 * y * log y ∧
+    2 * (1 - y ^ 2) + 4 * y * log y ≤ 2 * (1 - y) ^ 2 := by
+  have hl : log y ≤ 0 := log_nonpos hy0.le hy1
+  -- the two inequalities
+  constructor
+  · have h3 := self_le_sinh_iff.2 (neg_nonneg.2 hl)
+    rw [sinh_eq, neg_neg, exp_neg, exp_log hy0] at h3
+    have h4 := mul_le_mul_of_nonneg_left h3 (by positivity : (0 : ℝ) ≤ 4 * y)
+    have h5 : 4 * y * ((y⁻¹ - y) / 2) = 2 * (1 - y ^ 2) := by
+      have := hy0.ne'
+      field_simp
+      ring
+    rw [h5] at h4
+    linarith
+  · have h3 := le_log_one_add_of_nonneg (x := y⁻¹ - 1)
+      (sub_nonneg.2 ((one_le_inv₀ hy0).2 hy1))
+    rw [add_sub_cancel, log_inv] at h3
+    have h4 : 2 * (y⁻¹ - 1) / (y⁻¹ - 1 + 2) = 2 * (1 - y) / (1 + y) := by
+      have := hy0.ne'
+      field_simp
+      ring
+    rw [h4, div_le_iff₀ (by linarith)] at h3
+    have h6 : 4 * y * log y * (1 + y) ≤ -(8 * y * (1 - y)) := by
+      nlinarith [mul_le_mul_of_nonneg_left h3 (by positivity : (0 : ℝ) ≤ 4 * y)]
+    have h7 : (2 * (1 - y ^ 2) + 4 * y * log y) * (1 + y) ≤ 2 * (1 - y) ^ 3 := by
+      nlinarith
+    have h8 : 2 * (1 - y) ^ 3 ≤ 2 * (1 - y) ^ 2 * (1 + y) := by
+      nlinarith [mul_nonneg (sq_nonneg (1 - y)) hy0.le]
+    exact le_of_mul_le_mul_right (h7.trans h8) (by linarith)
+
 private theorem integral_spectrumRegular :
     IntegrableOn spectrumRegular (Ioo 0 1) ∧
       ∫ y in Ioo (0 : ℝ) 1, spectrumRegular y = π ^ 2 / 3 - 3 := by
@@ -226,39 +259,12 @@ private theorem integral_spectrumSingular :
     filter_upwards [ae_restrict_mem measurableSet_Ioo] with y hy
     have hy0 := hy.1
     have h1 : 0 < 1 - y := sub_pos.2 hy.2
-    have hl : log y ≤ 0 := log_nonpos hy0.le hy.2.le
     have e : g y = (2 * (1 - y ^ 2) + 4 * y * log y) / (1 - y) ^ 2 := by
       have := h1.ne'
       simp only [hg]
       field_simp
       ring
-    -- `(y² - 1)/2y ≤ ln y ≤ 2 (y - 1)/(y + 1)`
-    have hlow : 0 ≤ 2 * (1 - y ^ 2) + 4 * y * log y := by
-      have h3 := self_le_sinh_iff.2 (neg_nonneg.2 hl)
-      rw [sinh_eq, neg_neg, exp_neg, exp_log hy0] at h3
-      have h4 := mul_le_mul_of_nonneg_left h3 (by positivity : (0 : ℝ) ≤ 4 * y)
-      have h5 : 4 * y * ((y⁻¹ - y) / 2) = 2 * (1 - y ^ 2) := by
-        have := hy0.ne'
-        field_simp
-        ring
-      rw [h5] at h4
-      linarith
-    have hup : 2 * (1 - y ^ 2) + 4 * y * log y ≤ 2 * (1 - y) ^ 2 := by
-      have h3 := le_log_one_add_of_nonneg (x := y⁻¹ - 1)
-        (sub_nonneg.2 ((one_le_inv₀ hy0).2 hy.2.le))
-      rw [add_sub_cancel, log_inv] at h3
-      have h4 : 2 * (y⁻¹ - 1) / (y⁻¹ - 1 + 2) = 2 * (1 - y) / (1 + y) := by
-        have := hy0.ne'
-        field_simp
-        ring
-      rw [h4, div_le_iff₀ (by linarith)] at h3
-      have h6 : 4 * y * log y * (1 + y) ≤ -(8 * y * (1 - y)) := by
-        nlinarith [mul_le_mul_of_nonneg_left h3 (by positivity : (0 : ℝ) ≤ 4 * y)]
-      have h7 : (2 * (1 - y ^ 2) + 4 * y * log y) * (1 + y) ≤ 2 * (1 - y) ^ 3 := by
-        nlinarith
-      have h8 : 2 * (1 - y) ^ 3 ≤ 2 * (1 - y) ^ 2 * (1 + y) := by
-        nlinarith [mul_nonneg (sq_nonneg (1 - y)) hy0.le]
-      exact le_of_mul_le_mul_right (h7.trans h8) (by linarith)
+    obtain ⟨hlow, hup⟩ := singular_numerator_bounds hy0 hy.2.le
     rw [e, Real.norm_of_nonneg (div_nonneg hlow (sq_nonneg _)), div_le_iff₀ (pow_pos h1 2)]
     exact hup
   refine ⟨hgi, ?_⟩
@@ -307,6 +313,19 @@ private theorem integral_spectrumSingular :
     integral_add hgi (hqi.const_mul 4), integral_const_mul, hq, integral_log_div_one_sub] at h
   linear_combination h
 
+/-- The reflection `x ↦ 1 - x` of the unit interval preserves integrals. -/
+private theorem integral_Ioo_comp_one_sub {u : ℝ → ℝ} (hu : IntegrableOn u (Ioo 0 1)) :
+    IntegrableOn (fun x => u (1 - x)) (Ioo 0 1) ∧
+      ∫ x in Ioo (0 : ℝ) 1, u (1 - x) = ∫ y in Ioo (0 : ℝ) 1, u y := by
+  have h1 : IntervalIntegrable u volume 0 1 :=
+    (intervalIntegrable_iff_integrableOn_Ioo_of_le zero_le_one).2 hu
+  have h2 := (h1.comp_sub_left 1).symm
+  rw [sub_self, sub_zero] at h2
+  refine ⟨(intervalIntegrable_iff_integrableOn_Ioo_of_le zero_le_one).1 h2, ?_⟩
+  rw [← integral_Ioc_eq_integral_Ioo, ← integral_Ioc_eq_integral_Ioo,
+    ← intervalIntegral.integral_of_le zero_le_one, ← intervalIntegral.integral_of_le zero_le_one,
+    intervalIntegral.integral_comp_sub_left u 1, sub_self, sub_zero]
+
 /-- **The integral of the spectrum** is `π² - 9`. -/
 theorem integral_orePowellSpectrum :
     IntegrableOn orePowellSpectrum (Ioo 0 1) ∧
@@ -326,20 +345,8 @@ theorem integral_orePowellSpectrum :
     simp only [orePowellSpectrum, hf, hg, spectrumRegular, spectrumSingular, e1, e2]
     field_simp
     ring
-  have hcomp : ∀ u : ℝ → ℝ, IntegrableOn u (Ioo 0 1) →
-      IntegrableOn (fun x => u (1 - x)) (Ioo 0 1) ∧
-        ∫ x in Ioo (0 : ℝ) 1, u (1 - x) = ∫ y in Ioo (0 : ℝ) 1, u y := by
-    intro u hu
-    have h1 : IntervalIntegrable u volume 0 1 :=
-      (intervalIntegrable_iff_integrableOn_Ioo_of_le zero_le_one).2 hu
-    have h2 := (h1.comp_sub_left 1).symm
-    rw [sub_self, sub_zero] at h2
-    refine ⟨(intervalIntegrable_iff_integrableOn_Ioo_of_le zero_le_one).1 h2, ?_⟩
-    rw [← integral_Ioc_eq_integral_Ioo, ← integral_Ioc_eq_integral_Ioo,
-      ← intervalIntegral.integral_of_le zero_le_one, ← intervalIntegral.integral_of_le zero_le_one,
-      intervalIntegral.integral_comp_sub_left u 1, sub_self, sub_zero]
-  obtain ⟨hfa, hfb⟩ := hcomp f hf1.1
-  obtain ⟨hga, hgb⟩ := hcomp g hg1.1
+  obtain ⟨hfa, hfb⟩ := integral_Ioo_comp_one_sub hf1.1
+  obtain ⟨hga, hgb⟩ := integral_Ioo_comp_one_sub hg1.1
   refine ⟨(hfa.add hga).congr_fun (fun x hx => (hsum x hx).symm) measurableSet_Ioo, ?_⟩
   rw [setIntegral_congr_fun measurableSet_Ioo hsum, integral_add hfa hga, hfb, hgb, hf1.2, hg1.2]
   ring

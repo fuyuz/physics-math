@@ -221,18 +221,19 @@ theorem marcusRate_eq_activatedRate (hbar J lam T ΔF : ℝ) :
 /-- **The cross relation** of Marcus: for the transfer between two different couples with
 `λ₁₂ = (λ₁₁ + λ₂₂)/2`, the same prefactor `Z` and the equilibrium constant `K₁₂ = e^{-ΔF/T}`,
 `k₁₂² = k₁₁ k₂₂ K₁₂ f` with `ln f = (ln K₁₂)² / (4 ln(k₁₁ k₂₂ / Z²))`. -/
-theorem marcus_cross_relation {l₁ l₂ l₁₂ k₁₁ k₂₂ k₁₂ K f : ℝ} (h1 : 0 < l₁) (h2 : 0 < l₂)
+theorem marcus_cross_relation {l₁ l₂ l₁₂ k₁₁ k₂₂ k₁₂ K f : ℝ} (hs : l₁ + l₂ ≠ 0)
     (hZ : Z ≠ 0) (hT : T ≠ 0) (hl : l₁₂ = (l₁ + l₂) / 2) (h11 : k₁₁ = activatedRate Z l₁ T 0)
     (h22 : k₂₂ = activatedRate Z l₂ T 0) (h12 : k₁₂ = activatedRate Z l₁₂ T ΔF)
     (hK : K = exp (-ΔF / T)) (hf : f = exp (log K ^ 2 / (4 * log (k₁₁ * k₂₂ / Z ^ 2)))) :
     k₁₂ ^ 2 = k₁₁ * k₂₂ * K * f := by
-  have hs : 0 < l₁ + l₂ := add_pos h1 h2
-  have h0 : ∀ l : ℝ, l ≠ 0 → -marcusBarrier l 0 / T = -l / (4 * T) := fun l hl => by
+  have h0 : ∀ l : ℝ, -marcusBarrier l 0 / T = -l / (4 * T) := fun l => by
     rw [marcusBarrier]
-    field_simp
-    ring
-  rw [activatedRate, h0 _ h1.ne'] at h11
-  rw [activatedRate, h0 _ h2.ne'] at h22
+    rcases eq_or_ne l 0 with rfl | hl
+    · simp
+    · field_simp
+      ring
+  rw [activatedRate, h0] at h11
+  rw [activatedRate, h0] at h22
   have hlog : log (k₁₁ * k₂₂ / Z ^ 2) = -l₁ / (4 * T) + -l₂ / (4 * T) := by
     have e : k₁₁ * k₂₂ / Z ^ 2 = exp (-l₁ / (4 * T) + -l₂ / (4 * T)) := by
       rw [h11, h22, exp_add]
@@ -243,7 +244,6 @@ theorem marcus_cross_relation {l₁ l₂ l₁₂ k₁₁ k₂₂ k₁₂ K f : �
       = -l₁ / (4 * T) + -l₂ / (4 * T) + -ΔF / T
         + (-ΔF / T) ^ 2 / (4 * (-l₁ / (4 * T) + -l₂ / (4 * T))) := by
     have h4 : -l₁ / (4 * T) + -l₂ / (4 * T) = -(l₁ + l₂) / (4 * T) := by ring
-    have := hs.ne'
     rw [h4, marcusBarrier, hl]
     field_simp
     ring

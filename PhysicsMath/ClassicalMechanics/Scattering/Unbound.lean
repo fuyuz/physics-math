@@ -168,6 +168,63 @@ private theorem velocity_components {m k a e σ ω r α β γ δ D u : ℝ} (hm 
     simp only [e1, e2, hσ2, one_mul] at h''
     exact h''
 
+/-- An orbit with positive energy that is not radial has the eccentricity `e > 1`. -/
+private theorem one_lt_norm_eccentricityVector {m k : ℝ} (hm : 0 < m) (hk : k ≠ 0) {x v : E}
+    (hx : x ≠ 0) (hE : 0 < energy m k x v) (hD : 0 < arealSq x v) :
+    1 < ‖eccentricityVector m k x v‖ := by
+  have hecc := norm_eccentricityVector_sq (m := m) (v := v) hk hx
+  rw [angularMomentumNorm_sq] at hecc
+  have h : 0 < 2 * energy m k x v * (m ^ 2 * arealSq x v) / (m * k ^ 2) :=
+    div_pos (mul_pos (by linarith) (mul_pos (pow_pos hm 2) hD)) (mul_pos hm (by positivity))
+  have h1 : 1 ^ 2 < ‖eccentricityVector m k x v‖ ^ 2 := by rw [hecc]; linarith
+  exact lt_of_pow_lt_pow_left₀ 2 (norm_nonneg _) h1
+
+/-- The semi-latus rectum `ℓ²/(m|k|)` is `a (e² - 1)` with `a = |k|/(2E)`. -/
+private theorem mass_mul_arealSq_eq {m k : ℝ} (hm : 0 < m) (hk : k ≠ 0) {x v : E} (hx : x ≠ 0)
+    (hE : energy m k x v ≠ 0) :
+    m * arealSq x v
+      = |k| / (2 * energy m k x v) * (‖eccentricityVector m k x v‖ ^ 2 - 1) * |k| := by
+  have hecc := norm_eccentricityVector_sq (m := m) (v := v) hk hx
+  rw [angularMomentumNorm_sq] at hecc
+  have hm' := hm.ne'
+  have hk' := (abs_pos.2 hk).ne'
+  rw [hecc, ← sq_abs k]
+  field_simp
+  ring
+
+/-- `√D = b a² ω` if `D = a b² |k|/m` and `ω² a³ = |k|/m`. -/
+private theorem sqrt_eq_mul_frequency {m k a b ω D : ℝ} (hm : m ≠ 0) (hb : 0 ≤ b) (hω : 0 ≤ ω)
+    (hD : m * D = a * b ^ 2 * |k|) (h3 : ω ^ 2 * a ^ 3 = |k| / m) :
+    √D = b * a ^ 2 * ω := by
+  have h : D = (b * a ^ 2 * ω) ^ 2 := by
+    have h' : D = a * b ^ 2 * |k| / m := by
+      rw [← hD]
+      field_simp
+    rw [h']
+    linear_combination (-(a * b ^ 2)) * h3
+  rw [h, sqrt_sq (by positivity)]
+
+/-- The components of the eccentricity vector in an orthonormal basis `P`, `Q` of the plane of the
+orbit, from those of the position and the velocity. -/
+private theorem inner_eccentricityVector_basis (m k : ℝ) {x v P Q : E} (hP : ‖P‖ = 1)
+    (hQ : ‖Q‖ = 1) (hPQ : ⟪P, Q⟫_ℝ = 0) {α β γ δ Δ : ℝ} (hx : x = α • P + β • Q)
+    (hv : v = γ • P + δ • Q) (hΔ : Δ = α * δ - β * γ) :
+    ⟪eccentricityVector m k x v, P⟫_ℝ = m / k * (Δ * δ) - α / ‖x‖ ∧
+      ⟪eccentricityVector m k x v, Q⟫_ℝ = m / k * -(Δ * γ) - β / ‖x‖ := by
+  have hcomb : ‖v‖ ^ 2 • x - ⟪x, v⟫_ℝ • v = (Δ * δ) • P + (-(Δ * γ)) • Q := by
+    rw [hΔ, hx, hv]
+    exact Mathematics.norm_sq_smul_sub_inner_smul hP hQ hPQ α β γ δ
+  have hQP : ⟪Q, P⟫_ℝ = 0 := by rw [real_inner_comm, hPQ]
+  have hev : eccentricityVector m k x v
+      = (m / k * (Δ * δ) - ‖x‖⁻¹ * α) • P + (m / k * -(Δ * γ) - ‖x‖⁻¹ * β) • Q := by
+    rw [eccentricityVector, hcomb]
+    have hx' : ‖x‖⁻¹ • x = ‖x‖⁻¹ • (α • P + β • Q) := congrArg (‖x‖⁻¹ • ·) hx
+    rw [hx']
+    module
+  rw [hev]
+  simp only [inner_add_left, real_inner_smul_left, real_inner_self_eq_norm_sq, hP, hQ, hPQ, hQP]
+  constructor <;> ring
+
 /-- **Matching a hyperbola to initial conditions**: a state of positive energy with nonzero angular
 momentum is the state of a hyperbolic motion at the time `t₁`. -/
 theorem exists_hyperbola_state {m k : ℝ} (hm : 0 < m) (hk : k ≠ 0) {x v : E} (hx : x ≠ 0)
@@ -196,13 +253,7 @@ theorem exists_hyperbola_state {m k : ℝ} (hm : 0 < m) (hk : k ≠ 0) {x v : E}
   have hk0 : 0 < |k| := abs_pos.2 hk
   have ha0 : 0 < a := div_pos hk0 (by linarith)
   have hr : 0 < ‖x‖ := norm_pos_iff.2 hx
-  have hecc := norm_eccentricityVector_sq (m := m) (v := v) hk hx
-  rw [← hev, ← he, angularMomentumNorm_sq, ← hDdef] at hecc
-  have he1 : 1 < e := by
-    have h : 0 < 2 * energy m k x v * (m ^ 2 * D) / (m * k ^ 2) :=
-      div_pos (mul_pos (by linarith) (mul_pos (pow_pos hm 2) hD)) (mul_pos hm (by positivity))
-    have h1 : 1 ^ 2 < e ^ 2 := by rw [hecc]; linarith
-    exact lt_of_pow_lt_pow_left₀ 2 (norm_nonneg _) h1
+  have he1 : 1 < e := one_lt_norm_eccentricityVector hm hk hx hE hD
   have he0 : e ≠ 0 := by positivity
   -- the direction of the point nearest to the centre
   set P := (-σ * e⁻¹) • ev with hPdef
@@ -240,18 +291,9 @@ theorem exists_hyperbola_state {m k : ℝ} (hm : 0 < m) (hk : k ≠ 0) {x v : E}
   have hb2 : b ^ 2 = e ^ 2 - 1 := hdata.sq_sqrt_sq_sub_one
   have hb0 : 0 < b := hdata.sqrt_sq_sub_one_pos
   -- the semi-latus rectum is `a (e² - 1)`
-  have hp : m * D / |k| = a * b ^ 2 := by
-    rw [hb2, hecc, ha]
-    have hm' := hm.ne'
-    have hE0 := hE.ne'
-    have hk' := hk0.ne'
-    have hk2 : k ^ 2 = |k| ^ 2 := (sq_abs k).symm
-    rw [hk2]
-    field_simp
-    ring
   have hmD : m * D = a * b ^ 2 * |k| := by
-    rw [← hp]
-    field_simp
+    rw [hb2]
+    exact mass_mul_arealSq_eq hm hk hx hE.ne'
   have horb : ‖x‖ - σ * e * α = -σ * (a * b ^ 2) := by
     have h := orbit_eq (m := m) (v := v) hk hx
     rw [← hev, hevP, real_inner_smul_left, real_inner_comm x P, ← hα, angularMomentumNorm_sq,
@@ -275,52 +317,22 @@ theorem exists_hyperbola_state {m k : ℝ} (hm : 0 < m) (hk : k ≠ 0) {x v : E}
     refine hyperbolicAnomaly_eq he1 hσ1 ?_
     rw [ht₀, sub_sub_cancel, mul_div_cancel₀ _ hω0.ne']
   -- the components of the velocity
-  have hsD : √D = b * a ^ 2 * ω := by
-    have h : D = (b * a ^ 2 * ω) ^ 2 := by
-      have h' : D = a * b ^ 2 * |k| / m := by
-        rw [← hmD]
-        have hm' := hm.ne'
-        field_simp
-      have h3' : ω ^ 2 * a ^ 3 = |k| / m := by rw [h3, hσk]
-      rw [h']
-      linear_combination (-(a * b ^ 2)) * h3'
-    rw [h, sqrt_sq (by positivity)]
-  have hevP' : ⟪ev, P⟫_ℝ = -σ * e := by
-    rw [hevP, real_inner_smul_left, real_inner_self_eq_norm_sq, hP, one_pow, mul_one]
-  have hevQ : ⟪ev, Q⟫_ℝ = 0 := by
-    rw [hevP, real_inner_smul_left, hPQ, mul_zero]
-  have hcomb : ‖v‖ ^ 2 • x - ⟪x, v⟫_ℝ • v = (√D * δ) • P + (-(√D * γ)) • Q := by
-    have hh : √D = α * δ - β * γ := by
-      have h1 : c * α + d * γ = 1 := by
-        have h : ⟪P, P⟫_ℝ = 1 := by rw [real_inner_self_eq_norm_sq, hP, one_pow]
-        conv_lhs at h => arg 2; rw [hPc]
-        rw [inner_add_left, real_inner_smul_left, real_inner_smul_left] at h
-        exact h
-      rw [hδ, hβ]
-      linear_combination -(√D) * h1
-    conv_lhs => rw [hxdec, hvdec]
-    rw [Mathematics.norm_sq_smul_sub_inner_smul hP hQ hPQ, ← hh]
-  have hev'' : ev = (m / k * (√D * δ) - ‖x‖⁻¹ * α) • P
-      + (m / k * -(√D * γ) - ‖x‖⁻¹ * β) • Q := by
-    have hev' : ev = (m / k) • ((√D * δ) • P + (-(√D * γ)) • Q) - ‖x‖⁻¹ • (α • P + β • Q) := by
-      rw [← hcomb, ← hxdec]
-      rfl
-    rw [hev']
-    module
-  have hδ' : m / k * (√D * δ) - α / ‖x‖ = -σ * e := by
-    have h := hdata.inner_comb (m / k * (√D * δ) - ‖x‖⁻¹ * α)
-      (m / k * -(√D * γ) - ‖x‖⁻¹ * β) 1 0
-    rw [one_smul, zero_smul, add_zero, mul_one, mul_zero, add_zero, ← hev'', hevP'] at h
-    rw [h]
-    ring
-  have hγ' : m / k * -(√D * γ) - β / ‖x‖ = 0 := by
-    have h := hdata.inner_comb (m / k * (√D * δ) - ‖x‖⁻¹ * α)
-      (m / k * -(√D * γ) - ‖x‖⁻¹ * β) 0 1
-    rw [one_smul, zero_smul, zero_add, mul_one, mul_zero, zero_add, ← hev'', hevQ] at h
-    rw [h]
-    ring
+  have hsD : √D = b * a ^ 2 * ω :=
+    sqrt_eq_mul_frequency hm.ne' hb0.le hω0.le hmD (by rw [h3, hσk])
+  have hΔ : √D = α * δ - β * γ := by
+    have h1 : c * α + d * γ = 1 := by
+      have h : ⟪P, P⟫_ℝ = 1 := by rw [real_inner_self_eq_norm_sq, hP, one_pow]
+      conv_lhs at h => arg 2; rw [hPc]
+      rw [inner_add_left, real_inner_smul_left, real_inner_smul_left] at h
+      exact h
+    rw [hδ, hβ]
+    linear_combination -(√D) * h1
+  obtain ⟨hevP', hevQ⟩ := inner_eccentricityVector_basis m k hP hQ hPQ hxdec hvdec hΔ
+  rw [← hev, hevP, real_inner_smul_left] at hevP' hevQ
+  rw [real_inner_self_eq_norm_sq, hP, one_pow, mul_one] at hevP'
+  rw [hPQ, mul_zero] at hevQ
   obtain ⟨hγ'', hδ''⟩ := velocity_components (D := √D) hm ha0 hω0 he1 hσ h3 hsD hα' hβ' hrc
-    (hdata.denom_pos u).ne' hγ' hδ'
+    (hdata.denom_pos u).ne' hevQ.symm hevP'.symm
   refine ⟨e, ω, t₀, P, Q, hdata, h3, ?_, ?_⟩
   · rw [hyperbolicPosition, huA, ← hb, ← hα', ← hβ', ← hxdec]
   · rw [hyperbolicVelocity, huA, ← hb]

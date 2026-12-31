@@ -5,6 +5,7 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 public import PhysicsMath.ClassicalMechanics.Lagrangian.Symmetry.Natural
+public import PhysicsMath.Mathematics.NormDerivative
 
 /-!
 # Example: the Kepler problem
@@ -70,14 +71,8 @@ theorem contDiffOn_potential_kepler :
 theorem force_kepler [CompleteSpace E] {x : E} (hx : x ≠ 0) :
     (kepler E m k hm).force x = -(k / ‖x‖ ^ 3) • x := by
   have hr : ‖x‖ ≠ 0 := norm_ne_zero_iff.2 hx
-  have hnorm : HasFDerivAt (fun y : E => ‖y‖) (‖x‖⁻¹ • innerSL ℝ x) x := by
-    have h := (hasStrictFDerivAt_norm_sq x).hasFDerivAt.sqrt (pow_ne_zero 2 hr)
-    simp only [sqrt_sq (norm_nonneg _)] at h
-    refine h.congr_fderiv ?_
-    rw [← Nat.cast_smul_eq_nsmul ℝ, smul_smul]
-    congr 1
-    push_cast
-    field_simp
+  have hnorm : HasFDerivAt (fun y : E => ‖y‖) (‖x‖⁻¹ • innerSL ℝ x) x :=
+    Mathematics.hasFDerivAt_norm_of_ne_zero hx
   have h : HasFDerivAt (fun y : E => -k / ‖y‖) ((k / ‖x‖ ^ 3) • innerSL ℝ x) x := by
     have h := ((hasDerivAt_inv hr).comp_hasFDerivAt x hnorm).const_mul (-k)
     refine h.congr_fderiv ?_

@@ -177,6 +177,71 @@ private theorem integrable_inv_sub_sub_inv_sub_conj {w : ℂ} (hw : 0 < w.im) :
   push_cast
   field_simp
 
+/-- A continuous function on the closed upper half-plane that is bounded by `K (1 + ‖z‖)^{-p}`
+outside a disc is so bounded everywhere, with another constant. -/
+private theorem exists_bound_of_bound_outside_disc {H : ℂ → ℂ} {K p R : ℝ} (hp : 0 ≤ p)
+    (hc : ContinuousOn H {z | 0 ≤ z.im})
+    (h : ∀ z : ℂ, 0 ≤ z.im → R < ‖z‖ → ‖H z‖ ≤ K * (1 + ‖z‖) ^ (-p)) :
+    ∃ K', ∀ z : ℂ, 0 ≤ z.im → ‖H z‖ ≤ K' * (1 + ‖z‖) ^ (-p) := by
+  obtain ⟨M, hM⟩ := ((isCompact_closedBall (0 : ℂ) R).inter_right
+    (isClosed_le continuous_const continuous_im)).exists_bound_of_continuousOn
+    (hc.mono inter_subset_right)
+  refine ⟨max (M * (1 + R) ^ p) K, fun z hz => ?_⟩
+  have h1 : (0 : ℝ) < 1 + ‖z‖ := by positivity
+  rcases le_or_gt ‖z‖ R with hzR | hzR
+  · have hMz := hM z ⟨mem_closedBall_zero_iff.2 hzR, hz⟩
+    have hM0 : 0 ≤ M := (norm_nonneg _).trans hMz
+    refine le_trans ?_ (mul_le_mul_of_nonneg_right (le_max_left _ _)
+      (Real.rpow_nonneg h1.le _))
+    rw [Real.rpow_neg h1.le, ← div_eq_mul_inv, le_div_iff₀ (Real.rpow_pos_of_pos h1 _)]
+    exact mul_le_mul hMz (Real.rpow_le_rpow h1.le (by linarith) hp)
+      (Real.rpow_nonneg h1.le _) hM0
+  · exact (h z hz hzR).trans
+      (mul_le_mul_of_nonneg_right (le_max_right _ _) (Real.rpow_nonneg h1.le _))
+
+/-- Far from the points `w` and `conj w` the difference quotient, with the pole moved to `conj w`,
+decays like `(1 + ‖z‖)^{β - 2}`. -/
+private theorem norm_quotient_add_le {a b c w z : ℂ} {C β : ℝ} (hC : 0 ≤ C) (hβ : 0 ≤ β)
+    (ha : ‖a‖ ≤ C * (1 + ‖z‖) ^ β) (hz : 2 * ‖w‖ + 1 < ‖z‖) :
+    ‖(a - b) / (z - w) ^ 2 + c * (conj w - w) / ((z - w) * (z - conj w))‖
+      ≤ (16 * (C + ‖b‖) + 32 * (‖c‖ * ‖conj w - w‖)) * (1 + ‖z‖) ^ (-(2 - β)) := by
+  have h1 : (0 : ℝ) < 1 + ‖z‖ := by positivity
+  have hsplit : (1 + ‖z‖) ^ (-(2 - β)) = (1 + ‖z‖) ^ β / (1 + ‖z‖) ^ 2 := by
+    rw [show -(2 - β) = β - (2 : ℕ) by push_cast; ring, Real.rpow_sub h1, Real.rpow_natCast]
+  have hwn := norm_nonneg w
+  have hzw : (1 + ‖z‖) / 4 ≤ ‖z - w‖ := by
+    have := norm_sub_norm_le z w
+    linarith
+  have hzw' : (1 + ‖z‖) / 4 ≤ ‖z - conj w‖ := by
+    have := norm_sub_norm_le z (conj w)
+    rw [RCLike.norm_conj] at this
+    linarith
+  have hpow : (1 : ℝ) ≤ (1 + ‖z‖) ^ β :=
+    Real.one_le_rpow (by linarith [norm_nonneg z]) hβ
+  have hab : ‖a - b‖ ≤ (C + ‖b‖) * (1 + ‖z‖) ^ β := by
+    refine (norm_sub_le _ _).trans ?_
+    rw [add_mul]
+    exact add_le_add ha (le_mul_of_one_le_right (norm_nonneg _) hpow)
+  have t1 : ‖(a - b) / (z - w) ^ 2‖ ≤ 16 * (C + ‖b‖) * (1 + ‖z‖) ^ β / (1 + ‖z‖) ^ 2 := by
+    rw [norm_div, norm_pow]
+    refine (div_le_div₀ (by positivity) hab (by positivity)
+      (pow_le_pow_left₀ (by positivity) hzw 2)).trans_eq ?_
+    field_simp
+    ring
+  have t2 : ‖c * (conj w - w) / ((z - w) * (z - conj w))‖
+      ≤ 32 * (‖c‖ * ‖conj w - w‖) * (1 + ‖z‖) ^ β / (1 + ‖z‖) ^ 2 := by
+    rw [norm_div, norm_mul, norm_mul]
+    refine (div_le_div_of_nonneg_left (by positivity) (by positivity)
+      (mul_le_mul hzw hzw' (by positivity) (norm_nonneg _))).trans ?_
+    rw [show ‖c‖ * ‖conj w - w‖ / ((1 + ‖z‖) / 4 * ((1 + ‖z‖) / 4))
+      = 16 * (‖c‖ * ‖conj w - w‖) / (1 + ‖z‖) ^ 2 by field_simp; ring]
+    refine div_le_div_of_nonneg_right ?_ (by positivity)
+    have h0 : 0 ≤ ‖c‖ * ‖conj w - w‖ := by positivity
+    nlinarith [mul_le_mul_of_nonneg_left hpow h0]
+  rw [hsplit]
+  refine (norm_add_le _ _).trans ((add_le_add t1 t2).trans_eq ?_)
+  ring
+
 /-! ### Cauchy's formula -/
 
 /-- **Cauchy's formula for the derivative in the upper half-plane**:
@@ -225,73 +290,22 @@ theorem integral_div_sub_sq_of_upperHalfPlane {φ : ℂ → ℂ} {C β : ℝ}
     have : β' < 1 := max_lt hβ one_pos
     linarith
   obtain ⟨K, hK⟩ : ∃ K, ∀ z : ℂ, 0 ≤ z.im → ‖H z‖ ≤ K * (1 + ‖z‖) ^ (-p) := by
-    set R := 2 * ‖w‖ + 1 with hR
-    obtain ⟨M, hM⟩ := ((isCompact_closedBall (0 : ℂ) R).inter_right
-      (isClosed_le continuous_const continuous_im)).exists_bound_of_continuousOn
-      (hHc.mono inter_subset_right)
-    set K₁ := 16 * (C + ‖φ w‖) + 32 * (‖c‖ * ‖conj w - w‖) with hK₁
-    refine ⟨max (M * (1 + R) ^ p) K₁, fun z hz => ?_⟩
-    have h1 : (0 : ℝ) < 1 + ‖z‖ := by positivity
-    have hsplit : (1 + ‖z‖) ^ (-p) = (1 + ‖z‖) ^ β' / (1 + ‖z‖) ^ 2 := by
-      rw [show -p = β' - (2 : ℕ) by push_cast; rw [hp]; ring, Real.rpow_sub h1,
-        Real.rpow_natCast]
-    rcases le_or_gt ‖z‖ R with hzR | hzR
-    · have hMz := hM z ⟨mem_closedBall_zero_iff.2 hzR, hz⟩
-      have hM0 : 0 ≤ M := (norm_nonneg _).trans hMz
-      refine le_trans ?_ (mul_le_mul_of_nonneg_right (le_max_left _ _)
-        (Real.rpow_nonneg h1.le _))
-      rw [Real.rpow_neg h1.le, ← div_eq_mul_inv, le_div_iff₀ (Real.rpow_pos_of_pos h1 _)]
-      exact mul_le_mul hMz (Real.rpow_le_rpow h1.le (by linarith) (by linarith))
-        (Real.rpow_nonneg h1.le _) hM0
-    · have hwn := norm_nonneg w
-      have hzw : (1 + ‖z‖) / 4 ≤ ‖z - w‖ := by
-        have := norm_sub_norm_le z w
-        linarith
-      have hzw' : (1 + ‖z‖) / 4 ≤ ‖z - conj w‖ := by
-        have := norm_sub_norm_le z (conj w)
-        rw [RCLike.norm_conj] at this
-        linarith
-      have hne : z ≠ w := fun h => by
-        rw [h] at hzR
-        linarith
-      have hzw0 : z - w ≠ 0 := sub_ne_zero.2 hne
-      have e : H z = (φ z - φ w) / (z - w) ^ 2
-          + c * (conj w - w) / ((z - w) * (z - conj w)) := by
-        rw [hHe z hne]
-        have := hcw z hz
-        field_simp
-        ring
-      have hpow : (1 : ℝ) ≤ (1 + ‖z‖) ^ β' :=
-        Real.one_le_rpow (by linarith [norm_nonneg z]) hβ'0
-      have hφ : ‖φ z - φ w‖ ≤ (C + ‖φ w‖) * (1 + ‖z‖) ^ β' := by
-        refine (norm_sub_le _ _).trans ?_
-        rw [add_mul]
-        refine add_le_add ((hb z hz).trans (mul_le_mul_of_nonneg_left ?_ hC))
-          (le_mul_of_one_le_right (norm_nonneg _) hpow)
-        exact Real.rpow_le_rpow_of_exponent_le (by linarith [norm_nonneg z]) (le_max_left _ _)
-      have t1 : ‖(φ z - φ w) / (z - w) ^ 2‖
-          ≤ 16 * (C + ‖φ w‖) * (1 + ‖z‖) ^ β' / (1 + ‖z‖) ^ 2 := by
-        rw [norm_div, norm_pow]
-        refine (div_le_div₀ (by positivity) hφ (by positivity)
-          (pow_le_pow_left₀ (by positivity) hzw 2)).trans_eq ?_
-        field_simp
-        ring
-      have t2 : ‖c * (conj w - w) / ((z - w) * (z - conj w))‖
-          ≤ 32 * (‖c‖ * ‖conj w - w‖) * (1 + ‖z‖) ^ β' / (1 + ‖z‖) ^ 2 := by
-        rw [norm_div, norm_mul, norm_mul]
-        refine (div_le_div_of_nonneg_left (by positivity) (by positivity)
-          (mul_le_mul hzw hzw' (by positivity) (norm_nonneg _))).trans ?_
-        rw [show ‖c‖ * ‖conj w - w‖ / ((1 + ‖z‖) / 4 * ((1 + ‖z‖) / 4))
-          = 16 * (‖c‖ * ‖conj w - w‖) / (1 + ‖z‖) ^ 2 by field_simp; ring]
-        refine div_le_div_of_nonneg_right ?_ (by positivity)
-        have h0 : 0 ≤ ‖c‖ * ‖conj w - w‖ := by positivity
-        nlinarith [mul_le_mul_of_nonneg_left hpow h0]
-      refine le_trans ?_ (mul_le_mul_of_nonneg_right (le_max_right _ K₁)
-        (Real.rpow_nonneg h1.le _))
-      rw [e, hsplit]
-      refine (norm_add_le _ _).trans ((add_le_add t1 t2).trans_eq ?_)
-      rw [hK₁]
+    refine exists_bound_of_bound_outside_disc (R := 2 * ‖w‖ + 1)
+      (K := 16 * (C + ‖φ w‖) + 32 * (‖c‖ * ‖conj w - w‖)) (by linarith) hHc
+      fun z hz hzR => ?_
+    have hne : z ≠ w := fun h => by
+      rw [h] at hzR
+      linarith [norm_nonneg w]
+    have e : H z = (φ z - φ w) / (z - w) ^ 2
+        + c * (conj w - w) / ((z - w) * (z - conj w)) := by
+      rw [hHe z hne]
+      have := hcw z hz
+      have := sub_ne_zero.2 hne
+      field_simp
       ring
+    rw [e]
+    refine norm_quotient_add_le hC hβ'0 ((hb z hz).trans (mul_le_mul_of_nonneg_left ?_ hC)) hzR
+    exact Real.rpow_le_rpow_of_exponent_le (by linarith [norm_nonneg z]) (le_max_left _ _)
   obtain ⟨hHi, hH0⟩ := integral_eq_zero_of_upperHalfPlane hHc hHd hp1 hK
   -- the subtracted terms
   obtain ⟨h1i, h1⟩ := integrable_inv_sq_sub hw

@@ -22,6 +22,7 @@ theories use. Pure analysis; no physical assumption is used.
 - `fderiv_apply_eq_sum`: a derivative in terms of the partial derivatives
 - `partialDeriv_comp_smul`: the derivative of a rescaled function
 - `partialDeriv_clm_comp`: partial derivatives commute with continuous linear maps
+- `partialDeriv_comp_cons`: partial derivatives of a slice
 - `partialDeriv_eq_of_eq_on_hyperplane`: derivatives along a hyperplane only need the values on it
 -/
 
@@ -176,5 +177,26 @@ theorem partialDeriv_partialDeriv_sub {f g : (Fin d → ℝ) → ℝ} (hf : Cont
   rw [h, partialDeriv_sub
     ((contDiff_partialDeriv (n := 1) hf).differentiable one_ne_zero x)
     ((contDiff_partialDeriv (n := 1) hg).differentiable one_ne_zero x)]
+
+/-- A partial derivative of the slice `w ↦ F (t, w)` is a partial derivative of `F`. -/
+theorem partialDeriv_comp_cons {F : (Fin (d + 1) → ℝ) → E} {t : ℝ} {z : Fin d → ℝ}
+    (hF : DifferentiableAt ℝ F (Fin.cons t z)) (j : Fin d) :
+    partialDeriv j (fun w : Fin d → ℝ => F (Fin.cons t w)) z
+      = partialDeriv j.succ F (Fin.cons t z) := by
+  set L : (Fin d → ℝ) →L[ℝ] (Fin (d + 1) → ℝ) := ContinuousLinearMap.pi
+    (Fin.cons (α := fun _ => (Fin d → ℝ) →L[ℝ] ℝ) 0 fun i => ContinuousLinearMap.proj i) with hL
+  have h : HasFDerivAt (fun w : Fin d → ℝ => (Fin.cons t w : Fin (d + 1) → ℝ)) L z := by
+    refine hasFDerivAt_pi.2 fun μ => Fin.cases ?_ (fun i => ?_) μ
+    · simpa only [Fin.cons_zero] using hasFDerivAt_const t z
+    · simpa only [Fin.cons_succ, ContinuousLinearMap.proj] using
+        hasFDerivAt_apply (𝕜 := ℝ) i z
+  have hc := hF.hasFDerivAt.comp z h
+  rw [partialDeriv, partialDeriv, show (fun w : Fin d → ℝ => F (Fin.cons t w))
+    = F ∘ fun w => Fin.cons t w from rfl, hc.fderiv, ContinuousLinearMap.comp_apply]
+  congr 1
+  funext μ
+  refine Fin.cases ?_ (fun i => ?_) μ
+  · simp [hL, (Fin.succ_ne_zero j).symm]
+  · simp [hL, Pi.single_apply]
 
 end PhysicsMath.Mathematics

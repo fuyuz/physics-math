@@ -4,6 +4,7 @@ public import PhysicsMath.AtomicPhysics.AtomsInFields.HydrogenStates
 public import PhysicsMath.Mathematics.YukawaFourier
 public import Mathlib.Analysis.Calculus.FDeriv.Norm
 public import Mathlib.Analysis.InnerProductSpace.Calculus
+public import PhysicsMath.Mathematics.NormDerivative
 
 /-!
 # The attraction between two hydrogen atoms far apart
@@ -331,15 +332,8 @@ private theorem norm_fderiv_trial (R c : ℝ) (y : E₃) {x : E₃} (hx : x ≠ 
         + 2 * (1 - ⟪x, weighted y⟫_ℝ / R ^ 3) * (⟪x, weighted y⟫_ℝ / R ^ 3) / ‖x‖
         + ‖weighted y‖ ^ 2 / R ^ 6) := by
   have hr : ‖x‖ ≠ 0 := norm_ne_zero_iff.2 hx
-  have hn : HasFDerivAt (fun z : E₃ => ‖z‖) (‖x‖⁻¹ • innerSL ℝ x) x := by
-    have n := (hasStrictFDerivAt_norm_sq x).hasFDerivAt.sqrt (pow_ne_zero 2 hr)
-    have e : (fun z : E₃ => √(‖z‖ ^ 2)) = fun z => ‖z‖ :=
-      funext fun z => Real.sqrt_sq (norm_nonneg _)
-    rw [e, Real.sqrt_sq (norm_nonneg _)] at n
-    refine n.congr_fderiv ?_
-    ext v
-    simp only [smul_apply, nsmul_eq_mul, smul_eq_mul, Nat.cast_ofNat]
-    field_simp
+  have hn : HasFDerivAt (fun z : E₃ => ‖z‖) (‖x‖⁻¹ • innerSL ℝ x) x :=
+    hasFDerivAt_norm_of_ne_zero hx
   have hV : HasFDerivAt (fun z : E₃ => 1 - ⟪z, weighted y⟫_ℝ / R ^ 3)
       (-((R ^ 3)⁻¹ • innerSL ℝ (weighted y))) x := by
     have h := (((innerSL ℝ (weighted y)).hasFDerivAt (x := x)).const_mul (R ^ 3)⁻¹).const_sub 1

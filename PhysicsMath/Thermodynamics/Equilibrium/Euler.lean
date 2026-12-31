@@ -1,5 +1,6 @@
 module
 
+public import Mathlib.Analysis.Calculus.Deriv.Mul
 public import Mathlib.Analysis.Calculus.Deriv.Prod
 public import PhysicsMath.Mathematics.PartialDeriv
 public import PhysicsMath.Thermodynamics.Equilibrium.Variables
@@ -11,6 +12,7 @@ public import PhysicsMath.Thermodynamics.Equilibrium.Variables
 - `IsExtensive.fderiv_self`: `dS_X X = S X`
 - `IsExtensive.fderiv_smul`: the derivative of the entropy does not change when the system is
   scaled; hence `T`, `p`, `μ` are intensive
+- `fderiv_derivative_apply_self`: Gibbs and Duhem in any space of extensive quantities
 - `euler_relation`: `U = T S - p V + μ N`
 - `gibbs_duhem`: `S T' - V p' + N μ' = 0`
 
@@ -72,6 +74,20 @@ theorem IsExtensive.fderiv_smul (hS : IsExtensive D S) (hD : IsStateCone D) (hX 
     have := (hS.hasFDerivAt_smul hD (hD.smul_mem t ht X hX) h (inv_pos.mpr ht)).differentiableAt
     rwa [inv_smul_smul₀ ht.ne'] at this)
   rw [fderiv_zero_of_not_differentiableAt hd, fderiv_zero_of_not_differentiableAt hd']
+
+/-- **The relation of Gibbs and Duhem** in any space of extensive quantities: along a path in `D`,
+the derivative `φ'` of the gradient `dS` of an extensive entropy vanishes on the state itself. -/
+theorem fderiv_derivative_apply_self (hS : IsExtensive D S) {γ : ℝ → E} {s : ℝ} {γ' : E}
+    (hγ : ∀ᶠ r in 𝓝 s, γ r ∈ D) (hd : ∀ᶠ r in 𝓝 s, DifferentiableAt ℝ S (γ r))
+    (h : HasDerivAt γ γ' s) {φ' : E →L[ℝ] ℝ}
+    (hφ : HasDerivAt (fun r => fderiv ℝ S (γ r)) φ' s) : φ' (γ s) = 0 := by
+  have h1 : HasDerivAt (fun r => S (γ r)) (fderiv ℝ S (γ s) γ') s :=
+    hd.self_of_nhds.hasFDerivAt.comp_hasDerivAt s h
+  have h2 : HasDerivAt (fun r => S (γ r)) (φ' (γ s) + fderiv ℝ S (γ s) γ') s := by
+    refine (hφ.clm_apply h).congr_of_eventuallyEq ?_
+    filter_upwards [hγ, hd] with r hr hr'
+    exact (hS.fderiv_self hr hr').symm
+  exact add_eq_right.1 (h2.unique h1)
 
 end Homogeneity
 

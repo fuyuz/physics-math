@@ -270,27 +270,14 @@ theorem isCrossSection_pairCreation_iff (h : IsGammaFamily γ) (hcard : Fintype.
     have := pow_lt_one₀ h0.le h1 two_ne_zero
     linarith
   obtain ⟨ω, hω⟩ : ∃ ω, ω = m / √(1 - β ^ 2) := ⟨_, rfl⟩
-  have hω0 : 0 < ω := hω ▸ div_pos hm (sqrt_pos.2 hμ)
-  have hmω : m ^ 2 = ω ^ 2 * (1 - β ^ 2) := by
-    rw [hω, div_pow, sq_sqrt hμ.le, div_mul_cancel₀ _ hμ.ne']
+  obtain ⟨hω0, hmω, hs, hrs, hsh⟩ := shell_kinematics hm h0.le h1 hω
   rw [← hω] at hk
-  have hs : 4 * m ^ 2 / (1 - β ^ 2) = 4 * ω ^ 2 := by
-    rw [hmω]
-    have := hμ.ne'
-    field_simp
-  have hrs : √(4 * ω ^ 2) = 2 * ω := by
-    rw [show 4 * ω ^ 2 = (2 * ω) ^ 2 by ring, sqrt_sq (by positivity)]
   have hR : √(4 * ω ^ 2 / 4 - m ^ 2) = β * ω := by
     have h2 : 4 * ω ^ 2 / 4 - m ^ 2 = (β * ω) ^ 2 := by
       rw [hmω]
       ring
     rw [h2, sqrt_sq (by positivity)]
   have hq0 : 0 < β * ω := mul_pos h0 hω0
-  have hsh : shellEnergy m (β * ω) = ω := by
-    have h2 : (β * ω) ^ 2 + m ^ 2 = ω ^ 2 := by
-      rw [hmω]
-      ring
-    rw [shellEnergy, h2, sqrt_sq hω0.le]
   set w : Momentum := ω⁻¹ • k with hw
   have hw1 : ‖w‖ = 1 := by
     rw [hw, norm_smul, hk, norm_inv, Real.norm_of_nonneg hω0.le, inv_mul_cancel₀ hω0.ne']
@@ -305,11 +292,16 @@ theorem isCrossSection_pairCreation_iff (h : IsGammaFamily γ) (hcard : Fintype.
     rwa [Real.norm_eq_abs, abs_mul, abs_of_nonneg (sq_nonneg _)] at h3
   have hshell : ∫ z in (-1 : ℝ)..1, pairDensity e m ω (β * ω) z = e ^ 4 / (2 * ω ^ 2)
       * (2 * ((3 - β ^ 4) / β * Real.log ((1 + β) / (1 - β)) - 2 * (2 - β ^ 2))) := by
-    rw [← integral_annihilationAngular h0 h1, ← intervalIntegral.integral_const_mul]
-    refine intervalIntegral.integral_congr fun z hz => ?_
-    rw [uIcc_of_le (by norm_num)] at hz
-    simp only [pairDensity, hsh]
-    rw [annihilationPoly_shell e hω0 h0.le h1 hmω hz]
+    have e1 : ∫ z in (-1 : ℝ)..1, pairDensity e m ω (β * ω) z = ∫ z in (-1 : ℝ)..1,
+        (4 * ω ^ 2)⁻¹ * -comptonPoly e m (-(ω * (ω - β * ω * z))) (ω * (ω + β * ω * z))
+          (-(2 * ω ^ 2)) (-(ω ^ 2 + (β * ω) ^ 2)) (ω * (ω + β * ω * z))
+          (-(ω * (ω - β * ω * z))) :=
+      intervalIntegral.integral_congr fun z _ => by
+        simp only [pairDensity, hsh]
+        ring
+    rw [e1, intervalIntegral.integral_const_mul, integral_annihilationPoly_shell e hω0 h0 h1 hmω]
+    have := hω0.ne'
+    field_simp
     ring
   have hcont : ContinuousAt (fun r => r ^ 2 * ∫ z in (-1 : ℝ)..1, pairDensity e m ω r z)
       (β * ω) := by

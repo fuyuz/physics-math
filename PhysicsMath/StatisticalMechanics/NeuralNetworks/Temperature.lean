@@ -5,6 +5,7 @@ public import Mathlib.Analysis.Calculus.Deriv.Slope
 public import PhysicsMath.Mathematics.Tanhc
 public import PhysicsMath.Mathematics.SignSums
 public import PhysicsMath.StatisticalMechanics.NeuralNetworks.Hebb
+public import PhysicsMath.Mathematics.TanhFixedPoint
 
 /-!
 # Memory at a temperature
@@ -152,45 +153,11 @@ theorem eq_zero_of_eq_meanFieldMap {β : ℝ} (hβ : β ≤ 1) {m : P → ℝ} (
     rw [this, mul_zero, tanh_zero]
   simp [meanFieldMap, e]
 
-/-- For `β > 1` the equation `m = tanh (β m)` has a positive solution. -/
-private theorem exists_pos_eq_tanh {β : ℝ} (hβ : 1 < β) : ∃ m : ℝ, 0 < m ∧ m = tanh (β * m) := by
-  set f : ℝ → ℝ := fun m => tanh (β * m) - m with hf
-  have hd : HasDerivAt f (β - 1) 0 := by
-    have hu : HasDerivAt (fun m => β * m) β 0 := by
-      simpa using (hasDerivAt_id (0 : ℝ)).const_mul β
-    have h := (((hu.sinh).fun_div hu.cosh (cosh_pos _).ne').sub (hasDerivAt_id (0 : ℝ)))
-    have e : f = fun m => sinh (β * m) / cosh (β * m) - id m := by
-      funext m
-      simp only [hf, tanh_eq_sinh_div_cosh, id_eq]
-    rw [e]
-    exact h.congr_deriv (by simp)
-  obtain ⟨a, ha, hfa⟩ : ∃ a ∈ Ioo (0 : ℝ) 1, 0 < f a := by
-    have h := hd.tendsto_slope_zero_right
-    have h1 := (h.eventually_const_lt (sub_pos.2 hβ)).and
-      (Ioo_mem_nhdsGT (zero_lt_one (α := ℝ)))
-    obtain ⟨a, h2, h3⟩ := h1.exists
-    have h0 : f 0 = 0 := by simp [hf]
-    rw [zero_add, h0, sub_zero, smul_eq_mul] at h2
-    exact ⟨a, h3, pos_of_mul_pos_right h2 (inv_pos.2 h3.1).le⟩
-  have hf1 : f 1 < 0 := sub_neg.2 (tanh_lt_one _)
-  have hcont : ContinuousOn f (Icc a 1) := by
-    have : Continuous f := by
-      have e : f = fun m => sinh (β * m) / cosh (β * m) - m := by
-        funext m
-        simp only [hf, tanh_eq_sinh_div_cosh]
-      rw [e]
-      exact (Continuous.div (by fun_prop) (by fun_prop) fun m => (cosh_pos _).ne').sub
-        continuous_id
-    exact this.continuousOn
-  obtain ⟨m, hm, e⟩ := intermediate_value_Ioo' ha.2.le hcont
-    (show (0 : ℝ) ∈ Ioo (f 1) (f a) from ⟨hf1, hfa⟩)
-  exact ⟨m, ha.1.trans hm.1, (sub_eq_zero.1 e).symm⟩
-
 /-- **Below the critical temperature every pattern is remembered**: for `β > 1` there is `m > 0`
 such that the overlap `m` with one pattern, and none with the others, solves the equation. -/
 theorem exists_pos_eq_meanFieldMap_single {β : ℝ} (hβ : 1 < β) :
     ∃ m : ℝ, 0 < m ∧ ∀ μ : P, Pi.single μ m = meanFieldMap β (Pi.single μ m) := by
-  obtain ⟨m, hm, e⟩ := exists_pos_eq_tanh hβ
+  obtain ⟨m, ⟨hm, e⟩, -⟩ := existsUnique_pos_eq_tanh hβ
   refine ⟨m, hm, fun μ => funext fun ν => ?_⟩
   have h1 : ∀ ξ : P → ℤˣ, tanh (β * ∑ κ, signValue (ξ κ) * (Pi.single μ m : P → ℝ) κ)
       = signValue (ξ μ) * m := fun ξ => by

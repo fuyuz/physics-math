@@ -145,7 +145,7 @@ theorem inelasticCrossSection_le (ha : ∀ l, IsElasticUnitary (a l)) (hz : 1 �
   rw [(isUnitaryWaves_of_summable ha hz hs).inelasticCrossSection_eq]
   refine mul_le_mul_of_nonneg_left ?_ (by positivity)
   refine (tsum_wave_le ha hz hs hS (t := fun l => (a l).im - ‖a l‖ ^ 2) (c := 1 / 4)
-    (fun l => sub_nonneg.2 (normSq_le_im (ha l))) (fun l => im_sub_normSq_le_of_unitary (a l))
+    (fun l => sub_nonneg.2 (normSq_le_im (ha l))) (fun l => im_sub_normSq_le (a l))
     (fun l => sub_le_self _ (sq_nonneg _)) L).trans_eq ?_
   ring
 
@@ -193,6 +193,43 @@ private theorem tendsto_abs_momentum {k : ℝ → ℝ}
   refine (Real.tendsto_sqrt_atTop.comp h).congr fun s => ?_
   exact Real.sqrt_sq_eq_abs _
 
+/-- The number of waves `L + 1 ≥ lam log s/θ` and a loss `δ` can be chosen such that an
+exponent is left over beyond the power `N - 1`. -/
+private theorem exists_edge_exponent {N ε : ℝ} (hN : 1 ≤ N) (hε : 0 < ε) :
+    ∃ lam δ : ℝ, 0 < lam ∧ lam ^ 2 = (N - 1) ^ 2 + ε / 2 ∧ 0 < δ ∧ δ < 1 ∧
+      0 < (1 - δ) * lam - (N - 1) := by
+  set lam := √((N - 1) ^ 2 + ε / 2) with hlam
+  have hlam2 : lam ^ 2 = (N - 1) ^ 2 + ε / 2 := Real.sq_sqrt (by positivity)
+  have hlam0 : 0 < lam := Real.sqrt_pos.2 (by positivity)
+  have hlamN : N - 1 < lam := by
+    refine lt_of_pow_lt_pow_left₀ 2 hlam0.le ?_
+    rw [hlam2]
+    linarith
+  set δ := (lam - (N - 1)) / (2 * lam) with hδ
+  have hδ1 : δ < 1 := by
+    rw [hδ, div_lt_one (by positivity)]
+    linarith
+  have he : (1 - δ) * lam - (N - 1) = (lam - (N - 1)) / 2 := by
+    rw [hδ]
+    field_simp
+    ring
+  exact ⟨lam, δ, hlam0, hlam2, div_pos (by linarith) (by positivity), hδ1, by rw [he]; linarith⟩
+
+/-- The growth `P_l(cosh θ) ≥ c e^{(1-δ)lθ}` at the edge `l = ⌊lam log s/θ⌋ + 1` is a power
+of `s`. -/
+private theorem rpow_le_eval_legendrePoly_edge {c₁ δ θ lam s : ℝ}
+    (hgrow : ∀ (l : ℕ) (θ : ℝ), 0 ≤ θ →
+      c₁ * Real.exp ((1 - δ) * l * θ) ≤ (legendrePoly l).eval (Real.cosh θ))
+    (hc₁ : 0 < c₁) (hδ : δ < 1) (hθ : 0 < θ) (hs : 0 < s) :
+    c₁ * s ^ ((1 - δ) * lam)
+      ≤ (legendrePoly (⌊lam * Real.log s / θ⌋₊ + 1)).eval (Real.cosh θ) := by
+  refine le_trans (mul_le_mul_of_nonneg_left ?_ hc₁.le) (hgrow _ θ hθ.le)
+  rw [Real.rpow_def_of_pos hs, Real.exp_le_exp]
+  have h := mul_le_mul_of_nonneg_left ((div_lt_iff₀ hθ).1
+    (Nat.lt_floor_add_one (lam * Real.log s / θ))).le (sub_nonneg.2 hδ.le)
+  push_cast
+  linear_combination h
+
 /-- The bound for a general weight `c` of the waves below the edge. -/
 private theorem eventually_le_log_sq {σ k S : ℝ → ℝ} {z : ℝ → ℝ} {t₀ C N c ε : ℝ} (ht : 0 < t₀)
     (hN : 1 ≤ N) (hc : 0 < c) (hε : 0 < ε)
@@ -203,27 +240,9 @@ private theorem eventually_le_log_sq {σ k S : ℝ → ℝ} {z : ℝ → ℝ} {t
     (hσ : ∀ᶠ s in atTop, ∀ L : ℕ,
       σ s ≤ 4 * π / k s ^ 2 * (c * (L + 1) ^ 2 + S s / (legendrePoly (L + 1)).eval (z s))) :
     ∀ᶠ s in atTop, σ s ≤ 4 * π * c / t₀ * ((N - 1) ^ 2 + ε) * Real.log s ^ 2 := by
-  set lam := √((N - 1) ^ 2 + ε / 2) with hlam
-  have hlam2 : lam ^ 2 = (N - 1) ^ 2 + ε / 2 := Real.sq_sqrt (by positivity)
-  have hlam0 : 0 < lam := Real.sqrt_pos.2 (by positivity)
-  have hlamN : N - 1 < lam := by
-    refine lt_of_pow_lt_pow_left₀ 2 hlam0.le ?_
-    rw [hlam2]
-    linarith
-  set δ := (lam - (N - 1)) / (2 * lam) with hδ
-  have hδ0 : 0 < δ := div_pos (by linarith) (by positivity)
-  have hδ1 : δ < 1 := by
-    rw [hδ, div_lt_one (by positivity)]
-    linarith
+  obtain ⟨lam, δ, hlam0, hlam2, hδ0, hδ1, he0⟩ := exists_edge_exponent hN hε
   -- the exponent left over
   set e := (1 - δ) * lam - (N - 1) with he
-  have he0 : 0 < e := by
-    have : (1 - δ) * lam - (N - 1) = (lam - (N - 1)) / 2 := by
-      rw [hδ]
-      field_simp
-      ring
-    rw [he, this]
-    linarith
   obtain ⟨c₁, hc₁, hgrow⟩ := exists_exp_le_eval_legendrePoly_cosh hδ0 hδ1
   have hk' := tendsto_abs_momentum hk
   have hθk := tendsto_transferAngle_mul ht hk'
@@ -259,15 +278,9 @@ private theorem eventually_le_log_sq {σ k S : ℝ → ℝ} {z : ℝ → ℝ} {t
   -- the edge
   set L := ⌊lam * Real.log s / θ⌋₊ with hL
   have hLle : (L : ℝ) ≤ lam * Real.log s / θ := Nat.floor_le (by positivity)
-  have hLlt : lam * Real.log s / θ < L + 1 := Nat.lt_floor_add_one _
-  have hzs : z s = Real.cosh θ := by rw [hz, hθ, cosh_transferAngle ht.le]
   have hP : c₁ * s ^ ((1 - δ) * lam) ≤ (legendrePoly (L + 1)).eval (z s) := by
-    rw [hzs]
-    refine le_trans (mul_le_mul_of_nonneg_left ?_ hc₁.le) (hgrow (L + 1) θ hθ0.le)
-    rw [Real.rpow_def_of_pos hs0, Real.exp_le_exp]
-    have h := mul_le_mul_of_nonneg_left ((div_lt_iff₀ hθ0).1 hLlt).le (sub_nonneg.2 hδ1.le)
-    push_cast
-    linear_combination h
+    rw [hz, ← cosh_transferAngle ht.le, ← hθ, hL]
+    exact rpow_le_eval_legendrePoly_edge hgrow hc₁ hδ1 hθ0 hs0
   have hpow : 0 < c₁ * s ^ ((1 - δ) * lam) := mul_pos hc₁ (Real.rpow_pos_of_pos hs0 _)
   have htail : S s / (legendrePoly (L + 1)).eval (z s) ≤ C / c₁ * s ^ (-e) * s := by
     refine (div_le_div₀ (hS0s.trans hSs) hSs hpow hP).trans_eq ?_

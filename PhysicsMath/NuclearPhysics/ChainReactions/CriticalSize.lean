@@ -6,6 +6,7 @@ public import PhysicsMath.Mathematics.BallOverlap
 public import PhysicsMath.Mathematics.PlaneDerivatives
 public import PhysicsMath.Mathematics.SphereShell
 public import PhysicsMath.Mathematics.Wirtinger
+public import PhysicsMath.Mathematics.Slices
 
 /-!
 # The critical size of a ball of fissile material
@@ -105,18 +106,15 @@ variable (h : IsNeutronDiffusion D α R u)
 
 include h
 
-private theorem contDiff_slice (t : ℝ) : ContDiff ℝ 2 (u t) :=
-  h.smooth.comp (contDiff_const.prodMk contDiff_id)
-
 private theorem hasDerivAt_time (t r : ℝ) :
     HasDerivAt (fun s => u s r) (fstDeriv (Function.uncurry u) (t, r)) t :=
   hasDerivAt_fstDeriv (p := (t, r)) (h.smooth.differentiable two_ne_zero _)
 
 private theorem hasDerivAt_space (t r : ℝ) : HasDerivAt (u t) (deriv (u t) r) r :=
-  ((h.contDiff_slice t).differentiable two_ne_zero r).hasDerivAt
+  ((contDiff_slice h.smooth t).differentiable two_ne_zero r).hasDerivAt
 
 private theorem contDiff_deriv (t : ℝ) : ContDiff ℝ 1 (deriv (u t)) :=
-  (h.contDiff_slice t).deriv'
+  (contDiff_slice h.smooth t).deriv'
 
 private theorem hasDerivAt_space_two (t r : ℝ) :
     HasDerivAt (deriv (u t)) (deriv (deriv (u t)) r) r :=
@@ -168,7 +166,7 @@ theorem integral_ball (hR : 0 ≤ R) {t : ℝ} (ht : 0 ≤ t) :
         (Iic R).indicator (fun r => (u t r / r) ^ 2) (radius y)) ∧
       ∫ y : Fin 3 → ℝ, (Iic R).indicator (fun r => (u t r / r) ^ 2) (radius y)
         = 4 * π * ∫ r in (0 : ℝ)..R, u t r ^ 2 := by
-  have hc : Continuous (u t) := (h.contDiff_slice t).continuous
+  have hc : Continuous (u t) := (contDiff_slice h.smooth t).continuous
   have key : ∫ s in Ioi (0 : ℝ), s ^ 2 * (Iic R).indicator (fun r => (u t r / r) ^ 2) s
       = ∫ r in (0 : ℝ)..R, u t r ^ 2 := by
     rw [intervalIntegral.integral_of_le hR, ← Ioi_inter_Iic, ← setIntegral_indicator
@@ -209,7 +207,7 @@ private theorem hasDerivAt_energy (t : ℝ) :
       (∫ r in (0 : ℝ)..R, 2 * u t r * fstDeriv (Function.uncurry u) (t, r)) t := by
   refine hasDerivAt_intervalIntegral_of_continuous (F := fun s r => u s r ^ 2)
     (F' := fun s r => 2 * u s r * fstDeriv (Function.uncurry u) (s, r))
-    (fun s => ((h.contDiff_slice s).continuous).pow 2) ?_ (fun s r => ?_) t
+    (fun s => ((contDiff_slice h.smooth s).continuous).pow 2) ?_ (fun s r => ?_) t
   · exact (continuous_const.mul h.smooth.continuous).mul
       (contDiff_fstDeriv (n := 1) h.smooth).continuous
   · refine ((h.hasDerivAt_time s r).pow 2).congr_deriv ?_
@@ -219,7 +217,7 @@ private theorem hasDerivAt_energy (t : ℝ) :
 private theorem deriv_energy_le (hD : 0 ≤ D) (hR : 0 < R) {t : ℝ} (ht : 0 ≤ t) :
     (∫ r in (0 : ℝ)..R, 2 * u t r * fstDeriv (Function.uncurry u) (t, r))
       ≤ 2 * (α - D * (π / R) ^ 2) * ∫ r in (0 : ℝ)..R, u t r ^ 2 := by
-  have hc : Continuous (u t) := (h.contDiff_slice t).continuous
+  have hc : Continuous (u t) := (contDiff_slice h.smooth t).continuous
   have hc1 : Continuous (deriv (u t)) := (h.contDiff_deriv t).continuous
   have hc2 := h.continuous_space_two t
   have i1 : IntervalIntegrable (fun r => u t r * deriv (deriv (u t)) r) volume 0 R :=
@@ -242,7 +240,7 @@ private theorem deriv_energy_le (hD : 0 ≤ D) (hR : 0 < R) {t : ℝ} (ht : 0 �
       (fun r _ => h.hasDerivAt_space t r) (fun r _ => h.hasDerivAt_space_two t r)
       (hc1.intervalIntegrable _ _) (hc2.intervalIntegrable _ _), h.center t ht, h.surface t ht]
     simp only [zero_mul, sub_zero, zero_sub, sq]
-  have w := wirtinger ((h.contDiff_slice t).of_le one_le_two) hR (h.center t ht)
+  have w := wirtinger ((contDiff_slice h.smooth t).of_le one_le_two) hR (h.center t ht)
     (h.surface t ht)
   rw [e, parts]
   have := mul_le_mul_of_nonneg_left w hD
@@ -294,7 +292,7 @@ private theorem hasDerivAt_projection (hR : 0 < R) {t : ℝ} (ht : 0 ≤ t) :
       = (α - D * (π / R) ^ 2) * ∫ r in (0 : ℝ)..R, u t r * sin (π / R * r) := by
   set q := π / R with hq
   have hqR : q * R = π := by rw [hq]; field_simp
-  have hc : Continuous (u t) := (h.contDiff_slice t).continuous
+  have hc : Continuous (u t) := (contDiff_slice h.smooth t).continuous
   have hc1 : Continuous (deriv (u t)) := (h.contDiff_deriv t).continuous
   have hc2 := h.continuous_space_two t
   have hs : ∀ x, HasDerivAt (fun r => sin (q * r)) (q * cos (q * x)) x := fun x => by
@@ -363,7 +361,7 @@ theorem integral_mul_sin_eq (hR : 0 < R) {t : ℝ} (ht : 0 ≤ t) :
     refine hasDerivAt_intervalIntegral_of_continuous
       (F := fun s r => u s r * sin (π / R * r))
       (F' := fun s r => fstDeriv (Function.uncurry u) (s, r) * sin (π / R * r))
-      (fun s => ((h.contDiff_slice s).continuous).mul (by fun_prop)) ?_
+      (fun s => ((contDiff_slice h.smooth s).continuous).mul (by fun_prop)) ?_
       (fun s r => (h.hasDerivAt_time s r).mul_const _) s
     exact (contDiff_fstDeriv (n := 1) h.smooth).continuous.mul
       (continuous_sin.comp (continuous_const.mul continuous_snd))
@@ -405,7 +403,7 @@ theorem tendsto_atTop (hα : 0 < α) (hR : 0 < R) (hcrit : π * √(D / α) < R)
   have ha : 0 < a0 := by
     obtain ⟨r, hr, hur⟩ := hne
     refine intervalIntegral.integral_pos hR
-      (((h.contDiff_slice 0).continuous).mul (by fun_prop)).continuousOn
+      (((contDiff_slice h.smooth 0).continuous).mul (by fun_prop)).continuousOn
       (fun x hx => mul_nonneg (h0 x (Ioc_subset_Icc_self hx)) (hsin x (Ioc_subset_Icc_self hx)))
       ⟨r, hr, ?_⟩
     have hr0 : 0 < r := lt_of_le_of_ne hr.1 fun e => hur (e ▸ h.center 0 le_rfl)
@@ -419,7 +417,7 @@ theorem tendsto_atTop (hα : 0 < α) (hR : 0 < R) (hcrit : π * √(D / α) < R)
     intro t ht
     rw [← h.integral_mul_sin_eq hR ht]
     set a := ∫ r in (0 : ℝ)..R, u t r * sin (π / R * r) with hat
-    have hc : Continuous (u t) := (h.contDiff_slice t).continuous
+    have hc : Continuous (u t) := (contDiff_slice h.smooth t).continuous
     have hss : ∫ r in (0 : ℝ)..R, sin (π / R * r) ^ 2 = R / 2 := by
       rw [intervalIntegral.integral_comp_mul_left (fun x => sin x ^ 2)
         (div_ne_zero pi_ne_zero hR.ne'), integral_sin_sq, mul_zero,

@@ -77,7 +77,7 @@ theorem plasmaFrequency_sq (h : 0 ≤ n₀ * e ^ 2 / m) :
 /-- The derivative in time of a field at a fixed place. -/
 theorem hasDerivAt_time {f : ScalarField} (hf : Differentiable ℝ f) (t : ℝ) (y : Fin 3 → ℝ) :
     HasDerivAt (fun s => f (event s y)) (partialDeriv 0 f (event t y)) t :=
-  (hf _).hasFDerivAt.comp_hasDerivAt t (hasDerivAt_event_time y t)
+  hasDerivAt_comp_event_time (hf _)
 
 /-- **Langmuir's oscillation**: without a magnetic field the electric field and the velocity at
 every point oscillate with the plasma frequency. -/

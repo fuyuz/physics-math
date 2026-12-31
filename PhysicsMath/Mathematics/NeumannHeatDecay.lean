@@ -3,6 +3,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import PhysicsMath.Mathematics.LayerCalculus
 public import PhysicsMath.Mathematics.LayerInequalities
+public import PhysicsMath.Mathematics.Slices
 
 /-!
 # The heat equation with a source between two insulating walls
@@ -79,10 +80,6 @@ theorem hasDerivAt_fst_of_contDiff {z : ℝ → ℝ → ℝ} (hz : ContDiff ℝ 
     funext fun p => (d p.1 p.2).deriv
   rw [e]
   exact (hz.continuous_fderiv one_ne_zero).clm_apply continuous_const
-
-theorem contDiff_slice {n : ℕ∞} {z : ℝ → ℝ → ℝ} (hz : ContDiff ℝ n (Function.uncurry z))
-    (t : ℝ) : ContDiff ℝ n (z t) :=
-  hz.comp (contDiff_const.prodMk contDiff_id)
 
 namespace IsNeumannHeat
 

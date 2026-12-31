@@ -2,6 +2,7 @@ module
 
 public import PhysicsMath.Mathematics.DiscIntegrals
 public import PhysicsMath.Mathematics.PlanarExponential
+public import PhysicsMath.Mathematics.NormDerivative
 
 /-!
 # The exciton in a plane
@@ -159,14 +160,8 @@ private theorem planeGradientSq_excitonState_zero (β : ℝ) {z : ℂ} (hz : z �
   have hd : ∀ v : ℂ, fderiv ℝ (powExpNorm 0 β) z v
       = ((Real.exp (-β * ‖z‖) * (-β * (inner ℝ z v / ‖z‖)) : ℝ) : ℂ) := fun v => by
     have hn : DifferentiableAt ℝ (fun w : ℂ => ‖w‖) z := differentiableAt_id.norm ℝ hz
-    have hn' : HasFDerivAt (fun w : ℂ => ‖w‖) (‖z‖⁻¹ • innerSL ℝ z) z := by
-      have h := ((hasStrictFDerivAt_norm_sq z).hasFDerivAt).sqrt (by simpa using hz)
-      simp only [Real.sqrt_sq (norm_nonneg _)] at h
-      refine h.congr_fderiv ?_
-      ext w
-      have := norm_ne_zero_iff.2 hz
-      simp only [smul_apply, two_nsmul, add_apply, smul_eq_mul]
-      ring
+    have hn' : HasFDerivAt (fun w : ℂ => ‖w‖) (‖z‖⁻¹ • innerSL ℝ z) z :=
+      Mathematics.hasFDerivAt_norm_of_ne_zero hz
     have h := ofRealCLM.hasFDerivAt.comp z ((hn'.const_mul (-β)).exp)
     have e : powExpNorm 0 β = ofRealCLM ∘ fun w => Real.exp (-β * ‖w‖) := funext fun w => by
       simp [powExpNorm]

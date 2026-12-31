@@ -152,6 +152,67 @@ private theorem norm_sub_le_at_left {ħ : ℝ} (hħ : 0 < ħ) (hm : 0 < S.mass)
   rw [eact, ectl, qs S.left am, qd S.left] at main
   exact main
 
+/-- Two quantities that follow the growing and the decaying exponential up to a relative error
+`e^{ħC/2} - 1` both tend to the value of the growing amplitude `α` at `ħ = 0`. -/
+private theorem tendsto_of_exponential_bounds {α β u v : ℝ → ℂ} {θ : ℝ → ℝ} {C : ℝ}
+    (hα : Continuous α) (hβ : Continuous β) (θlim : Tendsto θ (𝓝[>] 0) atTop)
+    (bounds : ∀ ħ, 0 < ħ →
+      ‖u ħ - (α ħ + Real.exp (-(2 * θ ħ)) • β ħ)‖
+          ≤ (‖α ħ‖ + ‖β ħ‖) * (Real.exp (ħ / 2 * C) - 1) ∧
+        ‖v ħ - (α ħ - Real.exp (-(2 * θ ħ)) • β ħ)‖
+          ≤ 2 * ((‖α ħ‖ + ‖β ħ‖) * (Real.exp (ħ / 2 * C) - 1))) :
+    Tendsto u (𝓝[>] 0) (𝓝 (α 0)) ∧ Tendsto v (𝓝[>] 0) (𝓝 (α 0)) := by
+  have αlim : Tendsto α (𝓝[>] 0) (𝓝 (α 0)) := (hα.tendsto 0).mono_left nhdsWithin_le_nhds
+  have βlim : Tendsto β (𝓝[>] 0) (𝓝 (β 0)) := (hβ.tendsto 0).mono_left nhdsWithin_le_nhds
+  have decay : Tendsto (fun ħ => Real.exp (-(2 * θ ħ))) (𝓝[>] 0) (𝓝 0) :=
+    Real.tendsto_exp_neg_atTop_nhds_zero.comp (θlim.const_mul_atTop two_pos)
+  have err : Tendsto (fun ħ => (‖α ħ‖ + ‖β ħ‖) * (Real.exp (ħ / 2 * C) - 1))
+      (𝓝[>] 0) (𝓝 0) := by
+    have c : Continuous fun ħ : ℝ => Real.exp (ħ / 2 * C) - 1 := by fun_prop
+    have e : Tendsto (fun ħ => Real.exp (ħ / 2 * C) - 1) (𝓝[>] 0) (𝓝 0) :=
+      (c.tendsto' 0 0 (by simp)).mono_left nhdsWithin_le_nhds
+    simpa using (αlim.norm.add βlim.norm).mul e
+  have tail : Tendsto (fun ħ => Real.exp (-(2 * θ ħ)) • β ħ) (𝓝[>] 0) (𝓝 0) := by
+    simpa using decay.smul βlim
+  constructor
+  · have h : Tendsto (fun ħ => u ħ - (α ħ + Real.exp (-(2 * θ ħ)) • β ħ)) (𝓝[>] 0) (𝓝 0) := by
+      refine squeeze_zero_norm' ?_ err
+      filter_upwards [self_mem_nhdsWithin] with ħ hħ
+      exact (bounds ħ hħ).1
+    have := h.add (αlim.add tail)
+    rw [add_zero, zero_add] at this
+    exact this.congr fun ħ => sub_add_cancel _ _
+  · have h : Tendsto (fun ħ => v ħ - (α ħ - Real.exp (-(2 * θ ħ)) • β ħ)) (𝓝[>] 0) (𝓝 0) := by
+      refine squeeze_zero_norm' (a := fun ħ => 2 * ((‖α ħ‖ + ‖β ħ‖)
+        * (Real.exp (ħ / 2 * C) - 1))) ?_ (by simpa using err.const_mul 2)
+      filter_upwards [self_mem_nhdsWithin] with ħ hħ
+      exact (bounds ħ hħ).2
+    have := h.add (αlim.sub tail)
+    rw [sub_zero, zero_add] at this
+    exact this.congr fun ħ => sub_add_cancel _ _
+
+/-- The transmission coefficient times `e^{2I/ħ}`, in terms of the values of a solution at the
+left end, each scaled by `e^{-I/ħ}`. -/
+private theorem transmission_mul_exp_eq (ħ E I₀ : ℝ) {η ξ : ℝ → ℂ}
+    (hl : η S.left = S.rightSolution ħ E S.left) (hl' : ξ S.left = S.rightDeriv ħ E S.left) :
+    S.transmission ħ E * Real.exp (2 * I₀ / ħ)
+      = 4 / (2 * Real.exp (-(2 * (I₀ / ħ)))
+        + normSq (Real.exp (-(I₀ / ħ)) • η S.left)
+        + normSq (Real.exp (-(I₀ / ħ)) • ((ħ : ℂ) * ξ S.left)) / √(2 * S.mass * E) ^ 2) := by
+  have e1 : ∀ z : ℂ, normSq (Real.exp (-(I₀ / ħ)) • z)
+      = Real.exp (-(2 * (I₀ / ħ))) * normSq z := fun z => by
+    rw [real_smul, normSq_mul, normSq_ofReal, ← Real.exp_add]
+    ring_nf
+  have e2 : Real.exp (2 * I₀ / ħ) = (Real.exp (-(2 * (I₀ / ħ))))⁻¹ := by
+    rw [← Real.exp_neg, neg_neg, mul_div_assoc]
+  have k : normSq (S.rightDeriv ħ E S.left) / S.wavenumber ħ E ^ 2
+      = normSq ((ħ : ℂ) * ξ S.left) / √(2 * S.mass * E) ^ 2 := by
+    rw [← hl', wavenumber, div_pow, normSq_mul, normSq_ofReal, div_div_eq_mul_div]
+    ring
+  have hx := (Real.exp_pos (-(2 * (I₀ / ħ)))).ne'
+  rw [transmission, e2, k, e1, e1, ← hl]
+  field_simp
+
 /-- **The prefactor of tunnelling**: `T e^{2S/ħ} → 16 E √((V_a - E)(V_b - E))/(V_a V_b)`. -/
 theorem tendsto_transmission_mul_exp (hE : 0 < E) (hab : S.left < S.right) {dV ddV : ℝ → ℝ}
     (h1 : ∀ x ∈ Icc S.left S.right, HasDerivAt S.inner (dV x) x)
@@ -192,17 +253,13 @@ theorem tendsto_transmission_mul_exp (hE : 0 < E) (hab : S.left < S.right) {dV d
   set α : ℝ → ℂ := fun ħ => ((√κb : ℝ) + ((ħ * P.damp b : ℝ) - I * (p₀ * Ab : ℝ))) / 2 with hα
   set β : ℝ → ℂ := fun ħ => ((√κb : ℝ) - ((ħ * P.damp b : ℝ) - I * (p₀ * Ab : ℝ))) / 2 with hβ
   set α₀ : ℂ := ((√κb : ℝ) - I * (p₀ * Ab : ℝ)) / 2 with hα₀
-  have αlim : Tendsto α (𝓝[>] 0) (𝓝 α₀) := by
-    have c : Continuous α := by
-      simp only [hα]
-      fun_prop
-    refine (c.tendsto' 0 _ ?_).mono_left nhdsWithin_le_nhds
-    simp only [hα, hα₀, zero_mul, ofReal_zero, zero_sub, ← sub_eq_add_neg]
-  have βlim : Tendsto β (𝓝[>] 0) (𝓝 (β 0)) := by
-    have c : Continuous β := by
-      simp only [hβ]
-      fun_prop
-    exact (c.tendsto 0).mono_left nhdsWithin_le_nhds
+  have hαc : Continuous α := by
+    simp only [hα]
+    fun_prop
+  have hβc : Continuous β := by
+    simp only [hβ]
+    fun_prop
+  have α0 : α 0 = α₀ := by simp only [hα, hα₀, zero_mul, ofReal_zero, zero_sub, ← sub_eq_add_neg]
   -- the solution and its values at the left end
   choose η ξ hs hr hr' hl hl' using fun ħ => S.exists_stationaryState_inner ħ E
   set θ : ℝ → ℝ := fun ħ => I₀ / ħ with hθ
@@ -227,31 +284,8 @@ theorem tendsto_transmission_mul_exp (hE : 0 < E) (hab : S.left < S.right) {dV d
       (by
         simp only [hα, hβ, hAb, hp₀, ← hb]
         ring)
-  have err : Tendsto (fun ħ => (‖α ħ‖ + ‖β ħ‖) * (Real.exp (ħ / 2 * P.control b) - 1))
-      (𝓝[>] 0) (𝓝 0) := by
-    have c : Continuous fun ħ : ℝ => Real.exp (ħ / 2 * P.control b) - 1 := by fun_prop
-    have e : Tendsto (fun ħ => Real.exp (ħ / 2 * P.control b) - 1) (𝓝[>] 0) (𝓝 0) :=
-      (c.tendsto' 0 0 (by simp)).mono_left nhdsWithin_le_nhds
-    simpa using (αlim.norm.add βlim.norm).mul e
-  have tail : Tendsto (fun ħ => Real.exp (-(2 * θ ħ)) • β ħ) (𝓝[>] 0) (𝓝 0) := by
-    simpa using decay.smul βlim
-  have ulim : Tendsto u (𝓝[>] 0) (𝓝 α₀) := by
-    have h : Tendsto (fun ħ => u ħ - (α ħ + Real.exp (-(2 * θ ħ)) • β ħ)) (𝓝[>] 0) (𝓝 0) := by
-      refine squeeze_zero_norm' ?_ err
-      filter_upwards [self_mem_nhdsWithin] with ħ hħ
-      exact (bounds ħ hħ).1
-    have := h.add (αlim.add tail)
-    rw [add_zero, zero_add] at this
-    exact this.congr fun ħ => sub_add_cancel _ _
-  have vlim : Tendsto v (𝓝[>] 0) (𝓝 α₀) := by
-    have h : Tendsto (fun ħ => v ħ - (α ħ - Real.exp (-(2 * θ ħ)) • β ħ)) (𝓝[>] 0) (𝓝 0) := by
-      refine squeeze_zero_norm' (a := fun ħ => 2 * ((‖α ħ‖ + ‖β ħ‖)
-        * (Real.exp (ħ / 2 * P.control b) - 1))) ?_ (by simpa using err.const_mul 2)
-      filter_upwards [self_mem_nhdsWithin] with ħ hħ
-      exact (bounds ħ hħ).2
-    have := h.add (αlim.sub tail)
-    rw [sub_zero, zero_add] at this
-    exact this.congr fun ħ => sub_add_cancel _ _
+  obtain ⟨ulim, vlim⟩ := tendsto_of_exponential_bounds hαc hβc θlim bounds
+  rw [α0] at ulim vlim
   -- the values of `χ` and `ħ χ'`
   set c₁ : ℂ := α₀ / (√κa : ℝ) with hc₁
   set c₂ : ℂ := -((√κa : ℝ) * α₀) with hc₂
@@ -296,19 +330,7 @@ theorem tendsto_transmission_mul_exp (hE : 0 < E) (hab : S.left < S.right) {dV d
       rw [← hAb, ← hκb] at this
       exact eq_inv_of_mul_eq_one_left this
   rw [value] at total
-  refine total.congr fun ħ => ?_
-  have e1 : ∀ z : ℂ, normSq (Real.exp (-θ ħ) • z) = Real.exp (-(2 * θ ħ)) * normSq z := fun z => by
-    rw [real_smul, normSq_mul, normSq_ofReal, ← Real.exp_add]
-    ring_nf
-  have e2 : Real.exp (2 * I₀ / ħ) = (Real.exp (-(2 * θ ħ)))⁻¹ := by
-    rw [← Real.exp_neg, neg_neg, hθ, mul_div_assoc]
-  have k : normSq (S.rightDeriv ħ E a) / S.wavenumber ħ E ^ 2
-      = normSq ((ħ : ℂ) * ξ ħ a) / p₀ ^ 2 := by
-    rw [ha, ← hl', wavenumber, ← hp₀, div_pow, normSq_mul, normSq_ofReal, div_div_eq_mul_div]
-    ring
-  have hx := (Real.exp_pos (-(2 * θ ħ))).ne'
-  rw [transmission, e2, k, e1, e1, ← ha, ← hl ħ, ← ha]
-  field_simp
+  exact total.congr fun ħ => (S.transmission_mul_exp_eq ħ E I₀ (hl ħ) (hl' ħ)).symm
 
 /-- The same for the transmission amplitudes `t(ħ)` of the scattering solutions. -/
 theorem tendsto_normSq_mul_exp (hE : 0 < E) (hab : S.left < S.right) {dV ddV : ℝ → ℝ}

@@ -147,6 +147,25 @@ theorem hasDerivAt_event_time (x : Fin 3 → ℝ) (s : ℝ) :
     refine Fin.cases ?_ (fun i => ?_) κ <;> simp
   exact he ▸ hasDerivAt_event (hasDerivAt_id' s) (hasDerivAt_const s x)
 
+/-- A field at a fixed time is as smooth as the field. -/
+theorem contDiff_comp_event {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {n : ℕ∞ω} {f : Event → E} (hf : ContDiff ℝ n f) (t : ℝ) :
+    ContDiff ℝ n fun y => f (event t y) :=
+  hf.comp ((contDiff_event (n := n)).comp (contDiff_const.prodMk contDiff_id))
+
+/-- The derivative in space of a field at a fixed time. -/
+theorem partialDeriv_comp_event {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {f : Event → E} {t : ℝ} {y : Fin 3 → ℝ} (hf : DifferentiableAt ℝ f (event t y))
+    (j : Fin 3) :
+    partialDeriv j (fun y => f (event t y)) y = partialDeriv j.succ f (event t y) :=
+  partialDeriv_comp_cons hf j
+
+/-- The derivative in time of a field at a fixed place. -/
+theorem hasDerivAt_comp_event_time {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {f : Event → E} {t : ℝ} {y : Fin 3 → ℝ} (hf : DifferentiableAt ℝ f (event t y)) :
+    HasDerivAt (fun s => f (event s y)) (partialDeriv 0 f (event t y)) t :=
+  hf.hasFDerivAt.comp_hasDerivAt t (hasDerivAt_event_time y t)
+
 /-- The divergence is the trace of the gradient. -/
 theorem trace_gradient (u : VectorField) (x : Event) :
     (gradient u x).trace = spatialDiv u x := rfl
