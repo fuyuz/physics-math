@@ -273,6 +273,88 @@ private theorem phase_exchange (hε : ∀ x, ε x = 1 ∨ ε x = -1)
   rw [hd] at h
   exact smul_left_injective ℂ (pairKet_ne_zero _) h
 
+/-- The particle-hole transformation maps a spin configuration to a state of pairs on the sites
+with an up spin, up to a phase. -/
+private theorem exists_phase (hε : ∀ x, ε x = 1 ∨ ε x = -1)
+    (σ : Config fun _ : Fin N => Fin (1 + 1)) :
+    ∃ d : ℂ, d ≠ 0 ∧
+      particleHole ε *ᵥ occupationKet (singleState σ) = d • pairKet (upSites σ) := by
+  obtain ⟨d, hd, h⟩ := exists_particleHole_ket hε (singleState σ)
+  obtain ⟨s, hs, h'⟩ := occupationKet_flipDown_singleState σ
+  exact ⟨d * s, mul_ne_zero hd hs, by rw [h, h', smul_smul]⟩
+
+private theorem neg_sign_mul_self (hε : ∀ x, ε x = 1 ∨ ε x = -1) (z : Fin N) :
+    (-(ε z : ℂ)) * -(ε z : ℂ) = 1 := by
+  rcases hε z with h | h <;> simp [h]
+
+private theorem prod_neg_pow_mul_self (hε : ∀ x, ε x = 1 ∨ ε x = -1)
+    (σ : Config fun _ : Fin N => Fin (1 + 1)) :
+    (∏ z, (-(ε z : ℂ)) ^ (σ z : ℕ)) * ∏ z, (-(ε z : ℂ)) ^ (σ z : ℕ) = 1 := by
+  rw [← prod_mul_distrib]
+  exact prod_eq_one fun z _ => by rw [← mul_pow, neg_sign_mul_self hε, one_pow]
+
+/-- Marshall's sign is the product of `(-ε_z)^(σ z)`. -/
+private theorem marshallSign_eq_prod (hε : ∀ x, ε x = 1 ∨ ε x = -1)
+    (σ : Config fun _ : Fin N => Fin (1 + 1)) :
+    marshallSign (univ.filter fun x => ε x = 1) σ = ∏ z, (-(ε z : ℂ)) ^ (σ z : ℕ) := by
+  rw [marshallSign, ← prod_pow_eq_pow_sum, prod_filter]
+  refine prod_congr rfl fun z _ => ?_
+  rcases hε z with h | h
+  · rw [ite_eq_left h, h, Complex.ofReal_one]
+  · rw [ite_eq_right (by rw [h]; norm_num), h, Complex.ofReal_neg, Complex.ofReal_one,
+      neg_neg, one_pow]
+
+/-- Half filling: `n` down spins among `2n` sites are `n` up spins. -/
+private theorem sectorSum_eq_iff (hN : N = 2 * n) (σ : Config fun _ : Fin N => Fin (1 + 1)) :
+    sectorSum σ = n ↔ (upSites σ).card = n := by
+  have hdown : sectorSum σ = (upSites σ)ᶜ.card := by
+    have h : ∀ z, (σ z : ℕ) = if z ∈ (upSites σ)ᶜ then 1 else 0 := fun z => by
+      simp only [mem_compl, mem_upSites]
+      exact (by decide : ∀ a : Fin 2, (a : ℕ) = if ¬a = 0 then 1 else 0) (σ z)
+    rw [sectorSum, sum_congr rfl fun z _ => h z, sum_boole, filter_univ_mem, Nat.cast_id]
+  rw [hdown, card_compl, Fintype.card_fin]
+  have := card_le_univ (upSites σ)
+  rw [Fintype.card_fin] at this
+  omega
+
+/-- The phase of the particle-hole transformation times Marshall's sign depends only on the number
+of up spins. -/
+private theorem phase_mul_sign_eq (hε : ∀ x, ε x = 1 ∨ ε x = -1)
+    {d : (Config fun _ : Fin N => Fin (1 + 1)) → ℂ}
+    (hd : ∀ σ, particleHole ε *ᵥ occupationKet (singleState σ) = d σ • pairKet (upSites σ))
+    {σ τ : Config fun _ : Fin N => Fin (1 + 1)} (hc : (upSites σ).card = (upSites τ).card) :
+    d σ * ∏ z, (-(ε z : ℂ)) ^ (σ z : ℕ) = d τ * ∏ z, (-(ε z : ℂ)) ^ (τ z : ℕ) := by
+  refine eq_of_forall_exchange (F := fun σ => d σ * ∏ z, (-(ε z : ℂ)) ^ (σ z : ℕ))
+    (fun σ x y hx hy => ?_) hc
+  have h1 : ((ε x : ℂ) * ε y) * (ε x * ε y) = 1 := by
+    have := congrArg₂ (· * ·) (neg_sign_mul_self hε x) (neg_sign_mul_self hε y)
+    simp only [neg_mul_neg, mul_one] at this
+    rw [mul_mul_mul_comm]
+    exact this
+  rw [phase_exchange hε hd hx hy, prod_neg_pow_exchange hε hx hy]
+  linear_combination (d σ * ∏ z, (-(ε z : ℂ)) ^ (σ z : ℕ)) * h1
+
+/-- The overlap of a spin state with a state of pairs after the particle-hole transformation. -/
+private theorem star_spinEmbedding_dotProduct
+    {d : (Config fun _ : Fin N => Fin (1 + 1)) → ℂ}
+    (hd : ∀ σ, particleHole ε *ᵥ occupationKet (singleState σ) = d σ • pairKet (upSites σ))
+    (χ : (Config fun _ : Fin N => Fin (1 + 1)) → ℂ) (W : PairState N) :
+    star (spinEmbedding N *ᵥ χ) ⬝ᵥ ((particleHole ε)ᴴ *ᵥ ofPairs W)
+      = ∑ σ, star (χ σ * d σ) * W (upSites σ) (upSites σ) := by
+  have hf : spinEmbedding N *ᵥ χ = ∑ σ, χ σ • occupationKet (singleState σ) := by
+    have hχs : χ = ∑ σ, χ σ • ket σ := by
+      funext τ
+      simp [ket, Finset.sum_apply, Pi.single_apply]
+    conv_lhs => rw [hχs]
+    simp only [mulVec_sum, mulVec_smul, spinEmbedding_mulVec_ket]
+  have hVf : particleHole ε *ᵥ (spinEmbedding N *ᵥ χ)
+      = ∑ σ, (χ σ * d σ) • pairKet (upSites σ) := by
+    rw [hf]
+    simp only [mulVec_sum, mulVec_smul, hd, smul_smul]
+  rw [dotProduct_mulVec, ← star_mulVec (particleHole ε), hVf, star_sum, sum_dotProduct]
+  refine sum_congr rfl fun σ _ => ?_
+  rw [star_smul, smul_dotProduct, star_pairKet_dotProduct, smul_eq_mul]
+
 /-- **Lieb's theorem, the spin**: on a connected bipartite lattice with sublattices of equal size
 and `U > 0`, the ground state with `N_↑ = N_↓ = N/2` is a spin singlet. -/
 theorem lieb_repulsion_singlet {t : Matrix (Fin N) (Fin N) ℝ} (ht : t.IsSymm)
@@ -316,84 +398,23 @@ theorem lieb_repulsion_singlet {t : Matrix (Fin N) (Fin N) ℝ} (ht : t.IsSymm)
           | (rw [hx, hy] at h'; norm_num at h')) (by rw [hGJ]; exact hG) hAc
   rw [hA, mul_one] at hχpos hχ0
   -- the phases of the particle-hole transformation
-  have hdex : ∀ σ : Config fun _ : Fin N => Fin (1 + 1), ∃ d : ℂ, d ≠ 0 ∧
-      particleHole ε *ᵥ occupationKet (singleState σ) = d • pairKet (upSites σ) := by
-    intro σ
-    obtain ⟨d, hd, h⟩ := exists_particleHole_ket hb.sign (singleState σ)
-    obtain ⟨s, hs, h'⟩ := occupationKet_flipDown_singleState σ
-    exact ⟨d * s, mul_ne_zero hd hs, by rw [h, h', smul_smul]⟩
-  choose d hd0 hd using hdex
+  choose d hd0 hd using exists_phase (N := N) hb.sign
   -- the signs of Marshall
   set m : (Config fun _ : Fin N => Fin (1 + 1)) → ℂ :=
     fun σ => ∏ z, (-(ε z : ℂ)) ^ (σ z : ℕ) with hm
-  have hε2 : ∀ z, (-(ε z : ℂ)) * -(ε z : ℂ) = 1 := fun z => by
-    rcases hb.sign z with h | h <;> simp [h]
-  have hmm : ∀ σ, m σ * m σ = 1 := fun σ => by
-    rw [hm]
-    dsimp only
-    rw [← prod_mul_distrib]
-    exact prod_eq_one fun z _ => by rw [← mul_pow, hε2, one_pow]
+  have hmm : ∀ σ, m σ * m σ = 1 := prod_neg_pow_mul_self hb.sign
   have hmreal : ∀ σ, star (m σ) = m σ := fun σ => by
     simp [hm, star_prod]
-  have hmarshall : ∀ σ, marshallSign A σ = m σ := by
-    intro σ
-    rw [marshallSign, ← prod_pow_eq_pow_sum, hm, hAd, prod_filter]
-    refine prod_congr rfl fun z _ => ?_
-    rcases hb.sign z with h | h
-    · rw [ite_eq_left h, h, Complex.ofReal_one]
-    · rw [ite_eq_right (by rw [h]; norm_num), h, Complex.ofReal_neg, Complex.ofReal_one,
-        neg_neg, one_pow]
-  have hdown : ∀ σ : Config fun _ : Fin N => Fin (1 + 1),
-      sectorSum σ = (upSites σ)ᶜ.card := by
-    intro σ
-    have h : ∀ z, (σ z : ℕ) = if z ∈ (upSites σ)ᶜ then 1 else 0 := fun z => by
-      simp only [mem_compl, mem_upSites]
-      exact (by decide : ∀ a : Fin 2, (a : ℕ) = if ¬a = 0 then 1 else 0) (σ z)
-    rw [sectorSum, sum_congr rfl fun z _ => h z, sum_boole, filter_univ_mem, Nat.cast_id]
-  have hcard : ∀ σ : Config fun _ : Fin N => Fin (1 + 1),
-      sectorSum σ = n ↔ (upSites σ).card = n := by
-    intro σ
-    rw [hdown, card_compl, Fintype.card_fin]
-    have := card_le_univ (upSites σ)
-    rw [Fintype.card_fin] at this
-    omega
-  -- `d σ m σ` is constant on the sector
-  have hconst : ∀ σ τ : Config fun _ : Fin N => Fin (1 + 1),
-      (upSites σ).card = (upSites τ).card → d σ * m σ = d τ * m τ := by
-    intro σ τ hc
-    refine eq_of_forall_exchange (F := fun σ => d σ * m σ) (fun σ x y hx hy => ?_) hc
-    have h1 : ((ε x : ℂ) * ε y) * (ε x * ε y) = 1 := by
-      have := congrArg₂ (· * ·) (hε2 x) (hε2 y)
-      simp only [neg_mul_neg, mul_one] at this
-      rw [mul_mul_mul_comm]
-      exact this
-    have hm' := prod_neg_pow_exchange hb.sign hx hy
-    simp only [hm]
-    rw [phase_exchange hb.sign hd hx hy, hm']
-    linear_combination (d σ * ∏ z, (-(ε z : ℂ)) ^ (σ z : ℕ)) * h1
-  -- the overlap
+  have hmarshall : ∀ σ, marshallSign A σ = m σ := marshallSign_eq_prod hb.sign
   set f := spinEmbedding N *ᵥ χ with hf
   have hfS : electronSpinSq N *ᵥ f = 0 := by
     rw [hf, mulVec_mulVec, electronSpinSq_mul_spinEmbedding, ← mulVec_mulVec, hχS, mulVec_zero]
-  have hVf : particleHole ε *ᵥ f = ∑ σ, (χ σ * d σ) • pairKet (upSites σ) := by
-    have hfs : f = ∑ σ, χ σ • occupationKet (singleState σ) := by
-      have hχs : χ = ∑ σ, χ σ • ket σ := by
-        funext τ
-        simp [ket, Finset.sum_apply, Pi.single_apply]
-      rw [hf]
-      conv_lhs => rw [hχs]
-      simp only [mulVec_sum, mulVec_smul, spinEmbedding_mulVec_ket]
-    rw [hfs]
-    simp only [mulVec_sum, mulVec_smul, hd, smul_smul]
   refine mulVec_eq_zero_of_unique_of_overlap isHermitian_electronSpinSq
     (preservesSupport_electronSpinSq fun a b => a = n ∧ b = n)
     (commute_hubbard_electronSpinSq t U) hgs hgE hgun hfS ?_
   have hoverlap : star f ⬝ᵥ g = ∑ σ, star (χ σ * d σ) * W (upSites σ) (upSites σ) := by
-    have h : star f ⬝ᵥ g = star (particleHole ε *ᵥ f) ⬝ᵥ φ := by
-      rw [hgd, dotProduct_mulVec, star_mulVec (particleHole ε)]
-    rw [h, hVf, hW, star_sum, sum_dotProduct]
-    refine sum_congr rfl fun σ _ => ?_
-    rw [star_smul, smul_dotProduct, star_pairKet_dotProduct, smul_eq_mul]
+    rw [hf, hgd, hW]
+    exact star_spinEmbedding_dotProduct hd χ W
   obtain ⟨σ₀, hσ₀⟩ : ∃ σ : Config fun _ : Fin N => Fin (1 + 1), (upSites σ).card = n := by
     refine ⟨fun z => if z ∈ A then (0 : Fin 2) else (1 : Fin 2), ?_⟩
     rw [← hA]
@@ -414,7 +435,8 @@ theorem lieb_repulsion_singlet {t : Matrix (Fin N) (Fin N) ℝ} (ht : t.IsSymm)
       have h := hχpos σ hσ
       rw [hmarshall] at h
       exact (IsSelfAdjoint.of_nonneg h.le).star_eq
-    have hc := hconst σ₀ σ (by rw [hσ₀, (hcard σ).1 hσ])
+    have hc : d σ₀ * m σ₀ = d σ * m σ :=
+      phase_mul_sign_eq hb.sign hd (by rw [hσ₀, (sectorSum_eq_iff hN σ).1 hσ])
     rw [← mul_assoc]
     refine congrArg (· * _) ?_
     rw [hc, ← hr]
@@ -429,8 +451,8 @@ theorem lieb_repulsion_singlet {t : Matrix (Fin N) (Fin N) ℝ} (ht : t.IsSymm)
     intro σ hσ
     have h := hχpos σ hσ
     rw [hmarshall] at h
-    exact mul_pos h (hWpos _ ((hcard σ).1 hσ))
-  refine sum_pos' (fun σ _ => ?_) ⟨σ₀, mem_univ _, hpos σ₀ ((hcard σ₀).2 hσ₀)⟩
+    exact mul_pos h (hWpos _ ((sectorSum_eq_iff hN σ).1 hσ))
+  refine sum_pos' (fun σ _ => ?_) ⟨σ₀, mem_univ _, hpos σ₀ ((sectorSum_eq_iff hN σ₀).2 hσ₀)⟩
   by_cases hσ : sectorSum σ = n
   · exact (hpos σ hσ).le
   · rw [hχ0 σ hσ, mul_zero, zero_mul]
