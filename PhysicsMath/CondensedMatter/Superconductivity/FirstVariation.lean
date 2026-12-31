@@ -250,6 +250,38 @@ private theorem hasDerivAt_integral_variation (hψ : ContDiff ℝ 2 ψ) (hA : Co
     ((hasDerivAt_pow 4 (0 : ℝ)).mul_const (∫ x, variation₄ M η a x))
   exact h.congr_deriv (by simp)
 
+/-- The coefficient of `ε` as the sum of the local, the kinetic, the current and the field
+part. -/
+private theorem variation₁_eq (M : Material) (ψ : Space → ℂ) (A : Space → Space) (η : Space → ℂ)
+    (a : Space → Space) (x : Space) :
+    variation₁ M ψ A η a x
+      = (M.α + M.β * ‖ψ x‖ ^ 2) * (2 * reInner (ψ x) (η x))
+        + (∑ i, reInner (kineticMomentum M A ψ i x) (kineticMomentum M A η i x)) / M.m
+        - (∑ i, a x i * supercurrent M ψ A x i) + ∑ i, curl A x i * curl a x i := by
+  have h : ∀ i, reInner (kineticMomentum M A ψ i x) (momentumVariation M ψ A η a i x)
+      = reInner (kineticMomentum M A ψ i x) (kineticMomentum M A η i x)
+        - a x i * (M.q * (conj (ψ x) * kineticMomentum M A ψ i x).re) := by
+    intro i
+    simp only [momentumVariation, reInner_eq, Complex.mul_re, Complex.sub_re, Complex.sub_im,
+      Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im, Complex.conj_re, Complex.conj_im]
+    ring
+  have hm := M.m_pos.ne'
+  simp only [variation₁, supercurrent, h, Fin.sum_univ_three]
+  field_simp
+  ring
+
+/-- `2 Re(η̄ G)` as the sum of the local part and the kinetic part after integration by parts. -/
+private theorem two_mul_reInner_glOperator (M : Material) (ψ : Space → ℂ) (A : Space → Space)
+    (η : Space → ℂ) (x : Space) :
+    2 * reInner (η x) (glOperator M ψ A x)
+      = (M.α + M.β * ‖ψ x‖ ^ 2) * (2 * reInner (ψ x) (η x))
+        + (∑ i, reInner (η x) (kineticMomentum M A (kineticMomentum M A ψ i) i x)) / M.m := by
+  have hm := M.m_pos.ne'
+  simp only [glOperator, reInner_eq, Fin.sum_univ_three, Complex.add_re, Complex.add_im,
+    Complex.div_ofReal_re, Complex.div_ofReal_im, Complex.re_ofReal_mul, Complex.im_ofReal_mul]
+  field_simp
+  ring
+
 /-- **Integration by parts** in the coefficient of `ε`. -/
 private theorem integral_variation₁ (hψ : ContDiff ℝ 2 ψ) (hA : ContDiff ℝ 2 A)
     (hη : ContDiff ℝ 1 η) (hηs : HasCompactSupport η) (ha : ContDiff ℝ 1 a)
@@ -317,32 +349,14 @@ private theorem integral_variation₁ (hψ : ContDiff ℝ 2 ψ) (hA : ContDiff �
   have ITs' : Integrable fun x => (∑ i, T' i x) / M.m :=
     (integrable_finsetSum _ fun i _ => IT' i).div_const _
   have hL : variation₁ M ψ A η a = fun x =>
-      local_ x + (∑ i, T i x) / M.m - J x + ∑ i, curl A x i * curl a x i := by
-    funext x
-    have h : ∀ i, reInner (kineticMomentum M A ψ i x) (momentumVariation M ψ A η a i x)
-        = T i x - a x i * (M.q * (conj (ψ x) * kineticMomentum M A ψ i x).re) := by
-      intro i
-      simp only [hT, momentumVariation, reInner_eq, Complex.mul_re, Complex.sub_re,
-        Complex.sub_im, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im, Complex.conj_re,
-        Complex.conj_im]
-      ring
-    have hm := M.m_pos.ne'
-    simp only [variation₁, hlocal, hJ, supercurrent, h, Fin.sum_univ_three]
-    field_simp
-    ring
+      local_ x + (∑ i, T i x) / M.m - J x + ∑ i, curl A x i * curl a x i :=
+    funext fun x => variation₁_eq M ψ A η a x
   have hR : (fun x => 2 * reInner (η x) (glOperator M ψ A x)
         + ∑ i, a x i * (curl (curl A) x i - supercurrent M ψ A x i))
       = fun x => local_ x + (∑ i, T' i x) / M.m + (C x - J x) := by
     funext x
-    have hm := M.m_pos.ne'
-    have h : 2 * reInner (η x) (glOperator M ψ A x) = local_ x + (∑ i, T' i x) / M.m := by
-      simp only [hlocal, hT', glOperator, reInner_eq, Fin.sum_univ_three, Complex.add_re,
-        Complex.add_im, Complex.div_ofReal_re, Complex.div_ofReal_im, Complex.re_ofReal_mul,
-        Complex.im_ofReal_mul]
-      field_simp
-      ring
-    rw [h]
-    simp only [hC, hJ, mul_sub, Finset.sum_sub_distrib]
+    rw [two_mul_reInner_glOperator]
+    simp only [hlocal, hT', hC, hJ, mul_sub, Finset.sum_sub_distrib]
   have hTT : ∫ x, (∑ i, T i x) / M.m = ∫ x, (∑ i, T' i x) / M.m := by
     rw [integral_div, integral_div, integral_finsetSum _ fun i _ => IT i,
       integral_finsetSum _ fun i _ => IT' i]
