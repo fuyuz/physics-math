@@ -139,6 +139,13 @@ theorem pauliOp_mul (a b a' b' : E → ZMod 2) :
   rw [pauliOp, pauliOp, pauliOp, mul_assoc, ← mul_assoc (zOp b), zOp_mul_xOp, smul_mul_assoc,
     mul_smul_comm, mul_assoc, zOp_mul, ← mul_assoc, xOp_mul]
 
+/-- Two strings of Pauli matrices commute up to a sign. -/
+theorem pauliOp_comm (a b a' b' : E → ZMod 2) :
+    pauliOp a b * pauliOp a' b'
+      = binSign (a ⬝ᵥ b' + a' ⬝ᵥ b) • (pauliOp a' b' * pauliOp a b) := by
+  rw [pauliOp_mul, pauliOp_mul, smul_smul, add_comm a a', add_comm b b', AddChar.map_add_eq_mul,
+    mul_right_comm, binSign_mul_self, one_mul]
+
 /-- Only the identity has a trace: `tr (X^a Z^b) = 2^n δ_a0 δ_b0`. -/
 theorem trace_pauliOp (a b : E → ZMod 2) :
     (pauliOp a b).trace = if a = 0 ∧ b = 0 then (2 : ℂ) ^ Fintype.card E else 0 := by
@@ -227,8 +234,7 @@ theorem vanishesOn_of_pauliCoeff_ne_zero {S : Finset E} {A : QubitOp E} (hA : Is
   refine ⟨ha, fun e he => ?_⟩
   by_contra hbe
   have hbe1 : b e = 1 := by
-    have key : ∀ x : ZMod 2, x ≠ 0 → x = 1 := by decide
-    exact key _ hbe
+    exact Fin.eq_one_of_ne_zero _ hbe
   refine h ?_
   have hflip : ∀ τ : E → ZMod 2,
       onSites (Q := fun _ => ZMod 2) S m (τ + Pi.single e 1 + a) (τ + Pi.single e 1)

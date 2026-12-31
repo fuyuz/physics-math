@@ -73,7 +73,8 @@ def winding (i : Fin 2) (a : ZMod L₁ × ZMod L₂) (C : Finset (Bond L₁ L₂
 
 private theorem mem_latticeLine_add {i j : Fin 2} (hij : j ≠ i) (a v : ZMod L₁ × ZMod L₂) :
     v + step j ∈ latticeLine i a ↔ v ∈ latticeLine i a := by
-  rcases Fin.exists_fin_two.1 ⟨i, rfl⟩ with rfl | rfl <;> rcases Fin.exists_fin_two.1 ⟨j, rfl⟩ with rfl | rfl <;>
+  rcases Fin.exists_fin_two.1 ⟨i, rfl⟩ with rfl | rfl <;>
+    rcases Fin.exists_fin_two.1 ⟨j, rfl⟩ with rfl | rfl <;>
     simp [latticeLine, step] at hij ⊢
 
 private theorem sum_latticeLine_add {i j : Fin 2} (hij : j ≠ i) (a : ZMod L₁ × ZMod L₂)

@@ -15,6 +15,7 @@ about which code state was stored.
 - `IsCorrectable P E`: some channel restores every code state after the noise
 
 ## Main results
+- `exists_smul_of_recovery`: a recovery inverts each error on the code
 - `knill_condition_of_isCorrectable`: necessity
 - `isCorrectable_of_knill_condition`: sufficiency, with an explicit recovery channel
 - `isCorrectable_iff`: the **Knill–Laflamme theorem**
@@ -49,26 +50,19 @@ def IsCorrectable (P : Op H) (E : ι → Op H) : Prop :=
   ∃ R : SuperOp H H, IsChannel R ∧ ∀ ρ : DensityOperator H, IsCodeState P ρ →
     R (krausMap E ρ.op) = ρ.op
 
-/-- **Necessity**: if the errors can be corrected, then `P (E a)† (E b) P = α a b • P`. -/
-theorem knill_condition_of_isCorrectable {P : Op H} (hP : IsStarProjection P) {E : ι → Op H}
-    (h : IsCorrectable P E) : ∃ α : ι → ι → ℂ, ∀ a b,
-      P * (E a).adjoint * E b * P = α a b • P := by
-  obtain ⟨R, hR, hcorr⟩ := h
-  obtain ⟨n, V, hV, rfl⟩ := (isChannel_iff_kraus R).mp hR
+/-- **A recovery inverts each error on the code**: if the channel with the Kraus operators `V k`
+restores every code state after the errors `E a`, then each `V k (E a)` is a multiple of the
+identity on the code. -/
+theorem exists_smul_of_recovery {P : Op H} (hP : IsStarProjection P) {E : ι → Op H}
+    {κ : Type*} [Fintype κ] {V : κ → H →L[ℂ] H}
+    (hcorr : ∀ ρ : DensityOperator H, IsCodeState P ρ → krausMap V (krausMap E ρ.op) = ρ.op)
+    (k : κ) (a : ι) : ∃ c : ℂ, V k * E a * P = c • P := by
   have hPP : P * P = P := hP.isIdempotentElem.eq
   have hPadj : P.adjoint = P := by
     rw [← ContinuousLinearMap.star_eq_adjoint, hP.isSelfAdjoint.star_eq]
-  -- the recovery restores the pure code states
   have hpure : ∀ ψ : H, P ψ = ψ →
-      ∑ k : Fin n × ι, rankOne ℂ (V k.1 (E k.2 ψ)) (V k.1 (E k.2 ψ)) = rankOne ℂ ψ ψ := by
+      ∑ j : κ × ι, rankOne ℂ (V j.1 (E j.2 ψ)) (V j.1 (E j.2 ψ)) = rankOne ℂ ψ ψ := by
     intro ψ hψ
-    have hstate : ∀ φ : State H, P φ.vec = φ.vec →
-        krausMap V (krausMap E (rankOne ℂ φ.vec φ.vec)) = rankOne ℂ φ.vec φ.vec := by
-      intro φ hφ
-      refine hcorr (ofState φ) ?_
-      change P * rankOne ℂ φ.vec φ.vec * P = rankOne ℂ φ.vec φ.vec
-      rw [ContinuousLinearMap.mul_def, ContinuousLinearMap.mul_def, comp_rankOne, rankOne_comp,
-        hPadj, hφ]
     have hrank : krausMap V (krausMap E (rankOne ℂ ψ ψ)) = rankOne ℂ ψ ψ := by
       by_cases h0 : ψ = 0
       · simp [h0]
@@ -76,6 +70,13 @@ theorem knill_condition_of_isCorrectable {P : Op H} (hP : IsStarProjection P) {E
       let φ : State H := ⟨(‖ψ‖ : ℂ)⁻¹ • ψ, by
         rw [norm_smul, norm_inv, Complex.norm_real, norm_norm,
           inv_mul_cancel₀ (by simpa using h0)]⟩
+      have hφ : P φ.vec = φ.vec := by simp [φ, hψ]
+      have hstate : krausMap V (krausMap E (rankOne ℂ φ.vec φ.vec))
+          = rankOne ℂ φ.vec φ.vec := by
+        refine hcorr (ofState φ) ?_
+        change P * rankOne ℂ φ.vec φ.vec * P = rankOne ℂ φ.vec φ.vec
+        rw [ContinuousLinearMap.mul_def, ContinuousLinearMap.mul_def, comp_rankOne,
+          rankOne_comp, hPadj, hφ]
       have hsq : rankOne ℂ ψ ψ = ((‖ψ‖ : ℂ) * ‖ψ‖) • rankOne ℂ φ.vec φ.vec := by
         have hv : ψ = (‖ψ‖ : ℂ) • φ.vec := by simp [φ, smul_smul, hn]
         refine ContinuousLinearMap.ext fun x => ?_
@@ -84,24 +85,30 @@ theorem knill_condition_of_isCorrectable {P : Op H} (hP : IsStarProjection P) {E
           smul_smul]
         congr 1
         ring
-      rw [hsq, map_smul, map_smul, hstate φ (by simp [φ, hψ])]
+      rw [hsq, map_smul, map_smul, hstate]
     conv_rhs => rw [← hrank]
     rw [krausMap_apply, Fintype.sum_prod_type]
     refine Finset.sum_congr rfl fun k _ => ?_
-    rw [krausMap_apply, ContinuousLinearMap.finsetSum_comp,
-      ContinuousLinearMap.comp_finsetSum]
+    rw [krausMap_apply, ContinuousLinearMap.finsetSum_comp, ContinuousLinearMap.comp_finsetSum]
     refine Finset.sum_congr rfl fun a _ => ?_
     simp only [rankOne_comp, comp_rankOne, ContinuousLinearMap.adjoint_adjoint]
-  -- so each `V k (E a)` is a multiple of the identity on the code
-  have hc : ∀ (k : Fin n) (a : ι), ∃ c : ℂ, V k * E a * P = c • P := by
-    intro k a
-    have hv : ∀ ψ ∈ LinearMap.range (P : H →ₗ[ℂ] H), ∃ c : ℂ, (V k * E a) ψ = c • ψ := by
-      rintro ψ ⟨x, rfl⟩
-      have hψ : P (P x) = P x := by rw [← mul_apply_eq_comp, hPP]
-      exact exists_eq_smul_of_sum_rankOne_eq (fun j : Fin n × ι => V j.1 (E j.2 (P x))) (P x)
-        (hpure (P x) hψ) (k, a)
-    obtain ⟨c, hc⟩ := exists_forall_eq_smul ((V k * E a : Op H) : H →ₗ[ℂ] H) _ hv
-    exact ⟨c, ContinuousLinearMap.ext fun x => hc (P x) ⟨x, rfl⟩⟩
+  have hv : ∀ ψ ∈ LinearMap.range (P : H →ₗ[ℂ] H), ∃ c : ℂ, (V k * E a) ψ = c • ψ := by
+    rintro ψ ⟨x, rfl⟩
+    have hψ : P (P x) = P x := by rw [← mul_apply_eq_comp, hPP]
+    exact exists_eq_smul_of_sum_rankOne_eq (fun j : κ × ι => V j.1 (E j.2 (P x))) (P x)
+      (hpure (P x) hψ) (k, a)
+  obtain ⟨c, hc⟩ := exists_forall_eq_smul ((V k * E a : Op H) : H →ₗ[ℂ] H) _ hv
+  exact ⟨c, ContinuousLinearMap.ext fun x => hc (P x) ⟨x, rfl⟩⟩
+
+/-- **Necessity**: if the errors can be corrected, then `P (E a)† (E b) P = α a b • P`. -/
+theorem knill_condition_of_isCorrectable {P : Op H} (hP : IsStarProjection P) {E : ι → Op H}
+    (h : IsCorrectable P E) : ∃ α : ι → ι → ℂ, ∀ a b,
+      P * (E a).adjoint * E b * P = α a b • P := by
+  obtain ⟨R, hR, hcorr⟩ := h
+  obtain ⟨n, V, hV, rfl⟩ := (isChannel_iff_kraus R).mp hR
+  have hPP : P * P = P := hP.isIdempotentElem.eq
+  -- each `V k (E a)` is a multiple of the identity on the code
+  have hc := fun k a => exists_smul_of_recovery hP hcorr k a
   choose c hc using hc
   refine ⟨fun a b => ∑ k, conj (c k a) * c k b, fun a b => ?_⟩
   have h1 : P * (E a).adjoint * E b * P = ∑ k, star (V k * E a * P) * (V k * E b * P) := by

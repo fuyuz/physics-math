@@ -121,7 +121,6 @@ theorem eq_zero_of_irreducible (hM : 2 ≤ M) {φ : (ZMod (2 * M) → Fin 2) →
     rw [hp', hq'] at hwin
     exact (mul_eq_zero.1 (show (3 : ℂ) * φ σ = 0 by linear_combination hwin)).resolve_left
       three_ne_zero
-  have two : ∀ t : Fin 2, t ≠ 0 → t = 1 := by decide
   have hp0 : φ (σ ∘ p) = 0 := lower p n (by omega) (fun j hj => by rw [(fix j hj).1])
     (by rw [← ha, pa, e1, e3]; decide)
   have hq0 : φ (σ ∘ q) = 0 := by
@@ -131,8 +130,8 @@ theorem eq_zero_of_irreducible (hM : 2 ≤ M) {φ : (ZMod (2 * M) → Fin 2) →
     · refine lower q (n + 1) (by omega) (fun j hj => ?_) ?_
       · rcases Nat.lt_succ_iff_lt_or_eq.1 hj with h | rfl
         · rw [(fix j h).2]
-        · rw [← ha, qa, two _ e2, e1]
-      · rw [c1, qb, two _ e2, e3]
+        · rw [← ha, qa, Fin.eq_one_of_ne_zero _ e2, e1]
+      · rw [c1, qb, Fin.eq_one_of_ne_zero _ e2, e3]
         decide
   rw [hp0, hq0, add_zero, add_zero] at hwin
   exact hwin

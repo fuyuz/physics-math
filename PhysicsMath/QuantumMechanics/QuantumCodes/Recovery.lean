@@ -37,55 +37,6 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [FiniteDim
   [CompleteSpace H]
 variable {ι κ : Type*} [Fintype ι] [Fintype κ]
 
-/-- A recovery restores the code if each of its Kraus operators, after each error, is a multiple of
-the identity on the code. -/
-private theorem exists_smul_of_recovery {P : Op H} (hP : IsStarProjection P) {E : ι → Op H}
-    {n : ℕ} {V : Fin n → H →L[ℂ] H}
-    (hcorr : ∀ ρ : DensityOperator H, IsCodeState P ρ → krausMap V (krausMap E ρ.op) = ρ.op)
-    (k : Fin n) (a : ι) : ∃ c : ℂ, V k * E a * P = c • P := by
-  have hPP : P * P = P := hP.isIdempotentElem.eq
-  have hPadj : P.adjoint = P := by
-    rw [← ContinuousLinearMap.star_eq_adjoint, hP.isSelfAdjoint.star_eq]
-  have hpure : ∀ ψ : H, P ψ = ψ →
-      ∑ j : Fin n × ι, rankOne ℂ (V j.1 (E j.2 ψ)) (V j.1 (E j.2 ψ)) = rankOne ℂ ψ ψ := by
-    intro ψ hψ
-    have hrank : krausMap V (krausMap E (rankOne ℂ ψ ψ)) = rankOne ℂ ψ ψ := by
-      by_cases h0 : ψ = 0
-      · simp [h0]
-      have hn : (‖ψ‖ : ℂ) ≠ 0 := by simpa using h0
-      let φ : State H := ⟨(‖ψ‖ : ℂ)⁻¹ • ψ, by
-        rw [norm_smul, norm_inv, Complex.norm_real, norm_norm,
-          inv_mul_cancel₀ (by simpa using h0)]⟩
-      have hφ : P φ.vec = φ.vec := by simp [φ, hψ]
-      have hstate : krausMap V (krausMap E (rankOne ℂ φ.vec φ.vec))
-          = rankOne ℂ φ.vec φ.vec := by
-        refine hcorr (ofState φ) ?_
-        change P * rankOne ℂ φ.vec φ.vec * P = rankOne ℂ φ.vec φ.vec
-        rw [ContinuousLinearMap.mul_def, ContinuousLinearMap.mul_def, comp_rankOne,
-          rankOne_comp, hPadj, hφ]
-      have hsq : rankOne ℂ ψ ψ = ((‖ψ‖ : ℂ) * ‖ψ‖) • rankOne ℂ φ.vec φ.vec := by
-        have hv : ψ = (‖ψ‖ : ℂ) • φ.vec := by simp [φ, smul_smul, hn]
-        refine ContinuousLinearMap.ext fun x => ?_
-        conv_lhs => rw [hv]
-        simp only [_root_.smul_apply, rankOne_apply, inner_smul_left, Complex.conj_ofReal,
-          smul_smul]
-        congr 1
-        ring
-      rw [hsq, map_smul, map_smul, hstate]
-    conv_rhs => rw [← hrank]
-    rw [krausMap_apply, Fintype.sum_prod_type]
-    refine Finset.sum_congr rfl fun k _ => ?_
-    rw [krausMap_apply, ContinuousLinearMap.finsetSum_comp, ContinuousLinearMap.comp_finsetSum]
-    refine Finset.sum_congr rfl fun a _ => ?_
-    simp only [rankOne_comp, comp_rankOne, ContinuousLinearMap.adjoint_adjoint]
-  have hv : ∀ ψ ∈ LinearMap.range (P : H →ₗ[ℂ] H), ∃ c : ℂ, (V k * E a) ψ = c • ψ := by
-    rintro ψ ⟨x, rfl⟩
-    have hψ : P (P x) = P x := by rw [← mul_apply_eq_comp, hPP]
-    exact exists_eq_smul_of_sum_rankOne_eq (fun j : Fin n × ι => V j.1 (E j.2 (P x))) (P x)
-      (hpure (P x) hψ) (k, a)
-  obtain ⟨c, hc⟩ := exists_forall_eq_smul ((V k * E a : Op H) : H →ₗ[ℂ] H) _ hv
-  exact ⟨c, ContinuousLinearMap.ext fun x => hc (P x) ⟨x, rfl⟩⟩
-
 /-- **One recovery for all linear combinations**: if `R` restores the code after the errors `E a`,
 it restores it after every noise `K i` that acts on the code as linear combinations of the `E a` and
 preserves the trace of code states. -/

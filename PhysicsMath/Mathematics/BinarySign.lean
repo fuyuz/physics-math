@@ -119,8 +119,7 @@ theorem sum_binSign_dotProduct [DecidableEq n] (b : n → ZMod 2) :
   · simp [hb]
   · obtain ⟨i, hi⟩ := Function.ne_iff.1 hb
     have hi1 : b i = 1 := by
-      have h : ∀ x : ZMod 2, x ≠ 0 → x = 1 := by decide
-      exact h _ hi
+      exact Fin.eq_one_of_ne_zero _ hi
     have h : ∑ a : n → ZMod 2, binSign (a ⬝ᵥ b)
         = ∑ a : n → ZMod 2, binSign ((a + Pi.single i 1) ⬝ᵥ b) :=
       (Equiv.sum_comp (Equiv.addRight (Pi.single i 1)) fun a => binSign (a ⬝ᵥ b)).symm

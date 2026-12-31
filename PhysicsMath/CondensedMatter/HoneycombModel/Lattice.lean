@@ -81,24 +81,17 @@ theorem single_dotProduct_single (j k : E) (x z : ZMod 2) :
   rw [single_dotProduct, Pi.single_apply]
   split_ifs <;> simp
 
-/-- Two strings of Pauli matrices commute up to a sign. -/
-theorem pauliOp_comm (a b a' b' : E → ZMod 2) :
-    pauliOp a b * pauliOp a' b'
-      = binSign (a' ⬝ᵥ b + a ⬝ᵥ b') • (pauliOp a' b' * pauliOp a b) := by
-  rw [pauliOp_mul, pauliOp_mul, smul_smul, AddChar.map_add_eq_mul, mul_assoc, binSign_mul_self,
-    mul_one, add_comm a', add_comm b']
-
 /-- **Two Pauli matrices anticommute if they are at the same site and of different kinds, and
 commute otherwise.** -/
 theorem pauliSite_comm (γ α : Fin 3) (j k : E) :
     pauliSite γ j * pauliSite α k
       = (if j = k ∧ γ ≠ α then (-1 : ℂ) else 1) • (pauliSite α k * pauliSite γ j) := by
-  have h : binSign (Pi.single (M := fun _ => ZMod 2) k (xBit α) ⬝ᵥ Pi.single j (zBit γ)
-        + Pi.single j (xBit γ) ⬝ᵥ Pi.single k (zBit α))
+  have h : binSign (Pi.single (M := fun _ => ZMod 2) j (xBit γ) ⬝ᵥ Pi.single k (zBit α)
+        + Pi.single k (xBit α) ⬝ᵥ Pi.single j (zBit γ))
       = if j = k ∧ γ ≠ α then (-1 : ℂ) else 1 := by
     rw [single_dotProduct_single, single_dotProduct_single]
     by_cases hjk : j = k
-    · have key : ∀ γ α : Fin 3, xBit α * zBit γ + xBit γ * zBit α = if γ = α then 0 else 1 := by
+    · have key : ∀ γ α : Fin 3, xBit γ * zBit α + xBit α * zBit γ = if γ = α then 0 else 1 := by
         decide
       simp only [hjk, ite_true, true_and, key]
       split_ifs <;> simp_all

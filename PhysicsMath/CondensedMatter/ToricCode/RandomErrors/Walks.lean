@@ -457,7 +457,6 @@ theorem exists_cycleSet {z : TorusEdge L₁ L₂ → ZMod 2} (hz : (torus L₁ L
       rw [hl]
       exact mem_biUnion.2 ⟨δ, mem_univ _, mem_image.2 ⟨w, mem_wordsAfter hnd, rfl⟩⟩
   · have h := hcz hx
-    have key : ∀ y : ZMod 2, y ≠ 0 → y = 1 := by decide
-    exact key _ (mem_filter.1 h).2
+    exact Fin.eq_one_of_ne_zero _ (mem_filter.1 h).2
 
 end PhysicsMath.CondensedMatter.ToricCode
