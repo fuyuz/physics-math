@@ -7,6 +7,7 @@ public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
+public import PhysicsMath.Mathematics.Slices
 
 /-!
 # The width of the line of a laser (Schawlow and Townes)
@@ -45,7 +46,7 @@ semiconductor lasers.
 
 @[expose] public section
 
-open Real Set Filter MeasureTheory Function Complex
+open Real Set Filter MeasureTheory Function Complex PhysicsMath.Mathematics
 open scoped Topology Interval
 
 namespace PhysicsMath.Optics.Lasers
@@ -65,9 +66,6 @@ noncomputable def phaseMoment (p : ℝ → ℝ → ℝ) (t : ℝ) : ℂ :=
   ∫ φ in (0 : ℝ)..2 * π, (p t φ : ℂ) * Complex.exp (φ * I)
 
 variable {D : ℝ} {p : ℝ → ℝ → ℝ} {t : ℝ}
-
-private theorem contDiff_slice (h : IsPhaseDiffusion D p) (t : ℝ) : ContDiff ℝ 2 (p t) :=
-  h.smooth.comp (contDiff_const.prodMk contDiff_id)
 
 /-- The derivative in time is continuous in time and phase. -/
 private theorem exists_time_derivative (h : IsPhaseDiffusion D p) :
@@ -132,7 +130,7 @@ theorem IsPhaseDiffusion.hasDerivAt_phaseMoment (h : IsPhaseDiffusion D p) (ht :
     HasDerivAt (phaseMoment p) (-D * phaseMoment p t) t := by
   obtain ⟨p', hp'c, hp'⟩ := exists_time_derivative h
   have hc : ∀ s, Continuous fun φ : ℝ => (p s φ : ℂ) * Complex.exp (φ * I) := fun s => by
-    have := (contDiff_slice h s).continuous
+    have := (contDiff_slice h.smooth s).continuous
     fun_prop
   have hc' : ∀ s, Continuous fun φ : ℝ => (p' s φ : ℂ) * Complex.exp (φ * I) := fun s => by
     have : Continuous (p' s) := hp'c.comp (continuous_const.prodMk continuous_id)
@@ -156,7 +154,7 @@ theorem IsPhaseDiffusion.hasDerivAt_phaseMoment (h : IsPhaseDiffusion D p) (ht :
     (hp' t φ).deriv.symm.trans (h.diffusion t ht φ)
   simp only [e, Complex.ofReal_mul, mul_assoc]
   rw [intervalIntegral.integral_const_mul,
-    integral_deriv_deriv_mul_cexp (contDiff_slice h t) (h.periodic t), phaseMoment,
+    integral_deriv_deriv_mul_cexp (contDiff_slice h.smooth t) (h.periodic t), phaseMoment,
     mul_neg, neg_mul]
 
 /-- **`⟨e^{iφ}⟩` decays exactly like `e^{-Dt}`.** -/

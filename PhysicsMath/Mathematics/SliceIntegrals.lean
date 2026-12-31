@@ -113,17 +113,8 @@ theorem contDiff_sliceIntegral (hf : ContDiff ℝ ∞ f) (hs : SpatiallySupporte
 
 /-- The space derivative of a slice. -/
 theorem partialDeriv_slice (hf : Differentiable ℝ f) (t : ℝ) (i : Fin 3) (y : Fin 3 → ℝ) :
-    partialDeriv i (fun z => f (Fin.cons t z)) y = partialDeriv i.succ f (Fin.cons t y) := by
-  have h : HasFDerivAt (fun z : Fin 3 → ℝ => (Fin.cons t z : Fin 4 → ℝ)) spaceEmbedding y := by
-    have e : (fun z : Fin 3 → ℝ => (Fin.cons t z : Fin 4 → ℝ))
-        = fun z => spaceEmbedding z + Fin.cons t 0 := by
-      funext z μ
-      refine Fin.cases ?_ (fun j => ?_) μ <;> simp
-    rw [e]
-    exact spaceEmbedding.hasFDerivAt.add_const _
-  have hc := (hf (Fin.cons t y)).hasFDerivAt.comp y h
-  change fderiv ℝ (f ∘ fun z => Fin.cons t z) y (Pi.single i 1) = _
-  rw [hc.fderiv, ContinuousLinearMap.comp_apply, spaceEmbedding_single, partialDeriv]
+    partialDeriv i (fun z => f (Fin.cons t z)) y = partialDeriv i.succ f (Fin.cons t y) :=
+  partialDeriv_comp_cons (hf _) i
 
 /-- **Integration by parts** in the slice:
 `∫ ∂_i f(t, y) w(y) dy = -∫ f(t, y) ∂_i w(y) dy`. -/

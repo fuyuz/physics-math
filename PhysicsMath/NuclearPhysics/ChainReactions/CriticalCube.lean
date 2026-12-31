@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 public import Mathlib.MeasureTheory.Integral.Prod
 public import PhysicsMath.Mathematics.MaximumPrinciple
 public import PhysicsMath.Mathematics.Wirtinger
+public import PhysicsMath.Mathematics.Slices
 
 /-!
 # The critical size of a cube of fissile material
@@ -166,14 +167,11 @@ variable (h : IsCubeNeutronDiffusion D α L n)
 
 include h
 
-private theorem contDiff_slice (t : ℝ) : ContDiff ℝ 2 (n t) :=
-  h.smooth.comp (contDiff_const.prodMk contDiff_id)
-
 /-- **Poincaré's inequality** in one direction: `∫ n ∂ᵢ²n ≤ -(π/L)² ∫ n²`. -/
 private theorem integral_mul_partialDeriv_le (hL : 0 < L) {t : ℝ} (ht : 0 ≤ t) (i : Fin 3) :
     ∫ x in reactorCube L, n t x * partialDeriv i (partialDeriv i (n t)) x
       ≤ -(π / L) ^ 2 * ∫ x in reactorCube L, n t x ^ 2 := by
-  have hs := h.contDiff_slice t
+  have hs := contDiff_slice h.smooth t
   have h1 : ContDiff ℝ 1 (partialDeriv i (n t)) := contDiff_partialDeriv (n := 1) hs
   have hc0 : Continuous (n t) := hs.continuous
   have hc1 : Continuous (partialDeriv i (n t)) := h1.continuous
@@ -245,7 +243,7 @@ private theorem hasDerivAt_energy (t : ℝ) :
     hF'c.continuousOn
   have hfin : volume (reactorCube L) ≠ ⊤ := isCompact_Icc.measure_lt_top.ne
   have : IsFiniteMeasure (volume.restrict (reactorCube L)) := isFiniteMeasure_restrict.2 hfin
-  have hsq : ∀ s, Continuous fun x => n s x ^ 2 := fun s => (h.contDiff_slice s).continuous.pow 2
+  have hsq : ∀ s, Continuous fun x => n s x ^ 2 := fun s => (contDiff_slice h.smooth s).continuous.pow 2
   exact (hasDerivAt_integral_of_dominated_loc_of_deriv_le
     (μ := volume.restrict (reactorCube L)) (F := fun s x => n s x ^ 2) (F' := F') (x₀ := t)
     (bound := fun _ => M) (s := Ioo (t - 1) (t + 1))
@@ -269,7 +267,7 @@ private theorem hasDerivAt_energy (t : ℝ) :
 private theorem deriv_energy_le (hD : 0 ≤ D) (hL : 0 < L) {t : ℝ} (ht : 0 ≤ t) :
     (∫ x in reactorCube L, 2 * n t x * fderiv ℝ (Function.uncurry n) (t, x) (1, 0))
       ≤ 2 * (α - D * (3 * (π / L) ^ 2)) * ∫ x in reactorCube L, n t x ^ 2 := by
-  have hs := h.contDiff_slice t
+  have hs := contDiff_slice h.smooth t
   have hc0 : Continuous (n t) := hs.continuous
   have hc2 : ∀ i, Continuous (partialDeriv i (partialDeriv i (n t))) := fun i =>
     continuous_partialDeriv (contDiff_partialDeriv (n := 1) hs)
@@ -368,7 +366,7 @@ theorem exists_growing_cube_solution (hα : 0 < α) (hL : 0 < L)
   refine ⟨_, h, ?_⟩
   set E0 := ∫ x in reactorCube L, cubeMode D α L 0 x ^ 2 with hE0
   have hc : Continuous fun x => cubeMode D α L 0 x ^ 2 :=
-    (h.contDiff_slice 0).continuous.pow 2
+    (contDiff_slice h.smooth 0).continuous.pow 2
   have h0 : 0 < E0 := by
     have hmid : (fun _ => L / 2 : Fin 3 → ℝ) ∈ interior (reactorCube L) := by
       rw [reactorCube, ← pi_univ_Icc, interior_pi_set finite_univ]

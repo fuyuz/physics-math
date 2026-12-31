@@ -6,6 +6,7 @@ public import Mathlib.Analysis.Calculus.ParametricIntervalIntegral
 public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 public import PhysicsMath.Mathematics.Langevin
 public import PhysicsMath.Mathematics.LayerCalculus
+public import PhysicsMath.Mathematics.Slices
 
 /-!
 # Thermal fluctuations of a single magnetic particle (Brown's equation)
@@ -135,9 +136,6 @@ private theorem hasDerivAt_time (h : ContDiff ℝ 2 ↿p) :
   refine ⟨(h.continuous_fderiv two_ne_zero).clm_apply continuous_const, fun s z => ?_⟩
   exact ((h.differentiable two_ne_zero (s, z)).hasFDerivAt.comp_hasDerivAt s
     ((hasDerivAt_id s).prodMk (hasDerivAt_const s z)))
-
-private theorem contDiff_slice (h : ContDiff ℝ 2 ↿p) (t : ℝ) : ContDiff ℝ 2 (p t) :=
-  h.comp (contDiff_const.prodMk contDiff_id)
 
 /-- The derivative of the relative entropy: `-D ∫ (1 - z²) p (∂_z p/p + V'/T)²`. -/
 private theorem hasDerivAt_relativeEntropy (h : IsBrownSolution D c V p) (hV : ContDiff ℝ 2 V)

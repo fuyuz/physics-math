@@ -227,18 +227,8 @@ theorem tendsto_integral_mul_partialDeriv_normed (hφ : Tendsto (fun n => (φ n)
 /-- The derivative of `F(t, y)` with respect to `y` at fixed time. -/
 theorem partialDeriv_slice {F : FourVector → ℝ} {t : ℝ} {z : ℝ³}
     (hF : DifferentiableAt ℝ F (Fin.cons t z)) (i : Fin 3) :
-    partialDeriv i (fun w : ℝ³ => F (Fin.cons t w)) z = partialDeriv i.succ F (Fin.cons t z) := by
-  have hc : HasFDerivAt (fun w : ℝ³ => (Fin.cons t w : FourVector)) spaceEmbedding z := by
-    have : (fun w : ℝ³ => (Fin.cons t w : FourVector))
-        = fun w => spaceEmbedding w + Pi.single 0 t := by
-      funext w μ
-      refine Fin.cases ?_ (fun k => ?_) μ <;> simp [Fin.succ_ne_zero]
-    rw [this]
-    exact spaceEmbedding.hasFDerivAt.add_const _
-  have h : HasFDerivAt (fun w : ℝ³ => F (Fin.cons t w))
-      ((fderiv ℝ F (Fin.cons t z)).comp spaceEmbedding) z := hF.hasFDerivAt.comp z hc
-  rw [partialDeriv, h.fderiv, ContinuousLinearMap.comp_apply, spaceEmbedding_single]
-  rfl
+    partialDeriv i (fun w : ℝ³ => F (Fin.cons t w)) z = partialDeriv i.succ F (Fin.cons t z) :=
+  partialDeriv_comp_cons hF i
 
 /-- **The point dipole is the limit of smooth sources**: at every event off the origin the retarded
 potential of the polarization `p(t) χ(y)` tends to the dipole potential as the support of `χ`

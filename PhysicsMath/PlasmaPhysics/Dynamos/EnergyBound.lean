@@ -72,32 +72,6 @@ structure IsPeriodicDynamoField (η : ℝ) (G : Fin 3 → ℝ) (v B : VectorFiel
 
 /-! ### A field at a fixed time -/
 
-private theorem hasFDerivAt_eventSpace (t : ℝ) (y : Fin 3 → ℝ) :
-    HasFDerivAt (event t)
-      (ContinuousLinearMap.pi (Fin.cons (α := fun _ => (Fin 3 → ℝ) →L[ℝ] ℝ) 0
-        fun i => ContinuousLinearMap.proj i)) y := by
-  refine hasFDerivAt_pi.2 fun κ => Fin.cases ?_ (fun i => ?_) κ
-  · simpa only [event_zero, Fin.cons_zero] using hasFDerivAt_const t y
-  · simpa only [event_succ, Fin.cons_succ, ContinuousLinearMap.proj] using
-      hasFDerivAt_apply (𝕜 := ℝ) i y
-
-private theorem contDiff_slice {n : ℕ∞ω} {f : ScalarField} (hf : ContDiff ℝ n f) (t : ℝ) :
-    ContDiff ℝ n fun y => f (event t y) :=
-  hf.comp ((contDiff_event (n := n)).comp (contDiff_const.prodMk contDiff_id))
-
-private theorem partialDeriv_slice {f : ScalarField} (hf : ContDiff ℝ 1 f) (t : ℝ)
-    (y : Fin 3 → ℝ) (j : Fin 3) :
-    partialDeriv j (fun y => f (event t y)) y = partialDeriv j.succ f (event t y) := by
-  have h := (hf.differentiable one_ne_zero (event t y)).hasFDerivAt.comp y
-    (hasFDerivAt_eventSpace t y)
-  rw [partialDeriv, partialDeriv, show (fun y => f (event t y)) = f ∘ event t from rfl,
-    h.fderiv, ContinuousLinearMap.comp_apply]
-  congr 1
-  funext κ
-  refine Fin.cases ?_ (fun i => ?_) κ
-  · simp [(Fin.succ_ne_zero j).symm]
-  · simp [Pi.single_apply]
-
 /-- Integration by parts over the cell for fields at a fixed time. -/
 private theorem setIntegral_slice_mul_partialDeriv (hG : ∀ i, 0 < G i) {f g : ScalarField}
     (hf : ContDiff ℝ 1 f) (hg : ContDiff ℝ 1 g) (t : ℝ)
@@ -105,27 +79,23 @@ private theorem setIntegral_slice_mul_partialDeriv (hG : ∀ i, 0 < G i) {f g : 
     (pg : IsBoxPeriodic G fun y => g (event t y)) (j : Fin 3) :
     ∫ y in periodBox G, f (event t y) * partialDeriv j.succ g (event t y)
       = -∫ y in periodBox G, g (event t y) * partialDeriv j.succ f (event t y) := by
-  have key := setIntegral_periodBox_mul_fderiv hG (contDiff_slice hf t) (contDiff_slice hg t)
+  have key := setIntegral_periodBox_mul_fderiv hG (contDiff_comp_event hf t) (contDiff_comp_event hg t)
     pf pg (Pi.single j 1)
-  simp only [← partialDeriv_slice hf, ← partialDeriv_slice hg]
+  simp only [← partialDeriv_comp_event (hf.differentiable one_ne_zero _),
+    ← partialDeriv_comp_event (hg.differentiable one_ne_zero _)]
   exact key
 
 /-- A periodic derivative has no integral over the cell. -/
 private theorem setIntegral_slice_partialDeriv (hG : ∀ i, 0 < G i) {f : ScalarField}
     (hf : ContDiff ℝ 1 f) (t : ℝ) (pf : IsBoxPeriodic G fun y => f (event t y)) (j : Fin 3) :
     ∫ y in periodBox G, partialDeriv j.succ f (event t y) = 0 := by
-  have key := setIntegral_periodBox_fderiv hG (contDiff_slice hf t) pf (Pi.single j 1)
-  simp only [← partialDeriv_slice hf]
+  have key := setIntegral_periodBox_fderiv hG (contDiff_comp_event hf t) pf (Pi.single j 1)
+  simp only [← partialDeriv_comp_event (hf.differentiable one_ne_zero _)]
   exact key
 
 private theorem integrable_slice {f : ScalarField} (hf : Continuous f) (t : ℝ) :
     IntegrableOn (fun y => f (event t y)) (periodBox G) :=
   integrableOn_periodBox (hf.comp (continuous_const.event continuous_id))
-
-private theorem hasDerivAt_time {f : ScalarField} (hf : ContDiff ℝ 1 f) (y : Fin 3 → ℝ)
-    (t : ℝ) : HasDerivAt (fun s => f (event s y)) (partialDeriv 0 f (event t y)) t :=
-  (hf.differentiable one_ne_zero (event t y)).hasFDerivAt.comp_hasDerivAt t
-    (hasDerivAt_event_time y t)
 
 /-! ### The balance of the energy -/
 
@@ -151,7 +121,7 @@ private theorem periodic_dB (t : ℝ) (i j : Fin 3) :
     IsBoxPeriodic G fun y => partialDeriv j.succ (fun x => B x i) (event t y) := by
   have hB : ContDiff ℝ 1 fun x => B x i := (H.contDiff_B i).of_le one_le_two
   intro k y
-  simp only [← partialDeriv_slice hB]
+  simp only [← partialDeriv_comp_event (hB.differentiable one_ne_zero _)]
   have e : (fun z => B (event t (z + Pi.single k (G k))) i) = fun z => B (event t z) i :=
     funext fun z => H.periodic_B t i k z
   have s : ∀ z : Fin 3 → ℝ, partialDeriv j (fun z => B (event t (z + Pi.single k (G k))) i) z
@@ -202,7 +172,7 @@ theorem setIntegral_field (t : ℝ) (i : Fin 3) : ∫ y in periodBox G, B (event
       (by exact (continuous_partialDeriv (hB i)).comp (continuous_fst.event continuous_snd) :
         Continuous fun p : ℝ × (Fin 3 → ℝ) =>
           partialDeriv 0 (fun x => B x i) (event p.1 p.2))
-      (fun s y => hasDerivAt_time (hB i) y s) t
+      (fun s y => hasDerivAt_comp_event_time ((hB i).differentiable one_ne_zero _)) t
     refine der.congr_deriv ?_
     have lap : IntegrableOn (fun y => spatialLaplacian (fun x => B x i) (event t y))
         (periodBox G) := by
@@ -325,7 +295,8 @@ theorem hasDerivAt_magneticEnergy (t : ℝ) :
     (continuous_finsetSum _ fun i _ =>
       ((hB i).continuous.comp cB).mul ((continuous_partialDeriv (hB i)).comp cB))
     (fun s y => HasDerivAt.fun_sum fun i _ => by
-      refine (((hasDerivAt_time (hB i) y s).fun_pow 2).div_const 2).congr_deriv ?_
+      refine (((hasDerivAt_comp_event_time
+        ((hB i).differentiable one_ne_zero _)).fun_pow 2).div_const 2).congr_deriv ?_
       push_cast
       ring) t
   refine der.congr_deriv ?_
@@ -377,9 +348,9 @@ theorem magneticEnergy_le_dissipation (t : ℝ) :
       ≤ (∑ i, G i ^ 2) * ∫ y in periodBox G,
           ∑ j : Fin 3, partialDeriv j.succ (fun x => B x i) (event t y) ^ 2 := by
     intro i
-    have := two_mul_setIntegral_periodBox_sq_le H.period_pos (contDiff_slice (hB i) t)
+    have := two_mul_setIntegral_periodBox_sq_le H.period_pos (contDiff_comp_event (hB i) t)
       (H.periodic_B t i) (H.setIntegral_field t i)
-    simpa only [partialDeriv_slice (hB i)] using this
+    simpa only [partialDeriv_comp_event ((hB i).differentiable one_ne_zero _)] using this
   have sum := Finset.sum_le_sum fun i (_ : i ∈ Finset.univ) => P i
   rw [← Finset.mul_sum, ← Finset.mul_sum, ← integral_finsetSum _ fun i _ => i1 i,
     ← integral_finsetSum _ fun i _ => i2 i] at sum
