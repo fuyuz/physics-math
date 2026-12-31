@@ -19,9 +19,12 @@ after. Units `ħ = c = 1`.
 
 ## Main definitions
 - `complexDot p ζ`
+- `softSpinThreeFactor η g p q ε`
+- `spinThreeShift q ζ`
 
 ## Main results
-- `softSpinThree_shift`: the change of the factor
+- `softSpinThreeFactor_add`: the change of the factor
+- `softSpinThreeFactor_gauge_iff`
 - `spinThree_couplings_eq_zero`: **no coupling of spin three**
 
 ## Not covered
@@ -46,17 +49,37 @@ open PhysicsMath.SpaceTime.Minkowski
 noncomputable def complexDot (p : FourVector) (ζ : Fin 4 → ℂ) : ℂ :=
   ∑ μ, (metricSign μ : ℂ) * p μ * ζ μ
 
-/-- The change of the soft factor of spin three under the shift of `ε` by the symmetrized
-`q ⊗ ζ ⊗ ζ`, whose value at `(p, p, p)` is `3 (q·p) (ζ·p)²`. -/
-theorem softSpinThree_shift {ι : Type*} [Fintype ι] (η g : ι → ℝ) {p : ι → FourVector}
-    {q : FourVector} (hq : ∀ n, minkowski (p n) q ≠ 0) (ζ : Fin 4 → ℂ) :
-    ∑ n, (η n * g n : ℂ)
-        * (3 * (minkowski (p n) q : ℂ) * complexDot (p n) ζ ^ 2 / (minkowski (p n) q : ℂ))
-      = 3 * ∑ n, (η n * g n : ℂ) * complexDot (p n) ζ ^ 2 := by
-  rw [Finset.mul_sum]
+/-- **The soft factor of spin three**, `∑ η_n g_n ε(p_n,p_n,p_n)/(p_n·q)`, for the cubic form
+`ε(p) = ε(p,p,p)` of the polarization. -/
+noncomputable def softSpinThreeFactor {ι : Type*} [Fintype ι] (η g : ι → ℝ) (p : ι → FourVector)
+    (q : FourVector) (ε : FourVector → ℂ) : ℂ :=
+  ∑ n, (η n * g n : ℂ) * (ε (p n) / (minkowski (p n) q : ℂ))
+
+/-- The change of the polarization by the symmetrized `q ⊗ ζ ⊗ ζ`: at `(p, p, p)` it is
+`3 (p·q) (p·ζ)²`. -/
+noncomputable def spinThreeShift (q : FourVector) (ζ : Fin 4 → ℂ) (p : FourVector) : ℂ :=
+  3 * (minkowski p q : ℂ) * complexDot p ζ ^ 2
+
+variable {ι : Type*} [Fintype ι] {η g : ι → ℝ} {p : ι → FourVector} {q : FourVector}
+
+/-- The shift changes the factor by `3 ∑ η g (p·ζ)²`. -/
+theorem softSpinThreeFactor_add (hq : ∀ n, minkowski (p n) q ≠ 0) (ε : FourVector → ℂ)
+    (ζ : Fin 4 → ℂ) :
+    softSpinThreeFactor η g p q (ε + spinThreeShift q ζ)
+      = softSpinThreeFactor η g p q ε + 3 * ∑ n, (η n * g n : ℂ) * complexDot (p n) ζ ^ 2 := by
+  rw [softSpinThreeFactor, softSpinThreeFactor, Finset.mul_sum, ← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun n _ => ?_
   have : (minkowski (p n) q : ℂ) ≠ 0 := ofReal_ne_zero.2 (hq n)
+  rw [Pi.add_apply, spinThreeShift]
   field_simp
+
+/-- The factor is unchanged by the shift exactly if `∑ η_n g_n (p_n·ζ)² = 0`. -/
+theorem softSpinThreeFactor_gauge_iff (hq : ∀ n, minkowski (p n) q ≠ 0) (ε : FourVector → ℂ)
+    (ζ : Fin 4 → ℂ) :
+    softSpinThreeFactor η g p q (ε + spinThreeShift q ζ) = softSpinThreeFactor η g p q ε
+      ↔ ∑ n, (η n * g n : ℂ) * complexDot (p n) ζ ^ 2 = 0 := by
+  rw [softSpinThreeFactor_add hq, add_eq_left, mul_eq_zero,
+    or_iff_right (three_ne_zero : (3 : ℂ) ≠ 0)]
 
 /-- **No soft coupling of spin three**: if `∑ η_n g_n (p_n·ζ)² = 0` for all null `ζ` in the elastic
 scattering of two particles through an angle `θ` with `sin θ ≠ 0`, both couplings vanish. -/
