@@ -157,22 +157,31 @@ theorem transverse_norm {E e₀ : ℝ} {k e : Fin d → ℝ} (hE : E ≠ 0) (nul
   · rintro ⟨t, h0, h⟩
     simp only [h, h0, mul_pow, ← mul_sum, ← null, sub_self]
 
-/-- **`D - 2` polarizations**: the physical polarizations modulo the momentum, for `D = d + 1`
-dimensions. -/
-theorem finrank_polarizations {E : ℝ} {k : Fin d → ℝ} (hE : E ≠ 0) :
-    ∀ f : (ℝ × (Fin d → ℝ)) →ₗ[ℝ] ℝ, (∀ q, f q = ∑ j, q.2 j * k j - q.1 * E) →
-      E ^ 2 = ∑ j, k j ^ 2 →
-      ∃ h : (E, k) ∈ LinearMap.ker f,
-        Module.finrank ℝ (LinearMap.ker f ⧸ ℝ ∙ (⟨(E, k), h⟩ : LinearMap.ker f)) = d - 1 := by
-  intro f hf null
+/-- The condition `ξ · p = 0` on a polarization: `(e_0, e) ↦ e · k - e_0 E`. -/
+def transversality (E : ℝ) (k : Fin d → ℝ) : (ℝ × (Fin d → ℝ)) →ₗ[ℝ] ℝ :=
+  (∑ j, k j • (LinearMap.proj j).comp (LinearMap.snd ℝ ℝ (Fin d → ℝ)))
+    - E • LinearMap.fst ℝ ℝ (Fin d → ℝ)
+
+theorem transversality_apply (E : ℝ) (k : Fin d → ℝ) (q : ℝ × (Fin d → ℝ)) :
+    transversality E k q = ∑ j, q.2 j * k j - q.1 * E := by
+  simp [transversality, mul_comm]
+
+/-- **`D - 2` polarizations**: for `D = d + 1` dimensions the momentum `(E, k)` on the light cone is
+a physical polarization, and the physical polarizations modulo the momentum have the dimension
+`d - 1`. -/
+theorem finrank_polarizations {E : ℝ} {k : Fin d → ℝ} (hE : E ≠ 0) (null : E ^ 2 = ∑ j, k j ^ 2) :
+    ∃ h : (E, k) ∈ LinearMap.ker (transversality E k),
+      Module.finrank ℝ (LinearMap.ker (transversality E k)
+        ⧸ ℝ ∙ (⟨(E, k), h⟩ : LinearMap.ker (transversality E k))) = d - 1 := by
+  set f := transversality E k with hf
   have mem : (E, k) ∈ LinearMap.ker f := by
-    rw [LinearMap.mem_ker, hf, sub_eq_zero]
+    rw [LinearMap.mem_ker, hf, transversality_apply, sub_eq_zero]
     dsimp only
     rw [← sq, null]
     exact sum_congr rfl fun j _ => (sq _).symm
   have surj : Function.Surjective f := fun y => by
     refine ⟨(-y / E, 0), ?_⟩
-    rw [hf]
+    rw [hf, transversality_apply]
     simp only [Pi.zero_apply, zero_mul, sum_const_zero, zero_sub]
     field_simp
   have rank := f.finrank_range_add_finrank_ker

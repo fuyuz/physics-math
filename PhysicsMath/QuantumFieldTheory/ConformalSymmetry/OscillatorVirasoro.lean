@@ -11,10 +11,10 @@ The sums `L_n` of `Oscillators.lean` form a representation of Virasoro's algebra
 charge `1` for each oscillator, and the constant polynomial is a primary state with the energy
 `p²/2`.
 
-The central charge is found without computing the sums of the commutators: `[L_n, α_m] = -m α_(m+n)`,
-so `[L_m, L_n] - (m - n) L_(m+n)` commutes with all `α` and is a number; by the classification of
-the central terms (`IsWittCocycle.existsUnique`) two values of it on the constant polynomial fix
-the whole central term.
+The central charge is found without computing the sums of the commutators:
+`[L_n, α_m] = -m α_(m+n)`, so `[L_m, L_n] - (m - n) L_(m+n)` commutes with all `α` and is a number;
+by the classification of the central terms (`IsWittCocycle.existsUnique`) two values of it on the
+constant polynomial fix the whole central term.
 
 ## Physical assumptions
 None: these are operators on polynomials.
@@ -206,8 +206,8 @@ private theorem oscL_two_neg_two : oscL p μ 2 (oscL p μ (-2) 1) = (2 * p μ ^ 
       simp only [Prod.mk.injEq] at h
       omega
     rw [alpha_pos, hg]
-    simp only [map_add, Derivation.map_smul, pderiv_mul, pderiv_X_of_ne h0, pderiv_X_of_ne h1, zero_mul,
-      mul_zero, add_zero, smul_zero]
+    simp only [map_add, Derivation.map_smul, pderiv_mul, pderiv_X_of_ne h0, pderiv_X_of_ne h1,
+      zero_mul,      mul_zero, add_zero, smul_zero]
   have s : Finset.Icc ((2 : ℤ) - (2 : ℕ)) (2 : ℕ) = {0, 1, 2} := rfl
   have v : alpha p μ 0 (alpha p μ 2 g) = (2 * p μ ^ 2) • 1 := by
     rw [d2, alpha_zero, smul_smul]
