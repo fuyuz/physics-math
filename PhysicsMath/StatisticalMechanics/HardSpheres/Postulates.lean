@@ -20,8 +20,10 @@ public import PhysicsMath.Mathematics.SphereThree
   to one is opposite to that transferred to the other (Newton's third law) and along the line of
   the centres (the spheres are smooth), the kinetic energy of the pair is conserved, and the two
   do not approach each other afterwards.
-- At every time the total momentum and the total kinetic energy are conserved, and two spheres in
-  contact do not approach each other afterwards. At a contact of **three or more** spheres nothing
+- At every time the total momentum and the total kinetic energy are conserved. At the end `T` of
+  the interval, two spheres in contact do not approach each other; at earlier times this is a
+  theorem (`IsHardSphereMotion.leaves`), because the spheres move on for a while without
+  overlapping. At a contact of **three or more** spheres nothing
   else is required: such a motion need not be unique. Several separate pairs may collide at the
   same time. As long as all contacts are contacts of two, the conservation of the totals follows
   from the other postulates; it is assumed for the contacts of three or more.
@@ -99,8 +101,9 @@ structure IsHardSphereMotion (ε T : ℝ) (x v : ℝ → Fin N → Space3) : Pro
   /-- The total kinetic energy is conserved. -/
   energy : ∀ t ∈ Ioc 0 T, ∀ w, IsIncomingVelocity x v t w →
     ∑ i, radiusSq (v t i) = ∑ i, radiusSq (w i)
-  /-- Two spheres in contact do not approach each other afterwards. -/
-  leaves : ∀ t ∈ Ioc 0 T, ∀ i j, InContact ε (x t) i j →
-    0 ≤ (x t i - x t j) ⬝ᵥ (v t i - v t j)
+  /-- At the end of the interval the velocities are those after the collision: two spheres in
+  contact do not approach each other. At earlier times this follows
+  (`IsHardSphereMotion.leaves`). -/
+  leaves_end : 0 < T → ∀ i j, InContact ε (x T) i j → 0 ≤ (x T i - x T j) ⬝ᵥ (v T i - v T j)
 
 end PhysicsMath.StatisticalMechanics.HardSpheres

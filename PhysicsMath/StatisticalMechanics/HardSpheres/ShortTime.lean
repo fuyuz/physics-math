@@ -237,7 +237,7 @@ theorem exists_motion_of_goodSteps (hε : 0 < ε) (hR : 0 ≤ R) (hδ : 0 < δ)
         fun t ht => absurd ht (by simp), fun t ht => absurd ht (by simp),
         fun t ht => absurd ht (by simp), fun t ht => absurd ht (by simp),
         fun t ht => absurd ht (by simp), fun t ht => absurd ht (by simp),
-        fun t ht => absurd ht (by simp)⟩
+        fun h => absurd h (lt_irrefl _)⟩
       obtain rfl : t = 0 := le_antisymm ht.2 ht.1
       simpa using (hz i j hij).le
     · rw [h00]

@@ -27,8 +27,8 @@ Pure mathematics; no physical assumption is used.
 
 @[expose] public section
 
-open MeasureTheory Set Metric Real
-open scoped ENNReal Pointwise
+open MeasureTheory Set Filter Metric Real
+open scoped ENNReal Pointwise Topology
 
 namespace PhysicsMath.Mathematics
 
@@ -154,6 +154,22 @@ theorem exists_isometryMap_eq_axis (w : Space3) :
     conv_rhs => rw [radius, this, sqrt_sq (radius_nonneg w)]
   refine ⟨Submodule.reflection (ℝ ∙ (a - b))ᗮ, ?_⟩
   rw [isometryMap, ← ha, Submodule.reflection_sub hab, hb]
+
+/-- If `|a + τ b|² ≥ |a|²` for all small `τ > 0`, then `a·b ≥ 0`. -/
+theorem dotProduct_nonneg_of_eventually_radiusSq_le {a b : Space3}
+    (h : ∀ᶠ τ in 𝓝[>] (0 : ℝ), radiusSq a ≤ radiusSq (a + τ • b)) : 0 ≤ a ⬝ᵥ b := by
+  have e : ∀ τ : ℝ, radiusSq (a + τ • b) = radiusSq a + τ * (2 * (a ⬝ᵥ b) + τ * (b ⬝ᵥ b)) := by
+    intro τ
+    simp only [radiusSq, dotProduct, Fin.sum_univ_three, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+    ring
+  have lim : Tendsto (fun τ : ℝ => 2 * (a ⬝ᵥ b) + τ * (b ⬝ᵥ b)) (𝓝[>] 0) (𝓝 (2 * (a ⬝ᵥ b))) := by
+    have h1 : Continuous fun τ : ℝ => 2 * (a ⬝ᵥ b) + τ * (b ⬝ᵥ b) := by fun_prop
+    simpa using (h1.tendsto 0).mono_left nhdsWithin_le_nhds
+  have := ge_of_tendsto lim (b := 0) (by
+    filter_upwards [h, self_mem_nhdsWithin] with τ hτ (hτ0 : 0 < τ)
+    rw [e τ] at hτ
+    exact nonneg_of_mul_nonneg_right (by linarith) hτ0)
+  linarith
 
 /-! ## The lower hemisphere and the reflection -/
 

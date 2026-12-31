@@ -144,18 +144,18 @@ theorem isBilliardMotion_inter_iff {C : Set Space3} {x v : ℝ → Space3} (hε 
   · intro h
     refine ⟨fun τ hτ c hc => ?_, h.free_after, h.free_before,
       fun τ hτ u hu hfree => ?_, fun τ hτ u hu c hc hct hone => ?_, h.energy,
-      fun τ hτ c hc hct => ?_⟩
+      fun ht c hc hct => ?_⟩
     · by_cases hcB : c ∈ B
       · exact h.outside τ hτ c ⟨hc, hcB⟩
       · exact (hfar h τ hτ c hcB).le
     · exact h.velocity_of_no_contact τ hτ u hu fun c hc => hfree c hc.1
     · exact h.momentum_transfer τ hτ u hu c (hmem h τ (hIoc τ hτ) c hc hct) hct
         fun c' hc' => hone c' hc'.1
-    · exact h.leaves τ hτ c (hmem h τ (hIoc τ hτ) c hc hct) hct
+    · exact h.leaves_end ht c (hmem h t ⟨ht.le, le_rfl⟩ c hc hct) hct
   · intro h
     refine ⟨fun τ hτ c hc => h.outside τ hτ c hc.1, h.free_after, h.free_before,
       fun τ hτ u hu hfree => ?_, fun τ hτ u hu c hc hct hone => ?_, h.energy,
-      fun τ hτ c hc hct => h.leaves τ hτ c hc.1 hct⟩
+      fun ht c hc hct => h.leaves_end ht c hc.1 hct⟩
     · refine h.velocity_of_no_contact τ hτ u hu fun c hc hct => ?_
       exact hfree c (hmem h τ (hIoc τ hτ) c hc hct) hct
     · exact h.momentum_transfer τ hτ u hu c hc.1 hct fun c' hc' hct' =>

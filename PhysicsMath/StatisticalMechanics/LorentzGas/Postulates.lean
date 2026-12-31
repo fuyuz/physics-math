@@ -15,10 +15,11 @@ whose centres form the set `C` (`IsBilliardMotion`). The spheres may overlap.
 - The velocity is constant between collisions: before and after every time the particle moves on
   a straight line for a while. At a time without contact the velocity does not change.
 - At a collision with one sphere the momentum transfer is along the normal of the sphere (the
-  sphere is smooth), the kinetic energy is conserved (the sphere takes no energy), and the particle
-  leaves the sphere.
-- At a simultaneous contact with two or more spheres only the conservation of energy and the
-  outward motion are required. Such a motion need not be unique. In the limit that is studied here
+  sphere is smooth) and the kinetic energy is conserved (the sphere takes no energy).
+- That the particle leaves the sphere afterwards is a theorem (`IsBilliardMotion.leaves`): it
+  moves on for a while without entering the ball. It is assumed only at the end `T` of the
+  interval, where the velocity is the one after the collision.
+- At a simultaneous contact with two or more spheres only the conservation of energy is required. Such a motion need not be unique. In the limit that is studied here
   these events have probability tending to zero.
 
 That the trajectory is continuous is a theorem (`IsBilliardMotion.continuousOn`), because the
@@ -78,7 +79,9 @@ structure IsBilliardMotion (ε : ℝ) (C : Set Space3) (T : ℝ) (x v : ℝ → 
     ∃ κ : ℝ, v t - w = κ • (x t - c)
   /-- A collision conserves the kinetic energy of the particle. -/
   energy : ∀ t ∈ Ioc 0 T, ∀ w, IsIncomingVelocity x v t w → radiusSq (v t) = radiusSq w
-  /-- After a collision the particle leaves the sphere. -/
-  leaves : ∀ t ∈ Ioc 0 T, ∀ c ∈ C, radiusSq (x t - c) = ε ^ 2 → 0 ≤ (x t - c) ⬝ᵥ v t
+  /-- At the end of the interval the velocity is the one after the collision: at a contact the
+  particle does not move towards the centre. At earlier times this follows
+  (`IsBilliardMotion.leaves`). -/
+  leaves_end : 0 < T → ∀ c ∈ C, radiusSq (x T - c) = ε ^ 2 → 0 ≤ (x T - c) ⬝ᵥ v T
 
 end PhysicsMath.StatisticalMechanics.LorentzGas

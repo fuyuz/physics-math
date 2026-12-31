@@ -125,7 +125,7 @@ theorem IsHardSphereMotion.comp_perm (h : IsHardSphereMotion ε T x v) (σ : Equ
   refine ⟨fun t ht i j hij => h.outside t ht _ _ (σ.injective.ne hij), fun t ht => ?_,
     fun t ht => ?_, fun t ht w hw i hi => ?_, fun t ht w hw i j hb => ?_,
     fun t ht w hw i j hb => ?_, fun t ht w hw => ?_, fun t ht w hw => ?_,
-    fun t ht i j hb => h.leaves t ht _ _ ((hc _ i j).1 hb)⟩
+    fun hT i j hb => h.leaves_end hT _ _ ((hc _ i j).1 hb)⟩
   · exact (h.free_after t ht).mono fun s hs =>
       ⟨congrArg (fun f => f ∘ σ) hs.1, congrArg (fun f => f ∘ σ) hs.2⟩
   · obtain ⟨w, hw⟩ := h.free_before t ht
@@ -186,7 +186,7 @@ theorem IsHardSphereMotion.shift (h : IsHardSphereMotion ε T x v) {s S : ℝ} (
     fun t ht w hw => h.momentum_transfer _ (hIoc t ht) w (hin t w hw),
     fun t ht w hw => h.pair_energy _ (hIoc t ht) w (hin t w hw),
     fun t ht w hw => h.momentum _ (hIoc t ht) w (hin t w hw),
-    fun t ht w hw => h.energy _ (hIoc t ht) w (hin t w hw), fun t ht => h.leaves _ (hIoc t ht)⟩
+    fun t ht w hw => h.energy _ (hIoc t ht) w (hin t w hw), fun hS => h.leaves _ (hIoc _ ⟨hS, le_rfl⟩)⟩
   · have ht' : s + t ∈ Ico 0 T := ⟨add_nonneg hs ht.1, by linarith [ht.2]⟩
     refine ((hge t).eventually (h.free_after _ ht')).mono fun r hr => ⟨hr.1, hr.2.trans ?_⟩
     congr 2
@@ -277,7 +277,7 @@ theorem IsHardSphereMotion.glue {a b : ℝ} {x₁ v₁ x₂ v₂ : ℝ → Fin N
       h₁.pair_energy h₂.pair_energy,
     hat (fun _ u w => ∑ i, u i = ∑ i, w i) h₁.momentum h₂.momentum,
     hat (fun _ u w => ∑ i, radiusSq (u i) = ∑ i, radiusSq (w i)) h₁.energy h₂.energy,
-    fun t ht i j hc => ?_⟩
+    fun hab i j hc => ?_⟩
   · by_cases hta : t ≤ a
     · rw [hxl t hta]
       exact h₁.outside t ⟨ht.1, hta⟩ i j hij
@@ -313,14 +313,15 @@ theorem IsHardSphereMotion.glue {a b : ℝ} {x₁ v₁ x₂ v₂ : ℝ → Fin N
       refine ⟨hr.1.1, hr.1.2.trans ?_⟩
       congr 2
       ring
-  · by_cases hta : t ≤ a
-    · rw [hxl t hta] at hc ⊢
-      rw [hvl t hta]
-      exact h₁.leaves t (hIocl t ht hta) i j hc
+  · have ht : a + b ∈ Ioc 0 (a + b) := ⟨hab, le_rfl⟩
+    by_cases hta : a + b ≤ a
+    · rw [hxl _ hta] at hc ⊢
+      rw [hvl _ hta]
+      exact h₁.leaves _ (hIocl _ ht hta) i j hc
     · have hta' := not_le.1 hta
-      rw [hxr t hta'.le] at hc ⊢
-      rw [hvr t hta'.le]
-      exact h₂.leaves _ (hIocr t ht hta') i j hc
+      rw [hxr _ hta'.le] at hc ⊢
+      rw [hvr _ hta'.le]
+      exact h₂.leaves _ (hIocr _ ht hta') i j hc
 
 /-! ## Time reversal -/
 
@@ -416,7 +417,7 @@ theorem IsHardSphereMotion.reverse (h : IsHardSphereMotion ε T x v) {S : ℝ} (
   refine ⟨fun t ht => h.outside _ (hmaps ht),
     fun t ht => ?_, fun t ht => ⟨_, hin t ht⟩, fun t ht w hw i hfree => ?_,
     fun t ht w hw i j hc => ?_, fun t ht w hw i j hc => ?_, fun t ht w hw => ?_,
-    fun t ht w hw => ?_, fun t ht i j hc => ?_⟩
+    fun t ht w hw => ?_, fun hS i j hc => ?_⟩
   · have ht' : T - t ∈ Ioc 0 T := ⟨by linarith [ht.2], by linarith [ht.1]⟩
     obtain ⟨w, hw⟩ := h.free_before _ ht'
     have hev : ∀ᶠ r in 𝓝[≤] (T - t),
@@ -461,10 +462,11 @@ theorem IsHardSphereMotion.reverse (h : IsHardSphereMotion ε T x v) {S : ℝ} (
     rcases hcases t ht with ⟨hs, -⟩ | hs
     · rw [hs, incomingVelocity_zero]
     · exact (h.energy _ hs _ (horig t ht hs.1)).symm
-  · rcases hcases t ht with ⟨-, hn⟩ | hs
+  · have ht : S ∈ Ioc 0 S := ⟨hS, le_rfl⟩
+    rcases hcases S ht with ⟨-, hn⟩ | hs
     · exact absurd hc (hn i j)
-    · rw [Pi.neg_apply, Pi.neg_apply, neg_sub_neg, ← neg_sub (incomingVelocity x v (T - t) i),
+    · rw [Pi.neg_apply, Pi.neg_apply, neg_sub_neg, ← neg_sub (incomingVelocity x v (T - S) i),
         dotProduct_neg, neg_nonneg]
-      exact h.incoming_nonpos hs (horig t ht hs.1) hc
+      exact h.incoming_nonpos hs (horig S ht hs.1) hc
 
 end PhysicsMath.StatisticalMechanics.HardSpheres

@@ -39,6 +39,28 @@ namespace PhysicsMath.StatisticalMechanics.HardSpheres
 variable {N : ℕ} {ε T t : ℝ} {x v x' v' : ℝ → Fin N → Space3} {w w' y : Fin N → Space3}
   {i j k : Fin N}
 
+/-- **Two spheres in contact do not approach each other afterwards**: they move on for a while
+without overlapping. -/
+theorem IsHardSphereMotion.leaves (h : IsHardSphereMotion ε T x v) :
+    ∀ t ∈ Ioc 0 T, ∀ i j, InContact ε (x t) i j → 0 ≤ (x t i - x t j) ⬝ᵥ (v t i - v t j) := by
+  intro t ht i j hc
+  rcases ht.2.eq_or_lt with rfl | htT
+  · exact h.leaves_end ht.1 i j hc
+  refine dotProduct_nonneg_of_eventually_radiusSq_le ?_
+  have h1 : ∀ᶠ s in 𝓝[>] t, x s = x t + (s - t) • v t :=
+    ((h.free_after t ⟨ht.1.le, htT⟩).filter_mono (nhdsWithin_mono t Ioi_subset_Ici_self)).mono
+      fun s hs => hs.2
+  have h2 : ∀ᶠ s in 𝓝[>] t, s ∈ Icc 0 T :=
+    mem_of_superset (Ioo_mem_nhdsGT htT) fun s hs => ⟨(ht.1.trans hs.1).le, hs.2.le⟩
+  have hshift : Tendsto (fun τ : ℝ => t + τ) (𝓝[>] 0) (𝓝[>] t) := by
+    simp [Tendsto, map_add_left_nhdsGT]
+  filter_upwards [hshift.eventually (h1.and h2)] with τ hτ
+  have h3 := h.outside _ hτ.2 i j hc.1
+  rw [hτ.1, add_sub_cancel_left, ← hc.2] at h3
+  refine h3.trans_eq (congrArg radiusSq ?_)
+  simp only [Pi.add_apply, Pi.smul_apply, smul_sub]
+  abel
+
 /-- **The spheres do not jump**: they move on straight lines before and after every time. -/
 theorem IsHardSphereMotion.continuousOn (h : IsHardSphereMotion ε T x v) :
     ContinuousOn x (Icc 0 T) :=

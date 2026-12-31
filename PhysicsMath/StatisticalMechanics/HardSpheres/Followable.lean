@@ -60,7 +60,7 @@ theorem IsHardSphereMotion.congr (h : IsHardSphereMotion ε T x v) (hx : EqOn x'
   have hv1 : ∀ t ∈ Ioc 0 T, v' t = v t := fun t ht => hv (Ioc_subset_Icc_self ht)
   refine ⟨fun t ht i j hij => ?_, fun t ht => ?_, fun t ht => ?_,
     fun t ht w hw i hi => ?_, fun t ht w hw i j hc => ?_, fun t ht w hw i j hc => ?_,
-    fun t ht w hw => ?_, fun t ht w hw => ?_, fun t ht i j hc => ?_⟩
+    fun t ht w hw => ?_, fun t ht w hw => ?_, fun hT i j hc => ?_⟩
   · rw [hx ht]
     exact h.outside t ht i j hij
   · have ht' := Ico_subset_Icc_self ht
@@ -86,9 +86,10 @@ theorem IsHardSphereMotion.congr (h : IsHardSphereMotion ε T x v) (hx : EqOn x'
     exact h.momentum t ht w (hin t ht w hw)
   · rw [hv1 t ht]
     exact h.energy t ht w (hin t ht w hw)
-  · rw [hx1 t ht] at hc ⊢
-    rw [hv1 t ht]
-    exact h.leaves t ht i j hc
+  · have ht : T ∈ Ioc 0 T := ⟨hT, le_rfl⟩
+    rw [hx1 T ht] at hc ⊢
+    rw [hv1 T ht]
+    exact h.leaves_end hT i j hc
 
 theorem IsEternalMotion.isGlobalMotion (h : IsEternalMotion ε x v) : IsGlobalMotion ε x v := by
   intro T

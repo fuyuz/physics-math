@@ -101,7 +101,7 @@ theorem IsClearPath.isBilliardMotion (hε : 0 < ε) (hT : 0 ≤ T)
       fun t ht c hc => (h t ht c hc).ne'
     refine ⟨fun t ht c hc => ?_, fun t _ => ?_, fun t _ => ⟨w, hline t⟩,
       fun t _ w' hw' _ => ?_, fun t ht w' _ c hc hct => ?_, fun t _ w' hw' => ?_,
-      fun t ht c hc hct => ?_⟩
+      fun hT c hc hct => ?_⟩
     · rcases ht.1.eq_or_lt with h0 | h0
       · simpa [pathState, ← h0] using hy c hc
       · exact (h t ⟨h0, ht.2⟩ c hc).le
@@ -112,7 +112,7 @@ theorem IsClearPath.isBilliardMotion (hε : 0 < ε) (hT : 0 ≤ T)
     · exact absurd hct (hstrict t ht c hc)
     · rw [hw'.unique (hline t)]
       rfl
-    · exact absurd hct (hstrict t ht c hc)
+    · exact absurd hct (hstrict T ⟨hT, le_rfl⟩ c hc)
   | succ n ih =>
     obtain ⟨hs, hsT, hm, hwm, hc₁, hbefore, hat, htail⟩ := h
     set s := (p 0).1 with hsdef
@@ -189,7 +189,7 @@ theorem IsClearPath.isBilliardMotion (hε : 0 < ε) (hT : 0 ≤ T)
       exact (hat c hc hne).ne' h
     refine ⟨fun t ht c hc => ?_, fun t ht => ?_, fun t ht => ?_,
       fun t ht u hu hfree => ?_, fun t ht u hu c hc hct hone => ?_, fun t ht u hu => ?_,
-      fun t ht c hc hct => ?_⟩
+      fun hT c hc hct => ?_⟩
     · rcases lt_or_ge t s with hts | hts
       · rw [(hlt t hts).1]
         rcases ht.1.eq_or_lt with h0' | h0'
@@ -245,15 +245,17 @@ theorem IsClearPath.isBilliardMotion (hε : 0 < ε) (hT : 0 ≤ T)
         obtain rfl := hu.unique hu''
         rw [(hge t hts.le).2]
         exact hrec.energy _ (hmemT t ht hts) _ hu'
-    · rcases lt_trichotomy t s with hts | rfl | hts
-      · exact absurd hct (hfreeflight t ⟨ht.1, hts⟩ c hc)
-      · obtain rfl := honly c hc hct
+    · have ht : T ∈ Ioc 0 T := ⟨hT, le_rfl⟩
+      rcases lt_trichotomy T s with hts | hts | hts
+      · exact absurd hct (hfreeflight T ⟨hT, hts⟩ c hc)
+      · rw [hts] at hct ⊢
+        obtain rfl := honly c hc hct
         rw [hXs, hVs, hPc, smul_dotProduct, dotProduct_comm, hw', reflect_dotProduct hm,
           smul_eq_mul]
         exact mul_nonneg hε.le (by linarith)
-      · rw [(hge t hts.le).1] at hct ⊢
-        rw [(hge t hts.le).2]
-        exact hrec.leaves _ (hmemT t ht hts) c hc hct
+      · rw [(hge T hts.le).1] at hct ⊢
+        rw [(hge T hts.le).2]
+        exact hrec.leaves _ (hmemT T ht hts) c hc hct
 
 /-- Before the first contact the particle moves on a straight line. -/
 theorem IsBilliardMotion.free_flight {x v : ℝ → Space3} (h : IsBilliardMotion ε C T x v)
