@@ -17,6 +17,7 @@ probabilities of the outcomes are given by the Born rule.
 ## Main results
 - `spinOp_mul_add_mul`: `(a·σ)(b·σ) + (b·σ)(a·σ) = 2 (a·b)`
 - `tr_pauliOp_mul`: `Tr (σᵢ σⱼ) = 2 δᵢⱼ`
+- `exists_spinOp_eigenstate`: there are states of spin up and down along every direction
 - `born_spinMeasurement`: the probability of the outcome `a` is `(1 ± ⟨n·σ⟩)/2`
 - `expectation_spinOp_of_eigen`: in an eigenstate of `m·σ` with the eigenvalue `e`, the mean of
   `n·σ` is `e (m·n)`
@@ -145,6 +146,43 @@ theorem born_spinMeasurement (n : EuclideanSpace ℝ (Fin 3)) (hn : ‖n‖ = 1)
     Foundations.expectation]
   simp [Complex.mul_re]
   ring
+
+/-- For every unit vector `n` there is a state of spin `+1` and one of spin `-1` along `n`. -/
+theorem exists_spinOp_eigenstate {n : EuclideanSpace ℝ (Fin 3)} (hn : ‖n‖ = 1) (a : Fin 2) :
+    ∃ ψ : State Spinor, spinOp n ψ.vec = (sign a : ℂ) • ψ.vec := by
+  set P := (spinMeasurement n hn).proj a with hP
+  have hP' : P = (2⁻¹ : ℂ) • (1 + (sign a : ℂ) • spinOp n) := rfl
+  have hne : P ≠ 0 := fun h => by
+    have h2 : tr P = 1 := by
+      have h1 : tr (1 : Spinor →L[ℂ] Spinor) = 2 := by
+        change LinearMap.trace ℂ Spinor LinearMap.id = 2
+        rw [LinearMap.trace_id, finrank_euclideanSpace_fin, Nat.cast_ofNat]
+      have hadd : ∀ S T : Spinor →L[ℂ] Spinor, tr (S + T) = tr S + tr T := fun S T => by
+        simp [tr]
+      rw [hP', tr_smul, hadd, tr_smul, tr_spinOp, mul_zero, add_zero, h1]
+      norm_num
+    rw [h] at h2
+    simp [tr] at h2
+  obtain ⟨v, hv⟩ : ∃ v, P v ≠ 0 := by
+    by_contra h
+    push Not at h
+    exact hne (ContinuousLinearMap.ext h)
+  refine ⟨⟨(‖P v‖ : ℂ)⁻¹ • P v, by
+    rw [norm_smul, norm_inv, Complex.norm_real, norm_norm,
+      inv_mul_cancel₀ (norm_ne_zero_iff.mpr hv)]⟩, ?_⟩
+  have hSP : spinOp n * P = (sign a : ℂ) • P := by
+    have hs : (sign a : ℂ) * (sign a : ℂ) = 1 := by exact_mod_cast sign_mul_self a
+    refine ContinuousLinearMap.ext fun w => ?_
+    have h2 := congrArg (fun T : Spinor →L[ℂ] Spinor => T w) (spinOp_mul_self hn)
+    simp only [mul_apply_eq_comp, one_apply_eq_self] at h2
+    rw [hP']
+    simp only [mul_apply_eq_comp, _root_.smul_apply, _root_.add_apply, one_apply_eq_self,
+      map_smul, map_add, h2, smul_add, smul_smul]
+    rw [mul_left_comm, hs, mul_one, mul_comm (sign a : ℂ) 2⁻¹, add_comm]
+  have h := congrArg (fun T : Spinor →L[ℂ] Spinor => T v) hSP
+  simp only [mul_apply_eq_comp, _root_.smul_apply] at h
+  change spinOp n ((‖P v‖ : ℂ)⁻¹ • P v) = (sign a : ℂ) • (‖P v‖ : ℂ)⁻¹ • P v
+  rw [map_smul, h, smul_comm]
 
 /-- **In an eigenstate of `m·σ`** with the eigenvalue `e = ±1`, the mean of `n·σ` is
 `e (m·n)`. -/

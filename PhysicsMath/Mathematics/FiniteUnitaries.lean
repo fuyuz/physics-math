@@ -77,7 +77,8 @@ noncomputable def diagonalUnitary [DecidableEq ι] (c : ι → ℂ) (hc : ∀ i,
   unitaryOfOrthonormal _ (orthonormal_diagonal c hc)
 
 /-- The components of `diagonalUnitary c ψ`. -/
-theorem diagonalUnitary_apply [DecidableEq ι] (c : ι → ℂ) (hc : ∀ i, ‖c i‖ = 1) (ψ : EuclideanSpace ℂ ι)
+theorem diagonalUnitary_apply [DecidableEq ι] (c : ι → ℂ) (hc : ∀ i, ‖c i‖ = 1)
+    (ψ : EuclideanSpace ℂ ι)
     (j : ι) : diagonalUnitary c hc ψ j = c j * ψ j := by
   rw [diagonalUnitary, unitaryOfOrthonormal_apply_apply, Finset.sum_eq_single j]
   · simp [mul_comm]

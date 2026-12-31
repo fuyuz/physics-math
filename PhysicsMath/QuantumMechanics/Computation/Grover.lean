@@ -80,8 +80,9 @@ noncomputable def diffusion : EuclideanSpace ℂ α ≃ₗᵢ[ℂ] EuclideanSpac
 omit [DecidableEq α] in
 /-- The reflection at the uniform superposition maps each component to twice the mean minus
 itself. -/
-theorem diffusion_apply [Nonempty α] (ψ : EuclideanSpace ℂ α) (x : α) :
+theorem diffusion_apply (ψ : EuclideanSpace ℂ α) (x : α) :
     diffusion α ψ x = 2 * ((∑ y, ψ y) / Fintype.card α) - ψ x := by
+  have : Nonempty α := ⟨x⟩
   have h : (0 : ℝ) < Fintype.card α := by exact_mod_cast Fintype.card_pos
   have hs : ((√(Fintype.card α) : ℝ) : ℂ)⁻¹ * ((√(Fintype.card α) : ℝ) : ℂ)⁻¹
       = (Fintype.card α : ℂ)⁻¹ := by
@@ -108,7 +109,8 @@ noncomputable def groverState (S : Finset α) (k : ℕ) : EuclideanSpace ℂ α 
   (groverStep S)^[k] (uniformVec α)
 
 /-- The state after `k` rounds is a unit vector. -/
-theorem norm_groverState [Nonempty α] (S : Finset α) (k : ℕ) : ‖groverState S k‖ = 1 := by
+theorem norm_groverState {S : Finset α} (hS : S.Nonempty) (k : ℕ) : ‖groverState S k‖ = 1 := by
+  have : Nonempty α := ⟨hS.choose⟩
   induction k with
   | zero => exact norm_uniformVec
   | succ k ih =>
@@ -144,7 +146,7 @@ theorem sin_cos_groverAngle [Nonempty α] (S : Finset α) :
 
 /-- One round turns the pair of amplitudes `(a, b)` of marked and unmarked items into
 `(2m + a, 2m - b)`, where `m` is the mean after the oracle. -/
-theorem groverStep_toLp [Nonempty α] (S : Finset α) (a b : ℂ) :
+theorem groverStep_toLp (S : Finset α) (a b : ℂ) :
     groverStep S (WithLp.toLp 2 fun x => if x ∈ S then a else b)
       = WithLp.toLp 2 fun x =>
           if x ∈ S then
@@ -245,8 +247,8 @@ theorem groverState_apply {S : Finset α} (hS : S.Nonempty) (k : ℕ) :
 
 /-- **Grover's search**: after `k` rounds the probability of a marked item is
 `sin² ((2k + 1) θ)`, exactly. -/
-theorem born_groverState [Nonempty α] {S : Finset α} (hS : S.Nonempty) (k : ℕ) {p : α → ℝ}
-    (hp : IsBornDistribution (readRegister id) ⟨groverState S k, norm_groverState S k⟩ p) :
+theorem born_groverState {S : Finset α} (hS : S.Nonempty) (k : ℕ) {p : α → ℝ}
+    (hp : IsBornDistribution (readRegister id) ⟨groverState S k, norm_groverState hS k⟩ p) :
     ∑ x ∈ S, p x = sin ((2 * k + 1) * groverAngle S) ^ 2 := by
   have hM : (0 : ℝ) < S.card := by exact_mod_cast hS.card_pos
   have h : ∀ x ∈ S, p x = sin ((2 * k + 1) * groverAngle S) ^ 2 / S.card := fun x hx => by
@@ -268,9 +270,9 @@ theorem groverAngle_pos {S : Finset α} (hS : S.Nonempty) : 0 < groverAngle S :=
     (by exact_mod_cast Fintype.card_pos)))
 
 /-- After `⌊π/(4θ)⌋` rounds a marked item is found with probability at least `1 - M/N`. -/
-theorem born_groverState_optimal [Nonempty α] {S : Finset α} (hS : S.Nonempty) {p : α → ℝ}
+theorem born_groverState_optimal {S : Finset α} (hS : S.Nonempty) {p : α → ℝ}
     (hp : IsBornDistribution (readRegister id)
-      ⟨groverState S (groverRounds S), norm_groverState S _⟩ p) :
+      ⟨groverState S (groverRounds S), norm_groverState hS _⟩ p) :
     1 - (S.card : ℝ) / Fintype.card α ≤ ∑ x ∈ S, p x := by
   rw [born_groverState hS _ hp, ← cos_sq_groverAngle]
   have hθ := groverAngle_pos hS

@@ -164,7 +164,8 @@ private theorem sum_stdAddChar_castHom (hr : r ∣ N) (y : ZMod N) :
   have hsum : (∑ d, if ZMod.castHom hr (ZMod r) d = 0 then ZMod.stdAddChar (d * y) else 0)
       = ∑ d : K, χ d := by
     rw [← Finset.sum_filter]
-    exact Finset.sum_subtype _ (fun d => Finset.mem_filter.trans (and_iff_right (Finset.mem_univ d))) _
+    exact Finset.sum_subtype _
+      (fun d => Finset.mem_filter.trans (and_iff_right (Finset.mem_univ d))) _
   have hc : Nat.card K = N / r := card_ker_castHom hr
   rw [hsum, AddChar.sum_eq_ite, ← Nat.card_eq_fintype_card, hc]
   exact if_congr h0 rfl rfl

@@ -240,7 +240,8 @@ theorem isTripartiteNoSignalling_quantum (ρ : DensityOperator (H₁ ⊗[ℂ] (H
     fun b c x y z => by
       simp only [quantumTripartite]
       rw [← expectation_sum,
-        (isJointLocalMeasurement_jointMeasurement (M x) (jointMeasurement (N y) (R z))).sum_proj_fst]
+        (isJointLocalMeasurement_jointMeasurement (M x)
+          (jointMeasurement (N y) (R z))).sum_proj_fst]
   have hsnd : ∀ a c x y z,
       ∑ b, quantumTripartite ρ M N R a b c x y z = ρ.expectation
         (TensorProduct.mapL ((M x).proj a) (((R z).proj c).lTensor H₂)) := fun a c x y z => by

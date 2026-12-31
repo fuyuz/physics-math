@@ -62,6 +62,14 @@ structure IsInterceptResend (n : EuclideanSpace ℝ (Fin 3)) (χ : Fin 2 → Sta
   /-- The sender prepares an eigenstate of the spin along the axis of the basis. -/
   prepare : ∀ β c, spinOp (bb84Axis β) (ψ β c).vec = (sign c : ℂ) • (ψ β c).vec
 
+/-- **The data of the attack exist** for every direction of the eavesdropper. -/
+theorem exists_isInterceptResend {n : EuclideanSpace ℝ (Fin 3)} (hn : ‖n‖ = 1) :
+    ∃ (χ : Fin 2 → State Spinor) (ψ : Fin 2 → Fin 2 → State Spinor),
+      IsInterceptResend n χ ψ := by
+  choose χ hχ using fun e => exists_spinOp_eigenstate hn e
+  choose ψ hψ using fun β c => exists_spinOp_eigenstate (norm_bb84Axis β) c
+  exact ⟨χ, ψ, hχ, hψ⟩
+
 /-- The probability that the receiver, who measures along the unit vector `m`, obtains the other bit
 than `c`, when the eavesdropper has measured the state `ψ` along `n`: the sum over her outcomes `e`
 of the probability of `e` times the probability of the wrong outcome in `χ e`. -/

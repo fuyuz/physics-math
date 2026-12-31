@@ -10,8 +10,8 @@ An eavesdropper couples a system with a probe by a linear isometry `U : H → H 
 part of `K`; this is `ψ ⊗ e ↦ U' (ψ ⊗ e)` for a unitary operator `U'` and a fixed state `e` of the
 probe). If `U` leaves two states that are not orthogonal undisturbed, `U ψ = ψ ⊗ a` and
 `U φ = φ ⊗ b`, then `a = b`: the probe is in the same state, and so it is for every superposition of
-the two. In particular an attack that leaves the states `|0⟩`, `|1⟩` and `|+⟩` of the key
-distribution of Bennett and Brassard unchanged learns nothing.
+the two. In particular an attack that leaves the states `|0⟩` and `|+⟩` of the key distribution of
+Bennett and Brassard unchanged learns nothing.
 
 ## Physical assumptions
 None beyond the postulates of quantum mechanics and the composition postulate. That the attack is
@@ -20,7 +20,7 @@ an isometry on each system separately is an input that describes the eavesdroppe
 ## Main results
 - `probe_eq_of_inner_ne_zero`: the probe states of two undisturbed non-orthogonal states agree
 - `apply_eq_tmul_of_mem_span`: every superposition of the two leaves the probe in that state
-- `no_information_without_disturbance_bb84`: the attack on the states `|0⟩`, `|1⟩`, `|+⟩` learns
+- `no_information_without_disturbance_bb84`: an attack that leaves `|0⟩` and `|+⟩` unchanged learns
   nothing
 
 ## Not covered
@@ -81,16 +81,13 @@ theorem no_information_without_disturbance (U : H →ₗᵢ[ℂ] H ⊗[ℂ] K) {
   exact apply_eq_tmul_of_mem_span U hψ hφ hχ
 
 /-- **An attack on the key distribution of Bennett and Brassard that causes no disturbance learns
-nothing**: if the states `|0⟩`, `|1⟩` and `|+⟩` are left unchanged, the probe is left in the same
+nothing**: if the two states `|0⟩` and `|+⟩` are left unchanged, the probe is left in the same
 state for every input. -/
-theorem no_information_without_disturbance_bb84 (U : Spinor →ₗᵢ[ℂ] Spinor ⊗[ℂ] K)
-    {a₀ a₁ a₂ : K} (h0 : U !₂[1, 0] = !₂[1, 0] ⊗ₜ[ℂ] a₀) (h1 : U !₂[0, 1] = !₂[0, 1] ⊗ₜ[ℂ] a₁)
-    (hplus : U !₂[(√2 : ℂ)⁻¹, (√2 : ℂ)⁻¹]
-      = !₂[(√2 : ℂ)⁻¹, (√2 : ℂ)⁻¹] ⊗ₜ[ℂ] a₂) :
-    ∀ χ : Spinor, U χ = χ ⊗ₜ[ℂ] a₀ := by
+theorem no_information_without_disturbance_bb84 (U : Spinor →ₗᵢ[ℂ] Spinor ⊗[ℂ] K) {a b : K}
+    (h0 : U !₂[1, 0] = !₂[1, 0] ⊗ₜ[ℂ] a)
+    (hplus : U !₂[(√2 : ℂ)⁻¹, (√2 : ℂ)⁻¹] = !₂[(√2 : ℂ)⁻¹, (√2 : ℂ)⁻¹] ⊗ₜ[ℂ] b) :
+    ∀ χ : Spinor, U χ = χ ⊗ₜ[ℂ] a := by
   have hs : (√2 : ℂ)⁻¹ ≠ 0 := by simp
-  let zero : State Spinor := spinUp
-  let one : State Spinor := ⟨!₂[0, 1], by simp [EuclideanSpace.norm_eq, Fin.sum_univ_two]⟩
   let plus : State Spinor := ⟨!₂[(√2 : ℂ)⁻¹, (√2 : ℂ)⁻¹], by
     have h : ‖(√2 : ℂ)⁻¹‖ ^ 2 = 2⁻¹ := by
       rw [norm_inv, Complex.norm_real, Real.norm_eq_abs, inv_pow, sq_abs,
@@ -98,20 +95,16 @@ theorem no_information_without_disturbance_bb84 (U : Spinor →ₗᵢ[ℂ] Spino
     rw [EuclideanSpace.norm_eq, Fin.sum_univ_two]
     simp only [Matrix.cons_val_zero, Matrix.cons_val_one, h]
     norm_num⟩
-  have h02 : ⟪zero.vec, plus.vec⟫_ℂ ≠ 0 := by
+  have h02 : ⟪spinUp.vec, plus.vec⟫_ℂ ≠ 0 := by
     change ⟪(!₂[1, 0] : Spinor), !₂[(√2 : ℂ)⁻¹, (√2 : ℂ)⁻¹]⟫_ℂ ≠ 0
     rw [inner_spinor]
     simp [hs]
-  have h12 : ⟪one.vec, plus.vec⟫_ℂ ≠ 0 := by
-    change ⟪(!₂[0, 1] : Spinor), !₂[(√2 : ℂ)⁻¹, (√2 : ℂ)⁻¹]⟫_ℂ ≠ 0
-    rw [inner_spinor]
-    simp [hs]
-  have e02 : a₀ = a₂ := probe_eq_of_inner_ne_zero U (ψ := zero) (φ := plus) h0 hplus h02
-  have e12 : a₁ = a₂ := probe_eq_of_inner_ne_zero U (ψ := one) (φ := plus) h1 hplus h12
-  rw [e12, ← e02] at h1
   intro χ
-  refine apply_eq_tmul_of_mem_span U h0 h1 (Submodule.mem_span_pair.mpr ⟨χ 0, χ 1, ?_⟩)
+  refine no_information_without_disturbance U (ψ := spinUp) (φ := plus) h0 hplus h02
+    (Submodule.mem_span_pair.mpr ⟨χ 0 - χ 1, χ 1 * √2, ?_⟩)
+  have h2 : (√2 : ℂ) ≠ 0 := by simp
+  change (χ 0 - χ 1) • (!₂[1, 0] : Spinor) + (χ 1 * √2) • !₂[(√2 : ℂ)⁻¹, (√2 : ℂ)⁻¹] = χ
   ext i
-  fin_cases i <;> simp
+  fin_cases i <;> simp [h2]
 
 end PhysicsMath.QuantumMechanics.Cryptography
