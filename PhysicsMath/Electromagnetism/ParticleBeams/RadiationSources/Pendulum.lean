@@ -136,6 +136,38 @@ noncomputable def freeFirst (ν₀ θ : ℝ) : ℝ := ∫ t in (0 : ℝ)..1, cos
 noncomputable def freeSecond (ν₀ θ : ℝ) : ℝ :=
   ∫ t in (0 : ℝ)..1, -(sin (θ + ν₀ * t) * secondIntegral (fun r => cos (θ + ν₀ * r)) t)
 
+/-- The second integral of a continuous function is continuous. -/
+private theorem continuous_secondIntegral {g : ℝ → ℝ} (hg : Continuous g) :
+    Continuous (secondIntegral g) := by
+  have h2 : Continuous fun r => r * g r := continuous_id.mul hg
+  have e : secondIntegral g
+      = fun t => t * (∫ r in (0 : ℝ)..t, g r) - ∫ r in (0 : ℝ)..t, r * g r := funext fun t => by
+    rw [← intervalIntegral.integral_const_mul,
+      ← intervalIntegral.integral_sub ((hg.const_mul t).intervalIntegrable _ _)
+        (h2.intervalIntegrable _ _)]
+    simp only [secondIntegral, sub_mul]
+  rw [e]
+  exact (continuous_id.mul (continuous_primitive (fun _ _ => hg.intervalIntegrable _ _) 0)).sub
+    (continuous_primitive (fun _ _ => h2.intervalIntegrable _ _) 0)
+
+/-- A bound on `[0, 1]` bounds the integral over it. -/
+private theorem abs_integral_zero_one_le {f : ℝ → ℝ} {C : ℝ} (h : ∀ t ∈ Icc (0 : ℝ) 1, |f t| ≤ C) :
+    |∫ t in (0 : ℝ)..1, f t| ≤ C := by
+  have := norm_integral_le_of_norm_le_const (a := (0 : ℝ)) (b := 1) (C := C) (f := f) fun t ht => by
+    rw [uIoc_of_le zero_le_one] at ht
+    exact h t (Ioc_subset_Icc_self ht)
+  simpa using this
+
+/-- The remainder of the cosine at `x + d` when `d` is replaced by `a * e` in the linear term. -/
+private theorem abs_cos_remainder_le {a x d e C : ℝ} (hd : d ^ 2 ≤ C) (he : |d - a * e| ≤ C) :
+    |cos (x + d) - cos x - a * -(sin x * e)| ≤ C + C := by
+  have h : |sin x * (d - a * e)| ≤ C := by
+    rw [abs_mul]
+    exact (mul_le_of_le_one_left (abs_nonneg _) (abs_sin_le_one _)).trans he
+  rw [show cos (x + d) - cos x - a * -(sin x * e)
+      = (cos (x + d) - cos x + sin x * d) - sin x * (d - a * e) by ring]
+  exact (abs_sub _ _).trans (add_le_add ((abs_cos_taylor x d).trans hd) h)
+
 /-- **Expansion of the change of `ν`** to first and to second order in `a`. -/
 theorem IsPendulumMotion.expansion (h : IsPendulumMotion a ψ ν) {θ : ℝ} (hθ : ψ 0 = θ)
     (hν : ν 0 = ν₀) :
@@ -171,18 +203,7 @@ theorem IsPendulumMotion.expansion (h : IsPendulumMotion a ψ ν) {θ : ℝ} (h�
     rw [e, abs_mul, ← sq_abs, sq]
     exact mul_le_mul_of_nonneg_left (abs_secondIntegral_le ht hcos) (abs_nonneg a)
   have hfree : Continuous fun t => cos (θ + ν₀ * t) := by fun_prop
-  have hDc : Continuous D := by
-    have e : D = fun t => t * (∫ r in (0 : ℝ)..t, cos (θ + ν₀ * r))
-        - ∫ r in (0 : ℝ)..t, r * cos (θ + ν₀ * r) := funext fun t => by
-      have h2 : Continuous fun r => r * cos (θ + ν₀ * r) := continuous_id.mul hfree
-      rw [hD, ← intervalIntegral.integral_const_mul,
-        ← intervalIntegral.integral_sub ((hfree.const_mul t).intervalIntegrable _ _)
-          (h2.intervalIntegrable _ _)]
-      simp only [secondIntegral, sub_mul]
-    rw [e]
-    exact (continuous_id.mul (continuous_primitive (fun _ _ => hfree.intervalIntegrable _ _)
-      0)).sub (continuous_primitive (fun _ _ =>
-        (continuous_id.mul hfree).intervalIntegrable _ _) 0)
+  have hDc : Continuous D := continuous_secondIntegral hfree
   have hI : IntervalIntegrable (fun t => cos (ψ t) - cos (θ + ν₀ * t)) volume 0 1 :=
     (hc.sub hfree).intervalIntegrable _ _
   have hJ : Continuous fun t => -(sin (θ + ν₀ * t) * D t) :=
@@ -191,17 +212,11 @@ theorem IsPendulumMotion.expansion (h : IsPendulumMotion a ψ ν) {θ : ℝ} (h�
     rw [hΔ, freeFirst, ← mul_sub, ← intervalIntegral.integral_sub (hc.intervalIntegrable _ _)
       (hfree.intervalIntegrable _ _), abs_mul, ← sq_abs, sq]
     refine mul_le_mul_of_nonneg_left ?_ (abs_nonneg a)
-    have := norm_integral_le_of_norm_le_const (a := (0 : ℝ)) (b := 1) (C := |a|)
-      (f := fun t => cos (ψ t) - cos (θ + ν₀ * t)) fun t ht => by
-        rw [uIoc_of_le zero_le_one] at ht
-        exact hcos t (Ioc_subset_Icc_self ht)
-    simpa using this
+    exact abs_integral_zero_one_le hcos
   refine ⟨first, ?_, ?_⟩
   · rw [hΔ, abs_mul]
     refine mul_le_of_le_one_right (abs_nonneg a) ?_
-    have := norm_integral_le_of_norm_le_const (a := (0 : ℝ)) (b := 1) (C := 1)
-      (f := fun t => cos (ψ t)) fun t _ => abs_cos_le_one _
-    simpa using this
+    exact abs_integral_zero_one_le fun t _ => abs_cos_le_one _
   have e : (ν 1 - ν₀) - a * freeFirst ν₀ θ - a ^ 2 * freeSecond ν₀ θ
       = a * ∫ t in (0 : ℝ)..1,
         (cos (ψ t) - cos (θ + ν₀ * t) - a * -(sin (θ + ν₀ * t) * D t)) := by
@@ -211,23 +226,9 @@ theorem IsPendulumMotion.expansion (h : IsPendulumMotion a ψ ν) {θ : ℝ} (h�
     ring
   rw [e, abs_mul, show 2 * |a| ^ 3 = |a| * (2 * a ^ 2) by rw [← sq_abs a]; ring]
   refine mul_le_mul_of_nonneg_left ?_ (abs_nonneg a)
-  have := norm_integral_le_of_norm_le_const (a := (0 : ℝ)) (b := 1) (C := 2 * a ^ 2)
-    (f := fun t => cos (ψ t) - cos (θ + ν₀ * t) - a * -(sin (θ + ν₀ * t) * D t)) fun t ht => by
-      rw [uIoc_of_le zero_le_one] at ht
-      have ht' := Ioc_subset_Icc_self ht
-      have h1 := abs_cos_taylor (θ + ν₀ * t) (d t)
-      have h2 : d t ^ 2 ≤ a ^ 2 := sq_le_sq.2 (hdle t ht')
-      have h3 : |sin (θ + ν₀ * t) * (d t - a * D t)| ≤ a ^ 2 := by
-        rw [abs_mul]
-        exact (mul_le_of_le_one_left (abs_nonneg _) (abs_sin_le_one _)).trans (hdD t ht')
-      have e : cos (ψ t) - cos (θ + ν₀ * t) - a * -(sin (θ + ν₀ * t) * D t)
-          = (cos (θ + ν₀ * t + d t) - cos (θ + ν₀ * t) + sin (θ + ν₀ * t) * d t)
-            - sin (θ + ν₀ * t) * (d t - a * D t) := by
-        rw [hph t]
-        ring
-      rw [norm_eq_abs, e, two_mul]
-      exact (abs_sub _ _).trans (add_le_add (h1.trans h2) h3)
-  simpa using this
+  refine abs_integral_zero_one_le fun t ht => ?_
+  rw [hph t, two_mul]
+  exact abs_cos_remainder_le (sq_le_sq.2 (hdle t ht)) (hdD t ht)
 
 /-- The change of `ν` depends continuously on the initial phase. -/
 theorem IsPendulumMotion.continuous_final_rate (h : ∀ θ, IsPendulumMotion a (P θ) (N θ))

@@ -126,6 +126,46 @@ theorem courantSnyderForm_nonneg (hβ : 0 < β) (h : β * γ - α ^ 2 = 1) (y : 
   rw [mul_courantSnyderForm h]
   positivity
 
+/-- **The phase advance and the Courant–Snyder parameters are determined by the matrix.** -/
+theorem IsTwiss.unique {μ' α' β' γ' : ℝ} (hT : IsTwiss M μ α β γ) (h : IsTwiss M μ' α' β' γ') :
+    μ' = μ ∧ α' = α ∧ β' = β ∧ γ' = γ := by
+  have entries : ∀ {μ α β γ : ℝ}, IsTwiss M μ α β γ →
+      M 0 0 = cos μ + α * sin μ ∧ M 0 1 = β * sin μ ∧ M 1 0 = -(γ * sin μ) ∧
+        M 1 1 = cos μ - α * sin μ := fun h => by simp [h.eq, oneTurnMatrix]
+  obtain ⟨d00, d01, d10, d11⟩ := entries hT
+  obtain ⟨e00, e01, e10, e11⟩ := entries h
+  have hcos : cos μ' = cos μ := by linear_combination (d00 + d11 - e00 - e11) / 2
+  have hsin : sin μ' = sin μ := by
+    have hsq : sin μ' ^ 2 = sin μ ^ 2 := by rw [sin_sq, sin_sq, hcos]
+    refine (sq_eq_sq_iff_eq_or_eq_neg.1 hsq).resolve_right fun hn => ?_
+    have h0 : (β' + β) * sin μ = 0 := by
+      rw [hn] at e01
+      linear_combination e01 - d01
+    linarith [(mul_eq_zero.1 h0).resolve_right hT.sin_ne_zero, h.pos, hT.pos]
+  have hμ : μ' = μ := by
+    have hA : (μ' : Real.Angle) = μ := Real.Angle.cos_sin_inj hcos hsin
+    obtain ⟨k, hk⟩ := Real.Angle.angle_eq_iff_two_pi_dvd_sub.1 hA
+    have hk0 : k = 0 := by
+      have h3 : (k : ℝ) < 1 := by
+        have : 2 * π * k < 2 * π * 1 := by linarith [h.mem.2, hT.mem.1]
+        exact lt_of_mul_lt_mul_left this two_pi_pos.le
+      have h4 : (-1 : ℝ) < k := by
+        have : 2 * π * (-1) < 2 * π * k := by linarith [h.mem.1, hT.mem.2]
+        exact lt_of_mul_lt_mul_left this two_pi_pos.le
+      have h3' : k < 1 := by exact_mod_cast h3
+      have h4' : -1 < k := by exact_mod_cast h4
+      lia
+    rw [hk0, Int.cast_zero, mul_zero] at hk
+    exact sub_eq_zero.1 hk
+  refine ⟨hμ, mul_right_cancel₀ hT.sin_ne_zero ?_, mul_right_cancel₀ hT.sin_ne_zero ?_,
+    mul_right_cancel₀ hT.sin_ne_zero ?_⟩
+  · rw [hsin, hcos] at e00
+    linear_combination d00 - e00
+  · rw [hsin] at e01
+    linear_combination d01 - e01
+  · rw [hsin] at e10
+    linear_combination e10 - d10
+
 /-- **The Twiss parameters exist and are unique** if `|tr M| < 2`. -/
 theorem existsUnique_isTwiss (hd : M.det = 1) (ht : |M.trace| < 2) :
     ∃! p : ℝ × ℝ × ℝ × ℝ, IsTwiss M p.1 p.2.1 p.2.2.1 p.2.2.2 := by
@@ -172,51 +212,11 @@ theorem existsUnique_isTwiss (hd : M.det = 1) (ht : |M.trace| < 2) :
       simp only [oneTurnMatrix, Fin.zero_eta, Fin.mk_one, of_apply, cons_val', cons_val_zero,
         cons_val_one, cons_val_fin_one, hα, hβ, hγ, hcos, hc] <;>
       field_simp <;> ring
-  refine ⟨(μ, α, β, γ), ⟨hsin, hn, hμ, hs0, heq⟩, ?_⟩
+  have hT : IsTwiss M μ α β γ := ⟨hsin, hn, hμ, hs0, heq⟩
+  refine ⟨(μ, α, β, γ), hT, ?_⟩
   rintro ⟨μ', α', β', γ'⟩ h
-  have e := h.eq
-  have e00 : M 0 0 = cos μ' + α' * sin μ' := by simp [e, oneTurnMatrix]
-  have e01 : M 0 1 = β' * sin μ' := by simp [e, oneTurnMatrix]
-  have e10 : M 1 0 = -(γ' * sin μ') := by simp [e, oneTurnMatrix]
-  have e11 : M 1 1 = cos μ' - α' * sin μ' := by simp [e, oneTurnMatrix]
-  have hcos' : cos μ' = cos μ := by
-    rw [hcos, hc, e00, e11]
-    ring
-  have hsin' : sin μ' = sin μ := by
-    have hsq : sin μ' ^ 2 = sin μ ^ 2 := by rw [sin_sq, sin_sq, hcos']
-    refine (sq_eq_sq_iff_eq_or_eq_neg.1 hsq).resolve_right fun hn => ?_
-    have h01 : M 0 1 / sin μ = -β' := by
-      rw [e01, hn]
-      field_simp
-    rw [← hβ] at h01
-    have hβ0 : 0 < β := hsin
-    linarith [h.pos]
-  have hμ' : μ' = μ := by
-    have hA : (μ' : Real.Angle) = μ := Real.Angle.cos_sin_inj hcos' hsin'
-    obtain ⟨k, hk⟩ := Real.Angle.angle_eq_iff_two_pi_dvd_sub.1 hA
-    have hk0 : k = 0 := by
-      have h3 : (k : ℝ) < 1 := by
-        have : 2 * π * k < 2 * π * 1 := by linarith [h.mem.2, hμ.1]
-        exact lt_of_mul_lt_mul_left this two_pi_pos.le
-      have h4 : (-1 : ℝ) < k := by
-        have : 2 * π * (-1) < 2 * π * k := by linarith [h.mem.1, hμ.2]
-        exact lt_of_mul_lt_mul_left this two_pi_pos.le
-      have h3' : k < 1 := by exact_mod_cast h3
-      have h4' : -1 < k := by exact_mod_cast h4
-      lia
-    rw [hk0, Int.cast_zero, mul_zero] at hk
-    exact sub_eq_zero.1 hk
-  have h1' : α' = α := by
-    rw [hα, e00, e11, hsin']
-    field_simp
-    ring
-  have h2' : β' = β := by
-    rw [hβ, e01, hsin']
-    field_simp
-  have h3' : γ' = γ := by
-    rw [hγ, e10, hsin']
-    field_simp
-  rw [hμ', h1', h2', h3']
+  obtain ⟨h1, h2, h3, h4⟩ : μ' = μ ∧ α' = α ∧ β' = β ∧ γ' = γ := hT.unique h
+  rw [h1, h2, h3, h4]
 
 /-- The state after `n` periods has `|x_n| ≤ √(εβ)`, `ε` the invariant of the first state. -/
 theorem IsTwiss.abs_pow_mulVec_le (h : IsTwiss M μ α β γ) (y : Fin 2 → ℝ) (n : ℕ) :

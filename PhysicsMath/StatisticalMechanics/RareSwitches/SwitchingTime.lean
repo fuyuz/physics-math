@@ -108,6 +108,67 @@ private theorem tendsto_count_div {b w : ℝ} (hb : 0 < b) (hw : 0 < w) :
   rw [add_zero, mul_comm w]
   ring
 
+/-- One term of the passage time is at most `e^{(M + ε)V}/(V w₀)`, where `M` bounds the rise of
+the quasi-potential and `w₀` the rate up from below. -/
+private theorem volumeWeight_ratio_le {V : ℝ} (h : AdmissibleRates wUp wDown b) (hV : 0 < V)
+    {z k : ℕ}
+    (hz : (z : ℝ) ≤ b * V) (hk : (k : ℝ) ≤ b * V) {v M η ε w₀ : ℝ}
+    (h1 : |quasiPotential wUp wDown (z / V)
+      - -log (volumeWeight wUp wDown V ⌊(z : ℝ) / V * V⌋₊) / V| < η)
+    (h2 : |quasiPotential wUp wDown (k / V)
+      - -log (volumeWeight wUp wDown V ⌊(k : ℝ) / V * V⌋₊) / V| < η)
+    (hM : quasiPotential wUp wDown v - quasiPotential wUp wDown (z / V) ≤ M)
+    (hkv : quasiPotential wUp wDown (k / V) - quasiPotential wUp wDown v < η)
+    (hw : 0 < w₀) (hw₀ : w₀ ≤ wUp (k / V)) (hε : 3 * η ≤ ε) :
+    volumeWeight wUp wDown V z / (volumeWeight wUp wDown V k * (V * wUp (k / V)))
+      ≤ exp ((M + ε) * V) / (V * w₀) := by
+  rw [div_mul_cancel₀ _ hV.ne', Nat.floor_natCast, abs_lt] at h1 h2
+  obtain ⟨he, hl⟩ := term_eq (c := V * wUp (k / V)) (h.volumeWeight_pos hV hz)
+    (h.volumeWeight_pos hV hk) V
+  rw [he]
+  refine div_le_div₀ (exp_pos _).le (exp_le_exp.2 ?_) (mul_pos hV hw)
+    (mul_le_mul_of_nonneg_left hw₀ hV.le)
+  rw [hl hV.ne']
+  refine mul_le_mul_of_nonneg_right ?_ hV.le
+  linarith [h1.1, h1.2, h2.1, h2.2]
+
+/-- Every single term is a lower bound for the passage time. -/
+private theorem volumeWeight_ratio_le_switchingTime {V : ℝ} (h : AdmissibleRates wUp wDown b)
+    (hV : 0 < V)
+    (hNb : (⌊y * V⌋₊ : ℝ) ≤ b * V) {z k : ℕ} (hzk : z ≤ k) (hXk : ⌊x * V⌋₊ ≤ k)
+    (hkN : k < ⌊y * V⌋₊) :
+    volumeWeight wUp wDown V z / (volumeWeight wUp wDown V k * (V * wUp (k / V)))
+      ≤ switchingTime wUp wDown V x y := by
+  have hcast : ∀ i < ⌊y * V⌋₊, (i : ℝ) ≤ b * V := fun i hi =>
+    le_trans (by exact_mod_cast hi.le) hNb
+  have hpos : ∀ i < ⌊y * V⌋₊, 0 < volumeWeight wUp wDown V i := fun i hi =>
+    h.volumeWeight_pos hV (hcast i hi)
+  have hup : ∀ i < ⌊y * V⌋₊, 0 < wUp (i / V) := fun i hi =>
+    h.up_pos _ ⟨by positivity, (div_le_iff₀ hV).2 (hcast i hi)⟩
+  have hsum : ∀ i < ⌊y * V⌋₊, ∀ j ∈ Finset.range (i + 1), 0 ≤ volumeWeight wUp wDown V j :=
+    fun i hi j hj => (hpos j (lt_of_le_of_lt (Nat.lt_succ_iff.1 (Finset.mem_range.1 hj)) hi)).le
+  have hsummand : ∀ i ∈ Finset.Ico ⌊x * V⌋₊ ⌊y * V⌋₊,
+      0 ≤ (∑ j ∈ Finset.range (i + 1), volumeWeight wUp wDown V j)
+        / (volumeWeight wUp wDown V i * (V * wUp (i / V))) := fun i hi => by
+    have hiN := (Finset.mem_Ico.1 hi).2
+    exact div_nonneg (Finset.sum_nonneg (hsum i hiN))
+      (mul_nonneg (hpos i hiN).le (mul_nonneg hV.le (hup i hiN).le))
+  refine le_trans ?_ (Finset.single_le_sum hsummand (Finset.mem_Ico.2 ⟨hXk, hkN⟩))
+  exact div_le_div_of_nonneg_right
+    (Finset.single_le_sum (hsum k hkN) (Finset.mem_range.2 (Nat.lt_succ_of_le hzk)))
+    (mul_nonneg (hpos k hkN).le (mul_nonneg hV.le (hup k hkN).le))
+
+private theorem tendsto_log_mul_div {w : ℝ} (hw : w ≠ 0) :
+    Tendsto (fun V : ℝ => log (V * w) / V) atTop (𝓝 0) := by
+  have h1 : Tendsto (fun V : ℝ => log V / V) atTop (𝓝 0) := by
+    simpa using tendsto_pow_log_div_mul_add_atTop 1 0 1 one_ne_zero
+  have h2 := h1.add (tendsto_const_nhds.div_atTop tendsto_id
+    : Tendsto (fun V : ℝ => log w / V) atTop (𝓝 0))
+  rw [add_zero] at h2
+  refine h2.congr' ?_
+  filter_upwards [eventually_gt_atTop 0] with V hV
+  rw [log_mul hV.ne' hw, add_div]
+
 /-- The upper bound: all terms are at most `e^{V (M + ε)}/(V min w₊)`. -/
 private theorem eventually_switchingTime_le (h : AdmissibleRates wUp wDown b) (hx : 0 ≤ x)
     (hxy : x < y) (hy : y ≤ b) {M ε : ℝ} (hε : 0 < ε)
@@ -168,19 +229,12 @@ private theorem eventually_switchingTime_le (h : AdmissibleRates wUp wDown b) (h
       have hzk : (z : ℝ) / V ≤ k / V := div_le_div_of_nonneg_right (by exact_mod_cast hz) hV.le
       have hzb : (z : ℝ) / V ∈ Icc 0 b := ⟨by positivity, hzk.trans hky.2⟩
       have hzV : (z : ℝ) ≤ b * V := (div_le_iff₀ hV).1 hzb.2
-      have pz := h.volumeWeight_pos hV hzV
-      have pk := h.volumeWeight_pos hV hkb
       have h1 := e1 _ hzb
       have h2 := e1 _ hky
-      rw [div_mul_cancel₀ _ hV.ne', Nat.floor_natCast, Real.dist_eq, abs_lt] at h1 h2
-      have h3 := hM (z / V) v hzb.1 (hzk.trans (le_max_left _ _)) hvI
-      obtain ⟨he, hl⟩ := term_eq (c := V * wUp (k / V)) pz pk V
-      rw [he, hB]
-      refine div_le_div₀ (exp_pos _).le (exp_le_exp.2 ?_) (mul_pos hV hw0)
-        (mul_le_mul_of_nonneg_left (hmin hky) hV.le)
-      rw [hl hV.ne']
-      refine mul_le_mul_of_nonneg_right ?_ hV.le
-      linarith [h1.1, h1.2, h2.1, h2.2, hkv]
+      rw [Real.dist_eq] at h1 h2
+      exact volumeWeight_ratio_le h hV hzV hkb h1 h2
+        (hM (z / V) v hzb.1 (hzk.trans (le_max_left _ _)) hvI) hkv hw0 (hmin hky)
+        (by linarith)
     rw [Finset.sum_div]
     refine (Finset.sum_le_sum hsum).trans ?_
     rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul, Nat.cast_add_one]
@@ -216,15 +270,7 @@ private theorem eventually_le_switchingTime (h : AdmissibleRates wUp wDown b) (h
   have hw1 : 0 < wUp z₁ := h.up_pos _ hz₁
   have hW := tendstoUniformlyOn_log_volumeWeight h
   rw [Metric.tendstoUniformlyOn_iff] at hW
-  have hcount : Tendsto (fun V : ℝ => log (V * wUp z₁) / V) atTop (𝓝 0) := by
-    have h1 : Tendsto (fun V : ℝ => log V / V) atTop (𝓝 0) := by
-      simpa using tendsto_pow_log_div_mul_add_atTop 1 0 1 one_ne_zero
-    have h2 := h1.add (tendsto_const_nhds.div_atTop tendsto_id
-      : Tendsto (fun V : ℝ => log (wUp z₁) / V) atTop (𝓝 0))
-    rw [add_zero] at h2
-    refine h2.congr' ?_
-    filter_upwards [eventually_gt_atTop 0] with V hV
-    rw [log_mul hV.ne' hw1.ne', add_div]
+  have hcount := tendsto_log_mul_div hw1.ne'
   filter_upwards [hW (ε / 3) (by positivity), hcount.eventually_lt_const (show (0 : ℝ) < ε / 3 by
     positivity), eventually_gt_atTop 0, eventually_gt_atTop (1 / (y - v))] with V e1 e2 hV hVy
   set N := ⌊y * V⌋₊ with hN
@@ -246,24 +292,12 @@ private theorem eventually_le_switchingTime (h : AdmissibleRates wUp wDown b) (h
     h.volumeWeight_pos hV (hcast i hi)
   have hmem : ∀ i < N, (i : ℝ) / V ∈ Icc 0 b := fun i hi =>
     ⟨by positivity, (div_le_iff₀ hV).2 (hcast i hi)⟩
-  have hsummand : ∀ i ∈ Finset.Ico ⌊x * V⌋₊ N,
-      0 ≤ (∑ j ∈ Finset.range (i + 1), volumeWeight wUp wDown V j)
-        / (volumeWeight wUp wDown V i * (V * wUp (i / V))) := fun i hi => by
-    have hiN := (Finset.mem_Ico.1 hi).2
-    refine div_nonneg (Finset.sum_nonneg fun j hj => (hpos j ?_).le)
-      (mul_nonneg (hpos i hiN).le (mul_nonneg hV.le (h.up_pos _ (hmem i hiN)).le))
-    exact lt_of_le_of_lt (Nat.lt_succ_iff.1 (Finset.mem_range.1 hj)) hiN
   have hzN : z < N := hzk.trans_lt hkN
   have pz := hpos z hzN
   have pk := hpos k hkN
   have hlow : volumeWeight wUp wDown V z / (volumeWeight wUp wDown V k * (V * wUp (k / V)))
-      ≤ switchingTime wUp wDown V x y := by
-    refine le_trans ?_ (Finset.single_le_sum hsummand (Finset.mem_Ico.2 ⟨hXk, hkN⟩))
-    refine div_le_div_of_nonneg_right ?_
-      (mul_nonneg pk.le (mul_nonneg hV.le (h.up_pos _ (hmem k hkN)).le))
-    exact Finset.single_le_sum (f := fun j => volumeWeight wUp wDown V j)
-      (fun j hj => (hpos j (lt_of_le_of_lt (Nat.lt_succ_iff.1 (Finset.mem_range.1 hj)) hkN)).le)
-      (Finset.mem_range.2 (Nat.lt_succ_of_le hzk))
+      ≤ switchingTime wUp wDown V x y :=
+    volumeWeight_ratio_le_switchingTime h hV hNb hzk hXk hkN
   have hwk := h.up_pos _ (hmem k hkN)
   have hT : 0 < switchingTime wUp wDown V x y :=
     lt_of_lt_of_le (div_pos pz (mul_pos pk (mul_pos hV hwk))) hlow
