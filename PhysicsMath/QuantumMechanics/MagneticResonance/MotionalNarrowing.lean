@@ -296,6 +296,168 @@ private theorem energy_rate_le (hd : IsDistribution π) (hπ : IsStationaryDistr
   have h5 := mul_le_mul_of_nonneg_left hD hlam.le
   linarith
 
+/-- The motion of the mean `∑ πₖ gₖ`: the jumps do not change it, so it turns with the mean
+frequency `Ωb`, up to the correlation of frequencies and deviations from the mean. -/
+private theorem sum_weight_mul_rate (hd : IsDistribution π) (hπ : IsStationaryDistribution r π)
+    (lam Ωb : ℝ) (hΩb : ∑ k, π k * Ω k = Ωb) (g : ι → ℂ) :
+    ∑ k, (π k : ℂ) * ((lam : ℂ) * ∑ j, (jumpRate r k j : ℂ) * (g j - g k) + Ω k * I * g k)
+      = Ωb * I * (∑ k, (π k : ℂ) * g k)
+        + I * ∑ k, (π k : ℂ) * ((Ω k - Ωb : ℝ) : ℂ) * (g k - ∑ j, (π j : ℂ) * g j) := by
+  set m : ℂ := ∑ k, (π k : ℂ) * g k with hm
+  have hL : ∑ k, (π k : ℂ) * ∑ j, (jumpRate r k j : ℂ) * (g j - g k) = 0 := by
+    refine Complex.ext ?_ ?_
+    · simp only [re_sum, re_ofReal_mul, sub_re, zero_re]
+      exact sum_stationary_generator hπ fun k => (g k).re
+    · simp only [im_sum, im_ofReal_mul, sub_im, zero_im]
+      exact sum_stationary_generator hπ fun k => (g k).im
+  have hsum : ∑ k, (π k : ℂ) * (g k - m) = 0 := by
+    simp only [mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul, ← ofReal_sum, hd.sum_eq_one,
+      ofReal_one, one_mul, ← hm, sub_self]
+  have h1 : ∀ k, (π k : ℂ) * ((lam : ℂ) * (∑ j, (jumpRate r k j : ℂ) * (g j - g k))
+        + Ω k * I * g k)
+      = lam * ((π k : ℂ) * ∑ j, (jumpRate r k j : ℂ) * (g j - g k))
+        + I * (π k * ((Ω k - Ωb : ℝ) : ℂ) * (g k - m))
+        + Ωb * I * (π k * (g k - m)) + I * m * ((π k * Ω k : ℝ) : ℂ) := fun k => by
+    push_cast
+    ring
+  simp only [h1, Finset.sum_add_distrib, ← Finset.mul_sum, hL, hsum, ← ofReal_sum, hΩb]
+  ring
+
+/-- **Fast jumps keep the states together**: the mean square deviation of the phase factors from
+their mean stays below `(M/(lam γ))²`. -/
+private theorem sum_normSq_deviation_le (hd : IsDistribution π)
+    (hπ : IsStationaryDistribution r π) {γ lam M : ℝ} (hγ : 0 < γ) (hlam : 0 < lam)
+    (hM0 : 0 ≤ M) (hΩM : ∀ k, |Ω k| ≤ M)
+    (hP : ∀ f : ι → ℝ, ∑ k, π k * f k = 0 → γ * ∑ k, π k * f k ^ 2 ≤ chainDirichletForm r π f)
+    {g : ι → ℝ → ℂ} {gb e : ℝ → ℂ} {Ωb : ℝ} (g0 : ∀ k, g k 0 = 1)
+    (hgb : ∀ s, gb s = ∑ k, (π k : ℂ) * g k s)
+    (gd : ∀ k s, HasDerivAt (g k)
+      ((lam : ℂ) * ∑ j, (jumpRate r k j : ℂ) * (g j s - g k s) + Ω k * I * g k s) s)
+    (gbd : ∀ s, HasDerivAt gb (Ωb * I * gb s + e s) s) (hgbn : ∀ s, 0 ≤ s → ‖gb s‖ ≤ 1)
+    {s : ℝ} (hs : 0 ≤ s) :
+    ∑ k, π k * ((g k s - gb s).re ^ 2 + (g k s - gb s).im ^ 2) ≤ (M / (lam * γ)) ^ 2 := by
+  set h : ι → ℝ → ℂ := fun k s => g k s - gb s with hh
+  have hsum : ∀ s, ∑ k, (π k : ℂ) * h k s = 0 := fun s => by
+    simp only [hh, mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul, ← ofReal_sum,
+      hd.sum_eq_one, ofReal_one, one_mul, ← hgb, sub_self]
+  have hsum_re : ∀ s, ∑ k, π k * (h k s).re = 0 := fun s => by
+    have := congrArg re (hsum s)
+    simpa only [re_sum, re_ofReal_mul, zero_re] using this
+  have hsum_im : ∀ s, ∑ k, π k * (h k s).im = 0 := fun s => by
+    have := congrArg im (hsum s)
+    simpa only [im_sum, im_ofReal_mul, zero_im] using this
+  set E : ℝ → ℝ := fun s => ∑ k, π k * ((h k s).re ^ 2 + (h k s).im ^ 2) with hE
+  set B : ℝ := (M / (lam * γ)) ^ 2 with hB
+  have hEd : ∀ s, 0 ≤ s → ∃ E', E' + lam * γ * (E s - B) ≤ 0 ∧ HasDerivAt E E' s := by
+    intro s hs
+    set u : ι → ℂ := fun k => (lam : ℂ) * ∑ j, (jumpRate r k j : ℂ) * (g j s - g k s)
+      + Ω k * I * g k s - (Ωb * I * gb s + e s) with hu
+    have hhd : ∀ k, HasDerivAt (h k) (u k) s := fun k => (gd k s).sub (gbd s)
+    have hre : ∀ k, HasDerivAt (fun s => (h k s).re) (u k).re s := fun k =>
+      reCLM.hasFDerivAt.comp_hasDerivAt s (hhd k)
+    have him : ∀ k, HasDerivAt (fun s => (h k s).im) (u k).im s := fun k =>
+      imCLM.hasFDerivAt.comp_hasDerivAt s (hhd k)
+    have hEd := HasDerivAt.fun_sum (u := Finset.univ) fun k _ =>
+      (((hre k).fun_pow 2).add ((him k).fun_pow 2)).const_mul (π k)
+    refine ⟨_, ?_, hEd⟩
+    simp only [Nat.cast_ofNat, Nat.add_one_sub_one, pow_one]
+    refine energy_rate_le hd hπ hγ hlam hM0 hΩM hP (hsum_re s) (hsum_im s) (hgbn s hs)
+      (z := Ωb * I * gb s + e s) fun k => ?_
+    simp only [hu, hh, sub_add_cancel, sub_sub_sub_cancel_right]
+  have h0 : ∀ k, h k 0 = 0 := fun k => by
+    simp only [hh, hgb, g0, mul_one, ← ofReal_sum, hd.sum_eq_one, ofReal_one, sub_self]
+  choose! E' hle hE' using hEd
+  refine le_of_deriv_nonpos_above (fun s hs => (hE' s hs).hasDerivWithinAt) ?_
+    (fun s hs hlt => ?_) hs
+  · have h2 : E 0 = 0 := by simp [hE, h0]
+    rw [h2]
+    exact sq_nonneg _
+  · have h1 := mul_pos (mul_pos hlam hγ) (sub_pos.2 hlt)
+    linarith [hle s hs]
+
+omit [DecidableEq ι] in
+/-- The correlation of the frequencies with the deviations from the mean is bounded by the mean
+deviation. -/
+private theorem norm_sum_frequency_deviation_le (hd : IsDistribution π) {Ωb M : ℝ}
+    (hΩM : ∀ k, |Ω k| ≤ M) (hΩbM : |Ωb| ≤ M) (h : ι → ℂ) :
+    ‖I * ∑ k, (π k : ℂ) * ((Ω k - Ωb : ℝ) : ℂ) * h k‖ ≤ 2 * M * ∑ k, π k * ‖h k‖ := by
+  rw [norm_mul, norm_I, one_mul, Finset.mul_sum]
+  refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun k _ => ?_)
+  rw [norm_mul, norm_mul, norm_real, norm_real, Real.norm_of_nonneg (hd.nonneg k),
+    Real.norm_eq_abs]
+  have h1 : |Ω k - Ωb| ≤ 2 * M := by
+    refine (abs_sub _ _).trans ?_
+    linarith [hΩM k]
+  have h2 := mul_le_mul_of_nonneg_right h1 (mul_nonneg (hd.nonneg k) (norm_nonneg (h k)))
+  linarith
+
+/-- **The estimate for fast jumps**: the phase factor differs from `e^{i⟨Ω⟩t}` by terms of the
+order `1/lam`. -/
+private theorem norm_meanPhase_sub_cexp_le (hr : IsRateMatrix r) (hd : IsDistribution π)
+    (hπ : IsStationaryDistribution r π) (hpos : ∀ k, 0 < π k) {γ lam M Ωb t : ℝ} (hγ : 0 < γ)
+    (hP : ∀ f : ι → ℝ, ∑ k, π k * f k = 0 → γ * ∑ k, π k * f k ^ 2 ≤ chainDirichletForm r π f)
+    (hlam : 0 < lam) (hM0 : 0 ≤ M) (hΩM : ∀ k, |Ω k| ≤ M) (hΩb : ∑ k, π k * Ω k = Ωb)
+    (hΩbM : |Ωb| ≤ M) (i : ι) (ht : 0 ≤ t) :
+    ‖meanPhase (fun i j => lam * r i j) Ω i t - cexp (Ωb * t * I)‖
+      ≤ 2 * M * (M / (lam * γ)) * t + √((M / (lam * γ)) ^ 2 / π i) := by
+  have hr' : IsRateMatrix fun i j => lam * r i j := fun i j h => mul_nonneg hlam.le (hr i j h)
+  obtain ⟨g, g0, gd, gm⟩ := hasDerivAt_meanPhase hr' Ω
+  have hg1 : ∀ k, ∀ s, 0 ≤ s → ‖g k s‖ ≤ 1 := fun k s hs =>
+    gm k s hs ▸ norm_meanPhase_le_one hr' Ω k hs
+  set gb : ℝ → ℂ := fun s => ∑ k, (π k : ℂ) * g k s with hgb
+  have gd' : ∀ k s, HasDerivAt (g k)
+      ((lam : ℂ) * ∑ j, (jumpRate r k j : ℂ) * (g j s - g k s) + Ω k * I * g k s) s := by
+    intro k s
+    refine (gd k s).congr_deriv ?_
+    have e1 : ∀ j, (jumpRate (fun i j => lam * r i j) k j : ℂ) = lam * jumpRate r k j := by
+      intro j
+      simp only [jumpRate]
+      split_ifs <;> push_cast <;> ring
+    have e2 : (exitRate (fun i j => lam * r i j) k : ℂ) = ∑ j, (lam : ℂ) * jumpRate r k j := by
+      simp only [exitRate, ofReal_sum, e1]
+    simp only [phaseExponent, e1, e2, mul_sub, Finset.sum_sub_distrib, mul_assoc,
+      ← Finset.mul_sum, ← Finset.sum_mul]
+    ring
+  set e : ℝ → ℂ := fun s => I * ∑ k, (π k : ℂ) * ((Ω k - Ωb : ℝ) : ℂ) * (g k s - gb s) with he
+  have gbd : ∀ s, HasDerivAt gb (Ωb * I * gb s + e s) s := fun s =>
+    (HasDerivAt.fun_sum (u := Finset.univ) fun k _ => (gd' k s).const_mul (π k : ℂ)).congr_deriv
+      (sum_weight_mul_rate hd hπ lam Ωb hΩb fun k => g k s)
+  have hgbn : ∀ s, 0 ≤ s → ‖gb s‖ ≤ 1 := fun s hs => by
+    have e : gb s = jumpSignal (fun i j => lam * r i j) Ω π s := by
+      simp only [jumpSignal, hgb, gm _ s hs]
+    exact e ▸ norm_jumpSignal_le_one hr' Ω hd hs
+  have hEB : ∀ s, 0 ≤ s → ∑ k, π k * ((g k s - gb s).re ^ 2 + (g k s - gb s).im ^ 2)
+      ≤ (M / (lam * γ)) ^ 2 := fun s hs =>
+    sum_normSq_deviation_le hd hπ hγ hlam hM0 hΩM hP g0 (fun _ => rfl) gd' gbd hgbn hs
+  -- the mean follows the mean frequency
+  have hen : ∀ s, 0 ≤ s → ‖e s‖ ≤ 2 * M * (M / (lam * γ)) := fun s hs => by
+    refine (norm_sum_frequency_deviation_le hd hΩM hΩbM _).trans
+      (mul_le_mul_of_nonneg_left ((sum_mul_norm_le_sqrt hd _).trans ?_)
+        (mul_nonneg zero_le_two hM0))
+    exact (Real.sqrt_le_sqrt (hEB s hs)).trans_eq
+      (Real.sqrt_sq (div_nonneg hM0 (mul_pos hlam hγ).le))
+  have hmean : ‖gb t - cexp (Ωb * t * I)‖ ≤ 2 * M * (M / (lam * γ)) * t := by
+    refine norm_sub_cexp_le_of_deriv gbd ?_ hen ht
+    simp only [hgb, g0, mul_one, ← ofReal_sum, hd.sum_eq_one, ofReal_one]
+  have hdev : ‖g i t - gb t‖ ≤ √((M / (lam * γ)) ^ 2 / π i) := by
+    refine Real.le_sqrt_of_sq_le ?_
+    rw [le_div_iff₀ (hpos i), mul_comm]
+    refine le_trans ?_ (hEB t ht)
+    have e1 : π i * ‖g i t - gb t‖ ^ 2
+        = π i * ((g i t - gb t).re ^ 2 + (g i t - gb t).im ^ 2) := by
+      rw [Complex.sq_norm, normSq_apply]
+      ring
+    rw [e1]
+    exact Finset.single_le_sum
+      (f := fun k => π k * ((g k t - gb t).re ^ 2 + (g k t - gb t).im ^ 2))
+      (fun k _ => mul_nonneg (hd.nonneg k) (by positivity)) (Finset.mem_univ i)
+  have hsplit : meanPhase (fun i j => lam * r i j) Ω i t - cexp (Ωb * t * I)
+      = (gb t - cexp (Ωb * t * I)) + (g i t - gb t) := by
+    rw [gm i t ht]
+    ring
+  rw [hsplit]
+  exact (norm_add_le _ _).trans (add_le_add hmean hdev)
+
 /-- **Motional narrowing**: if all rates of an irreducible chain are multiplied by `lam → ∞`, the
 phase factor at a fixed time tends to `e^{i⟨Ω⟩t}`, whatever the initial state is: only the mean
 frequency `⟨Ω⟩ = ∑ πᵢ Ωᵢ` is seen. -/
@@ -316,135 +478,6 @@ theorem tendsto_meanPhase_fast (hr : IsRateMatrix r) (hirr : IsIrreducible r)
     rw [abs_mul, abs_of_nonneg (hd.nonneg k)]
     exact mul_le_of_le_one_left (abs_nonneg _) ((Finset.single_le_sum (f := π)
       (fun j _ => hd.nonneg j) (Finset.mem_univ k)).trans hd.sum_eq_one.le)
-  -- the estimate for one large `lam`
-  have key : ∀ lam : ℝ, 0 < lam →
-      ‖meanPhase (fun i j => lam * r i j) Ω i t - cexp (Ωb * t * I)‖
-        ≤ 2 * M * (M / (lam * γ)) * t + √((M / (lam * γ)) ^ 2 / π i) := by
-    intro lam hlam
-    have hr' : IsRateMatrix fun i j => lam * r i j := fun i j h => mul_nonneg hlam.le (hr i j h)
-    obtain ⟨g, g0, gd, gm⟩ := hasDerivAt_meanPhase hr' Ω
-    have hg1 : ∀ k, ∀ s, 0 ≤ s → ‖g k s‖ ≤ 1 := fun k s hs =>
-      gm k s hs ▸ norm_meanPhase_le_one hr' Ω k hs
-    set gb : ℝ → ℂ := fun s => ∑ k, (π k : ℂ) * g k s with hgb
-    set h : ι → ℝ → ℂ := fun k s => g k s - gb s with hh
-    have hsum : ∀ s, ∑ k, (π k : ℂ) * h k s = 0 := fun s => by
-      simp only [hh, mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul, ← ofReal_sum,
-        hd.sum_eq_one, ofReal_one, one_mul, hgb, sub_self]
-    have hsum_re : ∀ s, ∑ k, π k * (h k s).re = 0 := fun s => by
-      have := congrArg re (hsum s)
-      simpa only [re_sum, re_ofReal_mul, zero_re] using this
-    have hsum_im : ∀ s, ∑ k, π k * (h k s).im = 0 := fun s => by
-      have := congrArg im (hsum s)
-      simpa only [im_sum, im_ofReal_mul, zero_im] using this
-    -- the generator acts on the deviations from the mean
-    set L : ι → ℝ → ℂ := fun k s => ∑ j, (jumpRate r k j : ℂ) * (h j s - h k s) with hL
-    have gd' : ∀ k s, HasDerivAt (g k) ((lam : ℂ) * L k s + Ω k * I * g k s) s := by
-      intro k s
-      refine (gd k s).congr_deriv ?_
-      have e1 : ∀ j, (jumpRate (fun i j => lam * r i j) k j : ℂ) = lam * jumpRate r k j := by
-        intro j
-        simp only [jumpRate]
-        split_ifs <;> push_cast <;> ring
-      have e2 : (exitRate (fun i j => lam * r i j) k : ℂ) = ∑ j, (lam : ℂ) * jumpRate r k j := by
-        simp only [exitRate, ofReal_sum, e1]
-      simp only [phaseExponent, e1, e2, hL, hh, sub_sub_sub_cancel_right, mul_sub,
-        Finset.sum_sub_distrib, mul_assoc, ← Finset.mul_sum, ← Finset.sum_mul]
-      ring
-    have hLsum : ∀ s, ∑ k, (π k : ℂ) * L k s = 0 := fun s => by
-      refine Complex.ext ?_ ?_
-      · simp only [re_sum, re_ofReal_mul, hL, sub_re, zero_re]
-        exact sum_stationary_generator hπ fun k => (h k s).re
-      · simp only [im_sum, im_ofReal_mul, hL, sub_im, zero_im]
-        exact sum_stationary_generator hπ fun k => (h k s).im
-    set e : ℝ → ℂ := fun s => I * ∑ k, (π k : ℂ) * ((Ω k - Ωb : ℝ) : ℂ) * h k s with he
-    have gbd : ∀ s, HasDerivAt gb (Ωb * I * gb s + e s) s := by
-      intro s
-      have hd1 := HasDerivAt.fun_sum (u := Finset.univ) fun k _ => (gd' k s).const_mul (π k : ℂ)
-      refine hd1.congr_deriv ?_
-      have h1 : ∀ k, (π k : ℂ) * ((lam : ℂ) * L k s + Ω k * I * g k s)
-          = lam * ((π k : ℂ) * L k s) + I * (π k * ((Ω k - Ωb : ℝ) : ℂ) * h k s)
-            + Ωb * I * (π k * h k s) + I * gb s * ((π k * Ω k : ℝ) : ℂ) := fun k => by
-        simp only [hh]
-        push_cast
-        ring
-      simp only [h1, Finset.sum_add_distrib, ← Finset.mul_sum, hLsum, hsum, ← ofReal_sum, ← hΩb,
-        he]
-      ring
-    have hgbn : ∀ s, 0 ≤ s → ‖gb s‖ ≤ 1 := fun s hs => by
-      have e : gb s = jumpSignal (fun i j => lam * r i j) Ω π s := by
-        simp only [jumpSignal, hgb, gm _ s hs]
-      exact e ▸ norm_jumpSignal_le_one hr' Ω hd hs
-    -- the mean square deviation from the mean
-    set E : ℝ → ℝ := fun s => ∑ k, π k * ((h k s).re ^ 2 + (h k s).im ^ 2) with hE
-    set B : ℝ := (M / (lam * γ)) ^ 2 with hB
-    have hEd : ∀ s, 0 ≤ s → ∃ E', E' + lam * γ * (E s - B) ≤ 0 ∧ HasDerivAt E E' s := by
-      intro s hs
-      set u : ι → ℂ := fun k => (lam : ℂ) * L k s + Ω k * I * g k s - (Ωb * I * gb s + e s) with hu
-      have hhd : ∀ k, HasDerivAt (h k) (u k) s := fun k => (gd' k s).sub (gbd s)
-      have hre : ∀ k, HasDerivAt (fun s => (h k s).re) (u k).re s := fun k =>
-        reCLM.hasFDerivAt.comp_hasDerivAt s (hhd k)
-      have him : ∀ k, HasDerivAt (fun s => (h k s).im) (u k).im s := fun k =>
-        imCLM.hasFDerivAt.comp_hasDerivAt s (hhd k)
-      have hEd := HasDerivAt.fun_sum (u := Finset.univ) fun k _ =>
-        (((hre k).fun_pow 2).add ((him k).fun_pow 2)).const_mul (π k)
-      refine ⟨_, ?_, hEd⟩
-      simp only [Nat.cast_ofNat, Nat.add_one_sub_one, pow_one]
-      refine energy_rate_le hd hπ hγ hlam hM0 hΩM hP (hsum_re s) (hsum_im s) (hgbn s hs)
-        (z := Ωb * I * gb s + e s) fun k => ?_
-      have hg : h k s + gb s = g k s := by simp only [hh, sub_add_cancel]
-      simp only [hu, hg, hL]
-    have h0 : ∀ k, h k 0 = 0 := fun k => by
-      simp only [hh, hgb, g0, mul_one, ← ofReal_sum, hd.sum_eq_one, ofReal_one, sub_self]
-    have hEB : ∀ s, 0 ≤ s → E s ≤ B := by
-      intro s hs
-      choose! E' hle hE' using hEd
-      refine le_of_deriv_nonpos_above (fun s hs => (hE' s hs).hasDerivWithinAt) ?_
-        (fun s hs hlt => ?_) hs
-      · have h2 : E 0 = 0 := by simp [hE, h0]
-        rw [h2]
-        exact sq_nonneg _
-      · have h1 := mul_pos (mul_pos hlam hγ) (sub_pos.2 hlt)
-        linarith [hle s hs]
-    have hsqrt : ∀ s, 0 ≤ s → √(E s) ≤ M / (lam * γ) := fun s hs => by
-      refine (Real.sqrt_le_sqrt (hEB s hs)).trans_eq (Real.sqrt_sq ?_)
-      exact div_nonneg hM0 (mul_pos hlam hγ).le
-    -- the mean follows the mean frequency
-    have hen : ∀ s, 0 ≤ s → ‖e s‖ ≤ 2 * M * (M / (lam * γ)) := fun s hs => by
-      rw [he]
-      simp only [norm_mul, norm_I, one_mul]
-      refine (norm_sum_le _ _).trans ?_
-      refine le_trans ?_ (mul_le_mul_of_nonneg_left
-        ((sum_mul_norm_le_sqrt hd fun k => h k s).trans (hsqrt s hs))
-        (mul_nonneg zero_le_two hM0))
-      rw [Finset.mul_sum]
-      refine Finset.sum_le_sum fun k _ => ?_
-      rw [norm_mul, norm_mul, norm_real, norm_real, Real.norm_of_nonneg (hd.nonneg k),
-        Real.norm_eq_abs]
-      have h1 : |Ω k - Ωb| ≤ 2 * M := by
-        refine (abs_sub _ _).trans ?_
-        linarith [hΩM k]
-      have h2 := mul_le_mul_of_nonneg_right h1 (mul_nonneg (hd.nonneg k) (norm_nonneg (h k s)))
-      linarith
-    have hmean : ‖gb t - cexp (Ωb * t * I)‖ ≤ 2 * M * (M / (lam * γ)) * t := by
-      refine norm_sub_cexp_le_of_deriv gbd ?_ hen ht
-      simp only [hgb, g0, mul_one, ← ofReal_sum, hd.sum_eq_one, ofReal_one]
-    have hdev : ‖h i t‖ ≤ √(B / π i) := by
-      refine Real.le_sqrt_of_sq_le ?_
-      rw [le_div_iff₀ (hpos i), mul_comm]
-      refine le_trans ?_ (hEB t ht)
-      have e1 : π i * ‖h i t‖ ^ 2 = π i * ((h i t).re ^ 2 + (h i t).im ^ 2) := by
-        rw [Complex.sq_norm, normSq_apply]
-        ring
-      rw [e1]
-      exact Finset.single_le_sum (f := fun k => π k * ((h k t).re ^ 2 + (h k t).im ^ 2))
-        (fun k _ => mul_nonneg (hd.nonneg k) (by positivity)) (Finset.mem_univ i)
-    have hsplit : meanPhase (fun i j => lam * r i j) Ω i t - cexp (Ωb * t * I)
-        = (gb t - cexp (Ωb * t * I)) + h i t := by
-      rw [gm i t ht]
-      simp only [hh]
-      ring
-    rw [hsplit]
-    exact (norm_add_le _ _).trans (add_le_add hmean hdev)
   have hsmall : Tendsto (fun lam : ℝ => M / (lam * γ)) atTop (𝓝 0) :=
     tendsto_const_nhds.div_atTop (tendsto_id.atTop_mul_const hγ)
   have hlim : Tendsto (fun lam : ℝ => 2 * M * (M / (lam * γ)) * t
@@ -454,7 +487,7 @@ theorem tendsto_meanPhase_fast (hr : IsRateMatrix r) (hirr : IsIrreducible r)
   rw [tendsto_iff_norm_sub_tendsto_zero]
   refine squeeze_zero' (Eventually.of_forall fun _ => norm_nonneg _) ?_ hlim
   filter_upwards [eventually_gt_atTop 0] with lam hlam
-  exact key lam hlam
+  exact norm_meanPhase_sub_cexp_le hr hd hπ hpos hγ hP hlam hM0 hΩM hΩb.symm hΩbM i ht
 
 /-- **The signal of fast jumps** is that of the mean frequency. -/
 theorem tendsto_jumpSignal_fast (hr : IsRateMatrix r) (hirr : IsIrreducible r)
