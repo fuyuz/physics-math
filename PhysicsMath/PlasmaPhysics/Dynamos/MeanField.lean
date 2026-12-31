@@ -13,7 +13,8 @@ In a turbulent conductor whose small motions have no mirror symmetry, the mean o
 small scales contains a part `α B` along the mean field (Steenbeck, Krause and Rädler). The mean
 field then obeys `∂_t B = α ∇ × B + η ΔB`. A field with `∇ × B = kB` and `∇·B = 0`, a force-free
 wave, is multiplied by `e^{(αk - ηk²)t}`: it grows for `0 < k < α/η`, fastest at `k = α/2η` with
-the rate `α²/4η`. So a flow without mirror symmetry can be a dynamo for fields of large scale.
+the rate `α²/4η`. So in this model a flow without mirror symmetry can be a dynamo for fields of
+large scale.
 
 For `α = 0` the equation is the induction equation of a conductor at rest, whose periodic magnetic
 fields of mean zero decay: see `EnergyBound.lean`.

@@ -8,7 +8,8 @@ public import PhysicsMath.FluidDynamics.Turbulence.ShellModel
 # The threshold of Onsager in the model of the cascade
 
 Onsager conjectured that a flow without viscosity conserves its energy if its velocity is Hölder
-continuous with an exponent above `1/3`, and need not otherwise. In the model of
+continuous with an exponent above `1/3`, and need not otherwise. Both parts have been proved for
+the equations of Euler (Constantin, E and Titi; Isett), but not in this library. In the model of
 `ShellModel.lean` the corresponding statement is: if without friction `λ^{j/3} a_j(t) → 0` for
 `j → ∞`, uniformly in the time, then the energy `½ Σ a_j²` changes only by the work of the force,
 so it is conserved without a force. The state of Kolmogorov shows that the exponent `1/3` cannot be
@@ -26,11 +27,14 @@ Those of `ShellModel.lean` with `ν = 0`: the model of the cascade, an input.
 - `kolmogorovState_violates_balance`: the exponent `1/3` is sharp for the balance with a force
 
 ## Not covered
-Whether the exponent is sharp for solutions without a force. The theorem of Constantin, E and Titi
-for the equations of Euler.
+Whether the exponent is sharp for solutions without a force. The two theorems for the equations of
+Euler.
 
 ## References
 - L. Onsager, *Statistical hydrodynamics*, Nuovo Cimento **6**, 279 (1949)
+- P. Constantin, W. E, E. S. Titi, *Onsager's conjecture on the energy conservation for solutions of
+  Euler's equation*, Commun. Math. Phys. **165**, 207 (1994)
+- P. Isett, *A proof of Onsager's conjecture*, Ann. of Math. **188**, 871 (2018)
 - A. Cheskidov, S. Friedlander, N. Pavlović, *Inviscid dyadic model of turbulence: The fixed
   point and Onsager's conjecture*, J. Math. Phys. **48**, 065503 (2007)
 -/

@@ -13,11 +13,10 @@ the rim is led through a coil around the axle, whose field acts back on the disc
 `L I' = (Mω - R) I`, `J ω' = G - M I²`, with the self-inductance `L`, the mutual inductance `M` of
 coil and disc, the resistance `R`, the moment of inertia `J` and the driving torque `G`.
 
-For `G > 0` there are three kinds of motion. Without a current the disc spins ever faster; this is
-unstable, since once `ω > R/M` every current, however small, grows until `I² ≥ G/M`. And there
-are the steady currents `I = ±√(G/M)` at `ω = R/M`: a dynamo. Around them
-`½J (ω - R/M)² + ½L I² - (GL/M) ln |I|` is conserved, so a disturbed motion does not come to
-rest, and the current never changes its sign.
+Let `G > 0`. Without a current the disc spins ever faster; this is unstable, since once `ω > R/M`
+every current, however small, grows until `I² ≥ G/M`. And there are the steady currents
+`I = ±√(G/M)` at `ω = R/M`: a dynamo. Around them `½J (ω - R/M)² + ½L I² - (GL/M) ln |I|` is
+conserved, so a disturbed motion does not come to rest, and the current never changes its sign.
 
 ## Physical assumptions
 The equations describe a system (`IsBullardMotion`); they are not postulates.

@@ -12,7 +12,7 @@ public import Mathlib.Analysis.SpecificLimits.Normed
 # A model of the cascade of energy
 
 The motions of the wave number `λʲ` (`λ > 1` in the applications) are described by one number
-`a_j ≥ 0`, which is fed by the level below and feeds the level above:
+`a_j`, which is fed by the level below and, if `a_{j+1} ≥ 0`, feeds the level above:
 `a_j' = λʲ a_{j-1}² - λʲ⁺¹ a_j a_{j+1} - ν λ²ʲ a_j + f δ_{j0}`, with `a_{-1} = 0`
 (Desnyansky and Novikov; Katz and Pavlović).
 

@@ -224,7 +224,7 @@ theorem IsChannelMoments.tendsto_deriv_meanPosition (H : IsChannelMoments D U h 
   filter_upwards [eventually_ge_atTop 0] with t ht
   exact (H.hasDerivAt_meanPosition hh ht).deriv.symm
 
-/-- `m₁` minus the drift `Ut` and the stationary channelProfile solves a heat equation whose source
+/-- `m₁` minus the drift `Ut` and the stationary profile solves a heat equation whose source
 `u (m₀ - 1)` decays. -/
 private theorem IsChannelMoments.neumann_fluctuation (H : IsChannelMoments D U h m₀ m₁ m₂)
     (hD : D ≠ 0) (hh : h ≠ 0) :
