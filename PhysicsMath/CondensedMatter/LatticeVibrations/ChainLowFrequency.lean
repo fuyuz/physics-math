@@ -234,6 +234,73 @@ theorem unitBallVolume_one : unitBallVolume 1 = 2 := by
     ENNReal.toReal_ofReal (by positivity)]
   field_simp
 
+/-- The density of modes of the uniform chain with the mass `a` and the compliance `κ` per site,
+at low frequency. -/
+private theorem tendsto_integratedDensity_chain {a κ : ℝ} (ha : 0 < a) (hκ : 0 < κ) :
+    Tendsto (fun x => integratedDensity 1 (√(κ⁻¹ / a)) x / x) (𝓝[>] 0) (𝓝 (√(a * κ) / π)) := by
+  have hπ := pi_pos
+  have hc0 : 0 < √(κ⁻¹ / a) := Real.sqrt_pos.2 (div_pos (inv_pos.2 hκ) ha)
+  have h := tendsto_integratedDensity_div (d := 1) hc0
+  have e : unitBallVolume 1 / (2 * π * √(κ⁻¹ / a)) ^ 1 = √(a * κ) / π := by
+    have h1 : √(a * κ) * √(κ⁻¹ / a) = 1 := by
+      rw [← Real.sqrt_mul (mul_nonneg ha.le hκ.le)]
+      have : a * κ * (κ⁻¹ / a) = 1 := by
+        have := ha.ne'
+        have := hκ.ne'
+        field_simp
+      rw [this, Real.sqrt_one]
+    rw [unitBallVolume_one, pow_one, div_eq_div_iff (by positivity) hπ.ne']
+    linear_combination (-2 * π) * h1
+  simpa only [pow_one, ← e] using h
+
+/-- **The count of a chain lies between those of the uniform chain** at the frequencies
+`w/(1+e)` and `(1+e)w`, if the masses of the chain and the masses of its dual may be replaced by
+their averages `a` and `κ` at the cost of a factor `1 + e` in `ω²`. -/
+private theorem chainCount_between_uniform {M : ℕ} [NeZero M] {mN KN : ZMod M → ℝ}
+    {a κ e w : ℝ} (ha : 0 < a) (hκ : 0 < κ) (hKN : ∀ j, 0 < KN j) (he : 0 ≤ e) (hw : 0 ≤ w)
+    (h₁ : ∀ t, 0 ≤ t → t ≤ (1 + e) * w ^ 2 →
+      chainCount mN KN t ≤ chainCount (fun _ => a) KN ((1 + e) * t) ∧
+        chainCount (fun _ => a) KN t ≤ chainCount mN KN ((1 + e) * t))
+    (h₂ : ∀ t, 0 ≤ t → t ≤ (1 + e) * w ^ 2 →
+      chainCount (fun j => (KN j)⁻¹) (fun _ => a⁻¹) t
+          ≤ chainCount (fun _ : ZMod M => κ) (fun _ => a⁻¹) ((1 + e) * t) ∧
+        chainCount (fun _ : ZMod M => κ) (fun _ => a⁻¹) t
+          ≤ chainCount (fun j => (KN j)⁻¹) (fun _ => a⁻¹) ((1 + e) * t)) :
+    chainCount (fun _ : ZMod M => a) (fun _ => κ⁻¹) ((w / (1 + e)) ^ 2) ≤ chainCount mN KN (w ^ 2)
+      ∧ chainCount mN KN (w ^ 2)
+        ≤ chainCount (fun _ : ZMod M => a) (fun _ => κ⁻¹) (((1 + e) * w) ^ 2) := by
+  have h1e : 0 < 1 + e := by linarith
+  set lo := w / (1 + e) with hlo
+  have hlo0 : 0 ≤ lo := div_nonneg hw h1e.le
+  have hlow : lo ≤ w := div_le_self hw (by linarith)
+  have hainv : ∀ _ : ZMod M, 0 < a⁻¹ := fun _ => inv_pos.2 ha
+  have hw2e : w ^ 2 ≤ (1 + e) * w ^ 2 := le_mul_of_one_le_left (sq_nonneg _) (by linarith)
+  have hsq_up : (1 + e) * ((1 + e) * w ^ 2) = ((1 + e) * w) ^ 2 := by ring
+  have hsq_lo : (1 + e) * ((1 + e) * lo ^ 2) = w ^ 2 := by
+    rw [hlo]
+    have := h1e.ne'
+    field_simp
+  have hlo2 : lo ^ 2 ≤ (1 + e) * w ^ 2 := (pow_le_pow_left₀ hlo0 hlow 2).trans hw2e
+  have hlo3 : (1 + e) * lo ^ 2 ≤ (1 + e) * w ^ 2 :=
+    mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hlo0 hlow 2) h1e.le
+  constructor
+  · refine (chainCount_le_chainCount_dual (fun _ => ha) (fun _ => inv_pos.2 hκ)
+      (sq_nonneg _)).trans ?_
+    simp only [inv_inv]
+    refine ((h₂ (lo ^ 2) (sq_nonneg _) hlo2).2).trans ?_
+    refine (chainCount_le_chainCount_dual (fun j => inv_pos.2 (hKN j)) hainv
+      (by positivity)).trans ?_
+    simp only [inv_inv]
+    refine (chainCount_shift_le a KN _).trans ?_
+    rw [← hsq_lo]
+    exact (h₁ ((1 + e) * lo ^ 2) (by positivity) hlo3).2
+  · refine ((h₁ (w ^ 2) (sq_nonneg _) hw2e).1).trans ?_
+    refine (chainCount_le_chainCount_dual (fun _ => ha) hKN (by positivity)).trans ?_
+    refine ((h₂ ((1 + e) * w ^ 2) (by positivity) le_rfl).1).trans ?_
+    rw [hsq_up]
+    refine (chainCount_le_chainCount_dual (fun _ => hκ) hainv (sq_nonneg _)).trans_eq ?_
+    simp only [inv_inv]
+
 /-- **A chain at low frequency is a uniform chain** with the average mass and the average
 compliance: `n_N(ω)/ω → √(⟨m⟩⟨1/K⟩)/π`, first `N → ∞`, then `ω → 0`. Here `N + 1` is the number of
 sites of the ring and `chainCount` counts its modes with `ω² ≤ t`. -/
@@ -254,19 +321,8 @@ theorem eventually_chain_low_frequency {m K : ℕ → ℝ} {a κ m₁ m₂ K₁ 
   have hc0 : 0 < c := Real.sqrt_pos.2 (div_pos (inv_pos.2 hκ) ha)
   set L := √(a * κ) / π with hL
   have hL0 : 0 < L := div_pos (Real.sqrt_pos.2 (mul_pos ha hκ)) hπ
-  have hdens : Tendsto (fun x => integratedDensity 1 c x / x) (𝓝[>] 0) (𝓝 L) := by
-    have h := tendsto_integratedDensity_div (d := 1) hc0
-    have e : unitBallVolume 1 / (2 * π * c) ^ 1 = L := by
-      have h1 : √(a * κ) * c = 1 := by
-        rw [hc, ← Real.sqrt_mul (mul_nonneg ha.le hκ.le)]
-        have : a * κ * (κ⁻¹ / a) = 1 := by
-          have := ha.ne'
-          have := hκ.ne'
-          field_simp
-        rw [this, Real.sqrt_one]
-      rw [unitBallVolume_one, pow_one, hL, div_eq_div_iff (by positivity) hπ.ne']
-      linear_combination (-2 * π) * h1
-    simpa only [pow_one, ← e] using h
+  have hdens : Tendsto (fun x => integratedDensity 1 c x / x) (𝓝[>] 0) (𝓝 L) :=
+    tendsto_integratedDensity_chain ha hκ
   -- the factor by which the frequencies may change
   set e := min 1 (ε / (4 * (L + ε))) with he
   have he0 : 0 < e := lt_min one_pos (by positivity)
@@ -333,11 +389,6 @@ theorem eventually_chain_low_frequency {m K : ℕ → ℝ} {a κ m₁ m₂ K₁ 
     eventually_ge_atTop N₁, eventually_ge_atTop N₂] with N hNu hNl hN1 hN2
   set mN : ZMod (N + 1) → ℝ := fun j => m j.val with hmN
   set KN : ZMod (N + 1) → ℝ := fun j => K j.val with hKN
-  set invK : ZMod (N + 1) → ℝ := fun j => (K j.val)⁻¹ with hinvK
-  have hmpos : ∀ j, 0 < mN j := fun j => hm₁.trans_le (hmlo _)
-  have hKNpos : ∀ j, 0 < KN j := fun j => hKpos _
-  have hinvKpos : ∀ j, 0 < invK j := fun j => inv_pos.2 (hKpos _)
-  have hainv : ∀ _ : ZMod (N + 1), 0 < a⁻¹ := fun _ => inv_pos.2 ha
   -- the count of the uniform chain
   have huni : ∀ v, 0 ≤ v →
       chainCount (fun _ : ZMod (N + 1) => a) (fun _ => κ⁻¹) (v ^ 2)
@@ -345,47 +396,12 @@ theorem eventually_chain_low_frequency {m K : ℕ → ℝ} {a κ m₁ m₂ K₁ 
     chainCount_const ha (inv_nonneg.2 hκ.le) hv
   have hN1' : N₁ ≤ N + 1 := by omega
   have hN2' : N₂ ≤ N + 1 := by omega
-  have ht₁' : ∀ v : ℝ, v ≤ (1 + e) * w ^ 2 → v ≤ t₁ := fun v hv =>
-    hv.trans (hwT.trans (min_le_left _ _))
-  have ht₂' : ∀ v : ℝ, v ≤ (1 + e) * w ^ 2 → v ≤ t₂ := fun v hv =>
-    hv.trans (hwT.trans (min_le_right _ _))
-  have hw2e : w ^ 2 ≤ (1 + e) * w ^ 2 := le_mul_of_one_le_left (sq_nonneg _) (by linarith)
-  have hsq_up : (1 + e) * ((1 + e) * w ^ 2) = up ^ 2 := by rw [hup]; ring
-  have hsq_lo : (1 + e) * ((1 + e) * lo ^ 2) = w ^ 2 := by
-    rw [hlo]
-    have := h1e.ne'
-    field_simp
-  have hlo2 : lo ^ 2 ≤ (1 + e) * w ^ 2 :=
-    (pow_le_pow_left₀ hlo0.le (div_le_self hw.le (by linarith)) 2).trans hw2e
-  have hlo3 : (1 + e) * lo ^ 2 ≤ (1 + e) * w ^ 2 :=
-    mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hlo0.le (div_le_self hw.le (by linarith)) 2)
-      h1e.le
-  have upper : chainCount mN KN (w ^ 2)
-      ≤ chainCount (fun _ : ZMod (N + 1) => a) (fun _ => κ⁻¹) (up ^ 2) := by
-    refine ((h₁ (N + 1) hN1' KN (fun j => (min_le_left _ _).trans (hKlo _)) (w ^ 2)
-      (sq_nonneg _) (ht₁' _ hw2e)).1).trans ?_
-    refine (chainCount_le_chainCount_dual (fun _ => ha) hKNpos (by positivity)).trans ?_
-    refine ((h₂ (N + 1) hN2' (fun _ => a⁻¹) (fun _ => le_rfl) ((1 + e) * w ^ 2)
-      (by positivity) (ht₂' _ le_rfl)).1).trans ?_
-    rw [hsq_up]
-    refine (chainCount_le_chainCount_dual (fun _ => hκ) hainv (sq_nonneg _)).trans_eq ?_
-    simp only [inv_inv]
-  have lower : chainCount (fun _ : ZMod (N + 1) => a) (fun _ => κ⁻¹) (lo ^ 2)
-      ≤ chainCount mN KN (w ^ 2) := by
-    refine (chainCount_le_chainCount_dual (fun _ => ha) (fun _ => inv_pos.2 hκ)
-      (sq_nonneg _)).trans ?_
-    simp only [inv_inv]
-    refine ((h₂ (N + 1) hN2' (fun _ => a⁻¹) (fun _ => le_rfl) (lo ^ 2)
-      (sq_nonneg _) (ht₂' _ hlo2)).2).trans ?_
-    refine (chainCount_le_chainCount_dual hinvKpos hainv (by positivity)).trans ?_
-    have e1 : (fun j : ZMod (N + 1) => (a⁻¹)⁻¹) = fun _ => a := by simp only [inv_inv]
-    have e2 : (fun j : ZMod (N + 1) => (invK (j + 1))⁻¹) = fun j => KN (j + 1) := by
-      simp only [hinvK, hKN, inv_inv]
-    rw [e1, e2]
-    refine (chainCount_shift_le a KN _).trans ?_
-    rw [← hsq_lo]
-    exact (h₁ (N + 1) hN1' KN (fun j => (min_le_left _ _).trans (hKlo _)) ((1 + e) * lo ^ 2)
-      (by positivity) (ht₁' _ hlo3)).2
+  obtain ⟨lower, upper⟩ := chainCount_between_uniform (mN := mN) (KN := KN) ha hκ
+    (fun j => hKpos _) he0.le hw.le
+    (fun t ht htw => h₁ (N + 1) hN1' KN (fun j => (min_le_left _ _).trans (hKlo _)) t ht
+      (htw.trans (hwT.trans (min_le_left _ _))))
+    (fun t ht htw => h₂ (N + 1) hN2' (fun _ => a⁻¹) (fun _ => le_rfl) t ht
+      (htw.trans (hwT.trans (min_le_right _ _))))
   rw [huni up hup0.le] at upper
   rw [huni lo hlo0.le] at lower
   rw [pow_one] at hNu hNl
