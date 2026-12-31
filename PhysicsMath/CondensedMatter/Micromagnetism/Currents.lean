@@ -7,8 +7,9 @@ public import PhysicsMath.CondensedMatter.Micromagnetism.Thiele
 
 A spin-polarized current adds the torques of Zhang and Li to Gilbert's equation,
 `-(w · ∇)m + β m × (w · ∇)m`, where the velocity `w` is proportional to the current density. If
-the non-adiabaticity `β` equals the damping `α`, every static texture moves rigidly with the
-velocity `w`, `m(x, t) = m₀(x - w t)`.
+the non-adiabaticity `β` equals the damping `α`, then for every static texture `m₀` the rigid motion
+with the velocity `w`, `m(x, t) = m₀(x - w t)`, is a solution. That it is the only one with this
+initial state is not proved.
 
 ## Physical assumptions
 The torques of the current are inputs that describe the model. The effective field has to commute
@@ -51,8 +52,9 @@ noncomputable def currentTorque (β : ℝ) (w : Fin 2 → ℝ) (m : (Fin 2 → �
 
 variable {m₀ : (Fin 2 → ℝ) → Fin 3 → ℝ} {γ α A D M : ℝ} {w : Fin 2 → ℝ}
 
-/-- **For `β = α` every static texture moves with the current.** The effective field `B` has to
-commute with translations, and `m₀` has to be static without the current. -/
+/-- **For `β = α` a static texture that is carried along with the current is a solution.** The
+effective field `B` has to commute with translations, and `m₀` has to be static without the
+current. -/
 theorem isTextureSolution_current
     {B : ((Fin 2 → ℝ) → Fin 3 → ℝ) → (Fin 2 → ℝ) → Fin 3 → ℝ} (hm : Differentiable ℝ m₀)
     (hB : ∀ c x, B (fun y => m₀ (y - c)) x = B m₀ (x - c)) (hs : ∀ x, m₀ x ⨯₃ B m₀ x = 0) :

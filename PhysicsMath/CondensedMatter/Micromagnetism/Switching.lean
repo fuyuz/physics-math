@@ -23,7 +23,7 @@ current between the two critical values, where both poles attract, and noise.
 
 ## Main results
 - `IsAxialSolution.eq_precession`, `IsAxialSolution.z_eq_iff`
-- `shortest_switching_time`
+- `IsAxialSolution.switching_time`, `shortest_switching_time`
 - `IsAxialSolution.tendsto_north`, `north_attracts`, `north_repels`
 - `IsAxialSolution.tendsto_precession`: the oscillator
 
