@@ -1168,6 +1168,7 @@ public import PhysicsMath.Mathematics.CoulombKernelPositivity
 public import PhysicsMath.Mathematics.CoulombSingularity
 public import PhysicsMath.Mathematics.CrossCurl
 public import PhysicsMath.Mathematics.CrossProductCalculus
+public import PhysicsMath.Mathematics.CrossRight
 public import PhysicsMath.Mathematics.CubeDistanceSum
 public import PhysicsMath.Mathematics.CubicMean
 public import PhysicsMath.Mathematics.CubicUnstableRoot
@@ -1274,6 +1275,7 @@ public import PhysicsMath.Mathematics.FermionSpectrum
 public import PhysicsMath.Mathematics.FeynmanParameters
 public import PhysicsMath.Mathematics.FinConsIntegral
 public import PhysicsMath.Mathematics.FinFourIntegral
+public import PhysicsMath.Mathematics.FinIntervalCard
 public import PhysicsMath.Mathematics.FiniteChainPoincare
 public import PhysicsMath.Mathematics.FiniteExceptions
 public import PhysicsMath.Mathematics.FiniteSteps
@@ -1363,6 +1365,7 @@ public import PhysicsMath.Mathematics.HermiteGaussianAverage
 public import PhysicsMath.Mathematics.HermitianEvolution
 public import PhysicsMath.Mathematics.HermitianLevels
 public import PhysicsMath.Mathematics.HermitianResolvent
+public import PhysicsMath.Mathematics.HilbertBasisBounds
 public import PhysicsMath.Mathematics.HillWeakCoefficient
 public import PhysicsMath.Mathematics.HomogeneousFunctions
 public import PhysicsMath.Mathematics.HomogeneousPolarCoordinates
@@ -1843,6 +1846,7 @@ public import PhysicsMath.Mathematics.TorusTranslation
 public import PhysicsMath.Mathematics.TorusWeights
 public import PhysicsMath.Mathematics.TracePower
 public import PhysicsMath.Mathematics.TraceProduct
+public import PhysicsMath.Mathematics.TraceRotate
 public import PhysicsMath.Mathematics.TransportDistance
 public import PhysicsMath.Mathematics.TransportLine
 public import PhysicsMath.Mathematics.TransversePolarizations
