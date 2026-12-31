@@ -459,6 +459,18 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | B. Toner, *Monogamy of non-local quantum correlations*, [Proc. R. Soc. A 465, 59 (2009)](https://doi.org/10.1098/rspa.2008.0149); C. H. Bennett, S. J. Wiesner, *Communication via one- and two-particle operators on Einstein-Podolsky-Rosen states*, [Phys. Rev. Lett. 69, 2881 (1992)](https://doi.org/10.1103/PhysRevLett.69.2881) | `QuantumMechanics/Entanglement/{Monogamy,DenseCoding}.lean` | bibliographic data only |
 | C. H. Bennett, G. Brassard, *Quantum cryptography: Public key distribution and coin tossing*, [Theor. Comput. Sci. 560, 7 (2014), reprint of the paper of 1984](https://doi.org/10.1016/j.tcs.2014.05.025); C. H. Bennett, G. Brassard, N. D. Mermin, *Quantum cryptography without Bell's theorem*, [Phys. Rev. Lett. 68, 557 (1992)](https://doi.org/10.1103/PhysRevLett.68.557) | `QuantumMechanics/Cryptography/` | bibliographic data only |
 
+### Quantum codes
+
+| Source | Used for | Read |
+|---|---|---|
+| P. W. Shor, *Scheme for reducing decoherence in quantum computer memory*, [Phys. Rev. A 52, R2493 (1995)](https://doi.org/10.1103/PhysRevA.52.R2493); E. Knill, R. Laflamme, *Theory of quantum error-correcting codes*, [Phys. Rev. A 55, 900 (1997)](https://doi.org/10.1103/PhysRevA.55.900) | `QuantumMechanics/QuantumCodes/{Basic,Recovery,Shor}.lean` | bibliographic data only |
+| A. R. Calderbank, P. W. Shor, *Good quantum error-correcting codes exist*, [Phys. Rev. A 54, 1098 (1996)](https://doi.org/10.1103/PhysRevA.54.1098); A. M. Steane, *Error Correcting Codes in Quantum Theory*, [Phys. Rev. Lett. 77, 793 (1996)](https://doi.org/10.1103/PhysRevLett.77.793) | `QuantumMechanics/QuantumCodes/{CalderbankShorSteane,Steane}.lean` | bibliographic data only |
+| D. Gottesman, *Class of quantum error-correcting codes saturating the quantum Hamming bound*, [Phys. Rev. A 54, 1862 (1996)](https://doi.org/10.1103/PhysRevA.54.1862); R. Laflamme, C. Miquel, J. P. Paz, W. H. Zurek, *Perfect Quantum Error Correcting Code*, [Phys. Rev. Lett. 77, 198 (1996)](https://doi.org/10.1103/PhysRevLett.77.198) | `QuantumMechanics/QuantumCodes/{Stabilizer,FiveQubit}.lean`, `QuantumMechanics/QuantumCodes/Bounds/Hamming.lean` | bibliographic data only |
+| N. J. Cerf, R. Cleve, *Information-theoretic interpretation of quantum error-correcting codes*, [Phys. Rev. A 56, 1721 (1997)](https://doi.org/10.1103/PhysRevA.56.1721) | `QuantumMechanics/QuantumCodes/Bounds/{Decoupling,Singleton}.lean` | bibliographic data only |
+| B. Eastin, E. Knill, *Restrictions on Transversal Encoded Quantum Gate Sets*, [Phys. Rev. Lett. 102, 110502 (2009)](https://doi.org/10.1103/PhysRevLett.102.110502) | `QuantumMechanics/QuantumCodes/Bounds/EastinKnill.lean` | bibliographic data only |
+| E. Knill, R. Laflamme, W. H. Zurek, *Resilient Quantum Computation*, [Science 279, 342 (1998)](https://doi.org/10.1126/science.279.5349.342) | `QuantumMechanics/QuantumCodes/Concatenation.lean` | bibliographic data only |
+| E. Dennis, A. Kitaev, A. Landahl, J. Preskill, *Topological quantum memory*, [J. Math. Phys. 43, 4452 (2002)](https://doi.org/10.1063/1.1499754); A. G. Fowler, *Proof of Finite Surface Code Threshold for Matching*, [Phys. Rev. Lett. 109, 180502 (2012)](https://doi.org/10.1103/PhysRevLett.109.180502) | `CondensedMatter/ToricCode/RandomErrors/` | bibliographic data only |
+
 ### Phase space, gauge potentials and contextuality
 
 | Source | Used for | Read |
@@ -666,6 +678,17 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | E. Dagotto, T. M. Rice, *Surprises on the Way from One- to Two-Dimensional Quantum Magnets: The Ladder Materials*, [Science 271, 618 (1996)](https://doi.org/10.1126/science.271.5249.618) | Spin ladders: `CondensedMatter/QuantumSpins/WeaklyCoupled/` | bibliographic data only |
 | M. Fannes, B. Nachtergaele, R. F. Werner, *Finitely correlated states on quantum spin chains*, [Commun. Math. Phys. 144, 443 (1992)](https://doi.org/10.1007/BF02099178) | Matrix product states in general; not used in proofs | bibliographic data only |
 | E. Seneta, *Non-negative Matrices and Markov Chains*, 2nd ed. (1981), [doi:10.1007/0-387-32792-4](https://doi.org/10.1007/0-387-32792-4) | Matrices with nonnegative entries: `Mathematics/PerronGroundState.lean` | bibliographic data only |
+
+### Magnets without order
+
+| Source | Used for | Read |
+|---|---|---|
+| A. Kitaev, *Anyons in an exactly solved model and beyond*, [Ann. Phys. 321, 2 (2006)](https://doi.org/10.1016/j.aop.2005.10.005) | `CondensedMatter/HoneycombModel/` | bibliographic data only |
+| G. Baskaran, S. Mandal, R. Shankar, *Exact Results for Spin Dynamics and Fractionalization in the Kitaev Model*, [Phys. Rev. Lett. 98, 247201 (2007)](https://doi.org/10.1103/PhysRevLett.98.247201) | `CondensedMatter/HoneycombModel/Correlations.lean` | bibliographic data only |
+| E. H. Lieb, *Flux Phase of the Half-Filled Band*, [Phys. Rev. Lett. 73, 2158 (1994)](https://doi.org/10.1103/PhysRevLett.73.2158) | The flux of the ground state, which is not proved here | bibliographic data only |
+| C. K. Majumdar, D. K. Ghosh, *On Next-Nearest-Neighbor Interaction in Linear Chain. I*, [J. Math. Phys. 10, 1388 (1969)](https://doi.org/10.1063/1.1664978) | `CondensedMatter/ValenceBonds/MajumdarGhosh*.lean` | bibliographic data only |
+| D. S. Rokhsar, S. A. Kivelson, *Superconductivity and the Quantum Hard-Core Dimer Gas*, [Phys. Rev. Lett. 61, 2376 (1988)](https://doi.org/10.1103/PhysRevLett.61.2376); C. L. Henley, *From classical to quantum dynamics at Rokhsar–Kivelson points*, [J. Phys.: Condens. Matter 16, S891 (2004)](https://doi.org/10.1088/0953-8984/16/11/045) | `CondensedMatter/ValenceBonds/{RokhsarKivelson,SquareDimers,DimerWindings}.lean` | bibliographic data only |
+| C. Castelnovo, C. Chamon, C. Mudry, P. Pujol, *From quantum mechanics to classical statistical physics: Generalized Rokhsar–Kivelson Hamiltonians and the “Stochastic Matrix Form” decomposition*, [Ann. Phys. 318, 316 (2005)](https://doi.org/10.1016/j.aop.2005.01.006) | `CondensedMatter/ValenceBonds/ReversibleProcesses.lean` | bibliographic data only |
 
 ### Hubbard model
 
