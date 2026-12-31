@@ -1,7 +1,6 @@
 module
 
-public import Mathlib.Order.PiLex
-public import PhysicsMath.CondensedMatter.ValenceBonds.MajumdarGhosh
+public import PhysicsMath.CondensedMatter.ValenceBonds.MajumdarGhoshOpenChain
 
 /-!
 # The Majumdar–Ghosh chain has two ground states
@@ -35,209 +34,6 @@ open Matrix Finset Complex Equiv PhysicsMath.QuantumMechanics.ManyBody
   PhysicsMath.CondensedMatter.QuantumSpins
 
 variable {M : ℕ} [NeZero M]
-
-omit [NeZero M] in
-private theorem site_ne {m n : ℕ} (hm : m < 2 * M) (hn : n < 2 * M) (h : m ≠ n) :
-    (m : ZMod (2 * M)) ≠ n := fun e => by
-  have := congrArg ZMod.val e
-  rw [ZMod.val_natCast_of_lt hm, ZMod.val_natCast_of_lt hn] at this
-  exact h this
-
-/-! ### Words that no window of the open chain can reduce -/
-
-/-- A window of the open chain lowers a configuration that contains `000`, `111`, `100` or
-`110`, so a ground state of the open chain that vanishes on the other configurations is zero. -/
-private theorem eq_zero_of_irreducible (hM : 2 ≤ M) {φ : (ZMod (2 * M) → Fin 2) → ℂ}
-    (hφ : ∀ n : ℕ, n + 2 < 2 * M → blockSwap M (n : ZMod (2 * M)) *ᵥ φ = 0)
-    (h0 : ∀ σ : ZMod (2 * M) → Fin 2, (∀ n : ℕ, n + 2 < 2 * M →
-      ¬(σ n = σ (n + 1) ∧ σ (n + 1) = σ (n + 2)) ∧ ¬(σ n = 1 ∧ σ (n + 2) = 0)) → φ σ = 0) :
-    φ = 0 := by
-  set key : (ZMod (2 * M) → Fin 2) → Lex (Fin (2 * M) → Fin 2) :=
-    fun σ => toLex fun n => σ (n.val : ZMod (2 * M)) with hkey
-  funext σ
-  induction hk : key σ using WellFoundedLT.induction generalizing σ with
-  | _ x ih =>
-  subst hk
-  by_cases hirr : ∀ n : ℕ, n + 2 < 2 * M →
-      ¬(σ n = σ (n + 1) ∧ σ (n + 1) = σ (n + 2)) ∧ ¬(σ n = 1 ∧ σ (n + 2) = 0)
-  · exact h0 σ hirr
-  push Not at hirr
-  obtain ⟨n, hn, hred⟩ := hirr
-  obtain ⟨hab, hbc, hac⟩ := block_ne hM (n : ZMod (2 * M))
-  have hwin := congrFun (hφ n hn) σ
-  rw [blockSwap, tripleSwap_mulVec_eq_rotations hab hbc hac, Pi.zero_apply] at hwin
-  set a : ZMod (2 * M) := (n : ZMod (2 * M)) with ha
-  set p : Perm (ZMod (2 * M)) := swap (a + 1) (a + 2) * swap a (a + 1) with hp
-  set q : Perm (ZMod (2 * M)) := swap a (a + 2) * swap a (a + 1) with hq
-  change φ σ + φ (σ ∘ p) + φ (σ ∘ q) = 0 at hwin
-  have pa : p a = a + 2 := by rw [hp, Perm.mul_apply, swap_apply_left, swap_apply_left]
-  have pb : p (a + 1) = a := by
-    rw [hp, Perm.mul_apply, swap_apply_right, swap_apply_of_ne_of_ne hab hac]
-  have pc : p (a + 2) = a + 1 := by
-    rw [hp, Perm.mul_apply, swap_apply_of_ne_of_ne hac.symm hbc.symm, swap_apply_right]
-  have qa : q a = a + 1 := by
-    rw [hq, Perm.mul_apply, swap_apply_left, swap_apply_of_ne_of_ne hab.symm hbc]
-  have qb : q (a + 1) = a + 2 := by rw [hq, Perm.mul_apply, swap_apply_right, swap_apply_left]
-  have qc : q (a + 2) = a := by
-    rw [hq, Perm.mul_apply, swap_apply_of_ne_of_ne hac.symm hbc.symm, swap_apply_right]
-  have c1 : ((n + 1 : ℕ) : ZMod (2 * M)) = a + 1 := by rw [Nat.cast_add, Nat.cast_one]
-  have c2 : ((n + 2 : ℕ) : ZMod (2 * M)) = a + 2 := by rw [Nat.cast_add, Nat.cast_ofNat]
-  -- the sites before the window are not moved
-  have fix : ∀ j : ℕ, j < n → p j = j ∧ q j = j := fun j hj => by
-    have h1 : (j : ZMod (2 * M)) ≠ a := site_ne (by omega) (by omega) (by omega)
-    have h2 : (j : ZMod (2 * M)) ≠ a + 1 := c1 ▸ site_ne (by omega) (by omega) (by omega)
-    have h3 : (j : ZMod (2 * M)) ≠ a + 2 := c2 ▸ site_ne (by omega) (by omega) (by omega)
-    rw [hp, hq, Perm.mul_apply, Perm.mul_apply, swap_apply_of_ne_of_ne h1 h2,
-      swap_apply_of_ne_of_ne h2 h3, swap_apply_of_ne_of_ne h1 h3]
-    exact ⟨rfl, rfl⟩
-  have lower : ∀ (f : Perm (ZMod (2 * M))) (i : ℕ), i < 2 * M
-      → (∀ j : ℕ, j < i → σ (f j) = σ j) → σ (f i) < σ i → φ (σ ∘ f) = 0 :=
-    fun f i hi h1 h2 => ih _ (show key (σ ∘ f) < key σ from
-      ⟨⟨i, hi⟩, fun j hj => h1 j.val hj, h2⟩) _ rfl
-  have same : ∀ f : Perm (ZMod (2 * M)), σ (f a) = σ a → σ (f (a + 1)) = σ (a + 1)
-      → σ (f (a + 2)) = σ (a + 2) → (∀ z, z ≠ a → z ≠ a + 1 → z ≠ a + 2 → f z = z)
-      → σ ∘ f = σ := fun f h1 h2 h3 h4 => by
-    funext z
-    rcases eq_or_ne z a with rfl | z1
-    · exact h1
-    rcases eq_or_ne z (a + 1) with rfl | z2
-    · exact h2
-    rcases eq_or_ne z (a + 2) with rfl | z3
-    · exact h3
-    exact congrArg σ (h4 z z1 z2 z3)
-  have pfix : ∀ z, z ≠ a → z ≠ a + 1 → z ≠ a + 2 → p z = z ∧ q z = z := fun z h1 h2 h3 => by
-    rw [hp, hq, Perm.mul_apply, Perm.mul_apply, swap_apply_of_ne_of_ne h1 h2,
-      swap_apply_of_ne_of_ne h2 h3, swap_apply_of_ne_of_ne h1 h3]
-    exact ⟨rfl, rfl⟩
-  have letters : (σ a = σ (a + 1) ∧ σ (a + 1) = σ (a + 2))
-      ∨ (σ a = 1 ∧ σ (a + 2) = 0) := by
-    by_cases h : σ a = σ (a + 1) ∧ σ (a + 1) = σ (a + 2)
-    · exact Or.inl h
-    · exact Or.inr (hred fun x y => h ⟨x, y⟩)
-  rcases letters with ⟨e1, e2⟩ | ⟨e1, e3⟩
-  · have hp' : σ ∘ p = σ := same p (by rw [pa, e1, e2]) (by rw [pb, e1]) (by rw [pc, e2])
-      fun z h1 h2 h3 => (pfix z h1 h2 h3).1
-    have hq' : σ ∘ q = σ := same q (by rw [qa, e1]) (by rw [qb, e2]) (by rw [qc, e1, e2])
-      fun z h1 h2 h3 => (pfix z h1 h2 h3).2
-    rw [hp', hq'] at hwin
-    exact (mul_eq_zero.1 (show (3 : ℂ) * φ σ = 0 by linear_combination hwin)).resolve_left
-      three_ne_zero
-  have two : ∀ t : Fin 2, t ≠ 0 → t = 1 := by decide
-  have hp0 : φ (σ ∘ p) = 0 := lower p n (by omega) (fun j hj => by rw [(fix j hj).1])
-    (by rw [← ha, pa, e1, e3]; decide)
-  have hq0 : φ (σ ∘ q) = 0 := by
-    by_cases e2 : σ (a + 1) = 0
-    · exact lower q n (by omega) (fun j hj => by rw [(fix j hj).2])
-        (by rw [← ha, qa, e1, e2]; decide)
-    · refine lower q (n + 1) (by omega) (fun j hj => ?_) ?_
-      · rcases Nat.lt_succ_iff_lt_or_eq.1 hj with h | rfl
-        · rw [(fix j h).2]
-        · rw [← ha, qa, two _ e2, e1]
-      · rw [c1, qb, two _ e2, e3]
-        decide
-  rw [hp0, hq0, add_zero, add_zero] at hwin
-  exact hwin
-
-/-- The configuration whose even sites are `1` from the `p`-th one on, and whose odd sites are
-`1` from the `q`-th one on. -/
-private def word (p q : ℕ) (j : ZMod (2 * M)) : Fin 2 :=
-  if (if j.val % 2 = 0 then p else q) ≤ j.val / 2 then 1 else 0
-
-omit [NeZero M] in
-private theorem word_apply (p q : ℕ) {k t : ℕ} (hk : k < M) (ht : t < 2) :
-    word p q ((2 * k + t : ℕ) : ZMod (2 * M)) = if (if t = 0 then p else q) ≤ k then 1 else 0 := by
-  have h1 : (2 * k + t) % 2 = t := by omega
-  have h2 : (2 * k + t) / 2 = k := by omega
-  rw [word, ZMod.val_natCast_of_lt (by omega), h1, h2]
-
-/-- Only five configurations cannot be reduced. -/
-private theorem irreducible_eq_word (hM : 2 ≤ M) (σ : ZMod (2 * M) → Fin 2)
-    (h : ∀ n : ℕ, n + 2 < 2 * M →
-      ¬(σ n = σ (n + 1) ∧ σ (n + 1) = σ (n + 2)) ∧ ¬(σ n = 1 ∧ σ (n + 2) = 0)) :
-    σ = word 0 M ∨ σ = word 1 M ∨ σ = word 0 (M - 1) ∨ σ = word 1 (M - 1) ∨ σ = word M 0 := by
-  have two : ∀ t : Fin 2, t ≠ 0 ↔ t = 1 := by decide
-  have mono : ∀ n : ℕ, n + 2 < 2 * M → σ n = 1 → σ ((n + 2 : ℕ) : ZMod (2 * M)) = 1 :=
-    fun n hn h1 => by
-      rw [Nat.cast_add, Nat.cast_ofNat]
-      exact (two _).1 fun h2 => (h n hn).2 ⟨h1, h2⟩
-  -- the first `1` among the sites of one parity
-  have first : ∀ e : ℕ, e < 2 → ∃ p ≤ M, ∀ k < M,
-      (σ ((2 * k + e : ℕ) : ZMod (2 * M)) = 1 ↔ p ≤ k) := by
-    intro e he
-    have hex : ∃ k, k = M ∨ σ ((2 * k + e : ℕ) : ZMod (2 * M)) = 1 := ⟨M, Or.inl rfl⟩
-    refine ⟨Nat.find hex, Nat.find_min' hex (Or.inl rfl), fun k hk => ⟨fun h1 =>
-      Nat.find_min' hex (Or.inr h1), fun hle => ?_⟩⟩
-    have hp : σ ((2 * Nat.find hex + e : ℕ) : ZMod (2 * M)) = 1 :=
-      (Nat.find_spec hex).resolve_left (by omega)
-    have up : ∀ j, Nat.find hex ≤ j → j < M → σ ((2 * j + e : ℕ) : ZMod (2 * M)) = 1 := by
-      intro j hj
-      induction j, hj using Nat.le_induction with
-      | base => exact fun _ => hp
-      | succ j _ ih =>
-        intro hj'
-        have := mono (2 * j + e) (by omega) (ih (by omega))
-        rwa [show 2 * (j + 1) + e = 2 * j + e + 2 by ring]
-    exact up k hle hk
-  obtain ⟨p, hpM, hp⟩ := first 0 two_pos
-  obtain ⟨q, hqM, hq⟩ := first 1 one_lt_two
-  have hσ : σ = word p q := by
-    funext j
-    obtain ⟨⟨k, t⟩, hj⟩ := (bondSite_bijective (0 : ZMod (2 * M))).2 j
-    rw [bondSite, add_zero] at hj
-    rw [← hj, word_apply p q k.isLt t.isLt]
-    have key : σ ((2 * k.val + t.val : ℕ) : ZMod (2 * M)) = 1
-        ↔ (if t.val = 0 then p else q) ≤ k.val := by
-      fin_cases t
-      · exact hp k k.isLt
-      · exact hq k k.isLt
-    split_ifs at key ⊢ with h1 h2 h2 <;>
-      first
-        | exact key.2 h2
-        | exact not_not.1 (mt (two _).1 (mt key.1 h2))
-  -- no `11` before the last two sites, and no `000` at the beginning
-  have no11 : ∀ n : ℕ, n + 2 < 2 * M → σ n = 1 → σ ((n + 1 : ℕ) : ZMod (2 * M)) ≠ 1 :=
-    fun n hn h1 h2 => by
-      have h3 := mono n hn h1
-      rw [Nat.cast_add, Nat.cast_one] at h2
-      rw [Nat.cast_add, Nat.cast_ofNat] at h3
-      exact (h n hn).1 ⟨h1.trans h2.symm, h2.trans h3.symm⟩
-  have A : ¬(p ≤ M - 2 ∧ q ≤ M - 2) := fun ⟨a, b⟩ =>
-    no11 (2 * (M - 2)) (by omega) ((hp _ (by omega)).2 a) ((hq _ (by omega)).2 b)
-  have B : ¬(q ≤ M - 2 ∧ p ≤ M - 1) := fun ⟨a, b⟩ => by
-    refine no11 (2 * (M - 2) + 1) (by omega) ((hq _ (by omega)).2 a) ?_
-    rw [show 2 * (M - 2) + 1 + 1 = 2 * (M - 1) + 0 by omega]
-    exact (hp _ (by omega)).2 b
-  have zero : ∀ e k, e < 2 → k < M → (e = 0 → k < p) → (e = 1 → k < q)
-      → σ ((2 * k + e : ℕ) : ZMod (2 * M)) = 0 := fun e k he hk h0 h1 => by
-    refine not_not.1 (mt (two _).1 fun h => ?_)
-    rcases (show e = 0 ∨ e = 1 by omega) with rfl | rfl
-    · exact absurd ((hp k hk).1 h) (not_le.2 (h0 rfl))
-    · exact absurd ((hq k hk).1 h) (not_le.2 (h1 rfl))
-  have C : ¬(1 < p ∧ 0 < q) := fun ⟨a, b⟩ => by
-    refine (h 0 (by omega)).1 ?_
-    have z0 := zero 0 0 two_pos (by omega) (by omega) (by omega)
-    have z1 := zero 1 0 one_lt_two (by omega) (by omega) (by omega)
-    have z2 := zero 0 1 two_pos (by omega) (by omega) (by omega)
-    simp only [mul_zero, add_zero, zero_add, mul_one, Nat.cast_zero, Nat.cast_one,
-      Nat.cast_ofNat] at z0 z1 z2
-    simp only [Nat.cast_zero, zero_add, z0, z1, z2, and_self]
-  have D : ¬(1 < p ∧ 1 < q) := fun ⟨a, b⟩ => by
-    refine (h 1 (by omega)).1 ?_
-    have z1 := zero 1 0 one_lt_two (by omega) (by omega) (by omega)
-    have z2 := zero 0 1 two_pos (by omega) (by omega) (by omega)
-    have z3 := zero 1 1 one_lt_two (by omega) (by omega) (by omega)
-    simp only [mul_zero, add_zero, zero_add, mul_one, Nat.cast_one, Nat.cast_ofNat,
-      Nat.cast_add] at z1 z2 z3
-    simp only [Nat.cast_one, one_add_one_eq_two,
-      show (1 : ZMod (2 * M)) + 2 = 2 + 1 by ring, z1, z2, z3, and_self]
-  have cases : p = 0 ∧ q = M ∨ p = 1 ∧ q = M ∨ p = 0 ∧ q = M - 1 ∨ p = 1 ∧ q = M - 1
-      ∨ p = M ∧ q = 0 := by omega
-  rcases cases with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-  · exact Or.inl hσ
-  · exact Or.inr (Or.inl hσ)
-  · exact Or.inr (Or.inr (Or.inl hσ))
-  · exact Or.inr (Or.inr (Or.inr (Or.inl hσ)))
-  · exact Or.inr (Or.inr (Or.inr (Or.inr hσ)))
 
 /-! ### The five ground states of the open chain -/
 
@@ -471,25 +267,25 @@ private theorem coeff_of_blockSwap_last (hM : 2 ≤ M) (c : Fin 2 → Fin 2 → 
 
 /-- The values of the states on the five irreducible words. -/
 private theorem values_on_words (hM : 2 ≤ M) :
-    (∀ p q, (p = 0 ∧ q = M ∨ p = M ∧ q = 0) → valenceBondState M 0 (word p q) ≠ 0)
+    (∀ p q, (p = 0 ∧ q = M ∨ p = M ∧ q = 0) → valenceBondState M 0 (openWord p q) ≠ 0)
       ∧ (∀ p q, (p = 0 ∨ p = 1) → (q = M - 1) ∨ (p = 1 ∧ q = M) →
-          valenceBondState M 0 (word p q) = 0)
+          valenceBondState M 0 (openWord p q) = 0)
       ∧ ∀ p q, (p = 0 ∧ q = M ∨ p = 1 ∧ q = M ∨ p = 0 ∧ q = M - 1 ∨ p = 1 ∧ q = M - 1
           ∨ p = M ∧ q = 0) → ∀ a b : Fin 2,
-          (openState a b (word (M := M) p q) ≠ 0
+          (openState a b (openWord (M := M) p q) ≠ 0
             ↔ (if p = 0 then 1 else 0) = a ∧ (if q ≤ M - 1 then 1 else 0) = b) := by
   have ne : ∀ u v : Fin 2, u ≠ v → singletAmplitude u v ≠ 0 := fun u v => by
     fin_cases u <;> fin_cases v <;> simp [singletAmplitude]
   have z : ∀ t : Fin 2, singletAmplitude t t = 0 := fun t => by
     fin_cases t <;> simp [singletAmplitude]
   have at0 : ∀ (p q : ℕ) (k : Fin M),
-      word p q (bondSite (0 : ZMod (2 * M)) (k, 0)) = if p ≤ k.val then 1 else 0 := fun p q k => by
+      openWord p q (bondSite (0 : ZMod (2 * M)) (k, 0)) = if p ≤ k.val then 1 else 0 := fun p q k => by
     rw [bondSite, add_zero]
-    exact word_apply p q k.isLt two_pos
+    exact openWord_apply p q k.isLt two_pos
   have at1 : ∀ (p q : ℕ) (k : Fin M),
-      word p q (bondSite (0 : ZMod (2 * M)) (k, 1)) = if q ≤ k.val then 1 else 0 := fun p q k => by
+      openWord p q (bondSite (0 : ZMod (2 * M)) (k, 1)) = if q ≤ k.val then 1 else 0 := fun p q k => by
     rw [bondSite, add_zero]
-    exact word_apply p q k.isLt one_lt_two
+    exact openWord_apply p q k.isLt one_lt_two
   refine ⟨fun p q h => prod_ne_zero_iff.2 fun k _ => ne _ _ ?_, fun p q hp h => ?_,
     fun p q h a b => ?_⟩
   · have hk := k.isLt
@@ -512,7 +308,7 @@ private theorem values_on_words (hM : 2 ≤ M) :
     simp only [hk]
     exact z _
   · have hbulk : ∏ k ∈ univ.erase (lastBond M), singletAmplitude
-        (word p q (bondSite 1 (k, 0))) (word p q (bondSite (1 : ZMod (2 * M)) (k, 1))) ≠ 0 := by
+        (openWord p q (bondSite 1 (k, 0))) (openWord p q (bondSite (1 : ZMod (2 * M)) (k, 1))) ≠ 0 := by
       refine prod_ne_zero_iff.2 fun k hk => ne _ _ ?_
       have hk' : k.val < M - 1 := lt_of_le_of_ne (Nat.le_sub_one_of_lt k.isLt) fun e =>
         (mem_erase.1 hk).1 (Fin.ext e)
@@ -523,7 +319,7 @@ private theorem values_on_words (hM : 2 ≤ M) :
         rw [bondSite_one, e0]
         push_cast
         ring
-      rw [e0, e1, word_apply p q k.isLt one_lt_two, word_apply p q (by omega) two_pos,
+      rw [e0, e1, openWord_apply p q k.isLt one_lt_two, openWord_apply p q (by omega) two_pos,
         ite_eq_right one_ne_zero, ite_eq_left rfl]
       rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
       · rw [ite_eq_right (by omega), ite_eq_left (by omega)]; exact zero_ne_one
@@ -531,13 +327,13 @@ private theorem values_on_words (hM : 2 ≤ M) :
       · rw [ite_eq_right (by omega), ite_eq_left (by omega)]; exact zero_ne_one
       · rw [ite_eq_right (by omega), ite_eq_left (by omega)]; exact zero_ne_one
       · rw [ite_eq_left (by omega), ite_eq_right (by omega)]; exact one_ne_zero
-    have w0 : word p q (0 : ZMod (2 * M)) = if p = 0 then 1 else 0 := by
-      simp [word]
-    have wm : word p q (-1 : ZMod (2 * M)) = if q ≤ M - 1 then 1 else 0 := by
+    have w0 : openWord p q (0 : ZMod (2 * M)) = if p = 0 then 1 else 0 := by
+      simp [openWord]
+    have wm : openWord p q (-1 : ZMod (2 * M)) = if q ≤ M - 1 then 1 else 0 := by
       have e : (-1 : ZMod (2 * M)) = ((2 * (M - 1) + 1 : ℕ) : ZMod (2 * M)) := by
         rw [← bondSite_lastBond_zero]
         simp [bondSite, lastBond]
-      rw [e, word_apply p q (by omega) one_lt_two, ite_eq_right one_ne_zero]
+      rw [e, openWord_apply p q (by omega) one_lt_two, ite_eq_right one_ne_zero]
     rw [openState, mul_ne_zero_iff, and_iff_left hbulk, w0, wm]
     exact ⟨fun h => by
       by_contra hc
@@ -565,12 +361,12 @@ theorem blockSwap_mulVec_eq_zero_iff_mem_span (hM : 2 ≤ M)
   -- the values of the open states on the words
   have on : ∀ p q, (p = 0 ∧ q = M ∨ p = 1 ∧ q = M ∨ p = 0 ∧ q = M - 1 ∨ p = 1 ∧ q = M - 1
       ∨ p = M ∧ q = 0) → ∀ a b : Fin 2, (if p = 0 then 1 else 0) = a →
-      (if q ≤ M - 1 then 1 else 0) = b → openState a b (word (M := M) p q) ≠ 0 :=
+      (if q ≤ M - 1 then 1 else 0) = b → openState a b (openWord (M := M) p q) ≠ 0 :=
     fun p q h a b h1 h2 => (hB p q h a b).2 ⟨h1, h2⟩
   have off : ∀ p q, (p = 0 ∧ q = M ∨ p = 1 ∧ q = M ∨ p = 0 ∧ q = M - 1 ∨ p = 1 ∧ q = M - 1
       ∨ p = M ∧ q = 0) → ∀ a b : Fin 2,
       ¬((if p = 0 then 1 else 0) = a ∧ (if q ≤ M - 1 then 1 else 0) = b)
-      → openState a b (word (M := M) p q) = 0 :=
+      → openState a b (openWord (M := M) p q) = 0 :=
     fun p q h a b hc => by_contra fun h0 => hc ((hB p q h a b).1 h0)
   have M0 : M ≠ 0 := by omega
   have M1 : M ≠ 1 := by omega
@@ -587,11 +383,11 @@ theorem blockSwap_mulVec_eq_zero_iff_mem_span (hM : 2 ≤ M)
   have u2 : (M = 0 ∧ 0 = M ∨ M = 1 ∧ 0 = M ∨ M = 0 ∧ 0 = M - 1 ∨ M = 1 ∧ 0 = M - 1
       ∨ M = M ∧ 0 = 0) := by omega
   -- choose the coefficients one after the other
-  set δ := ψ (word 0 (M - 1)) / openState 1 1 (word (M := M) 0 (M - 1)) with hδ
-  set ε := ψ (word 1 M) / openState 0 0 (word (M := M) 1 M) with hε
-  set γ := ψ (word 1 (M - 1)) / openState 0 1 (word (M := M) 1 (M - 1)) with hγ
-  set α := (ψ (word M 0) - γ * openState 0 1 (word (M := M) M 0)) / A (word M 0) with hα
-  set β := (ψ (word 0 M) - α * A (word 0 M)) / openState 1 0 (word (M := M) 0 M) with hβ
+  set δ := ψ (openWord 0 (M - 1)) / openState 1 1 (openWord (M := M) 0 (M - 1)) with hδ
+  set ε := ψ (openWord 1 M) / openState 0 0 (openWord (M := M) 1 M) with hε
+  set γ := ψ (openWord 1 (M - 1)) / openState 0 1 (openWord (M := M) 1 (M - 1)) with hγ
+  set α := (ψ (openWord M 0) - γ * openState 0 1 (openWord (M := M) M 0)) / A (openWord M 0) with hα
+  set β := (ψ (openWord 0 M) - α * A (openWord 0 M)) / openState 1 0 (openWord (M := M) 0 M) with hβ
   set c : Fin 2 → Fin 2 → ℂ := !![ε, γ; β, δ] with hc
   set χ : (ZMod (2 * M) → Fin 2) → ℂ := ∑ a, ∑ b, c a b • openState a b with hχ
   have hχv : ∀ σ, χ σ = ε * openState 0 0 σ + γ * openState 0 1 σ + β * openState 1 0 σ
@@ -607,7 +403,7 @@ theorem blockSwap_mulVec_eq_zero_iff_mem_span (hM : 2 ≤ M)
     · rw [mulVec_sub, mulVec_sub, mulVec_smul, hψ, hAdef, ground, hopen n hn, smul_zero,
         sub_zero, sub_zero]
     rw [Pi.sub_apply, Pi.sub_apply, Pi.smul_apply, smul_eq_mul, hχv, sub_sub, sub_eq_zero]
-    rcases irreducible_eq_word hM σ hσ with rfl | rfl | rfl | rfl | rfl
+    rcases irreducible_eq_openWord hM σ hσ with rfl | rfl | rfl | rfl | rfl
     · have n1 := on 0 M u1 1 0 (by simp) (by simp [le1])
       rw [off 0 M u1 0 0 (by simp), off 0 M u1 0 1 (by simp), off 0 M u1 1 1 (by simp [le1]),
         hβ, div_mul_cancel₀ _ n1]
@@ -626,7 +422,7 @@ theorem blockSwap_mulVec_eq_zero_iff_mem_span (hM : 2 ≤ M)
         off 1 (M - 1) w3 1 1 (by simp), hA0 1 (M - 1) (Or.inr rfl) (Or.inl rfl), hγ,
         div_mul_cancel₀ _ n1]
       ring
-    · have n1 : A (word M 0) ≠ 0 := hA M 0 (Or.inr ⟨rfl, rfl⟩)
+    · have n1 : A (openWord M 0) ≠ 0 := hA M 0 (Or.inr ⟨rfl, rfl⟩)
       rw [off M 0 u2 0 0 (by simp [M0]), off M 0 u2 1 0 (by simp [M0]),
         off M 0 u2 1 1 (by simp [M0]), hα, div_mul_cancel₀ _ n1]
       ring
