@@ -4,13 +4,14 @@ public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.l2Space
 
 /-!
-# The shift on `ℓ²(ℤ)`
+# The shift and the reflection on `ℓ²(ℤ)`
 
-The unitary `(S v) n = v (n - 1)`, which moves the basis vector at `m` to `m + 1`. Pure
-mathematics; no physical assumption is used.
+The unitary `(S v) n = v (n - 1)`, which moves the basis vector at `m` to `m + 1`, and the
+unitary `(R v) n = v (-n)`. Pure mathematics; no physical assumption is used.
 
 ## Main definitions
 - `shiftEquiv`: `S` as a unitary of `ℓ²(ℤ)`
+- `reflectEquiv`: `R` as a unitary of `ℓ²(ℤ)`
 - `shiftOp`: `S` as a bounded operator
 
 ## Main results
@@ -47,6 +48,20 @@ noncomputable def shiftEquiv : SeqSpace ≃ₗᵢ[ℂ] SeqSpace where
     rw [lp.norm_eq_tsum_rpow h2, lp.norm_eq_tsum_rpow h2]
     exact congrArg (· ^ (1 / (2 : ℝ≥0∞).toReal))
       ((Equiv.subRight (1 : ℤ)).tsum_eq fun n => ‖v n‖ ^ (2 : ℝ≥0∞).toReal)
+
+/-- The reflection `(R v) n = v (-n)` as a unitary of `ℓ²(ℤ)`. -/
+noncomputable def reflectEquiv : SeqSpace ≃ₗᵢ[ℂ] SeqSpace where
+  toFun v := ⟨fun n => v (-n), memℓp_comp_equiv v (Equiv.neg ℤ)⟩
+  invFun v := ⟨fun n => v (-n), memℓp_comp_equiv v (Equiv.neg ℤ)⟩
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+  left_inv v := lp.ext (funext fun n => congrArg v (neg_neg n))
+  right_inv v := lp.ext (funext fun n => congrArg v (neg_neg n))
+  norm_map' v := by
+    have h2 : 0 < (2 : ℝ≥0∞).toReal := by norm_num
+    rw [lp.norm_eq_tsum_rpow h2, lp.norm_eq_tsum_rpow h2]
+    exact congrArg (· ^ (1 / (2 : ℝ≥0∞).toReal))
+      ((Equiv.neg ℤ).tsum_eq fun n => ‖v n‖ ^ (2 : ℝ≥0∞).toReal)
 
 /-- The shift as a bounded operator. -/
 noncomputable def shiftOp : SeqSpace →L[ℂ] SeqSpace :=

@@ -130,26 +130,12 @@ theorem boxHamiltonian_add_one (EC EJ ng : ℝ) (ψ : (boxHamiltonian EC EJ ng).
   · simp only [Equiv.subRight_apply]
     rw [add_sub_cancel_right, sub_add_cancel, sub_sub, add_comm]
 
-/-- The reflection `n ↦ -n` of the number of pairs. -/
-noncomputable def chargeReflection : SeqSpace ≃ₗᵢ[ℂ] SeqSpace where
-  toFun v := ⟨fun n => v (-n), memℓp_comp_equiv v (Equiv.neg ℤ)⟩
-  invFun v := ⟨fun n => v (-n), memℓp_comp_equiv v (Equiv.neg ℤ)⟩
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
-  left_inv v := lp.ext (funext fun n => congrArg v (neg_neg n))
-  right_inv v := lp.ext (funext fun n => congrArg v (neg_neg n))
-  norm_map' v := by
-    have h2 : 0 < (2 : ENNReal).toReal := by norm_num
-    rw [lp.norm_eq_tsum_rpow h2, lp.norm_eq_tsum_rpow h2]
-    exact congrArg (· ^ (1 / (2 : ENNReal).toReal))
-      ((Equiv.neg ℤ).tsum_eq fun n => ‖v n‖ ^ (2 : ENNReal).toReal)
-
 /-- **The reflection** maps the operator for `n_g` to the operator for `-n_g`. -/
 theorem boxHamiltonian_neg (EC EJ ng : ℝ) (ψ : (boxHamiltonian EC EJ ng).domain) :
-    ∃ h : chargeReflection ψ ∈ (boxHamiltonian EC EJ (-ng)).domain,
-      boxHamiltonian EC EJ (-ng) ⟨chargeReflection ψ, h⟩
-        = chargeReflection (boxHamiltonian EC EJ ng ψ) := by
-  refine equivalence chargeReflection (Equiv.neg ℤ) (fun _ _ => rfl) (fun n => ?_)
+    ∃ h : reflectEquiv ψ ∈ (boxHamiltonian EC EJ (-ng)).domain,
+      boxHamiltonian EC EJ (-ng) ⟨reflectEquiv ψ, h⟩
+        = reflectEquiv (boxHamiltonian EC EJ ng ψ) := by
+  refine equivalence reflectEquiv (Equiv.neg ℤ) (fun _ _ => rfl) (fun n => ?_)
     (fun φ n => ?_) ψ
   · simp only [pairEnergy, Equiv.neg_apply]
     push_cast
