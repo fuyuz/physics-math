@@ -145,7 +145,7 @@ theorem inelasticCrossSection_le (ha : ∀ l, IsElasticUnitary (a l)) (hz : 1 �
   rw [(isUnitaryWaves_of_summable ha hz hs).inelasticCrossSection_eq]
   refine mul_le_mul_of_nonneg_left ?_ (by positivity)
   refine (tsum_wave_le ha hz hs hS (t := fun l => (a l).im - ‖a l‖ ^ 2) (c := 1 / 4)
-    (fun l => sub_nonneg.2 (normSq_le_im (ha l))) (fun l => im_sub_normSq_le_of_unitary (a l))
+    (fun l => sub_nonneg.2 (normSq_le_im (ha l))) (fun l => im_sub_normSq_le (a l))
     (fun l => sub_le_self _ (sq_nonneg _)) L).trans_eq ?_
   ring
 

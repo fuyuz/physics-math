@@ -81,7 +81,7 @@ theorem inelasticCrossSection_le_of_vanishing (ha : ∀ l, IsElasticUnitary (a l
     inelasticCrossSection k a ≤ π * (L + 1) ^ 2 / k ^ 2 := by
   rw [(isUnitaryWaves_of_vanishing ha hv).inelasticCrossSection_eq]
   refine (sum_wave_le (L := L) k (1 / 4) (t := fun l => (a l).im - ‖a l‖ ^ 2)
-    (fun l => im_sub_normSq_le_of_unitary (a l)) fun l hl => by simp [hv l hl]).trans_eq ?_
+    (fun l => im_sub_normSq_le (a l)) fun l hl => by simp [hv l hl]).trans_eq ?_
   ring
 
 /-- **A large total cross section needs elastic scattering**:

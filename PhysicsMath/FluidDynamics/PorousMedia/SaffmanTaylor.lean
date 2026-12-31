@@ -188,20 +188,19 @@ variable {b η₁ η₂ V γ : ℝ}
 
 /-- **The dispersion relation of Saffman and Taylor**: with the mobilities `b²/12ηⱼ` of the two
 fluids, a disturbance with a nonzero height `h₀` has the rate `s = fingerRate`. -/
-theorem eq_fingerRate_iff (hb : b ≠ 0) (h1 : 0 < η₁) (h2 : 0 < η₂) (s : ℂ) :
+theorem eq_fingerRate_iff (hb : b ≠ 0) (hη : η₁ + η₂ ≠ 0) (s : ℂ) :
     s * (1 / (b ^ 2 / (12 * η₁) : ℝ) + 1 / (b ^ 2 / (12 * η₂) : ℝ))
         = |k| * (V / (b ^ 2 / (12 * η₂) : ℝ) - V / (b ^ 2 / (12 * η₁) : ℝ) - γ * k ^ 2)
       ↔ s = fingerRate b η₁ η₂ V γ k := by
   have hb' : (b : ℂ) ≠ 0 := ofReal_ne_zero.2 hb
-  have h1' : (η₁ : ℂ) ≠ 0 := ofReal_ne_zero.2 h1.ne'
-  have h2' : (η₂ : ℂ) ≠ 0 := ofReal_ne_zero.2 h2.ne'
-  have hs : (η₁ : ℂ) + η₂ ≠ 0 := by exact_mod_cast (add_pos h1 h2).ne'
+  have hs : (η₁ : ℂ) + η₂ ≠ 0 := by exact_mod_cast hη
   have c : (12 : ℂ) * (η₁ + η₂) / b ^ 2 ≠ 0 :=
     div_ne_zero (mul_ne_zero (by norm_num) hs) (pow_ne_zero 2 hb')
   have e1 : s * (1 / (b ^ 2 / (12 * η₁) : ℝ) + 1 / (b ^ 2 / (12 * η₂) : ℝ))
       = s * (12 * (η₁ + η₂) / b ^ 2) := by
     push_cast
-    field_simp
+    rw [one_div_div, one_div_div]
+    ring
   have e2 : (|k| : ℝ) * (V / (b ^ 2 / (12 * η₂) : ℝ) - V / (b ^ 2 / (12 * η₁) : ℝ) - γ * k ^ 2)
       = (fingerRate b η₁ η₂ V γ k : ℂ) * (12 * (η₁ + η₂) / b ^ 2) := by
     simp only [fingerRate]
@@ -210,24 +209,24 @@ theorem eq_fingerRate_iff (hb : b ≠ 0) (h1 : 0 < η₁) (h2 : 0 < η₂) (s : 
   rw [e1, e2, mul_left_inj' c]
 
 /-- A wave grows iff `γ k² b²/12 < (η₂ - η₁) V`. -/
-theorem fingerRate_pos_iff (h1 : 0 < η₁) (h2 : 0 < η₂) {k : ℝ} (hk : k ≠ 0) :
+theorem fingerRate_pos_iff (hη : 0 < η₁ + η₂) {k : ℝ} (hk : k ≠ 0) :
     0 < fingerRate b η₁ η₂ V γ k ↔ γ * k ^ 2 * b ^ 2 / 12 < (η₂ - η₁) * V := by
-  rw [fingerRate, div_pos_iff_of_pos_right (add_pos h1 h2),
+  rw [fingerRate, div_pos_iff_of_pos_right hη,
     mul_pos_iff_of_pos_left (abs_pos.2 hk), sub_pos]
 
 /-- **The front is unstable exactly if the less viscous fluid pushes** (`η₁ < η₂` for `V > 0`):
 some wave grows iff `(η₂ - η₁) V > 0`. -/
-theorem exists_fingerRate_pos_iff (h1 : 0 < η₁) (h2 : 0 < η₂) (hγ : 0 ≤ γ) :
+theorem exists_fingerRate_pos_iff (hη : 0 < η₁ + η₂) (hγ : 0 ≤ γ) :
     (∃ k ≠ 0, 0 < fingerRate b η₁ η₂ V γ k) ↔ 0 < (η₂ - η₁) * V := by
   constructor
   · rintro ⟨k, hk, h⟩
-    exact lt_of_le_of_lt (by positivity) ((fingerRate_pos_iff h1 h2 hk).1 h)
+    exact lt_of_le_of_lt (by positivity) ((fingerRate_pos_iff hη hk).1 h)
   · intro h
     set c := γ * b ^ 2 / 12 with hc
     have c0 : 0 ≤ c := by positivity
     set k := min 1 ((η₂ - η₁) * V / (c + 1)) with hk
     have k0 : 0 < k := lt_min one_pos (div_pos h (by linarith))
-    refine ⟨k, k0.ne', (fingerRate_pos_iff h1 h2 k0.ne').2 ?_⟩
+    refine ⟨k, k0.ne', (fingerRate_pos_iff hη k0.ne').2 ?_⟩
     have hk2 : k ^ 2 ≤ k := pow_le_of_le_one k0.le (min_le_left _ _) two_ne_zero
     have hk3 : k * (c + 1) ≤ (η₂ - η₁) * V :=
       (le_div_iff₀ (by linarith)).1 (min_le_right _ _)
@@ -239,7 +238,7 @@ theorem exists_fingerRate_pos_iff (h1 : 0 < η₁) (h2 : 0 < η₂) (hγ : 0 ≤
 
 /-- **The fastest wave** has `k² = 4 (η₂ - η₁) V/(γ b²)`, a third of the square of the largest
 unstable wave number. -/
-theorem fingerRate_le_fastest (h1 : 0 < η₁) (h2 : 0 < η₂) (hγ : 0 < γ) (hb : b ≠ 0)
+theorem fingerRate_le_fastest (hη : 0 ≤ η₁ + η₂) (hγ : 0 < γ) (hb : b ≠ 0)
     (hV : 0 ≤ (η₂ - η₁) * V) (k : ℝ) :
     fingerRate b η₁ η₂ V γ k
       ≤ fingerRate b η₁ η₂ V γ (√(4 * ((η₂ - η₁) * V) / (γ * b ^ 2))) := by
@@ -253,7 +252,7 @@ theorem fingerRate_le_fastest (h1 : 0 < η₁) (h2 : 0 < η₂) (hγ : 0 < γ) (
   have hk : γ * k ^ 2 * b ^ 2 / 12 = γ * |k| ^ 2 * b ^ 2 / 12 := by rw [sq_abs]
   unfold fingerRate
   rw [hk, abs_of_nonneg m0, hA]
-  gcongr ?_ / (η₁ + η₂)
+  refine div_le_div_of_nonneg_right ?_ hη
   have key : 0 ≤ γ * b ^ 2 / 12 * ((|k| - m) ^ 2 * (|k| + 2 * m)) :=
     mul_nonneg (by positivity)
       (mul_nonneg (sq_nonneg _) (add_nonneg (abs_nonneg k) (by positivity)))

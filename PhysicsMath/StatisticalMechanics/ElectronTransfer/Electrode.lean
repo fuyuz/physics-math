@@ -64,14 +64,21 @@ noncomputable def butlerVolmer (i₀ α η : ℝ) : ℝ :=
 theorem butlerVolmer_zero (i₀ α : ℝ) : butlerVolmer i₀ α 0 = 0 := by simp [butlerVolmer]
 
 /-- The current grows with the overpotential. -/
-theorem strictMono_butlerVolmer (hi : 0 < i₀) (h0 : 0 < α) (h1 : α < 1) :
+theorem strictMono_butlerVolmer (hi : 0 < i₀) (h0 : 0 ≤ α) (h1 : α ≤ 1) :
     StrictMono (butlerVolmer i₀ α) := fun a b h => by
-  refine mul_lt_mul_of_pos_left (sub_lt_sub (exp_lt_exp.2 ?_) (exp_lt_exp.2 ?_)) hi
-  · exact mul_lt_mul_of_pos_left h (sub_pos.2 h1)
-  · exact neg_lt_neg (mul_lt_mul_of_pos_left h h0)
+  refine mul_lt_mul_of_pos_left ?_ hi
+  have ha : exp ((1 - α) * a) ≤ exp ((1 - α) * b) :=
+    exp_le_exp.2 (mul_le_mul_of_nonneg_left h.le (sub_nonneg.2 h1))
+  have hc : exp (-(α * b)) ≤ exp (-(α * a)) :=
+    exp_le_exp.2 (neg_le_neg (mul_le_mul_of_nonneg_left h.le h0))
+  rcases h1.lt_or_eq with h1 | rfl
+  · have := exp_lt_exp.2 (mul_lt_mul_of_pos_left h (sub_pos.2 h1))
+    linarith
+  · have := exp_lt_exp.2 (show -(1 * b) < -(1 * a) by linarith)
+    linarith
 
 /-- There is no current only without overpotential. -/
-theorem butlerVolmer_eq_zero_iff (hi : 0 < i₀) (h0 : 0 < α) (h1 : α < 1) :
+theorem butlerVolmer_eq_zero_iff (hi : 0 < i₀) (h0 : 0 ≤ α) (h1 : α ≤ 1) :
     butlerVolmer i₀ α η = 0 ↔ η = 0 := by
   have h := (strictMono_butlerVolmer hi h0 h1).injective.eq_iff (a := η) (b := 0)
   rwa [butlerVolmer_zero] at h

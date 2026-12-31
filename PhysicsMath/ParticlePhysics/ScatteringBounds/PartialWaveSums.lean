@@ -83,7 +83,7 @@ theorem im_le_one_of_unitary {a : ℂ} (h : IsElasticUnitary a) : a.im ≤ 1 :=
   (im_le_norm a).trans h.bounds.1
 
 /-- `Im a - |a|² ≤ 1/4`. -/
-theorem im_sub_normSq_le_of_unitary (a : ℂ) : a.im - ‖a‖ ^ 2 ≤ 1 / 4 := by
+theorem im_sub_normSq_le (a : ℂ) : a.im - ‖a‖ ^ 2 ≤ 1 / 4 := by
   have h : a.im ^ 2 ≤ ‖a‖ ^ 2 := by
     rw [← sq_abs]
     exact pow_le_pow_left₀ (abs_nonneg _) (abs_im_le_norm a) 2
@@ -139,7 +139,7 @@ theorem elasticWave_le (h : IsUnitaryWaves a) (k : ℝ) (l : ℕ) :
 /-- The wave `l` contributes at most `π(2l+1)/k²` to the inelastic cross section. -/
 theorem inelasticWave_le (k : ℝ) (a : ℕ → ℂ) (l : ℕ) :
     4 * π / k ^ 2 * ((2 * l + 1) * ((a l).im - ‖a l‖ ^ 2)) ≤ π * (2 * l + 1) / k ^ 2 := by
-  refine (wave_le k l (im_sub_normSq_le_of_unitary (a l))).trans_eq ?_
+  refine (wave_le k l (im_sub_normSq_le (a l))).trans_eq ?_
   ring
 
 end IsUnitaryWaves
