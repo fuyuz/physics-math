@@ -49,8 +49,9 @@ crystal) and `e_j² = 1/N`. Debye's density of modes is an approximation. No new
 - `tendsto_chainRecoilExponent`: no line without recoil in one dimension
 
 ## Not covered
-Positive temperature (the Debye–Waller factor at `T > 0`), anharmonicity, the lifetime broadening
-of the line, the frequencies of a crystal in three dimensions.
+Positive temperature (the Debye–Waller factor at `T > 0` is in
+`NeutronScattering/DebyeWaller.lean`), anharmonicity, the lifetime broadening of the line, the
+frequencies of a crystal in three dimensions.
 
 ## References
 - W. E. Lamb, *Capture of Neutrons by Atoms in a Crystal*, Phys. Rev. 55, 190 (1939)
