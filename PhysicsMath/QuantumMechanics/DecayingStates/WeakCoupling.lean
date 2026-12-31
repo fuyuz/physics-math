@@ -82,6 +82,119 @@ theorem hasDerivAt_limitAmplitude (b₀ : EuclideanSpace ℂ ι) (τ : ℝ) :
     ℝ).hasFDerivAt.comp_hasDerivAt τ
     (hasDerivAt_exp_smul_const' (𝕂 := ℝ) (-M.limitGenerator ħ) τ)
 
+/-- `∫₀^{s/λ²} f → ∫₀^∞ f` as `λ → 0`, for `s > 0`. -/
+private theorem tendsto_intervalIntegral_div_sq {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {f : ℝ → E} (hf : IntegrableOn f (Ioi 0)) {s : ℝ} (hs : 0 < s) :
+    Tendsto (fun lam : ℝ => ∫ t in (0 : ℝ)..s / lam ^ 2, f t) (𝓝[≠] 0)
+      (𝓝 (∫ t in Ioi 0, f t)) := by
+  have h2 : Tendsto (fun lam : ℝ => lam ^ 2) (𝓝[≠] 0) (𝓝[>] 0) := by
+    refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
+    · have : Tendsto (fun lam : ℝ => lam ^ 2) (𝓝 0) (𝓝 0) := by
+        simpa using (continuous_pow 2 : Continuous fun x : ℝ => x ^ 2).tendsto 0
+      exact this.mono_left nhdsWithin_le_nhds
+    · filter_upwards [self_mem_nhdsWithin] with lam (hlam : lam ≠ 0)
+      exact sq_pos_of_ne_zero hlam
+  exact (intervalIntegral_tendsto_integral_Ioi 0 hf tendsto_id).comp
+    ((tendsto_inv_nhdsGT_zero.comp h2).const_mul_atTop hs)
+
+/-- **The Volterra equation in the slow time** `τ = λ² t` for the amplitudes of a solution that
+starts in the discrete levels. -/
+private theorem amplitude_div_sq_eq_volterra {lam : ℝ} {ψ : ℝ → Space ι μ}
+    {b₀ : EuclideanSpace ℂ ι} (hψ : IsSchrodingerEvolution ħ (M.hamiltonian lam) ψ)
+    (h0 : ψ 0 = discreteState b₀) (hlam : lam ≠ 0) {s : ℝ} (hs : 0 ≤ s) :
+    M.amplitude ħ ψ (s / lam ^ 2) = b₀
+      + (∫ r in (0 : ℝ)..s,
+          (restrictScalars ℝ (-(I / ħ) • M.shiftOperator)) (M.amplitude ħ ψ (r / lam ^ 2)))
+      + ∫ r in (0 : ℝ)..s, (restrictScalars ℝ (-(((ħ : ℂ) ^ 2)⁻¹ •
+          ∫ t in (0 : ℝ)..(s - r) / lam ^ 2, M.kernel ħ t)))
+          (M.amplitude ħ ψ (r / lam ^ 2)) := by
+  have hħ' : (ħ : ℂ) ≠ 0 := ofReal_ne_zero.2 hψ.hbar_pos.ne'
+  set R : (EuclideanSpace ℂ ι →L[ℂ] EuclideanSpace ℂ ι) →
+      (EuclideanSpace ℂ ι →L[ℝ] EuclideanSpace ℂ ι) := restrictScalars ℝ with hR
+  set F : ℝ → EuclideanSpace ℂ ι →L[ℂ] EuclideanSpace ℂ ι :=
+    fun u => ∫ t in (0 : ℝ)..u, M.kernel ħ t with hF
+  have hRc : Continuous R := (restrictScalarsL ℂ (EuclideanSpace ℂ ι) (EuclideanSpace ℂ ι)
+    ℝ ℝ).continuous
+  set A := R (-(I / ħ) • M.shiftOperator) with hA
+  set G : ℝ → EuclideanSpace ℂ ι →L[ℝ] EuclideanSpace ℂ ι :=
+    fun s => R (-(((ħ : ℂ) ^ 2)⁻¹ • F (s / lam ^ 2))) with hG
+  set β : ℝ → EuclideanSpace ℂ ι := fun τ => M.amplitude ħ ψ (τ / lam ^ 2) with hβ
+  change β s = b₀ + (∫ r in (0 : ℝ)..s, A (β r)) + ∫ r in (0 : ℝ)..s, G (s - r) (β r)
+  have hbc : Continuous (M.amplitude ħ ψ) := M.continuous_amplitude hψ
+  have hβc : Continuous β := hbc.comp (continuous_id.div_const _)
+  have hb0 : M.amplitude ħ ψ 0 = b₀ := by
+    rw [amplitude, h0, mul_zero, zero_div, ofReal_zero, zero_mul, Complex.exp_zero, one_smul]
+    rfl
+  have hl2 : lam ^ 2 ≠ 0 := pow_ne_zero 2 hlam
+  have hl2' : (0 : ℝ) < lam ^ 2 := by positivity
+  set b := M.amplitude ħ ψ with hb
+  set K' : ℝ → EuclideanSpace ℂ ι →L[ℝ] EuclideanSpace ℂ ι := fun u => R (M.kernel ħ u) with hK'
+  have hK'c : Continuous K' := hRc.comp (M.continuous_kernel ħ)
+  set m : ℝ → EuclideanSpace ℂ ι := fun t => ∫ q in (0 : ℝ)..t, K' (t - q) (b q) with hm
+  have hmc : Continuous m := by
+    refine intervalIntegral.continuous_parametric_intervalIntegral_of_continuous
+      (a₀ := 0) ?_ continuous_id
+    have := hbc
+    exact (hK'c.comp (continuous_fst.sub continuous_snd)).clm_apply
+      (this.comp continuous_snd)
+  have hd : ∀ r, HasDerivAt (β)
+      (A (β r) - ((ħ : ℂ) ^ 2)⁻¹ • m (r / lam ^ 2)) r := by
+    intro r
+    have h := (M.hasDerivAt_amplitude hψ (by rw [h0]; rfl) (r / lam ^ 2)).scomp r
+      ((hasDerivAt_id r).div_const (lam ^ 2))
+    refine h.congr_deriv ?_
+    have hm' : m (r / lam ^ 2)
+        = ∫ q in (0 : ℝ)..r / lam ^ 2, M.kernel ħ (r / lam ^ 2 - q) (b q) := rfl
+    rw [← hm', ← hb, smul_sub]
+    simp only [← Complex.coe_smul, smul_smul]
+    change _ = (-(I / ħ) • M.shiftOperator (b (r / lam ^ 2))) - _
+    have hlam' : (lam : ℂ) ≠ 0 := ofReal_ne_zero.2 hlam
+    congr 2
+    · push_cast
+      field_simp
+    · push_cast
+      field_simp
+  have hint : β s - b₀ = ∫ r in (0 : ℝ)..s,
+      (A (β r) - ((ħ : ℂ) ^ 2)⁻¹ • m (r / lam ^ 2)) := by
+    have h0' : β 0 = b₀ := by
+      simp only [hβ, zero_div, hb0]
+    rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun r _ => hd r), h0']
+    have := hβc
+    exact Continuous.intervalIntegrable ((A.continuous.comp this).sub
+      ((hmc.comp (continuous_id.div_const _)).const_smul (((ħ : ℂ) ^ 2)⁻¹))) _ _
+  have hswap : ∫ r in (0 : ℝ)..s, m (r / lam ^ 2)
+      = ∫ r in (0 : ℝ)..s, F ((s - r) / lam ^ 2) (β r) := by
+    rw [intervalIntegral.integral_comp_div m hl2, zero_div]
+    have h := integral_integral_memory hK'c (hbc) (s := s / lam ^ 2)
+      (div_nonneg hs hl2'.le)
+    change ∫ t in (0 : ℝ)..s / lam ^ 2, m t = _ at h
+    have h2 := intervalIntegral.integral_comp_div (a := 0) (b := s)
+      (fun q => F (s / lam ^ 2 - q) (b q)) hl2
+    rw [zero_div] at h2
+    have h3 : ∀ q, (∫ u in (0 : ℝ)..s / lam ^ 2 - q, K' u) (b q)
+        = F (s / lam ^ 2 - q) (b q) := by
+      intro q
+      rw [ContinuousLinearMap.intervalIntegral_apply (hK'c.intervalIntegrable _ _), hF,
+        ContinuousLinearMap.intervalIntegral_apply
+          ((M.continuous_kernel ħ).intervalIntegrable _ _)]
+      rfl
+    simp only [h3] at h
+    rw [h, ← h2]
+    refine intervalIntegral.integral_congr fun r _ => ?_
+    simp only [hβ, sub_div]
+  have hcont1 : IntervalIntegrable (fun r => A (β r)) volume 0 s := by
+    have := hβc
+    exact Continuous.intervalIntegrable (A.continuous.comp this) _ _
+  have hcont2 : IntervalIntegrable (fun r => ((ħ : ℂ) ^ 2)⁻¹ • m (r / lam ^ 2)) volume 0 s :=
+    Continuous.intervalIntegrable
+      ((hmc.comp (continuous_id.div_const _)).const_smul (((ħ : ℂ) ^ 2)⁻¹)) _ _
+  have hG' : ∫ r in (0 : ℝ)..s, G (s - r) (β r)
+      = -(((ħ : ℂ) ^ 2)⁻¹ • ∫ r in (0 : ℝ)..s, m (r / lam ^ 2)) := by
+    rw [hswap, ← intervalIntegral.integral_smul, ← intervalIntegral.integral_neg]
+    rfl
+  rw [intervalIntegral.integral_sub hcont1 hcont2, intervalIntegral.integral_smul] at hint
+  rw [hG', add_assoc, ← sub_eq_add_neg, ← hint, add_sub_cancel]
+
 /-- **The limit of weak coupling and long times** (van Hove): for solutions `ψ λ` of the
 Schrödinger equation that start in the discrete levels with the amplitudes `b₀`,
 `b(τ/λ²) → e^{-τ (iδ/ħ + G/ħ²)} b₀` as `λ → 0`, uniformly on bounded intervals of `τ`. -/
@@ -119,75 +232,7 @@ theorem tendstoUniformlyOn_amplitude (hK : IntegrableOn (M.kernel ħ) (Ioi 0))
       β lam s = b₀ + (∫ r in (0 : ℝ)..s, A (β lam r))
         + ∫ r in (0 : ℝ)..s, G lam (s - r) (β lam r) := by
     filter_upwards [self_mem_nhdsWithin] with lam (hlam : lam ≠ 0) s hs
-    have hl2 : lam ^ 2 ≠ 0 := pow_ne_zero 2 hlam
-    have hl2' : (0 : ℝ) < lam ^ 2 := by positivity
-    set b := M.amplitude ħ (ψ lam) with hb
-    set K' : ℝ → EuclideanSpace ℂ ι →L[ℝ] EuclideanSpace ℂ ι := fun u => R (M.kernel ħ u) with hK'
-    have hK'c : Continuous K' := hRc.comp (M.continuous_kernel ħ)
-    set m : ℝ → EuclideanSpace ℂ ι := fun t => ∫ q in (0 : ℝ)..t, K' (t - q) (b q) with hm
-    have hmc : Continuous m := by
-      refine intervalIntegral.continuous_parametric_intervalIntegral_of_continuous
-        (a₀ := 0) ?_ continuous_id
-      have := hbc lam
-      exact (hK'c.comp (continuous_fst.sub continuous_snd)).clm_apply
-        (this.comp continuous_snd)
-    have hd : ∀ r, HasDerivAt (β lam)
-        (A (β lam r) - ((ħ : ℂ) ^ 2)⁻¹ • m (r / lam ^ 2)) r := by
-      intro r
-      have h := (M.hasDerivAt_amplitude (hψ lam) (by rw [h0]; rfl) (r / lam ^ 2)).scomp r
-        ((hasDerivAt_id r).div_const (lam ^ 2))
-      refine h.congr_deriv ?_
-      have hm' : m (r / lam ^ 2)
-          = ∫ q in (0 : ℝ)..r / lam ^ 2, M.kernel ħ (r / lam ^ 2 - q) (b q) := rfl
-      rw [← hm', ← hb, smul_sub]
-      simp only [← Complex.coe_smul, smul_smul]
-      change _ = (-(I / ħ) • M.shiftOperator (b (r / lam ^ 2))) - _
-      have hlam' : (lam : ℂ) ≠ 0 := ofReal_ne_zero.2 hlam
-      congr 2
-      · push_cast
-        field_simp
-      · push_cast
-        field_simp
-    have hint : β lam s - b₀ = ∫ r in (0 : ℝ)..s,
-        (A (β lam r) - ((ħ : ℂ) ^ 2)⁻¹ • m (r / lam ^ 2)) := by
-      have h0' : β lam 0 = b₀ := by
-        simp only [hβ, zero_div, hb0]
-      rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun r _ => hd r), h0']
-      have := hβc lam
-      exact Continuous.intervalIntegrable ((A.continuous.comp this).sub
-        ((hmc.comp (continuous_id.div_const _)).const_smul (((ħ : ℂ) ^ 2)⁻¹))) _ _
-    have hswap : ∫ r in (0 : ℝ)..s, m (r / lam ^ 2)
-        = ∫ r in (0 : ℝ)..s, F ((s - r) / lam ^ 2) (β lam r) := by
-      rw [intervalIntegral.integral_comp_div m hl2, zero_div]
-      have h := integral_integral_memory hK'c (hbc lam) (s := s / lam ^ 2)
-        (div_nonneg hs.1 hl2'.le)
-      change ∫ t in (0 : ℝ)..s / lam ^ 2, m t = _ at h
-      have h2 := intervalIntegral.integral_comp_div (a := 0) (b := s)
-        (fun q => F (s / lam ^ 2 - q) (b q)) hl2
-      rw [zero_div] at h2
-      have h3 : ∀ q, (∫ u in (0 : ℝ)..s / lam ^ 2 - q, K' u) (b q)
-          = F (s / lam ^ 2 - q) (b q) := by
-        intro q
-        rw [ContinuousLinearMap.intervalIntegral_apply (hK'c.intervalIntegrable _ _), hF,
-          ContinuousLinearMap.intervalIntegral_apply
-            ((M.continuous_kernel ħ).intervalIntegrable _ _)]
-        rfl
-      simp only [← hb, h3] at h
-      rw [h, ← h2]
-      refine intervalIntegral.integral_congr fun r _ => ?_
-      simp only [hβ, ← hb, sub_div]
-    have hcont1 : IntervalIntegrable (fun r => A (β lam r)) volume 0 s := by
-      have := hβc lam
-      exact Continuous.intervalIntegrable (A.continuous.comp this) _ _
-    have hcont2 : IntervalIntegrable (fun r => ((ħ : ℂ) ^ 2)⁻¹ • m (r / lam ^ 2)) volume 0 s :=
-      Continuous.intervalIntegrable
-        ((hmc.comp (continuous_id.div_const _)).const_smul (((ħ : ℂ) ^ 2)⁻¹)) _ _
-    have hG' : ∫ r in (0 : ℝ)..s, G lam (s - r) (β lam r)
-        = -(((ħ : ℂ) ^ 2)⁻¹ • ∫ r in (0 : ℝ)..s, m (r / lam ^ 2)) := by
-      rw [hswap, ← intervalIntegral.integral_smul, ← intervalIntegral.integral_neg]
-      rfl
-    rw [intervalIntegral.integral_sub hcont1 hcont2, intervalIntegral.integral_smul] at hint
-    rw [hG', add_assoc, ← sub_eq_add_neg, ← hint, add_sub_cancel]
+    exact M.amplitude_div_sq_eq_volterra ħ (hψ lam) (h0 lam) hlam hs.1
   have hceq : ∀ s ∈ Icc 0 T, M.limitAmplitude ħ b₀ s
       = b₀ + ∫ r in (0 : ℝ)..s, (A + G₀) (M.limitAmplitude ħ b₀ r) := by
     intro s _
@@ -203,19 +248,9 @@ theorem tendstoUniformlyOn_amplitude (hK : IntegrableOn (M.kernel ħ) (Ioi 0))
     rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun r _ => hd r)
       (((A + G₀).continuous.comp hc).intervalIntegrable _ _), limitAmplitude_zero,
       add_sub_cancel]
-  have hlim : ∀ s ∈ Ioc 0 T, Tendsto (fun lam => G lam s) (𝓝[≠] 0) (𝓝 G₀) := by
-    intro s hs
-    have h1 : Tendsto (fun lam : ℝ => s / lam ^ 2) (𝓝[≠] 0) atTop := by
-      have h2 : Tendsto (fun lam : ℝ => lam ^ 2) (𝓝[≠] 0) (𝓝[>] 0) := by
-        refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
-        · have : Tendsto (fun lam : ℝ => lam ^ 2) (𝓝 0) (𝓝 0) := by
-            simpa using (continuous_pow 2 : Continuous fun x : ℝ => x ^ 2).tendsto 0
-          exact this.mono_left nhdsWithin_le_nhds
-        · filter_upwards [self_mem_nhdsWithin] with lam (hlam : lam ≠ 0)
-          exact sq_pos_of_ne_zero hlam
-      exact (tendsto_inv_nhdsGT_zero.comp h2).const_mul_atTop hs.1
-    have h3 := (intervalIntegral_tendsto_integral_Ioi 0 hK tendsto_id).comp h1
-    exact (hRc.tendsto _).comp (h3.const_smul (((ħ : ℂ) ^ 2)⁻¹)).neg
+  have hlim : ∀ s ∈ Ioc 0 T, Tendsto (fun lam => G lam s) (𝓝[≠] 0) (𝓝 G₀) := fun s hs =>
+    (hRc.tendsto _).comp
+      (((tendsto_intervalIntegral_div_sq hK hs.1).const_smul (((ħ : ℂ) ^ 2)⁻¹)).neg)
   have hbound : ∀ᶠ lam in 𝓝[≠] (0 : ℝ), ∀ s ∈ Icc 0 T,
       ‖G lam s‖ ≤ (ħ ^ 2)⁻¹ * ∫ t in Ioi 0, ‖M.kernel ħ t‖ := by
     refine Eventually.of_forall fun lam s hs => ?_
