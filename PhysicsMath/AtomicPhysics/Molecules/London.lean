@@ -29,8 +29,8 @@ the nuclei at rest are inputs that describe a system; no postulate is added. The
 - `tendsto_londonShift_div_sq`: `ΔE/q² → -(3/4) ħω`, the law `-C₆/R⁶`
 
 ## Not covered
-Real atoms (see `HydrogenDispersion.lean`), retardation (Casimir and Polder), distances where the
-atoms overlap.
+Real atoms (see `HydrogenDispersion.lean`), retardation (see `CasimirPolder.lean`), distances
+where the atoms overlap.
 
 ## References
 - F. London, *Zur Theorie und Systematik der Molekularkräfte*, Z. Phys. **63**, 245 (1930)

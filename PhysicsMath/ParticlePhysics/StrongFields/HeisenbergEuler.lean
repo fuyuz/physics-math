@@ -15,8 +15,8 @@ It is not negative and `L₁/B⁴ → e⁴/(360 π² m⁴) = 2α²/45m⁴` for w
 
 ## Physical assumptions
 Those of `LandauSea.lean`: the Landau levels and their degeneracy, the energy of the vacuum and
-the way of cutting off are inputs. Weak slowly varying fields, one loop, no photons exchanged.
-Heaviside–Lorentz units with `ħ = c = 1`.
+the way of cutting off are inputs. A constant magnetic field of any strength; one loop, no photons
+exchanged. Heaviside–Lorentz units with `ħ = c = 1`.
 
 ## Main definitions
 - `chargeIntegral`, `heisenbergEuler`

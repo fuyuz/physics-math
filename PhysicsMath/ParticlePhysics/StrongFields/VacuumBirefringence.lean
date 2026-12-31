@@ -11,7 +11,7 @@ Weak slowly varying fields are described by the effective Lagrangian of Heisenbe
 has the index of refraction `n` with `n² = 1 + 14κB²/(1 - 4κB²)` if its electric field is along
 `B`, and `n² = (1 - 4κB²)/(1 - 12κB²)` if its magnetic field is along `B`; to first order in `κ`
 these are `1 + 7κB²` and `1 + 4κB²`. In SI units the difference is between `3.9` and
-`4.0 · 10⁻²⁴ B²/T²`. It has not been measured yet.
+`4.0 · 10⁻²⁴ B²/T²`.
 
 ## Physical assumptions
 The effective Lagrangian is an input: the term of fourth order in the fields of the loop of the

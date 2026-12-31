@@ -27,8 +27,8 @@ Inputs that describe a system: the Landau levels of a free Dirac particle and th
 (not derived here), the energy of the vacuum as minus the sum of the energies of the filled
 negative levels, and the way of cutting off: `√A` is replaced by
 `-(1/2√π) ∫_ε^∞ s^(-3/2) e^(-As) ds`, which differs from `√A` by a constant that does not
-depend on `A`, in the limit (`tendsto_cutoffRoot_sub`). Weak slowly varying fields, one loop, no
-photons exchanged. Heaviside–Lorentz units with `ħ = c = 1`.
+depend on `A`, in the limit (`tendsto_cutoffRoot_sub`). A constant field of any strength; one loop,
+no photons exchanged. Heaviside–Lorentz units with `ħ = c = 1`.
 
 ## Main definitions
 - `cutoffRoot`, `landauDegeneracy`, `filledSeaEnergy`, `freeSeaEnergy`

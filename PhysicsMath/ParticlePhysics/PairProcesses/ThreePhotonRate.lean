@@ -10,7 +10,8 @@ public import PhysicsMath.ParticlePhysics.PairProcesses.ThreePhotons
 # The lifetime of orthopositronium
 
 The golden rule for the three photons of `ThreePhotons.lean` gives
-`Γ = (2 (π² - 9)/9π) α⁶ m`, a lifetime of 139 ns, a thousand times that of the singlet.
+`Γ = (2 (π² - 9)/9π) α⁶ m`, in lowest order a lifetime between 138 and 139 ns, a thousand times
+that of the singlet.
 
 ## Physical assumptions
 The golden rule (`IsGoldenRate`, the postulate) for three particles. The squared amplitude of the
