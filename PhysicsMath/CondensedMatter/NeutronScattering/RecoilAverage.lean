@@ -27,6 +27,7 @@ No new postulate.
 
 ## Main results
 - `oscillatorThermalMean_recoilPhase`: **the thermal average of `D(α)`**
+- `norm_sq_oscillatorThermalMean_le`: its square is at most the probability to stay in the level
 
 ## References
 - L. Van Hove, *Correlations in Space and Time and Born Approximation Scattering in Systems of

@@ -27,7 +27,6 @@ No new postulate.
 - `hasSum_thermalWeight_energy`: the weights are those of Boltzmann
 - `oscillatorThermalMean_eq_integral_coherent`: **the thermal state as a mixture of coherent
   states**
-- `norm_sq_oscillatorThermalMean_le`
 
 The average of the recoil `e^{ikx}` is in `RecoilAverage.lean`.
 

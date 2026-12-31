@@ -91,6 +91,9 @@ public import PhysicsMath.ClassicalFieldTheory.KortewegDeVries.LaxPair
 public import PhysicsMath.ClassicalFieldTheory.KortewegDeVries.Miura
 public import PhysicsMath.ClassicalFieldTheory.KortewegDeVries.Reflectionless
 public import PhysicsMath.ClassicalFieldTheory.KortewegDeVries.SolitaryWave
+public import PhysicsMath.ClassicalFieldTheory.RelativisticStrings.Action
+public import PhysicsMath.ClassicalFieldTheory.RelativisticStrings.ConformalGauge
+public import PhysicsMath.ClassicalFieldTheory.RelativisticStrings.RotatingRod
 public import PhysicsMath.ClassicalFieldTheory.Solitons.Backlund
 public import PhysicsMath.ClassicalFieldTheory.Solitons.Boost
 public import PhysicsMath.ClassicalFieldTheory.Solitons.Derrick
@@ -459,6 +462,12 @@ public import PhysicsMath.CondensedMatter.Micromagnetism.ThermalReversal
 public import PhysicsMath.CondensedMatter.Micromagnetism.Thiele
 public import PhysicsMath.CondensedMatter.Micromagnetism.TopologicalProtection
 public import PhysicsMath.CondensedMatter.Micromagnetism.WallMotion
+public import PhysicsMath.CondensedMatter.NeutronScattering.DebyeWaller
+public import PhysicsMath.CondensedMatter.NeutronScattering.IdealGas
+public import PhysicsMath.CondensedMatter.NeutronScattering.JumpDiffusion
+public import PhysicsMath.CondensedMatter.NeutronScattering.RecoilAverage
+public import PhysicsMath.CondensedMatter.NeutronScattering.ThermalOscillator
+public import PhysicsMath.CondensedMatter.NeutronScattering.VanHove
 public import PhysicsMath.CondensedMatter.OpticalLattices.MottBoundary
 public import PhysicsMath.CondensedMatter.OpticalLattices.MottLobes
 public import PhysicsMath.CondensedMatter.OrbitalMagnetism.ClassicalMagnetism
@@ -596,8 +605,17 @@ public import PhysicsMath.CondensedMatter.Superconductivity.OneDimensional
 public import PhysicsMath.CondensedMatter.Superconductivity.Postulates
 public import PhysicsMath.CondensedMatter.Superconductivity.VectorCalculus
 public import PhysicsMath.CondensedMatter.Superfluidity.Bogoliubov
+public import PhysicsMath.CondensedMatter.Superfluidity.Excitations.Feynman
+public import PhysicsMath.CondensedMatter.Superfluidity.Excitations.PhononsRotons
 public import PhysicsMath.CondensedMatter.Superfluidity.Landau
+public import PhysicsMath.CondensedMatter.Superfluidity.Rotation.Ring
+public import PhysicsMath.CondensedMatter.Superfluidity.Rotation.Vortices
 public import PhysicsMath.CondensedMatter.Superfluidity.Spectrum
+public import PhysicsMath.CondensedMatter.Superfluidity.TwoFluids.Fountain
+public import PhysicsMath.CondensedMatter.Superfluidity.TwoFluids.Hydrodynamics
+public import PhysicsMath.CondensedMatter.Superfluidity.TwoFluids.NormalDensity
+public import PhysicsMath.CondensedMatter.Superfluidity.TwoFluids.PhononSecondSound
+public import PhysicsMath.CondensedMatter.Superfluidity.TwoFluids.Sounds
 public import PhysicsMath.CondensedMatter.TopologicalChains.Chiral
 public import PhysicsMath.CondensedMatter.TopologicalChains.EdgeStates
 public import PhysicsMath.CondensedMatter.TopologicalChains.Fermions
@@ -1040,6 +1058,7 @@ public import PhysicsMath.Mathematics.BlockCommutator
 public import PhysicsMath.Mathematics.BlockVariance
 public import PhysicsMath.Mathematics.BoseFunction
 public import PhysicsMath.Mathematics.BoseIntegrals
+public import PhysicsMath.Mathematics.BoseMomentumIntegrals
 public import PhysicsMath.Mathematics.BoseOccupation
 public import PhysicsMath.Mathematics.BoundaryLayers
 public import PhysicsMath.Mathematics.BoundedConvex
@@ -1256,6 +1275,7 @@ public import PhysicsMath.Mathematics.FractionalSingularity
 public import PhysicsMath.Mathematics.Fragmentation
 public import PhysicsMath.Mathematics.FragmentationExistence
 public import PhysicsMath.Mathematics.FragmentationSolutions
+public import PhysicsMath.Mathematics.FreeDecayingSolution
 public import PhysicsMath.Mathematics.FrequencyAlgebra
 public import PhysicsMath.Mathematics.FrozenSolutions
 public import PhysicsMath.Mathematics.GammaModulus
@@ -1326,6 +1346,7 @@ public import PhysicsMath.Mathematics.HomogeneousFunctions
 public import PhysicsMath.Mathematics.HomogeneousPolarCoordinates
 public import PhysicsMath.Mathematics.HorizontalLineIntegrals
 public import PhysicsMath.Mathematics.HyperbolicBounds
+public import PhysicsMath.Mathematics.HyperbolicCotangent
 public import PhysicsMath.Mathematics.HyperbolicLimits
 public import PhysicsMath.Mathematics.HyperboloidAffine
 public import PhysicsMath.Mathematics.ImaginaryRatio
@@ -1342,6 +1363,7 @@ public import PhysicsMath.Mathematics.InverseCubeIntegrals
 public import PhysicsMath.Mathematics.InverseDistanceExpansion
 public import PhysicsMath.Mathematics.InverseOnOpen
 public import PhysicsMath.Mathematics.InverseRadiusDerivatives
+public import PhysicsMath.Mathematics.InverseSine
 public import PhysicsMath.Mathematics.InverseSqrtExpansion
 public import PhysicsMath.Mathematics.InverseSqrtIntegrals
 public import PhysicsMath.Mathematics.InverseSquareForm
@@ -1548,6 +1570,7 @@ public import PhysicsMath.Mathematics.PoissonMoments
 public import PhysicsMath.Mathematics.PoissonWeightLimit
 public import PhysicsMath.Mathematics.PolarCoordinatesThree
 public import PhysicsMath.Mathematics.PolygonLengths
+public import PhysicsMath.Mathematics.PolynomialConstant
 public import PhysicsMath.Mathematics.PolynomialWinding
 public import PhysicsMath.Mathematics.PosSemidefMatrix
 public import PhysicsMath.Mathematics.PositiveCauchySchwarz
@@ -1686,6 +1709,7 @@ public import PhysicsMath.Mathematics.SegmentAverage
 public import PhysicsMath.Mathematics.SemicircleIntegral
 public import PhysicsMath.Mathematics.SemicircleTransform
 public import PhysicsMath.Mathematics.SeriesIntegral
+public import PhysicsMath.Mathematics.SesquilinearCauchySchwarz
 public import PhysicsMath.Mathematics.SetSums
 public import PhysicsMath.Mathematics.SewingSign
 public import PhysicsMath.Mathematics.ShearVolume
@@ -1802,6 +1826,7 @@ public import PhysicsMath.Mathematics.TriangleFourier
 public import PhysicsMath.Mathematics.TriangularBarrierIntegral
 public import PhysicsMath.Mathematics.TridiagonalMatrices
 public import PhysicsMath.Mathematics.TrigTaylor
+public import PhysicsMath.Mathematics.TwistedWirtinger
 public import PhysicsMath.Mathematics.TwoCentreIntegral
 public import PhysicsMath.Mathematics.TwoDenominators
 public import PhysicsMath.Mathematics.TwoLevelHeat
@@ -2225,6 +2250,13 @@ public import PhysicsMath.QuantumFieldTheory.Casimir.Interval
 public import PhysicsMath.QuantumFieldTheory.Casimir.Modes
 public import PhysicsMath.QuantumFieldTheory.Casimir.Plates
 public import PhysicsMath.QuantumFieldTheory.Causality
+public import PhysicsMath.QuantumFieldTheory.ConformalSymmetry.CriticalChains
+public import PhysicsMath.QuantumFieldTheory.ConformalSymmetry.OscillatorForm
+public import PhysicsMath.QuantumFieldTheory.ConformalSymmetry.OscillatorVirasoro
+public import PhysicsMath.QuantumFieldTheory.ConformalSymmetry.Oscillators
+public import PhysicsMath.QuantumFieldTheory.ConformalSymmetry.Representations
+public import PhysicsMath.QuantumFieldTheory.ConformalSymmetry.Virasoro
+public import PhysicsMath.QuantumFieldTheory.ConformalSymmetry.Witt
 public import PhysicsMath.QuantumFieldTheory.DiracField.BosonicDirac
 public import PhysicsMath.QuantumFieldTheory.DiracField.Dynamics
 public import PhysicsMath.QuantumFieldTheory.DiracField.Field
@@ -2271,6 +2303,11 @@ public import PhysicsMath.QuantumFieldTheory.ParticleCreation.ScalarPairs
 public import PhysicsMath.QuantumFieldTheory.ParticleCreation.SuddenChange
 public import PhysicsMath.QuantumFieldTheory.ParticleCreation.WeberDiagonal
 public import PhysicsMath.QuantumFieldTheory.Postulates
+public import PhysicsMath.QuantumFieldTheory.StringSpectrum.CriticalDimension
+public import PhysicsMath.QuantumFieldTheory.StringSpectrum.Duality
+public import PhysicsMath.QuantumFieldTheory.StringSpectrum.Ghost
+public import PhysicsMath.QuantumFieldTheory.StringSpectrum.Levels
+public import PhysicsMath.QuantumFieldTheory.StringSpectrum.Massless
 public import PhysicsMath.QuantumMechanics.AdiabaticTheorem.Bands
 public import PhysicsMath.QuantumMechanics.AdiabaticTheorem.Basic
 public import PhysicsMath.QuantumMechanics.AdiabaticTheorem.BerryCurvature
@@ -2581,6 +2618,9 @@ public import PhysicsMath.QuantumMechanics.Spectral.FreeParticle
 public import PhysicsMath.QuantumMechanics.Spectral.Momentum
 public import PhysicsMath.QuantumMechanics.Spectral.Position
 public import PhysicsMath.QuantumMechanics.Spectral.Postulates
+public import PhysicsMath.QuantumMechanics.Supersymmetry.Algebra
+public import PhysicsMath.QuantumMechanics.Supersymmetry.Line
+public import PhysicsMath.QuantumMechanics.Supersymmetry.ShapeInvariance
 public import PhysicsMath.QuantumMechanics.TimeReversal.Kramers
 public import PhysicsMath.QuantumMechanics.TimeReversal.Scattering
 public import PhysicsMath.QuantumMechanics.TimeReversal.Spins

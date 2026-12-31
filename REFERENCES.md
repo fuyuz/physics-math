@@ -170,6 +170,10 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | O. Penrose, L. Onsager, *Bose–Einstein condensation and liquid helium*, [Phys. Rev. 104, 576 (1956)](https://doi.org/10.1103/PhysRev.104.576) | Long-range order of the condensate: `StatisticalMechanics/IdealGases/BoseCondensation/` | bibliographic data only |
 | N. N. Bogoliubov, *On the theory of superfluidity*, J. Phys. (USSR) 11, 23 (1947) | Transformation and spectrum: `CondensedMatter/Superfluidity/` | bibliographic data only |
 | L. Landau, *Theory of the superfluidity of helium II*, [Phys. Rev. 60, 356 (1941)](https://doi.org/10.1103/PhysRev.60.356) | The criterion for superfluidity | bibliographic data only |
+| R. P. Feynman, *Atomic Theory of the Two-Fluid Model of Liquid Helium*, [Phys. Rev. 94, 262 (1954)](https://doi.org/10.1103/PhysRev.94.262); R. P. Feynman, M. Cohen, *Energy Spectrum of the Excitations in Liquid Helium*, [Phys. Rev. 102, 1189 (1956)](https://doi.org/10.1103/PhysRev.102.1189) | `CondensedMatter/Superfluidity/Excitations/`, the density of vortices | bibliographic data only |
+| L. Tisza, *Transport Phenomena in Helium II*, [Nature 141, 913 (1938)](https://doi.org/10.1038/141913a0) | `CondensedMatter/Superfluidity/TwoFluids/` | bibliographic data only |
+| J. F. Allen, H. Jones, *New Phenomena Connected with Heat Flow in Helium II*, [Nature 141, 243 (1938)](https://doi.org/10.1038/141243a0); H. London, *Thermodynamics of the thermomechanical effect of liquid He II*, [Proc. R. Soc. Lond. A 171, 484 (1939)](https://doi.org/10.1098/rspa.1939.0079) | `CondensedMatter/Superfluidity/TwoFluids/Fountain.lean` | bibliographic data only |
+| G. B. Hess, W. M. Fairbank, *Measurements of Angular Momentum in Superfluid Helium*, [Phys. Rev. Lett. 19, 216 (1967)](https://doi.org/10.1103/PhysRevLett.19.216); W. F. Vinen, *The detection of single quanta of circulation in liquid helium II*, [Proc. R. Soc. Lond. A 260, 218 (1961)](https://doi.org/10.1098/rspa.1961.0029) | `CondensedMatter/Superfluidity/Rotation/` | bibliographic data only |
 | E. M. Lifshitz, L. P. Pitaevskii, *Statistical Physics*, Part 2 (1980) | §25, the almost ideal Bose gas | bibliographic data only |
 | E. H. Lieb, R. Seiringer, J. P. Solovej, J. Yngvason, *The Mathematics of the Bose Gas and its Condensation*, [Birkhäuser (2005)](https://doi.org/10.1007/b137508) | Overview; interacting gases, a later goal | bibliographic data only |
 | P. Pickl, *A simple derivation of mean field limits for quantum systems*, [Lett. Math. Phys. 97, 151 (2011)](https://doi.org/10.1007/s11005-011-0470-4) | The method of the proof of the mean-field limit: `CondensedMatter/BoseCondensate/MeanField/` | bibliographic data only |
@@ -273,6 +277,13 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | K. Huang, A. Rhys, *Theory of light absorption and non-radiative transitions in F-centres*, [Proc. R. Soc. Lond. A 204, 406 (1950)](https://doi.org/10.1098/rspa.1950.0184) | Weights of the lines of a displaced oscillator | bibliographic data only |
 | W. E. Lamb, *Capture of Neutrons by Atoms in a Crystal*, [Phys. Rev. 55, 190 (1939)](https://doi.org/10.1103/PhysRev.55.190); R. L. Mössbauer, *Kernresonanzfluoreszenz von Gammastrahlung in Ir191*, [Z. Phys. 151, 124 (1958)](https://doi.org/10.1007/BF01344210); H. J. Lipkin, *Some simple features of the Mössbauer effect*, [Ann. Phys. 9, 332 (1960)](https://doi.org/10.1016/0003-4916%2860%2990035-X) | Emission without recoil: `CondensedMatter/LatticeVibrations/RecoilFreeEmission.lean` | bibliographic data only |
 | G. M. Palma, K.-A. Suominen, A. K. Ekert, *Quantum computers and dissipation*, [Proc. R. Soc. Lond. A 452, 567 (1996)](https://doi.org/10.1098/rspa.1996.0029) | Loss of coherence: `QuantumMechanics/OpenSystems/PureDephasing.lean` | bibliographic data only |
+
+### Scattering of neutrons
+
+| Source | Used for | Read |
+|---|---|---|
+| L. Van Hove, *Correlations in Space and Time and Born Approximation Scattering in Systems of Interacting Particles*, [Phys. Rev. 95, 249 (1954)](https://doi.org/10.1103/PhysRev.95.249); G. Placzek, *The Scattering of Neutrons by Systems of Heavy Nuclei*, [Phys. Rev. 86, 377 (1952)](https://doi.org/10.1103/PhysRev.86.377) | `CondensedMatter/NeutronScattering/VanHove.lean`, `IdealGas.lean`, the sum rule in `Superfluidity/Excitations/Feynman.lean` | bibliographic data only |
+| C. T. Chudley, R. J. Elliott, *Neutron Scattering from a Liquid on a Jump Diffusion Model*, [Proc. Phys. Soc. 77, 353 (1961)](https://doi.org/10.1088/0370-1328/77/2/319) | `CondensedMatter/NeutronScattering/JumpDiffusion.lean` | bibliographic data only |
 
 ### Ferroelectrics, density waves and surface plasmons
 
@@ -1017,6 +1028,19 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | P. A. M. Dirac, *A theory of electrons and protons*, [Proc. R. Soc. Lond. A 126, 360 (1930)](https://doi.org/10.1098/rspa.1930.0013) | The states of negative energy | bibliographic data only |
 | W. Pauli, *The connection between spin and statistics*, [Phys. Rev. 58, 716 (1940)](https://doi.org/10.1103/PhysRev.58.716) | Spin and statistics: `QuantumFieldTheory/DiracField/SpinStatistics.lean` | bibliographic data only |
 | H. B. G. Casimir, [*On the attraction between two perfectly conducting plates*](https://www.ph.nat.tum.de/fileadmin/w00bya/t75/pdf/Casimir1948.pdf), Proc. K. Ned. Akad. Wet. 51, 793 (1948) | The force between plates: `QuantumFieldTheory/Casimir/` | bibliographic data only |
+
+### Conformal symmetry, relativistic strings and supersymmetric quantum mechanics
+
+| Source | Used for | Read |
+|---|---|---|
+| M. A. Virasoro, *Subsidiary Conditions and Ghosts in Dual-Resonance Models*, [Phys. Rev. D 1, 2933 (1970)](https://doi.org/10.1103/PhysRevD.1.2933); A. A. Belavin, A. M. Polyakov, A. B. Zamolodchikov, *Infinite conformal symmetry in two-dimensional quantum field theory*, [Nucl. Phys. B 241, 333 (1984)](https://doi.org/10.1016/0550-3213%2884%2990052-X) | `QuantumFieldTheory/ConformalSymmetry/{Witt,Virasoro,Representations}.lean` | bibliographic data only |
+| D. Friedan, Z. Qiu, S. Shenker, *Conformal Invariance, Unitarity, and Critical Exponents in Two Dimensions*, [Phys. Rev. Lett. 52, 1575 (1984)](https://doi.org/10.1103/PhysRevLett.52.1575) | The condition at the second level | bibliographic data only |
+| H. W. J. Blöte, J. L. Cardy, M. P. Nightingale, *Conformal invariance, the central charge, and universal finite-size amplitudes at criticality*, [Phys. Rev. Lett. 56, 742 (1986)](https://doi.org/10.1103/PhysRevLett.56.742); I. Affleck, *Universal term in the free energy at a critical point and the conformal anomaly*, [Phys. Rev. Lett. 56, 746 (1986)](https://doi.org/10.1103/PhysRevLett.56.746) | `QuantumFieldTheory/ConformalSymmetry/CriticalChains.lean` | bibliographic data only |
+| T. Gotō, *Relativistic Quantum Mechanics of One-Dimensional Mechanical Continuum and Subsidiary Condition of Dual Resonance Model*, [Prog. Theor. Phys. 46, 1560 (1971)](https://doi.org/10.1143/PTP.46.1560); P. Goddard, J. Goldstone, C. Rebbi, C. B. Thorn, *Quantum dynamics of a massless relativistic string*, [Nucl. Phys. B 56, 109 (1973)](https://doi.org/10.1016/0550-3213%2873%2990223-X) | `ClassicalFieldTheory/RelativisticStrings/`, `QuantumFieldTheory/StringSpectrum/Massless.lean` | bibliographic data only |
+| C. Lovelace, *Pomeron form factors and dual Regge cuts*, [Phys. Lett. B 34, 500 (1971)](https://doi.org/10.1016/0370-2693%2871%2990665-4) | The critical dimension: `QuantumFieldTheory/StringSpectrum/{CriticalDimension,Ghost}.lean` | bibliographic data only |
+| K. Kikkawa, M. Yamasaki, *Casimir effects in superstring theories*, [Phys. Lett. B 149, 357 (1984)](https://doi.org/10.1016/0370-2693%2884%2990423-4) | `QuantumFieldTheory/StringSpectrum/Duality.lean` | bibliographic data only |
+| E. Witten, *Dynamical breaking of supersymmetry*, [Nucl. Phys. B 188, 513 (1981)](https://doi.org/10.1016/0550-3213%2881%2990006-7); E. Witten, *Constraints on supersymmetry breaking*, [Nucl. Phys. B 202, 253 (1982)](https://doi.org/10.1016/0550-3213%2882%2990071-2) | `QuantumMechanics/Supersymmetry/{Algebra,Line}.lean` | bibliographic data only |
+| F. Cooper, A. Khare, U. Sukhatme, *Supersymmetry and quantum mechanics*, [Phys. Rep. 251, 267 (1995)](https://doi.org/10.1016/0370-1573%2894%2900080-M) | `QuantumMechanics/Supersymmetry/ShapeInvariance.lean` | bibliographic data only |
 
 ### Particles from external fields
 

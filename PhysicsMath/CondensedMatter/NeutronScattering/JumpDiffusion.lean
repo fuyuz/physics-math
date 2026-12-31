@@ -37,7 +37,7 @@ No new postulate.
 - `solvesJumpEquation_jumpSolution`, `SolvesJumpEquation.eq_jumpSolution`
 - `jumpSolution_nonneg`, `tsum_jumpSolution`: the solution is a probability
 - `jumpScattering_eq`: **`I(Q,t) = e^{-Γ(Q) t}`**
-- `jumpRate_eq_ofReal`, `jumpLine`: **the line is a Lorentzian**
+- `complexJumpRate_eq_ofReal`, `jumpLine`: **the line is a Lorentzian**
 - `tendsto_cubicJumpRate_div`: the diffusion constant
 - `integral_heatKernel_phase`, `hasDerivAt_heatKernel_prod`: **free diffusion**, `Γ = DQ²`
 
