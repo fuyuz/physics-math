@@ -13,7 +13,7 @@ conditions and the couplings to the Higgs field then give the charges of all fer
 put in by hand.
 
 ## Physical assumptions
-`IsAnomalyFree` (only the gauge part is used); the couplings are invariant (`IsYukawaCharged`).
+No gauge anomaly (the mixed anomaly with gravity is not needed); the couplings are invariant (`IsYukawaCharged`).
 
 ## Main results
 - `smRep_chargeGenerator`: the charge is the generator of an element of the gauge algebra
@@ -164,12 +164,21 @@ theorem baryon_charge (hN : 2 ≤ N) (hcubic : ∀ X, trace (smRep N h X ^ 3) = 
 
 /-- With the couplings of a Dirac neutrino the neutrino has the charge `-y_ν/(2 y_H)`, the neutron
 `udd` the opposite one, and the hydrogen atom is still neutral. -/
-theorem charges_of_dirac {ν : ℝ} (ha : IsAnomalyFree (nuRep 3 h ν))
+theorem charges_of_dirac {ν : ℝ} (hcubic : ∀ X, trace (nuRep 3 h ν X ^ 3) = 0)
     (hY : IsYukawaCharged h yH) (hν : h.l + ν + yH = 0) (hH : yH ≠ 0) :
     electricCharge yH (1 / 2) h.l = -(ν / (2 * yH)) ∧
       electricCharge yH (1 / 2) h.q + 2 * electricCharge yH (-(1 / 2)) h.q = ν / (2 * yH) ∧
       2 * electricCharge yH (1 / 2) h.q + electricCharge yH (-(1 / 2)) h.q
         + electricCharge yH (-(1 / 2)) h.l = 0 := by
+  have hsum : hyperchargeSum 3 h ν = 0 := by
+    have hu : h.u = -h.q - yH := by linear_combination hY.up
+    have hd : h.d = -h.q + yH := by linear_combination hY.down
+    have he : h.e = -h.l + yH := by linear_combination hY.lepton
+    have hn : ν = -h.l - yH := by linear_combination hν
+    rw [hyperchargeSum, hu, hd, he, hn]
+    ring
+  have ha : IsAnomalyFree (nuRep 3 h ν) := (isAnomalyFree_nuRep_iff_equations (by norm_num)).2
+    ⟨(cubic_nuRep_iff (by norm_num)).1 hcubic, hsum⟩
   obtain ⟨hs, hn⟩ := (isAnomalyFree_yukawa_nu_iff (by norm_num) yH).1 ⟨ha, hY, hν⟩
   have hl : h.l = -(3 * h.q) := by
     have := congrArg Hypercharges.l hs

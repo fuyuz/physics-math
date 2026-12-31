@@ -1,6 +1,7 @@
 module
 
 public import Mathlib.Analysis.CStarAlgebra.Matrix
+public import Mathlib.Analysis.Calculus.Deriv.Prod
 public import Mathlib.Analysis.Complex.Polynomial.Basic
 public import PhysicsMath.ParticlePhysics.NeutralMesons.Basic
 
@@ -34,7 +35,7 @@ form `𝓗₀₀ = 𝓗₁₁` (a hypothesis of the theorems), and the Born rule
 
 ## Not covered
 The values of `M` and `Γ` (calculated from the weak interaction), a violation of CPT symmetry, the
-case `𝓗₀₁ 𝓗₁₀ = 0`, and CP violation in the decays.
+eigenvectors in the case `𝓗₀₁ 𝓗₁₀ = 0`, and CP violation in the decays.
 
 ## References
 - M. Gell-Mann, A. Pais, *Behavior of neutral particles under charge conjugation*, Phys. Rev. 97,
@@ -159,6 +160,56 @@ private theorem mesonEvolution_eq (hCPT : effectiveMatrix M Γ 0 0 = effectiveMa
     · ring
     · field_simp
 
+/-- The amplitudes if `𝓗₀₁ 𝓗₁₀ = 0`: the part `N` of `𝓗` off the diagonal has `N² = 0`, and the
+state `i` becomes `e^{-i𝓗₀₀t/ħ} (1 - itN/ħ)` applied to it. -/
+private theorem mesonEvolution_apply_of_mul_eq_zero
+    (hCPT : effectiveMatrix M Γ 0 0 = effectiveMatrix M Γ 1 1)
+    (h : effectiveMatrix M Γ 0 1 * effectiveMatrix M Γ 1 0 = 0) (ħ t : ℝ) (i j : Fin 2) :
+    mesonEvolution ħ M Γ i t j = exp (-(I * effectiveMatrix M Γ 0 0 * t / ħ))
+      * if j = i then 1 else -(I * t / ħ) * effectiveMatrix M Γ j i := by
+  set a := effectiveMatrix M Γ 0 0 with ha
+  let v : ℝ → Fin 2 → ℂ := fun s j => exp (-(I * a * s / ħ))
+    * if j = i then 1 else -(I * s / ħ) * effectiveMatrix M Γ j i
+  let ψ : ℝ → EuclideanSpace ℂ (Fin 2) := fun s => WithLp.toLp 2 (v s)
+  have hψ : IsDecayEvolution ħ (toEuclideanCLM (𝕜 := ℂ) M) (toEuclideanCLM (𝕜 := ℂ) Γ) ψ := by
+    intro s
+    rw [effectiveHamiltonian_toEuclideanCLM]
+    have hv : HasDerivAt v ((-(I / ħ)) • (effectiveMatrix M Γ *ᵥ v s)) s := by
+      refine hasDerivAt_pi.2 fun j => ?_
+      have hlin : ∀ c : ℂ, HasDerivAt (fun u : ℝ => c * u) c s := fun c => by
+        simpa using (hasDerivAt_id s).ofReal_comp.const_mul c
+      have he : HasDerivAt (fun u : ℝ => exp (-(I * a * u / ħ)))
+          (exp (-(I * a * s / ħ)) * -(I * a / ħ)) s := by
+        convert (hlin (-(I * a / ħ))).cexp using 1
+        · funext u
+          ring_nf
+        · ring_nf
+      have hp : HasDerivAt (fun u : ℝ => if j = i then 1
+            else -(I * u / ħ) * effectiveMatrix M Γ j i)
+          (if j = i then 0 else -(I / ħ) * effectiveMatrix M Γ j i) s := by
+        split_ifs
+        · exact hasDerivAt_const _ _
+        · convert hlin (-(I / ħ) * effectiveMatrix M Γ j i) using 1
+          funext u
+          ring
+      refine (he.mul hp).congr_deriv ?_
+      simp only [Pi.smul_apply, smul_eq_mul, mulVec, dotProduct, Fin.sum_univ_two, v]
+      fin_cases i <;> fin_cases j <;>
+        simp only [Fin.zero_eta, Fin.mk_one, ← hCPT, ← ha, one_ne_zero, zero_ne_one, ite_true,
+          ite_false]
+      · linear_combination (-(I / ħ) * (I * s / ħ) * exp (-(I * a * s / ħ))) * h
+      · ring
+      · ring
+      · linear_combination (-(I / ħ) * (I * s / ħ) * exp (-(I * a * s / ħ))) * h
+    exact (PiLp.continuousLinearEquiv 2 ℝ fun _ : Fin 2 => ℂ).symm.hasFDerivAt.comp_hasDerivAt s
+      hv
+  have h0 : ψ 0 = EuclideanSpace.single i 1 := by
+    refine WithLp.ofLp_injective 2 (funext fun j => ?_)
+    rcases eq_or_ne j i with rfl | hji
+    · simp [ψ, v]
+    · simp [ψ, v, hji]
+  rw [mesonEvolution, ← h0, ← hψ.eq_decayEvolution]
+
 /-- `|e^{-iat} (e^{-irt} ± e^{irt})/2|²`. -/
 private theorem normSq_exp_add (a r : ℂ) (ħ t : ℝ) (s : ℝ) (hs : s ^ 2 = 1) :
     normSq ((exp (-(I * (a + r) * t / ħ)) + s * exp (-(I * (a - r) * t / ħ))) / 2)
@@ -228,7 +279,6 @@ private theorem mixing_terms (hM : M.IsHermitian) (ħ t : ℝ) (s : ℝ) (hs : s
 `e^{-Γt/ħ}/2 (cosh (ΔΓ t/(2ħ)) + cos (Δm t/ħ))`. -/
 theorem mixingProbability_self (hM : M.IsHermitian)
     (hCPT : effectiveMatrix M Γ 0 0 = effectiveMatrix M Γ 1 1)
-    (h01 : effectiveMatrix M Γ 0 1 ≠ 0) (h10 : effectiveMatrix M Γ 1 0 ≠ 0)
     (hr : r ^ 2 = effectiveMatrix M Γ 0 1 * effectiveMatrix M Γ 1 0) (ħ t : ℝ) (i : Fin 2) :
     let lp := effectiveMatrix M Γ 0 0 + r
     let lm := effectiveMatrix M Γ 0 0 - r
@@ -239,7 +289,12 @@ theorem mixingProbability_self (hM : M.IsHermitian)
   intro lp lm
   have h := mixing_terms (Γ := Γ) (r := r) hM ħ t 1 (one_pow 2)
   simp only [ofReal_one, one_mul] at h
-  have e := mesonEvolution_eq hCPT h01 h10 hr ħ t
+  by_cases h0 : effectiveMatrix M Γ 0 1 * effectiveMatrix M Γ 1 0 = 0
+  · have hr0 : r = 0 := pow_eq_zero_iff two_ne_zero |>.1 (hr.trans h0)
+    simp only [hr0, add_zero, sub_zero, add_self_div_two] at h
+    rw [mixingProbability, mesonEvolution_apply_of_mul_eq_zero hCPT h0, ite_eq_left rfl, mul_one, h]
+    simp only [lp, lm, hr0, add_zero, sub_zero]
+  have e := mesonEvolution_eq hCPT (left_ne_zero_of_mul h0) (right_ne_zero_of_mul h0) hr ħ t
   fin_cases i
   · rw [mixingProbability, Fin.zero_eta, e.1]
     exact h
@@ -259,7 +314,7 @@ private theorem norm_sq_ratio (h01 : effectiveMatrix M Γ 0 1 ≠ 0)
 `|q/p|² e^{-Γt/ħ}/2 (cosh (ΔΓ t/(2ħ)) - cos (Δm t/ħ))`. -/
 theorem mixingProbability_zero_one (hM : M.IsHermitian)
     (hCPT : effectiveMatrix M Γ 0 0 = effectiveMatrix M Γ 1 1)
-    (h01 : effectiveMatrix M Γ 0 1 ≠ 0) (h10 : effectiveMatrix M Γ 1 0 ≠ 0)
+    (h01 : effectiveMatrix M Γ 0 1 ≠ 0)
     (hr : r ^ 2 = effectiveMatrix M Γ 0 1 * effectiveMatrix M Γ 1 0) (ħ t : ℝ) :
     let lp := effectiveMatrix M Γ 0 0 + r
     let lm := effectiveMatrix M Γ 0 0 - r
@@ -268,6 +323,9 @@ theorem mixingProbability_zero_one (hM : M.IsHermitian)
         * (Real.cosh ((decayWidth lp - decayWidth lm) * t / (2 * ħ))
           - Real.cos ((restEnergy lp - restEnergy lm) * t / ħ))) := by
   intro lp lm
+  by_cases h10 : effectiveMatrix M Γ 1 0 = 0
+  · rw [mixingProbability, mesonEvolution_apply_of_mul_eq_zero hCPT (by rw [h10, mul_zero])]
+    simp [mixingRatio, h10]
   have h := mixing_terms (Γ := Γ) (r := r) hM ħ t (-1) neg_one_sq
   simp only [ofReal_neg, ofReal_one, neg_one_mul, ← sub_eq_add_neg] at h
   rw [mixingProbability, (mesonEvolution_eq hCPT h01 h10 hr ħ t).1, ← norm_sq_ratio h01 hr, ← h,
@@ -277,7 +335,7 @@ theorem mixingProbability_zero_one (hM : M.IsHermitian)
 /-- **The transition `M̄ → M`**, with `|p/q|²`. -/
 theorem mixingProbability_one_zero (hM : M.IsHermitian)
     (hCPT : effectiveMatrix M Γ 0 0 = effectiveMatrix M Γ 1 1)
-    (h01 : effectiveMatrix M Γ 0 1 ≠ 0) (h10 : effectiveMatrix M Γ 1 0 ≠ 0)
+    (h10 : effectiveMatrix M Γ 1 0 ≠ 0)
     (hr : r ^ 2 = effectiveMatrix M Γ 0 1 * effectiveMatrix M Γ 1 0) (ħ t : ℝ) :
     let lp := effectiveMatrix M Γ 0 0 + r
     let lm := effectiveMatrix M Γ 0 0 - r
@@ -286,6 +344,9 @@ theorem mixingProbability_one_zero (hM : M.IsHermitian)
         * (Real.cosh ((decayWidth lp - decayWidth lm) * t / (2 * ħ))
           - Real.cos ((restEnergy lp - restEnergy lm) * t / ħ))) := by
   intro lp lm
+  by_cases h01 : effectiveMatrix M Γ 0 1 = 0
+  · rw [mixingProbability, mesonEvolution_apply_of_mul_eq_zero hCPT (by rw [h01, zero_mul])]
+    simp [mixingRatio, h01]
   have h := mixing_terms (Γ := Γ) (r := r) hM ħ t (-1) neg_one_sq
   simp only [ofReal_neg, ofReal_one, neg_one_mul, ← sub_eq_add_neg] at h
   rw [mixingProbability, (mesonEvolution_eq hCPT h01 h10 hr ħ t).2, ← norm_sq_ratio h01 hr, ← h,
@@ -319,15 +380,14 @@ theorem mixingRatio_eq_one_iff (hM : M.IsHermitian) (hΓ : Γ.IsHermitian)
 at which there are transitions. -/
 theorem mixing_asymmetry (hM : M.IsHermitian)
     (hCPT : effectiveMatrix M Γ 0 0 = effectiveMatrix M Γ 1 1)
-    (h01 : effectiveMatrix M Γ 0 1 ≠ 0) (h10 : effectiveMatrix M Γ 1 0 ≠ 0) {ħ t : ℝ}
-    (ht : mixingProbability ħ M Γ 0 1 t ≠ 0) :
+    (h01 : effectiveMatrix M Γ 0 1 ≠ 0) {ħ t : ℝ} (ht : mixingProbability ħ M Γ 0 1 t ≠ 0) :
     (mixingProbability ħ M Γ 1 0 t - mixingProbability ħ M Γ 0 1 t)
         / (mixingProbability ħ M Γ 1 0 t + mixingProbability ħ M Γ 0 1 t)
       = (1 - mixingRatio M Γ ^ 2) / (1 + mixingRatio M Γ ^ 2) := by
   obtain ⟨r, hr⟩ := exists_sq_eq_offDiagonal M Γ
-  rw [mixingProbability_zero_one hM hCPT h01 h10 hr] at ht
-  rw [mixingProbability_zero_one hM hCPT h01 h10 hr,
-    mixingProbability_one_zero hM hCPT h01 h10 hr]
+  rw [mixingProbability_zero_one hM hCPT h01 hr] at ht
+  have h10 : effectiveMatrix M Γ 1 0 ≠ 0 := fun h => ht (by simp [mixingRatio, h])
+  rw [mixingProbability_zero_one hM hCPT h01 hr, mixingProbability_one_zero hM hCPT h10 hr]
   have hρ : mixingRatio M Γ ≠ 0 := left_ne_zero_of_mul ht
   have hf := right_ne_zero_of_mul ht
   have key : ∀ ρ f : ℝ, ρ ≠ 0 → f ≠ 0 →

@@ -12,7 +12,7 @@ conserved. In particular this holds for every skew-adjoint `A` if `L` is invaria
 linear isometries.
 
 The conservation law for `exp (s A)` does not use that `A` is skew-adjoint, so it is stated for
-every bounded linear `A`. Skew-adjointness is what makes `exp (s A)` an isometry.
+every bounded linear `A` on a Banach space. Skew-adjointness is what makes `exp (s A)` an isometry.
 
 ## Assumptions
 - The path solves the Euler–Lagrange equation.
@@ -35,7 +35,9 @@ open NormedSpace
 
 namespace PhysicsMath.ClassicalMechanics.Lagrangian
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
+section NormedSpace
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
 variable {L : Lagrangian E} {x : ℝ → E} {A : E →L[ℝ] E}
 
 /-- If `L` is invariant under the one-parameter group `exp (s A)`, then `p(A x)` is the same at
@@ -48,6 +50,11 @@ theorem momentum_apply_eq_of_exp_invariant
     L.momentum t₁ (x t₁) (deriv x t₁) (A (x t₁))
       = L.momentum t₂ (x t₂) (deriv x t₂) (A (x t₂)) :=
   momentum_apply_symmetry_eq (isInfinitesimalSymmetry_exp hL) hx t₁ t₂
+
+end NormedSpace
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
+variable {L : Lagrangian E} {x : ℝ → E} {A : E →L[ℝ] E}
 
 /-- A skew-adjoint operator generates isometries: `exp (s A)` is a linear isometric
 equivalence. -/
