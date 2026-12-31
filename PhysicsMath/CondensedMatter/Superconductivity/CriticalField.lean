@@ -82,6 +82,133 @@ theorem curl_symmetricPotential (B : ℝ) (x : Space) :
     Matrix.head_cons, hd, partialDeriv_const, Fin.reduceEq, ↓reduceIte, sub_self]
   ring
 
+/-! #### Trial functions that are products of functions of one coordinate -/
+
+/-- The product `f(x₀) g(x₁) h(x₂)`. -/
+private def productFunction (f g h : ℝ → ℝ) (x : Space) : ℝ := f (x 0) * g (x 1) * h (x 2)
+
+private theorem integral_productFunction (f g h : ℝ → ℝ) :
+    ∫ x, productFunction f g h x = (∫ t, f t) * (∫ t, g t) * ∫ t, h t := by
+  have e := integral_fin_nat_prod_volume_eq_prod (𝕜 := ℝ) (n := 3) (E := fun _ => ℝ)
+    ![f, g, h]
+  simpa [Fin.prod_univ_three, productFunction] using e
+
+private theorem integrable_productFunction {f g h : ℝ → ℝ} (hf : Integrable f)
+    (hg : Integrable g) (hh : Integrable h) : Integrable (productFunction f g h) := by
+  have e := Integrable.fin_nat_prod (n := 3) (E := fun _ => ℝ) (𝕜 := ℝ)
+    (f := ![f, g, h]) (μ := fun _ => volume) (fun i => by
+      fin_cases i
+      exacts [hf, hg, hh])
+  rw [← volume_pi] at e
+  unfold productFunction
+  simpa [Fin.prod_univ_three] using e
+
+private theorem contDiff_productFunction {n : ℕ∞ω} {f g h : ℝ → ℝ} (hf : ContDiff ℝ n f)
+    (hg : ContDiff ℝ n g) (hh : ContDiff ℝ n h) : ContDiff ℝ n (productFunction f g h) := by
+  have hproj : ∀ i : Fin 3, ContDiff ℝ n fun x : Space => x i := fun i =>
+    (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 3 => ℝ) i).contDiff
+  exact ((hf.comp (hproj 0)).mul (hg.comp (hproj 1))).mul (hh.comp (hproj 2))
+
+private theorem hasCompactSupport_productFunction {f g h : ℝ → ℝ} (hf : HasCompactSupport f)
+    (hg : HasCompactSupport g) (hh : HasCompactSupport h) :
+    HasCompactSupport (productFunction f g h) := by
+  have hu : ∀ i : Fin 3, HasCompactSupport (![f, g, h] i) := fun i => by
+    fin_cases i
+    exacts [hf, hg, hh]
+  refine HasCompactSupport.intro (isCompact_univ_pi fun i => (hu i).isCompact) fun x hx => ?_
+  simp only [Set.mem_univ_pi, not_forall] at hx
+  obtain ⟨i, hi⟩ := hx
+  have h0 := image_eq_zero_of_notMem_tsupport hi
+  fin_cases i <;> simp at h0 <;> simp [productFunction, h0]
+
+private theorem partialDeriv_ofReal_productFunction {f g h : ℝ → ℝ} (hf : Differentiable ℝ f)
+    (hg : Differentiable ℝ g) (hh : Differentiable ℝ h) (x : Space) (i : Fin 3) :
+    partialDeriv i (fun y => (productFunction f g h y : ℂ)) x
+      = ((![productFunction (deriv f) g h x, productFunction f (deriv g) h x,
+          productFunction f g (deriv h) x] i : ℝ) : ℂ) := by
+  have hd : ∀ (u : ℝ → ℝ), Differentiable ℝ u → ∀ k : Fin 3,
+      HasFDerivAt (fun y : Space => u (y k))
+        (deriv u (x k) • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 3 => ℝ) k) x :=
+    fun u hu k => (hu (x k)).hasDerivAt.comp_hasFDerivAt x
+      (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 3 => ℝ) k).hasFDerivAt
+  have hψd := Complex.ofRealCLM.hasFDerivAt.comp x (((hd f hf 0).mul (hd g hg 1)).mul (hd h hh 2))
+  have he : (fun y => (productFunction f g h y : ℂ))
+      = Complex.ofRealCLM ∘ ((fun y : Space => f (y 0))
+        * (fun y => g (y 1)) * fun y => h (y 2)) := rfl
+  rw [partialDeriv, he, hψd.fderiv]
+  fin_cases i <;> simp [productFunction, mul_comm]
+
+/-- The kinetic energy density of a real order parameter. -/
+private theorem norm_sq_kineticMomentum_ofReal {w : Space → ℝ} {i : Fin 3} {x : Space} {d : ℝ}
+    (hd : partialDeriv i (fun y => (w y : ℂ)) x = d) :
+    ‖kineticMomentum M A (fun y => (w y : ℂ)) i x‖ ^ 2
+      = M.ħ ^ 2 * d ^ 2 + (M.q * A x i) ^ 2 * w x ^ 2 := by
+  simp only [kineticMomentum, hd, Complex.sq_norm, Complex.normSq_apply, Complex.sub_re,
+    Complex.sub_im, Complex.neg_re, Complex.neg_im, Complex.mul_re, Complex.mul_im, Complex.I_re,
+    Complex.I_im, Complex.ofReal_re, Complex.ofReal_im]
+  ring
+
+private theorem integrable_sq_moments {u : ℝ → ℝ} (hu : ContDiff ℝ ∞ u)
+    (hus : HasCompactSupport u) : (Integrable fun t => u t ^ 2) ∧
+      (Integrable fun t => deriv u t ^ 2) ∧ Integrable fun t => t ^ 2 * u t ^ 2 := by
+  have h1 : (1 : ℕ∞ω) ≤ ∞ := by exact_mod_cast le_top
+  have hsq : ∀ v : ℝ → ℝ, HasCompactSupport v → HasCompactSupport fun t => v t ^ 2 :=
+    fun v hv => hv.comp_left (g := fun t : ℝ => t ^ 2) (zero_pow two_ne_zero)
+  exact ⟨(hu.continuous.pow 2).integrable_of_hasCompactSupport (hsq _ hus),
+    ((hu.continuous_deriv h1).pow 2).integrable_of_hasCompactSupport (hsq _ hus.deriv),
+    ((continuous_id.pow 2).mul (hu.continuous.pow 2)).integrable_of_hasCompactSupport
+      (hsq _ hus).mul_left⟩
+
+/-- The kinetic energy of a product in the symmetric gauge, through integrals over one
+coordinate. Here `c` is `|qB|/(2ħ)`. -/
+private theorem integral_kineticEnergy_productFunction {B c : ℝ}
+    (hc : M.ħ ^ 2 * c ^ 2 = (M.q * (B / 2)) ^ 2) {f g h : ℝ → ℝ} (hf : ContDiff ℝ ∞ f)
+    (hfs : HasCompactSupport f) (hg : ContDiff ℝ ∞ g) (hgs : HasCompactSupport g)
+    (hh : ContDiff ℝ ∞ h) (hhs : HasCompactSupport h) :
+    ∫ x, ∑ i, ‖kineticMomentum M (symmetricPotential B)
+        (fun y => (productFunction f g h y : ℂ)) i x‖ ^ 2
+      = M.ħ ^ 2 * (((∫ t, deriv f t ^ 2) + c ^ 2 * ∫ t, t ^ 2 * f t ^ 2)
+            * (∫ t, g t ^ 2) * (∫ t, h t ^ 2)
+          + (∫ t, f t ^ 2) * ((∫ t, deriv g t ^ 2) + c ^ 2 * ∫ t, t ^ 2 * g t ^ 2)
+            * (∫ t, h t ^ 2)
+          + (∫ t, f t ^ 2) * (∫ t, g t ^ 2) * ∫ t, deriv h t ^ 2) := by
+  have h0ne : (∞ : ℕ∞ω) ≠ 0 := by simp
+  have hK : ∀ x, ∑ i, ‖kineticMomentum M (symmetricPotential B)
+        (fun y => (productFunction f g h y : ℂ)) i x‖ ^ 2
+      = M.ħ ^ 2 * ((productFunction (fun t => deriv f t ^ 2) (fun t => g t ^ 2)
+              (fun t => h t ^ 2) x
+            + productFunction (fun t => f t ^ 2) (fun t => deriv g t ^ 2) (fun t => h t ^ 2) x
+            + productFunction (fun t => f t ^ 2) (fun t => g t ^ 2) (fun t => deriv h t ^ 2) x)
+          + c ^ 2 * (productFunction (fun t => t ^ 2 * f t ^ 2) (fun t => g t ^ 2)
+              (fun t => h t ^ 2) x
+            + productFunction (fun t => f t ^ 2) (fun t => t ^ 2 * g t ^ 2)
+              (fun t => h t ^ 2) x)) := by
+    intro x
+    have hd := partialDeriv_ofReal_productFunction (hf.differentiable h0ne)
+      (hg.differentiable h0ne) (hh.differentiable h0ne) x
+    rw [Fin.sum_univ_three, norm_sq_kineticMomentum_ofReal (hd 0),
+      norm_sq_kineticMomentum_ofReal (hd 1), norm_sq_kineticMomentum_ofReal (hd 2)]
+    simp only [symmetricPotential, productFunction, Matrix.cons_val_zero, Matrix.cons_val_one,
+      Matrix.cons_val_two, Matrix.tail_cons, Matrix.head_cons]
+    linear_combination (-(x 0 ^ 2 + x 1 ^ 2) * (f (x 0) * g (x 1) * h (x 2)) ^ 2) * hc
+  obtain ⟨If, IDf, IQf⟩ := integrable_sq_moments hf hfs
+  obtain ⟨Ig, IDg, IQg⟩ := integrable_sq_moments hg hgs
+  obtain ⟨Ih, IDh, -⟩ := integrable_sq_moments hh hhs
+  have J1 := integrable_productFunction IDf Ig Ih
+  have J2 := integrable_productFunction If IDg Ih
+  have J3 := integrable_productFunction If Ig IDh
+  have J4 := integrable_productFunction IQf Ig Ih
+  have J5 := integrable_productFunction If IQg Ih
+  have J12 := J1.fun_add J2
+  have J123 := J12.fun_add J3
+  have J45 := J4.fun_add J5
+  have J45' := J45.const_mul (c ^ 2)
+  simp only [hK]
+  rw [integral_const_mul, integral_add J123 J45', integral_add J12 J3, integral_add J1 J2,
+    integral_const_mul, integral_add J4 J5]
+  simp only [integral_productFunction]
+  ring
+
 /-- There is a smooth compactly supported order parameter whose kinetic energy per `∫|ψ|²` is as
 close to the lowest Landau level as one likes. -/
 theorem exists_kineticEnergy_le (M : Material) (B : ℝ) {ε : ℝ} (hε : 0 < ε) :
@@ -89,166 +216,41 @@ theorem exists_kineticEnergy_le (M : Material) (B : ℝ) {ε : ℝ} (hε : 0 < �
       ∫ x, ∑ i, ‖kineticMomentum M (symmetricPotential B) ψ i x‖ ^ 2
         ≤ (M.ħ * |M.q| * |B| + ε) * ∫ x, ‖ψ x‖ ^ 2 := by
   set c : ℝ := |M.q * B| / (2 * M.ħ) with hc
+  have hħ := M.ħ_pos.ne'
   have hc0 : 0 ≤ c := by
     have := M.ħ_pos
     positivity
-  have hħ2 : 0 < 3 * M.ħ ^ 2 := mul_pos three_pos (pow_pos M.ħ_pos 2)
   set δ : ℝ := ε / (3 * M.ħ ^ 2) with hδ
-  have hδ0 : 0 < δ := div_pos hε hħ2
+  have hδ0 : 0 < δ := div_pos hε (mul_pos three_pos (pow_pos M.ħ_pos 2))
   obtain ⟨f, hf, hfs, hfn, hfe⟩ := exists_oscillator_trial hc0 hδ0
   obtain ⟨g, hg, hgs, hgn, hge⟩ := exists_oscillator_trial (le_refl (0 : ℝ)) hδ0
-  have h1 : (1 : ℕ∞ω) ≤ ∞ := by exact_mod_cast le_top
-  have h0ne : (∞ : ℕ∞ω) ≠ 0 := by simp
-  set u : Fin 3 → ℝ → ℝ := ![f, f, g] with hu
-  have hus : ∀ i, ContDiff ℝ ∞ (u i) := fun i => by
-    fin_cases i
-    exacts [hf, hf, hg]
-  have hucs : ∀ i, HasCompactSupport (u i) := fun i => by
-    fin_cases i
-    exacts [hfs, hfs, hgs]
-  set w : Space → ℝ := fun x => u 0 (x 0) * u 1 (x 1) * u 2 (x 2) with hw
-  set ψ : Space → ℂ := fun x => (w x : ℂ) with hψ
-  have hproj : ∀ i : Fin 3, ContDiff ℝ ∞ fun x : Space => x i := fun i =>
-    (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 3 => ℝ) i).contDiff
-  have hws : ContDiff ℝ ∞ w :=
-    (((hus 0).comp (hproj 0)).mul ((hus 1).comp (hproj 1))).mul ((hus 2).comp (hproj 2))
-  have hwcs : HasCompactSupport w := by
-    refine HasCompactSupport.intro (isCompact_univ_pi fun i => (hucs i).isCompact) fun x hx => ?_
-    simp only [Set.mem_univ_pi, not_forall] at hx
-    obtain ⟨i, hi⟩ := hx
-    have h := image_eq_zero_of_notMem_tsupport hi
-    simp only [hw]
-    fin_cases i <;> simp only [Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk] at h <;> simp [h]
-  have hψs : ContDiff ℝ ∞ ψ := Complex.ofRealCLM.contDiff.comp hws
-  have hψcs : HasCompactSupport ψ := hwcs.comp_left (g := Complex.ofReal) Complex.ofReal_zero
-  -- the one dimensional integrals
-  set N : Fin 3 → ℝ := fun i => ∫ t, u i t ^ 2 with hN
-  set D : Fin 3 → ℝ := fun i => ∫ t, deriv (u i) t ^ 2 with hD
-  set Q : Fin 3 → ℝ := fun i => ∫ t, t ^ 2 * u i t ^ 2 with hQ
-  have hfac : ∀ a b d : ℝ → ℝ,
-      ∫ x : Space, a (x 0) * b (x 1) * d (x 2) = (∫ t, a t) * (∫ t, b t) * ∫ t, d t := by
-    intro a b d
-    have h := integral_fin_nat_prod_volume_eq_prod (𝕜 := ℝ) (n := 3) (E := fun _ => ℝ)
-      ![a, b, d]
-    simpa [Fin.prod_univ_three] using h
-  have hint : ∀ a b d : ℝ → ℝ, Integrable a → Integrable b → Integrable d →
-      Integrable fun x : Space => a (x 0) * b (x 1) * d (x 2) := by
-    intro a b d ha hb hd
-    have h := Integrable.fin_nat_prod (n := 3) (E := fun _ => ℝ) (𝕜 := ℝ)
-      (f := ![a, b, d]) (μ := fun _ => volume) (fun i => by
-        fin_cases i
-        exacts [ha, hb, hd])
-    rw [← volume_pi] at h
-    simpa [Fin.prod_univ_three] using h
-  have hI : ∀ i, Integrable fun t => u i t ^ 2 := fun i =>
-    ((hus i).continuous.pow 2).integrable_of_hasCompactSupport
-      ((hucs i).comp_left (g := fun t : ℝ => t ^ 2) (zero_pow two_ne_zero))
-  have hID : ∀ i, Integrable fun t => deriv (u i) t ^ 2 := fun i =>
-    (((hus i).continuous_deriv h1).pow 2).integrable_of_hasCompactSupport
-      ((hucs i).deriv.comp_left (g := fun t : ℝ => t ^ 2) (zero_pow two_ne_zero))
-  have hIQ : ∀ i, Integrable fun t => t ^ 2 * u i t ^ 2 := fun i =>
-    ((continuous_id.pow 2).mul ((hus i).continuous.pow 2)).integrable_of_hasCompactSupport
-      (((hucs i).comp_left (g := fun t : ℝ => t ^ 2) (zero_pow two_ne_zero)).mul_left)
-  have hnorm : ∀ x, ‖ψ x‖ ^ 2 = u 0 (x 0) ^ 2 * u 1 (x 1) ^ 2 * u 2 (x 2) ^ 2 := by
-    intro x
-    simp only [hψ, hw, Complex.norm_real, Real.norm_eq_abs, sq_abs, mul_pow]
-  have hnormint : ∫ x, ‖ψ x‖ ^ 2 = N 0 * N 1 * N 2 := by
-    simp only [hnorm]
-    exact hfac (fun t => u 0 t ^ 2) (fun t => u 1 t ^ 2) fun t => u 2 t ^ 2
-  -- the derivatives of the product
-  have hdw : ∀ x i, partialDeriv i ψ x = ((![deriv (u 0) (x 0) * u 1 (x 1) * u 2 (x 2),
-      u 0 (x 0) * deriv (u 1) (x 1) * u 2 (x 2),
-      u 0 (x 0) * u 1 (x 1) * deriv (u 2) (x 2)] i : ℝ) : ℂ) := by
-    intro x i
-    have h : ∀ k : Fin 3, HasFDerivAt (fun y : Space => u k (y k))
-        (deriv (u k) (x k) • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 3 => ℝ) k) x :=
-      fun k => (((hus k).differentiable h0ne (x k)).hasDerivAt).comp_hasFDerivAt x
-        (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 3 => ℝ) k).hasFDerivAt
-    have hψd := Complex.ofRealCLM.hasFDerivAt.comp x (((h 0).mul (h 1)).mul (h 2))
-    have he : ψ = Complex.ofRealCLM ∘ ((fun y : Space => u 0 (y 0))
-        * (fun y => u 1 (y 1)) * fun y => u 2 (y 2)) := by
-      funext y
-      simp only [hψ, hw, Function.comp_apply, Pi.mul_apply, Complex.ofRealCLM_apply]
-    rw [partialDeriv, he, hψd.fderiv]
-    fin_cases i <;> simp [mul_comm]
-  have hK : ∀ x, ∑ i, ‖kineticMomentum M (symmetricPotential B) ψ i x‖ ^ 2
-      = M.ħ ^ 2 * ((deriv (u 0) (x 0) ^ 2 * u 1 (x 1) ^ 2 * u 2 (x 2) ^ 2
-          + u 0 (x 0) ^ 2 * deriv (u 1) (x 1) ^ 2 * u 2 (x 2) ^ 2
-          + u 0 (x 0) ^ 2 * u 1 (x 1) ^ 2 * deriv (u 2) (x 2) ^ 2)
-        + c ^ 2 * ((x 0 ^ 2 * u 0 (x 0) ^ 2) * u 1 (x 1) ^ 2 * u 2 (x 2) ^ 2
-          + u 0 (x 0) ^ 2 * (x 1 ^ 2 * u 1 (x 1) ^ 2) * u 2 (x 2) ^ 2)) := by
-    intro x
-    have hq : ∀ (a b : ℝ), ‖-(Complex.I * M.ħ) * (a : ℂ) - (b : ℂ) * ψ x‖ ^ 2
-        = M.ħ ^ 2 * a ^ 2 + b ^ 2 * w x ^ 2 := by
-      intro a b
-      simp only [hψ, Complex.sq_norm, Complex.normSq_apply, Complex.sub_re, Complex.sub_im,
-        Complex.neg_re, Complex.neg_im, Complex.mul_re, Complex.mul_im, Complex.I_re,
-        Complex.I_im, Complex.ofReal_re, Complex.ofReal_im]
-      ring
-    have hcc : M.ħ ^ 2 * c ^ 2 = (M.q * (B / 2)) ^ 2 := by
-      have hħ := M.ħ_pos.ne'
-      rw [hc, div_pow, sq_abs]
-      field_simp
-    simp only [Fin.sum_univ_three, kineticMomentum, hdw, hq, symmetricPotential,
-      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.tail_cons,
-      Matrix.head_cons]
-    simp only [hw]
-    linear_combination (-(x 0 ^ 2 + x 1 ^ 2)
-      * (u 0 (x 0) * u 1 (x 1) * u 2 (x 2)) ^ 2) * hcc
-  have hkin : ∫ x, ∑ i, ‖kineticMomentum M (symmetricPotential B) ψ i x‖ ^ 2
-      = M.ħ ^ 2 * ((D 0 + c ^ 2 * Q 0) * N 1 * N 2 + N 0 * (D 1 + c ^ 2 * Q 1) * N 2
-        + N 0 * N 1 * D 2) := by
-    have J1 := hint (fun t => deriv (u 0) t ^ 2) (fun t => u 1 t ^ 2) (fun t => u 2 t ^ 2)
-      (hID 0) (hI 1) (hI 2)
-    have J2 := hint (fun t => u 0 t ^ 2) (fun t => deriv (u 1) t ^ 2) (fun t => u 2 t ^ 2)
-      (hI 0) (hID 1) (hI 2)
-    have J3 := hint (fun t => u 0 t ^ 2) (fun t => u 1 t ^ 2) (fun t => deriv (u 2) t ^ 2)
-      (hI 0) (hI 1) (hID 2)
-    have J4 := hint (fun t => t ^ 2 * u 0 t ^ 2) (fun t => u 1 t ^ 2) (fun t => u 2 t ^ 2)
-      (hIQ 0) (hI 1) (hI 2)
-    have J5 := hint (fun t => u 0 t ^ 2) (fun t => t ^ 2 * u 1 t ^ 2) (fun t => u 2 t ^ 2)
-      (hI 0) (hIQ 1) (hI 2)
-    have J12 := J1.fun_add J2
-    have J123 := J12.fun_add J3
-    have J45 := J4.fun_add J5
-    have J45' := J45.const_mul (c ^ 2)
-    simp only [hK]
-    rw [integral_const_mul, integral_add J123 J45', integral_add J12 J3, integral_add J1 J2,
-      integral_const_mul, integral_add J4 J5,
-      hfac (fun t => deriv (u 0) t ^ 2) (fun t => u 1 t ^ 2) (fun t => u 2 t ^ 2),
-      hfac (fun t => u 0 t ^ 2) (fun t => deriv (u 1) t ^ 2) (fun t => u 2 t ^ 2),
-      hfac (fun t => u 0 t ^ 2) (fun t => u 1 t ^ 2) (fun t => deriv (u 2) t ^ 2),
-      hfac (fun t => t ^ 2 * u 0 t ^ 2) (fun t => u 1 t ^ 2) (fun t => u 2 t ^ 2),
-      hfac (fun t => u 0 t ^ 2) (fun t => t ^ 2 * u 1 t ^ 2) (fun t => u 2 t ^ 2)]
-    simp only [hN, hD, hQ]
-    ring
-  have hN0 : N 0 = ∫ t, f t ^ 2 := by simp [hN, hu]
-  have hN1 : N 1 = ∫ t, f t ^ 2 := by simp [hN, hu]
-  have hN2 : N 2 = ∫ t, g t ^ 2 := by simp [hN, hu]
-  have e0 : D 0 + c ^ 2 * Q 0 ≤ (c + δ) * N 0 := by
-    simpa [hD, hQ, hN, hu] using hfe
-  have e1 : D 1 + c ^ 2 * Q 1 ≤ (c + δ) * N 1 := by
-    simpa [hD, hQ, hN, hu] using hfe
-  have e2 : D 2 ≤ δ * N 2 := by
-    simpa [hD, hN, hu] using hge
-  have p0 : 0 < N 0 := hN0 ▸ hfn
-  have p1 : 0 < N 1 := hN1 ▸ hfn
-  have p2 : 0 < N 2 := hN2 ▸ hgn
-  refine ⟨ψ, hψs, hψcs, ?_, ?_⟩
-  · rw [hnormint]
-    exact mul_pos (mul_pos p0 p1) p2
-  have s0 := mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right e0 p1.le) p2.le
-  have s1 := mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left e1 p0.le) p2.le
-  have s2 := mul_le_mul_of_nonneg_left e2 (mul_nonneg p0.le p1.le)
-  have hsum := mul_le_mul_of_nonneg_left (add_le_add (add_le_add s0 s1) s2) (sq_nonneg M.ħ)
-  rw [hkin, hnormint]
-  refine hsum.trans_eq ?_
+  replace hge : ∫ t, deriv g t ^ 2 ≤ δ * ∫ t, g t ^ 2 := by simpa using hge
+  set ψ : Space → ℂ := fun x => (productFunction f f g x : ℂ) with hψ
+  have hnorm : ∫ x, ‖ψ x‖ ^ 2 = (∫ t, f t ^ 2) * (∫ t, f t ^ 2) * ∫ t, g t ^ 2 := by
+    rw [← integral_productFunction (fun t => f t ^ 2) (fun t => f t ^ 2) (fun t => g t ^ 2)]
+    congr 1
+    funext x
+    simp only [hψ, productFunction, Complex.norm_real, Real.norm_eq_abs, sq_abs, mul_pow]
+  refine ⟨ψ, Complex.ofRealCLM.contDiff.comp (contDiff_productFunction hf hf hg),
+    (hasCompactSupport_productFunction hfs hfs hgs).comp_left (g := Complex.ofReal)
+      Complex.ofReal_zero, ?_, ?_⟩
+  · rw [hnorm]
+    exact mul_pos (mul_pos hfn hfn) hgn
+  have hcc : M.ħ ^ 2 * c ^ 2 = (M.q * (B / 2)) ^ 2 := by
+    rw [hc, div_pow, sq_abs]
+    field_simp
+  rw [hψ, integral_kineticEnergy_productFunction hcc hf hfs hf hfs hg hgs, ← hψ, hnorm]
+  set N := ∫ t, f t ^ 2
+  set L := ∫ t, g t ^ 2
+  have s0 := mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right hfe hfn.le) hgn.le
+  have s1 := mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hfe hfn.le) hgn.le
+  have s2 := mul_le_mul_of_nonneg_left hge (mul_nonneg hfn.le hfn.le)
+  refine (mul_le_mul_of_nonneg_left (add_le_add (add_le_add s0 s1) s2)
+    (sq_nonneg M.ħ)).trans_eq ?_
   have h2c : M.ħ ^ 2 * (2 * c) = M.ħ * |M.q| * |B| := by
-    have hħ := M.ħ_pos.ne'
     rw [hc, abs_mul]
     field_simp
   have h3d : M.ħ ^ 2 * (3 * δ) = ε := by
-    have hħ := M.ħ_pos.ne'
     rw [hδ]
     field_simp
   rw [← h2c, ← h3d]
