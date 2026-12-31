@@ -23,6 +23,9 @@ None: these are definitions. The entropy `S` is an input that describes the syst
 - `fderiv_eq_iff_intensive`: two systems have the same derivative of the entropy exactly if they
   have the same `T`, `p` and `μ_i`
 
+## Not covered
+Surfaces, external fields and reactions between the substances.
+
 ## References
 - J. W. Gibbs, *On the Equilibrium of Heterogeneous Substances*, Trans. Conn. Acad. Arts Sci.
   **3**, 108 and 343 (1875–1878)

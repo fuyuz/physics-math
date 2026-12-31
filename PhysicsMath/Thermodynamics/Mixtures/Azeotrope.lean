@@ -29,6 +29,9 @@ addition raises the pressure. The regular solution has an azeotrope exactly if
 - `deriv_regularPressure_eq_zero_iff`: for `χ < 2` the azeotrope is the stationary point
 - `iterate_regularVapour_lt`, `lt_iterate_regularVapour`: **no distillation passes it**
 
+## Not covered
+Azeotropes of liquids that separate, `χ ≥ 2`, and distillation with three substances.
+
 ## References
 - D. Konowalow, *Ueber die Dampfspannungen der Flüssigkeitsgemische*, Ann. Phys. **250**, 34
   (1881)
@@ -210,7 +213,8 @@ theorem deriv_regularPressure_eq_zero_iff (hp₁ : 0 < p₁) (hp₂ : 0 < p₂) 
     (p₂ := fun y => regularPartialPressure p₂ χ (1 - y)) hp.ne' hx.2.ne h1 h2
     (regular_duhemMargules hx.1.ne' hx.2.ne)
   have e : regularPressure p₁ p₂ χ
-      = fun y => regularPartialPressure p₁ χ y + regularPartialPressure p₂ χ (1 - y) := rfl
+      = fun y => regularPartialPressure p₁ χ y + regularPartialPressure p₂ χ (1 - y) :=
+    funext fun _ => by rw [regularPressure]
   rw [e, h.deriv]
   exact konovalov_stationary_iff (p₁ := regularPartialPressure p₁ χ)
     (p₂ := fun y => regularPartialPressure p₂ χ (1 - y)) hp.ne' hx.2.ne hl0.ne'

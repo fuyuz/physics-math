@@ -33,6 +33,10 @@ linearly independent, then near the point the set of coexistence of all of them 
 - `densities_dot_tangent_eq_zero`: `∑ (n α - n β) dμ + (s α - s β) dT = 0`
 - `clausius_clapeyron_of_densities`: for one substance, `p' (v α - v β) = σ α - σ β`
 
+## Not covered
+Critical points, where phases become identical, reactions between the substances, and whether
+the coexisting phases are stable against others.
+
 ## References
 - J. W. Gibbs, *On the Equilibrium of Heterogeneous Substances*, Trans. Conn. Acad. Arts Sci.
   **3**, 108 and 343 (1875–1878)
@@ -122,8 +126,7 @@ private theorem surjective_diffForm
       simp only [map_smul, smul_eq_mul] at hv
       rw [_root_.sum_apply, _root_.zero_apply, ← hv]
       exact sum_congr rfl fun β _ => by
-        rw [_root_.smul_apply, smul_eq_mul, mul_comm]
-        rfl
+        rw [_root_.smul_apply, smul_eq_mul, mul_comm, diffForm, ContinuousLinearMap.pi_apply]
     refine hφ (LinearMap.pi_ext' fun β => LinearMap.ext_ring ?_)
     exact Fintype.linearIndependent_iff.1 hforms _ h0 β
   exact LinearMap.range_eq_top.1 hrange

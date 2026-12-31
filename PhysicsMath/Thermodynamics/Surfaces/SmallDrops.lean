@@ -33,6 +33,9 @@ way a small crystal melts below the melting point, `T_r = T_m (1 - 2σv/(L r))`
 - `water_drop_vapourPressure`: a drop of water of the radius `10 nm`: `11` to `12 %` more
 - `gibbsThomson`: the melting point of a small crystal
 
+## Not covered
+Nucleation rates, and surface tensions that depend on the radius.
+
 ## References
 - W. Thomson, *On the Equilibrium of Vapour at a Curved Surface of Liquid*, Proc. R. Soc. Edinb.
   **7**, 63 (1872)

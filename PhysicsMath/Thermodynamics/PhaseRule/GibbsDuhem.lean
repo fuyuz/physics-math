@@ -20,6 +20,9 @@ phase are not independent.
 - `fderiv_derivative_apply_self`: the general form, in any space of extensive quantities
 - `euler_relation`, `gibbs_duhem`
 
+## Not covered
+That the entropy of a given substance is differentiable.
+
 ## References
 - J. W. Gibbs, *On the Equilibrium of Heterogeneous Substances*, Trans. Conn. Acad. Arts Sci.
   **3**, 108 and 343 (1875–1878)

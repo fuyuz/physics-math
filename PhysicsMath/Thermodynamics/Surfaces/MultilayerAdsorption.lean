@@ -24,6 +24,9 @@ condenses.
 - `bet_line`: `y/(θ(1-y)) = 1/c + (c-1) y/c`
 - `meanNumber_single_layer`: with one layer it is Langmuir's isotherm
 
+## Not covered
+Lateral interaction, a finite number of layers and porous surfaces.
+
 ## References
 - S. Brunauer, P. H. Emmett, E. Teller, *Adsorption of Gases in Multimolecular Layers*, J. Am.
   Chem. Soc. **60**, 309 (1938)
@@ -129,7 +132,8 @@ theorem bet_line (hc : 0 < c) (hy : y ∈ Ioo (0 : ℝ) 1) :
 of `SingleSite.lean` whose weight `e^{-β (ε - μ)}` is `c y`. -/
 theorem meanNumber_single_layer {β ε μ : ℝ} (h : exp (-β * (ε - μ)) = c * y) :
     meanEnergy number (grandCanonical (energy ε) number β μ)
-      = (∑ m ∈ Finset.range 2, m * stackWeight c y m) / ∑ m ∈ Finset.range 2, stackWeight c y m := by
+      = (∑ m ∈ Finset.range 2, m * stackWeight c y m)
+        / ∑ m ∈ Finset.range 2, stackWeight c y m := by
   have h1 : exp (β * (ε - μ)) = (c * y)⁻¹ := by
     rw [← h, ← exp_neg, neg_mul, neg_neg]
   have h0 : c * y ≠ 0 := h ▸ (exp_pos _).ne'

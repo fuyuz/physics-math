@@ -22,6 +22,9 @@ temperature, pressure and chemical potentials.
 - `isTotalEquilibrium_iff_pairwise`, `pairwise_iff_fderiv_eq`
 - `pairwise_iff_intensive_eq`: the same `T`, `p` and `μ_i`
 
+## Not covered
+The existence of an equilibrium state and interfaces between the phases.
+
 ## References
 - J. W. Gibbs, *On the Equilibrium of Heterogeneous Substances*, Trans. Conn. Acad. Arts Sci.
   **3**, 108 and 343 (1875–1878)

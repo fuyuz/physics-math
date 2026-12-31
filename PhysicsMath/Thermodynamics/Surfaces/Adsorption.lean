@@ -26,6 +26,9 @@ Langmuir's isotherm `Γ = n K c/(1 + K c)` and Szyszkowski's equation `σ = σ�
 - `hasDerivAt_szyszkowski`, `szyszkowski_gibbs`: Szyszkowski's tension obeys Gibbs' equation with
   Langmuir's amount
 
+## Not covered
+Interaction between adsorbed particles and the choice of the dividing surface.
+
 ## References
 - J. W. Gibbs, *On the Equilibrium of Heterogeneous Substances*, Trans. Conn. Acad. Arts Sci.
   **3**, 108 and 343 (1875–1878)

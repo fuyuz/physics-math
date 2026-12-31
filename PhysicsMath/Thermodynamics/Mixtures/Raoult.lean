@@ -29,6 +29,9 @@ volatile substance.
 - `existsUnique_dew`, `dewPressure_le_bubblePressure`: the line of dew lies below that of boiling
 - `lever_rule`
 
+## Not covered
+The temperature-composition diagram and vapours that are not ideal.
+
 ## References
 - J. H. Hildebrand, *Solubility. XII. Regular Solutions*, J. Am. Chem. Soc. **51**, 66 (1929)
 -/

@@ -24,6 +24,9 @@ solute obeys Henry's law there.
 - `isDuhemMargulesAt_of_chemicalPotential`
 - `henry_of_raoult`
 
+## Not covered
+Vapours that are not ideal.
+
 ## References
 - J. W. Gibbs, *On the Equilibrium of Heterogeneous Substances*, Trans. Conn. Acad. Arts Sci.
   **3**, 108 and 343 (1875–1878)

@@ -24,6 +24,9 @@ less volatile substance.
 - `fenske`, `exists_lt_iterate_vapourFraction`
 - `rayleigh_invariant`, `hasDerivAt_rayleigh_solution`, `tendsto_residue_fraction`
 
+## Not covered
+Columns with finite reflux, energy balances and stages out of equilibrium.
+
 ## References
 - M. R. Fenske, *Fractionation of Straight-Run Pennsylvania Gasoline*, Ind. Eng. Chem. **24**, 482
   (1932)

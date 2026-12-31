@@ -31,6 +31,10 @@ that substance is.
 - `hasDerivAt_transitionTemperature`: the slopes `∓T₀²/L`
 - `water_freezing_slope`, `water_boiling_slope`: `1.86` and `0.51` kelvin per mole in a kilogram
 
+## Not covered
+Latent heats that depend on the temperature, and dissolved substances that enter the other
+phase.
+
 ## References
 - J. H. van 't Hoff, *Die Rolle des osmotischen Druckes in der Analogie zwischen Lösungen und
   Gasen*, Z. Phys. Chem. **1U**, 481 (1887)

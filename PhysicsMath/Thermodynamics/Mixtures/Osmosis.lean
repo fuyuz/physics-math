@@ -27,6 +27,9 @@ Compare `SoftMatter/IonTransport/Donnan.lean`, where the pressure of the ions is
 - `tendsto_osmoticPressure_div`: **van 't Hoff's law**
 - `hasDerivAt_mixingFreeEnergy_pressed`: the least work to press out solvent is `Π` per volume
 
+## Not covered
+Solutions that are not ideal and the motion of the solvent through the membrane.
+
 ## References
 - J. H. van 't Hoff, *Die Rolle des osmotischen Druckes in der Analogie zwischen Lösungen und
   Gasen*, Z. Phys. Chem. **1U**, 481 (1887)

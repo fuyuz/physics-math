@@ -23,6 +23,9 @@ A melt can exist exactly at and above it.
 - `existsUnique_eutectic`: one temperature with `x_A(T) + x_B(T) = 1`, below `T_A` and `T_B`
 - `exists_isStableMelt_iff`: a melt exists exactly at temperatures `T ≥ T_e`
 
+## Not covered
+Solid solutions, compounds, and the way a melt solidifies.
+
 ## References
 - J. W. Gibbs, *On the Equilibrium of Heterogeneous Substances*, Trans. Conn. Acad. Arts Sci.
   **3**, 108 and 343 (1875–1878)
