@@ -12,8 +12,8 @@ Small disturbances of a perfect gas at rest, with `r = ρ'/ρ₀`, the velocity 
 `r_t + u_x = 0`, `u_t = -(T₀/m)(r_x + θ_x) + b u_xx`, `θ_t = -(γ-1) u_x + γχ θ_xx`. A plane wave
 `e^{ikx + st}` exists exactly if
 `(s + bk²)(s + γχk²) s + k²(T₀/m)(γs + γχk²) = 0`. Without conduction of heat it decays at the rate
-`bk²/2` (for `b|k| < 2c`), and a tone of the angular frequency `ω` decays in space by `bω²/(2c³)` per length (Stokes):
-high tones are lost first.
+`bk²/2` (for `b|k| < 2c`), and a tone of the angular frequency `ω` decays in space by
+`bω²/(2c³)` per length (Stokes): high tones are lost first.
 
 ## Physical assumptions
 - The linear equations of a perfect gas with viscosity and conduction of heat, written above

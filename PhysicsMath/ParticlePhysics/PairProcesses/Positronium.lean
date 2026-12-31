@@ -266,7 +266,8 @@ theorem annihilationAmplitude_atRest (h : IsGammaFamily γ) (e : ℝ) {m : ℝ} 
     simp only [dotProduct, Fin.sum_univ_three, cross_apply, Matrix.cons_val_zero,
       Matrix.cons_val_one, Matrix.cons_val]
     ring
-  rw [spaceSlash_two_diagrams hc m h₁ h₂, diracBar_add, diracBar_smul, diracBar_smul, hγ0, hG, hdet, mul_zero, zero_add]
+  rw [spaceSlash_two_diagrams hc m h₁ h₂, diracBar_add, diracBar_smul, diracBar_smul,
+    hγ0, hG, hdet, mul_zero, zero_add]
   push_cast
   field_simp
 

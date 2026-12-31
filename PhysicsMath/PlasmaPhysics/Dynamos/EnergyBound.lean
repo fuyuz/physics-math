@@ -79,7 +79,8 @@ private theorem setIntegral_slice_mul_partialDeriv (hG : ∀ i, 0 < G i) {f g : 
     (pg : IsBoxPeriodic G fun y => g (event t y)) (j : Fin 3) :
     ∫ y in periodBox G, f (event t y) * partialDeriv j.succ g (event t y)
       = -∫ y in periodBox G, g (event t y) * partialDeriv j.succ f (event t y) := by
-  have key := setIntegral_periodBox_mul_fderiv hG (contDiff_comp_event hf t) (contDiff_comp_event hg t)
+  have key := setIntegral_periodBox_mul_fderiv hG (contDiff_comp_event hf t)
+    (contDiff_comp_event hg t)
     pf pg (Pi.single j 1)
   simp only [← partialDeriv_comp_event (hf.differentiable one_ne_zero _),
     ← partialDeriv_comp_event (hg.differentiable one_ne_zero _)]

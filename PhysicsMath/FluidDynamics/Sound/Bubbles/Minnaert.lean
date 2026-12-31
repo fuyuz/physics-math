@@ -12,8 +12,8 @@ public import PhysicsMath.Mathematics.MixedDerivative
 A bubble of gas in a liquid, whose pressure follows the adiabatic law
 `p_b = p_∞ (R₀/R)^{3γ}`, obeys `ρ (R R'' + (3/2) R'²) = p_b - p_∞`. Its small pulsations
 `y = ∂_ε R` obey `y'' + ω² y = 0` with `ω² = 3γp_∞/(ρR₀²)`: the tone is inversely proportional to
-the radius. For air in water at `101325 Pa`, `ν R₀` is between `3.2` and `3.4 m/s`, so a bubble with a
-radius of one millimetre sounds at about `3 kHz`.
+the radius. For air in water at `101325 Pa`, `ν R₀` is between `3.2` and `3.4 m/s`, so a bubble
+with a radius of one millimetre sounds at about `3 kHz`.
 
 ## Physical assumptions
 - The equation of Rayleigh and Plesset (`Rayleigh.lean`).

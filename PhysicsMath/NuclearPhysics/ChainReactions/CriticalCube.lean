@@ -243,7 +243,8 @@ private theorem hasDerivAt_energy (t : ℝ) :
     hF'c.continuousOn
   have hfin : volume (reactorCube L) ≠ ⊤ := isCompact_Icc.measure_lt_top.ne
   have : IsFiniteMeasure (volume.restrict (reactorCube L)) := isFiniteMeasure_restrict.2 hfin
-  have hsq : ∀ s, Continuous fun x => n s x ^ 2 := fun s => (contDiff_slice h.smooth s).continuous.pow 2
+  have hsq : ∀ s, Continuous fun x => n s x ^ 2 := fun s =>
+    (contDiff_slice h.smooth s).continuous.pow 2
   exact (hasDerivAt_integral_of_dominated_loc_of_deriv_le
     (μ := volume.restrict (reactorCube L)) (F := fun s x => n s x ^ 2) (F' := F') (x₀ := t)
     (bound := fun _ => M) (s := Ioo (t - 1) (t + 1))

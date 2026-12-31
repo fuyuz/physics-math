@@ -193,7 +193,8 @@ private theorem mass_mul_arealSq_eq {m k : ℝ} (hm : 0 < m) (hk : k ≠ 0) {x v
   ring
 
 /-- `√D = b a² ω` if `D = a b² |k|/m` and `ω² a³ = |k|/m`. -/
-private theorem sqrt_eq_mul_frequency {m k a b ω D : ℝ} (hm : m ≠ 0) (hb : 0 ≤ b) (hω : 0 ≤ ω) (hD : m * D = a * b ^ 2 * |k|) (h3 : ω ^ 2 * a ^ 3 = |k| / m) :
+private theorem sqrt_eq_mul_frequency {m k a b ω D : ℝ} (hm : m ≠ 0) (hb : 0 ≤ b) (hω : 0 ≤ ω)
+    (hD : m * D = a * b ^ 2 * |k|) (h3 : ω ^ 2 * a ^ 3 = |k| / m) :
     √D = b * a ^ 2 * ω := by
   have h : D = (b * a ^ 2 * ω) ^ 2 := by
     have h' : D = a * b ^ 2 * |k| / m := by
