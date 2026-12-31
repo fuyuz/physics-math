@@ -29,7 +29,9 @@ equations and the tangential conditions up to fields that are constant in time
 (`Normal.lean`), and hence holds for waves of nonzero frequency. A static field that satisfies
 `SolvesInterface` may carry a surface charge (`exists_solvesInterface_not_weak`).
 
-Not covered: dispersion, absorption, anisotropic media, nonlinear response, radiation by sources.
+Not covered: dispersion, absorption, radiation by sources. Anisotropic media are treated in
+`Optics/Crystals/`, nonlinear response in `Optics/NonlinearOptics/`, and media with negative
+constants in `Optics/NegativeRefraction/`.
 
 ## Coordinates and units
 Events are `x = (t, x, y, z)` as in `SpaceTime/Minkowski/`, with `c = 1` and Heaviside–Lorentz
