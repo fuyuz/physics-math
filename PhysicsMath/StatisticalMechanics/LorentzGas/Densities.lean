@@ -55,7 +55,7 @@ theorem IsClearPath.lt_radiusSq_end {C : Set Space3} {p : Collisions n} {T : ℝ
     simpa [pathState] using h T ⟨hT, le_rfl⟩ c hc
   | succ n ih =>
     simp only [pathState, ite_eq_right (not_lt.2 h.2.1.le)]
-    exact ih h.2.2.2.2.2.2 (sub_pos.2 h.2.1)
+    exact ih h.2.2.2.2.2.2.2 (sub_pos.2 h.2.1)
 
 /-- **The state `T⁻ᵗ(x, v)`.** Let `(X, V)` be the state at the time `t` of the particle that
 starts at `x` with the velocity `-v`. Then the particle that starts at `X` with the velocity `-V`

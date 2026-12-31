@@ -52,14 +52,12 @@ noncomputable def centres (ε : ℝ) : (n : ℕ) → Collisions n → Space3 →
       (centres ε n (Fin.tail p) (y + (p 0).1 • w) (reflect (p 0).2 w))
 
 /-- The particle has the collisions `p` before the time `T` with spheres of `C` and touches no
-sphere of `C` otherwise, at the times `0 < t ≤ T`. The particle cannot be receding from a sphere
-when it hits it, `w·m ≤ 0`, so this is not asked; a grazing contact, `w·m = 0`, counts as a
-collision that leaves the velocity unchanged. -/
+sphere of `C` otherwise, at the times `0 < t ≤ T`. -/
 def IsClearPath (ε : ℝ) (C : Set Space3) :
     (n : ℕ) → Collisions n → Space3 → Space3 → ℝ → Prop
   | 0, _, y, w, T => ∀ t ∈ Ioc 0 T, ∀ c ∈ C, ε ^ 2 < radiusSq (y + t • w - c)
   | n + 1, p, y, w, T =>
-    0 < (p 0).1 ∧ (p 0).1 < T ∧ (p 0).2 ⬝ᵥ (p 0).2 = 1 ∧
+    0 < (p 0).1 ∧ (p 0).1 < T ∧ (p 0).2 ⬝ᵥ (p 0).2 = 1 ∧ w ⬝ᵥ (p 0).2 < 0 ∧
     y + (p 0).1 • w - ε • (p 0).2 ∈ C ∧
     (∀ t ∈ Ioo 0 (p 0).1, ∀ c ∈ C, ε ^ 2 < radiusSq (y + t • w - c)) ∧
     (∀ c ∈ C, c ≠ y + (p 0).1 • w - ε • (p 0).2 →
@@ -245,7 +243,7 @@ theorem IsClearPath.isBilliardMotion (hε : 0 < ε) (hT : 0 ≤ T)
       rfl
     · exact absurd hct (hstrict T ⟨hT, le_rfl⟩ c hc)
   | succ n ih =>
-    obtain ⟨hs, hsT, hm, hc₁, hbefore, hat, htail⟩ := h
+    obtain ⟨hs, hsT, hm, -, hc₁, hbefore, hat, htail⟩ := h
     have hPall : ∀ c ∈ C, ε ^ 2 ≤ radiusSq (y + (p 0).1 • w - c) := fun c hc => by
       by_cases h : c = y + (p 0).1 • w - ε • (p 0).2
       · rw [h, sub_sub_cancel, radiusSq_smul_normal ε hm]
@@ -334,7 +332,7 @@ theorem IsClearPath.eq_pathState (hε : 0 < ε) (hcl : IsClearPath ε C n p y w 
     rw [hxt]
     exact (hcl t ⟨h0, le_rfl⟩ c hc).ne'
   | succ n ih =>
-    obtain ⟨hs, hsT, hm, hc₁, hbefore, hat, htail⟩ := hcl
+    obtain ⟨hs, hsT, hm, hwm, hc₁, hbefore, hat, htail⟩ := hcl
     intro t ht
     set s := (p 0).1 with hsdef
     set m := (p 0).2 with hmdef
