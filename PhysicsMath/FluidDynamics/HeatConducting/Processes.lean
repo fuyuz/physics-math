@@ -10,9 +10,9 @@ public import PhysicsMath.FluidDynamics.Viscous.Energy
 /-!
 # The processes of a heat-conducting fluid
 
-For smooth constitutive functions, every smooth density that solves the continuity equation, every
-smooth velocity and every smooth positive temperature form a process: the body force and the heat
-supply are determined by the balance of momentum and of energy.
+For smooth constitutive functions, every smooth positive density that solves the continuity
+equation, every smooth velocity and every smooth positive temperature form a process: the body
+force and the heat supply are determined by the balance of momentum and of energy.
 
 ## Physical assumptions
 - Those of `Postulates.lean`.

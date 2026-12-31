@@ -76,7 +76,8 @@ private theorem sqrt_horn (hS : 0 ≤ S₀) (x : ℝ) :
   rw [exponentialHorn, sqrt_mul hS, show 2 * m * x = m * x + m * x by ring, exp_add,
     sqrt_mul_self (exp_pos _).le]
 
-/-- **The waves of the exponential horn above the cutoff** (`k² > m²`):
+/-- **The waves of the exponential horn at and above the cutoff** (`k² ≥ m²`; at
+`k² = m²` the term with `b` vanishes):
 `p = e^{-mx}(a cos κx + b sin κx)` with `κ = √(k² - m²)`. -/
 theorem exponentialHorn_solution (hS : S₀ ≠ 0) (hk : m ^ 2 ≤ k ^ 2) (a b : ℝ) :
     IsHornWave (exponentialHorn S₀ m) k univ fun x =>
