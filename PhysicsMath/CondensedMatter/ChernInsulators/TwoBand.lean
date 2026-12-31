@@ -4,6 +4,7 @@ public import Mathlib.Analysis.Calculus.Deriv.Inv
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
 public import Mathlib.LinearAlgebra.CrossProduct
 public import PhysicsMath.Mathematics.SigmaDot
+public import PhysicsMath.Mathematics.PlaneWaveDerivatives
 public import PhysicsMath.CondensedMatter.ChernInsulators.Basic
 
 /-!
@@ -99,11 +100,6 @@ structure IsGappedTwoBand (d : ℝ × ℝ → Fin 3 → ℝ) : Prop where
   periodic_snd : ∀ k, d (k + (0, 2 * π)) = d k
 
 variable {d : ℝ × ℝ → Fin 3 → ℝ}
-
-theorem sum_sq_pos {v : Fin 3 → ℝ} (hv : v ≠ 0) : 0 < ∑ i, v i ^ 2 := by
-  obtain ⟨i, hi⟩ := Function.ne_iff.1 hv
-  exact Finset.sum_pos' (fun _ _ => sq_nonneg _) ⟨i, Finset.mem_univ i, by
-    exact pow_two_pos_of_ne_zero hi⟩
 
 /-! ### Derivatives at a point where the gap is open -/
 
