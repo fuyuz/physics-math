@@ -81,8 +81,25 @@ private theorem star_akltSpinWave (N : ℕ) : star (akltSpinWave N) = akltSpinWa
   refine congrArg (· * _) (sum_congr rfl fun x _ => ?_)
   rw [mz, star_mul', star_pow, star_neg, star_one, star_sub, star_one, star_natCast]
 
-/-- **The spin wave is orthogonal to the ground state.** -/
-theorem akltState_dotProduct_akltSpinWave {N : ℕ} (hN : Even N) :
+/-- The magnetization of the ground state vanishes: the transfer matrix with `S^z` inserted once
+has no trace against any power of the transfer matrix. -/
+private theorem trace_transferZ_mul_pow (n : ℕ) :
+    trace (akltTransferZ * akltTransfer ^ n) = 0 := by
+  have h0 : trace akltTransferZ = 0 := by
+    simp [akltTransferZ, Fin.sum_univ_three, trace_kronecker, akltMatrix, trace_fin_two]
+  have h1 : trace (akltTransferZ * akltTransfer) = 0 := by
+    simp only [akltTransferZ, akltTransfer, sum_mul, mul_sum, smul_mul_assoc, trace_sum,
+      trace_smul, ← mul_kronecker_mul, trace_kronecker]
+    simp [Fin.sum_univ_three, akltMatrix, trace_fin_two]
+    ring
+  have hP : trace (akltTransferZ * akltTransferProj) = 0 := by
+    rw [akltTransferProj, mul_smul_comm, trace_smul, mul_add, mul_one, trace_add, h0, h1,
+      add_zero, smul_zero]
+  rw [akltTransfer_pow, mul_add, mul_smul_comm, mul_smul_comm, mul_sub, mul_one, trace_add,
+    trace_smul, trace_smul, trace_sub, h0, hP, sub_zero, smul_zero, smul_zero, add_zero]
+
+/-- **The spin wave is orthogonal to the ground state**, on a ring of any length. -/
+theorem akltState_dotProduct_akltSpinWave (N : ℕ) :
     star (akltState N) ⬝ᵥ akltSpinWave N = 0 := by
   rcases eq_or_ne N 0 with rfl | hN0
   · simp [akltSpinWave]
@@ -97,9 +114,20 @@ theorem akltState_dotProduct_akltSpinWave {N : ℕ} (hN : Even N) :
     exact sum_congr rfl fun σ _ => by
       dsimp only
       rw [akltState_rotate, zero_add]
+  have h0 : star ψ ⬝ᵥ (spin 2 0 2 *ᵥ ψ) = 0 := by
+    obtain ⟨M, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hN0
+    have hw := sum_weight_akltState_sq (L := M + 1) fun i a => if i = 0 then mz a else 1
+    simp only [List.ofFn_succ, List.prod_cons, Fin.succ_ne_zero, ↓reduceIte, one_smul,
+      List.ofFn_const, List.prod_replicate] at hw
+    have hZ : ∑ a, mz a • (akltMatrix a ⊗ₖ akltMatrix a) = akltTransferZ := rfl
+    rw [hZ, ← akltTransfer, trace_transferZ_mul_pow] at hw
+    rw [hψ, star_akltState, ← hw]
+    simp only [dotProduct, spin_two_mulVec_apply]
+    refine sum_congr rfl fun σ _ => ?_
+    rw [Fintype.prod_ite_eq']
+    ring
   rw [akltSpinWave, dotProduct_sum]
-  simp only [← hψ, dotProduct_smul, h, smul_eq_mul]
-  rw [← sum_mul, Fin.sum_neg_one_pow, ite_eq_left hN, zero_mul]
+  simp only [← hψ, dotProduct_smul, h, h0, smul_zero, sum_const_zero]
 
 /-- The sum over the distances of the staggered correlations. -/
 private theorem sum_pow_three (n : ℕ) :
@@ -444,7 +472,7 @@ theorem exists_akltHamiltonian_excitation (m : ℕ) :
     intro v hv
     obtain ⟨c, rfl⟩ := (akltHamiltonian_mulVec_eq_zero_iff (2 * m + 1) v).1 hv
     rw [star_smul, smul_dotProduct,
-      akltState_dotProduct_akltSpinWave ⟨m + 2, by ring⟩, smul_zero]
+      akltState_dotProduct_akltSpinWave (2 * m + 4), smul_zero]
   obtain ⟨E, v, hv, hE, hE0, hle⟩ := exists_eigenvalue_of_quadForm_le
     (posSemidef_akltHamiltonian _).isHermitian hu hker (akltSpinWave_energy m).le
   refine ⟨E, v, hv, hE,

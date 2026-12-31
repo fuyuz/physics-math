@@ -9,8 +9,9 @@ public import PhysicsMath.QuantumMechanics.ManyBody.FiniteSizeCriterion.Criterio
 
 The antiferromagnetic Heisenberg ring of `2L` spins `s = n/2` is a chain of units with one spin
 each, mirrored by time reversal, `-S · S' = ∑_a S^a ⊗ (Θ S'^a Θ⁻¹)`. So it is reflection positive
-for every spin, and the finite size criterion applies: **the partition functions of the rings of
-`2 L₀` and `4 L₀` sites decide the existence of a gap for all rings of at least `4 L₀` sites.**
+for every spin, and the finite size criterion applies: **a bound on the partition functions of the
+rings of `2 L₀` and `4 L₀` sites implies a gap for all rings of at least `4 L₀` sites.** The bound
+is sufficient; that it is necessary is not proved.
 
 For half-odd-integer spin the assumption of the criterion can never hold, since by the theorem of
 Lieb, Schultz and Mattis there is no unique ground state with a gap.
