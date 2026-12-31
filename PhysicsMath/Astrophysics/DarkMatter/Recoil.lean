@@ -229,6 +229,60 @@ private theorem volume_radius_eq (c : ℝ) : volume {v : Space3 | radius v = c} 
 private theorem measurable_radius3 : Measurable (radius : Space3 → ℝ) :=
   continuous_radius.measurable
 
+/-- The rate of one velocity, as an integral over the energies of the recoil. -/
+private theorem rate_mul_average_eq {m M : ℝ} (hm : 0 < m) (hM : 0 < M) (c a : ℝ≥0∞) (v : Space3)
+    {φ : ℝ → ℝ≥0∞} (hφ : Measurable φ) :
+    c * a * ENNReal.ofReal (radius v)
+        * ((ENNReal.ofReal (maxRecoilEnergy m M (radius v)))⁻¹
+          * ∫⁻ E in Ioc 0 (maxRecoilEnergy m M (radius v)), φ E)
+      = ∫⁻ E in Ioc 0 (maxRecoilEnergy m M (radius v)),
+          c * ENNReal.ofReal (M / (2 * reducedMass m M ^ 2))
+            * (a / ENNReal.ofReal (radius v)) * φ E := by
+  have hμ : 0 < reducedMass m M := reducedMass_pos hm hM
+  rw [lintegral_const_mul _ hφ]
+  rcases (radius_nonneg v).eq_or_lt with h0 | h0
+  · simp [← h0, maxRecoilEnergy]
+  have hc : ENNReal.ofReal (radius v)
+      * (ENNReal.ofReal (maxRecoilEnergy m M (radius v)))⁻¹
+      = ENNReal.ofReal (M / (2 * reducedMass m M ^ 2))
+        * (ENNReal.ofReal (radius v))⁻¹ := by
+    have hmax : 0 < maxRecoilEnergy m M (radius v) := by
+      rw [maxRecoilEnergy]
+      positivity
+    rw [← ENNReal.ofReal_inv_of_pos hmax, ← ENNReal.ofReal_inv_of_pos h0,
+      ← ENNReal.ofReal_mul h0.le, ← ENNReal.ofReal_mul (by positivity)]
+    congr 1
+    rw [maxRecoilEnergy]
+    have := h0.ne'
+    have := hM.ne'
+    have := hμ.ne'
+    field_simp
+  simp only [ENNReal.div_eq_inv_mul]
+  set J := ∫⁻ E in Ioc 0 (maxRecoilEnergy m M (radius v)), φ E
+  rw [show c * a * ENNReal.ofReal (radius v)
+      * ((ENNReal.ofReal (maxRecoilEnergy m M (radius v)))⁻¹ * J)
+      = c * a * J * (ENNReal.ofReal (radius v)
+        * (ENNReal.ofReal (maxRecoilEnergy m M (radius v)))⁻¹) by ring, hc]
+  ring
+
+/-- The velocities that can give the energy `E` are those above `v_min(E)`. -/
+private theorem lintegral_setOf_le_maxRecoilEnergy {m M E : ℝ} (hm : 0 < m) (hM : 0 < M)
+    (f : Space3 → ℝ≥0∞) :
+    ∫⁻ v in {v | E ≤ maxRecoilEnergy m M (radius v)}, f v / ENNReal.ofReal (radius v)
+      = meanSpeedIntegral f (minSpeed m M E) := by
+  have hμ : 0 < reducedMass m M := reducedMass_pos hm hM
+  have hmem : {v : Space3 | E ≤ maxRecoilEnergy m M (radius v)}
+      = {v | minSpeed m M E ≤ radius v} := by
+    ext v
+    rw [mem_ofPred_eq, mem_ofPred_eq, minSpeed, maxRecoilEnergy, sqrt_le_left (radius_nonneg _),
+      div_le_iff₀ (by positivity), le_div_iff₀ hM, mul_comm E M, mul_comm (radius v ^ 2)]
+  have hae : {v : Space3 | minSpeed m M E ≤ radius v}
+      =ᵐ[volume] {v | minSpeed m M E < radius v} := by
+    have h0 : ∀ᵐ v : Space3, radius v ≠ minSpeed m M E :=
+      measure_eq_zero_iff_ae_notMem.1 (volume_radius_eq _)
+    exact Filter.eventuallyEqSet_iff.2 (h0.mono fun v hv => (Ne.symm hv).le_iff_lt)
+  rw [hmem, setLIntegral_congr hae, meanSpeedIntegral]
+
 /-- **The spectrum of the recoils**: for the number density `n` of the particles with the velocity
 distribution `f`, the total cross section `σ`, and energies of the recoil distributed uniformly up
 to `E_max(|v|)`, the rate of collisions weighted with `φ(E)` is
@@ -240,7 +294,6 @@ theorem recoil_rate {m M : ℝ} (hm : 0 < m) (hM : 0 < M) (n σ : ℝ≥0∞) {f
           * ∫⁻ E in Ioc 0 (maxRecoilEnergy m M (radius v)), φ E)
       = n * σ * ENNReal.ofReal (M / (2 * reducedMass m M ^ 2))
         * ∫⁻ E in Ioi 0, φ E * meanSpeedIntegral f (minSpeed m M E) := by
-  have hμ : 0 < reducedMass m M := reducedMass_pos hm hM
   set K := n * σ * ENNReal.ofReal (M / (2 * reducedMass m M ^ 2)) with hK
   set g : Space3 → ℝ≥0∞ := fun v => f v / ENNReal.ofReal (radius v) with hg
   have hgm : Measurable g := hf.div measurable_radius3.ennreal_ofReal
@@ -265,31 +318,8 @@ theorem recoil_rate {m M : ℝ} (hm : 0 < m) (hM : 0 < M) (n σ : ℝ≥0∞) {f
       split_ifs
       · ring
       · rfl
-    rw [hFv, lintegral_indicator measurableSet_Ioc, lintegral_const_mul _ hφ]
-    rcases (radius_nonneg v).eq_or_lt with h0 | h0
-    · simp [← h0, maxRecoilEnergy]
-    have hc : ENNReal.ofReal (radius v)
-        * (ENNReal.ofReal (maxRecoilEnergy m M (radius v)))⁻¹
-        = ENNReal.ofReal (M / (2 * reducedMass m M ^ 2))
-          * (ENNReal.ofReal (radius v))⁻¹ := by
-      have hmax : 0 < maxRecoilEnergy m M (radius v) := by
-        rw [maxRecoilEnergy]
-        positivity
-      rw [← ENNReal.ofReal_inv_of_pos hmax, ← ENNReal.ofReal_inv_of_pos h0,
-        ← ENNReal.ofReal_mul h0.le, ← ENNReal.ofReal_mul (by positivity)]
-      congr 1
-      rw [maxRecoilEnergy]
-      have := h0.ne'
-      have := hM.ne'
-      have := hμ.ne'
-      field_simp
-    simp only [hK, hg, ENNReal.div_eq_inv_mul]
-    set I := ∫⁻ E in Ioc 0 (maxRecoilEnergy m M (radius v)), φ E
-    rw [show n * σ * f v * ENNReal.ofReal (radius v)
-        * ((ENNReal.ofReal (maxRecoilEnergy m M (radius v)))⁻¹ * I)
-        = n * σ * f v * I * (ENNReal.ofReal (radius v)
-          * (ENNReal.ofReal (maxRecoilEnergy m M (radius v)))⁻¹) by ring, hc]
-    ring
+    rw [hFv, lintegral_indicator measurableSet_Ioc]
+    exact rate_mul_average_eq hm hM (n * σ) (f v) v hφ
   have h2 : ∀ E, ∫⁻ v, F v E
       = (Ioi 0).indicator (fun E => K * (φ E * meanSpeedIntegral f (minSpeed m M E))) E := by
     intro E
@@ -301,21 +331,16 @@ theorem recoil_rate {m M : ℝ} (hm : 0 < m) (hM : 0 < M) (n σ : ℝ≥0∞) {f
         exact indicator_of_notMem (fun h : (v, E) ∈ S => hE h.1) _
       rw [this, lintegral_zero]
     rw [indicator_of_mem (s := Ioi (0 : ℝ)) hE]
-    have hmem : ∀ v : Space3, E ≤ maxRecoilEnergy m M (radius v)
-        ↔ minSpeed m M E ≤ radius v := fun v => by
-      rw [minSpeed, maxRecoilEnergy, sqrt_le_left (radius_nonneg _),
-        div_le_iff₀ (by positivity), le_div_iff₀ hM, mul_comm E M, mul_comm (radius v ^ 2)]
     have hFE : (fun v => F v E)
-        = {v | minSpeed m M E ≤ radius v}.indicator fun v => K * φ E * g v := by
+        = {v | E ≤ maxRecoilEnergy m M (radius v)}.indicator fun v => K * φ E * g v := by
       funext v
-      simp only [hF, hS, indicator_apply, mem_ofPred_eq, hE, true_and, hmem, mul_assoc]
-    have hae : {v : Space3 | minSpeed m M E ≤ radius v}
-        =ᵐ[volume] {v | minSpeed m M E < radius v} := by
-      have h0 : ∀ᵐ v : Space3, radius v ≠ minSpeed m M E :=
-        measure_eq_zero_iff_ae_notMem.1 (volume_radius_eq _)
-      exact Filter.eventuallyEqSet_iff.2 (h0.mono fun v hv => (Ne.symm hv).le_iff_lt)
-    rw [hFE, lintegral_indicator (measurableSet_le measurable_const measurable_radius3),
-      lintegral_const_mul _ hgm, setLIntegral_congr hae, mul_assoc, meanSpeedIntegral]
+      simp only [hF, hS, indicator_apply, mem_ofPred_eq, hE, true_and, mul_assoc]
+    have hm' : MeasurableSet {v : Space3 | E ≤ maxRecoilEnergy m M (radius v)} := by
+      refine measurableSet_le measurable_const ?_
+      unfold maxRecoilEnergy
+      exact ((measurable_radius3.pow_const 2).const_mul _).div_const _
+    rw [hFE, lintegral_indicator hm', lintegral_const_mul _ hgm, mul_assoc,
+      lintegral_setOf_le_maxRecoilEnergy hm hM]
   simp_rw [h1]
   rw [lintegral_lintegral_swap hFm.aemeasurable]
   simp_rw [h2]
