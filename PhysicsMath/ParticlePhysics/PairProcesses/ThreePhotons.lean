@@ -118,186 +118,214 @@ theorem integral_orePowellDensity {x : ℝ} (h0 : 0 < x) (h1 : x < 1) :
   field_simp
   ring
 
+/-! In the variable `y = 1 - x` the spectrum has two parts. -/
+
+private noncomputable def spectrumRegular (y : ℝ) : ℝ :=
+  2 * y * (1 - y) / (1 + y) ^ 2 - 4 * y ^ 2 * log y / (1 + y) ^ 3
+
+private noncomputable def spectrumSingular (y : ℝ) : ℝ :=
+  2 * (1 + y) / (1 - y) + 4 * y * log y / (1 - y) ^ 2
+
+private theorem integral_spectrumRegular :
+    IntegrableOn spectrumRegular (Ioo 0 1) ∧
+      ∫ y in Ioo (0 : ℝ) 1, spectrumRegular y = π ^ 2 / 3 - 3 := by
+  have hu : spectrumRegular = fun y : ℝ =>
+      2 * y * (1 - y) / (1 + y) ^ 2 - 4 * y ^ 2 * log y / (1 + y) ^ 3 := by
+    funext y
+    rw [spectrumRegular]
+  rw [hu]
+  set f : ℝ → ℝ := fun y =>
+    2 * y * (1 - y) / (1 + y) ^ 2 - 4 * y ^ 2 * log y / (1 + y) ^ 3 with hf
+  set F : ℝ → ℝ := fun y => -2 * y + 6 * log (1 + y) + 4 / (1 + y)
+    - 4 * (-(2 * (y * log y / (1 + y) - log (1 + y)))
+      + (y * log y * (y + 2) / (2 * (1 + y) ^ 2) - log (1 + y) / 2 + (2 * (1 + y))⁻¹))
+    with hF
+  set r : ℝ → ℝ := fun y => log y / (1 + y) with hr
+  have hFc : ContinuousOn F (Icc 0 1) := by
+    have h1 : ∀ y ∈ Icc (0 : ℝ) 1, (1 : ℝ) + y ≠ 0 := fun y hy => by linarith [hy.1]
+    have h2 := continuous_mul_log
+    have h3 : ContinuousOn (fun y : ℝ => log (1 + y)) (Icc 0 1) :=
+      ContinuousOn.log (by fun_prop) h1
+    rw [hF]
+    refine ((((by fun_prop : ContinuousOn (fun y : ℝ => -2 * y) (Icc 0 1)).add
+      (h3.const_smul (6 : ℝ))).add (continuousOn_const.div (by fun_prop) h1)).sub
+      (ContinuousOn.const_smul (((((h2.continuousOn.div (by fun_prop) h1).sub h3).const_smul
+        (2 : ℝ)).neg).add ((((h2.continuousOn.mul (by fun_prop)).div (by fun_prop)
+          fun y hy => mul_ne_zero two_ne_zero (pow_ne_zero 2 (h1 y hy))).sub
+            (h3.div_const 2)).add (ContinuousOn.inv₀ (by fun_prop)
+              fun y hy => mul_ne_zero two_ne_zero (h1 y hy)))) (4 : ℝ)))
+  have hd : ∀ y ∈ Ioo (0 : ℝ) 1, HasDerivAt F (f y + 4 * r y) y := by
+    intro y hy
+    have hy0 := hy.1
+    have h1 : (1 : ℝ) + y ≠ 0 := by linarith
+    have hp : HasDerivAt (fun y : ℝ => 1 + y) 1 y := (hasDerivAt_id y).const_add 1
+    have hl := hp.log h1
+    have hyl := (hasDerivAt_id y).mul (hasDerivAt_log hy0.ne')
+    have h := (((((hasDerivAt_id y).const_mul (-2)).add (hl.const_mul 6)).add
+      ((hasDerivAt_const y (4 : ℝ)).div hp h1)).sub
+      (((((hyl.div hp h1).sub hl).const_mul 2).neg.add
+        ((((hyl.mul ((hasDerivAt_id y).add_const 2)).div ((hp.fun_pow 2).const_mul 2)
+          (mul_ne_zero two_ne_zero (pow_ne_zero 2 h1))).sub (hl.div_const 2)).add
+            ((hp.const_mul 2).inv (mul_ne_zero two_ne_zero h1)))).const_mul 4))
+    refine h.congr_deriv ?_
+    have := hy0.ne'
+    simp only [hf, hr, id_eq, Pi.mul_apply, Nat.cast_ofNat]
+    field_simp
+    ring
+  have hlog : IntegrableOn log (Ioo 0 1) :=
+    (intervalIntegrable_iff_integrableOn_Ioo_of_le zero_le_one).1
+      intervalIntegral.intervalIntegrable_log'
+  have hri : IntegrableOn r (Ioo 0 1) := by
+    refine hlog.norm.mono' (Measurable.aestronglyMeasurable (by fun_prop)) ?_
+    filter_upwards [ae_restrict_mem measurableSet_Ioo] with y hy
+    have h1 : (1 : ℝ) ≤ 1 + y := by linarith [hy.1]
+    rw [hr, norm_div, Real.norm_of_nonneg (zero_le_one.trans h1)]
+    exact div_le_self (norm_nonneg _) h1
+  have hfi : IntegrableOn f (Ioo 0 1) := by
+    have h1 : IntegrableOn (fun y : ℝ => 2 * y * (1 - y) / (1 + y) ^ 2) (Ioo 0 1) := by
+      refine (ContinuousOn.integrableOn_Icc ?_).mono_set Ioo_subset_Icc_self
+      exact (by fun_prop : ContinuousOn (fun y : ℝ => 2 * y * (1 - y)) (Icc 0 1)).div
+        (by fun_prop) fun y hy => pow_ne_zero 2 (by linarith [hy.1])
+    refine h1.sub ((hlog.norm.const_mul 4).mono'
+      (Measurable.aestronglyMeasurable (by fun_prop)) ?_)
+    filter_upwards [ae_restrict_mem measurableSet_Ioo] with y hy
+    have h2 : (1 : ℝ) ≤ 1 + y := by linarith [hy.1]
+    have h3 : y ^ 2 ≤ (1 + y) ^ 3 :=
+      (pow_le_one₀ hy.1.le hy.2.le).trans (one_le_pow₀ h2)
+    rw [norm_div, norm_mul, norm_mul, Real.norm_of_nonneg (by positivity : (0 : ℝ) ≤ 4),
+      Real.norm_of_nonneg (sq_nonneg y), norm_pow, Real.norm_of_nonneg (zero_le_one.trans h2),
+      div_le_iff₀ (pow_pos (one_pos.trans_le h2) 3)]
+    nlinarith [mul_le_mul_of_nonneg_left h3 (norm_nonneg (log y))]
+  refine ⟨hfi, ?_⟩
+  have hI : IntervalIntegrable (fun y => f y + 4 * r y) volume 0 1 :=
+    (intervalIntegrable_iff_integrableOn_Ioo_of_le zero_le_one).2
+      (hfi.add (hri.const_mul 4))
+  have h := intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le zero_le_one hFc hd hI
+  rw [intervalIntegral.integral_of_le zero_le_one, integral_Ioc_eq_integral_Ioo,
+    integral_add hfi (hri.const_mul 4), integral_const_mul, hr, integral_log_div_one_add] at h
+  have e : F 1 - F 0 = -3 := by
+    simp only [hF, log_one, add_zero, log_zero, mul_zero, zero_div, sub_zero]
+    rw [one_add_one_eq_two]
+    ring
+  rw [e] at h
+  linear_combination h
+
+private theorem integral_spectrumSingular :
+    IntegrableOn spectrumSingular (Ioo 0 1) ∧
+      ∫ y in Ioo (0 : ℝ) 1, spectrumSingular y = 2 * π ^ 2 / 3 - 6 := by
+  have hu : spectrumSingular = fun y : ℝ =>
+      2 * (1 + y) / (1 - y) + 4 * y * log y / (1 - y) ^ 2 := by
+    funext y
+    rw [spectrumSingular]
+  rw [hu]
+  set g : ℝ → ℝ := fun y =>
+    2 * (1 + y) / (1 - y) + 4 * y * log y / (1 - y) ^ 2 with hg
+  have hgi : IntegrableOn g (Ioo 0 1) := by
+    refine Measure.integrableOn_of_bounded (M := 2) measure_Ioo_lt_top.ne
+      (Measurable.aestronglyMeasurable (by fun_prop)) ?_
+    filter_upwards [ae_restrict_mem measurableSet_Ioo] with y hy
+    have hy0 := hy.1
+    have h1 : 0 < 1 - y := sub_pos.2 hy.2
+    have hl : log y ≤ 0 := log_nonpos hy0.le hy.2.le
+    have e : g y = (2 * (1 - y ^ 2) + 4 * y * log y) / (1 - y) ^ 2 := by
+      have := h1.ne'
+      simp only [hg]
+      field_simp
+      ring
+    -- `(y² - 1)/2y ≤ ln y ≤ 2 (y - 1)/(y + 1)`
+    have hlow : 0 ≤ 2 * (1 - y ^ 2) + 4 * y * log y := by
+      have h3 := self_le_sinh_iff.2 (neg_nonneg.2 hl)
+      rw [sinh_eq, neg_neg, exp_neg, exp_log hy0] at h3
+      have h4 := mul_le_mul_of_nonneg_left h3 (by positivity : (0 : ℝ) ≤ 4 * y)
+      have h5 : 4 * y * ((y⁻¹ - y) / 2) = 2 * (1 - y ^ 2) := by
+        have := hy0.ne'
+        field_simp
+        ring
+      rw [h5] at h4
+      linarith
+    have hup : 2 * (1 - y ^ 2) + 4 * y * log y ≤ 2 * (1 - y) ^ 2 := by
+      have h3 := le_log_one_add_of_nonneg (x := y⁻¹ - 1)
+        (sub_nonneg.2 ((one_le_inv₀ hy0).2 hy.2.le))
+      rw [add_sub_cancel, log_inv] at h3
+      have h4 : 2 * (y⁻¹ - 1) / (y⁻¹ - 1 + 2) = 2 * (1 - y) / (1 + y) := by
+        have := hy0.ne'
+        field_simp
+        ring
+      rw [h4, div_le_iff₀ (by linarith)] at h3
+      have h6 : 4 * y * log y * (1 + y) ≤ -(8 * y * (1 - y)) := by
+        nlinarith [mul_le_mul_of_nonneg_left h3 (by positivity : (0 : ℝ) ≤ 4 * y)]
+      have h7 : (2 * (1 - y ^ 2) + 4 * y * log y) * (1 + y) ≤ 2 * (1 - y) ^ 3 := by
+        nlinarith
+      have h8 : 2 * (1 - y) ^ 3 ≤ 2 * (1 - y) ^ 2 * (1 + y) := by
+        nlinarith [mul_nonneg (sq_nonneg (1 - y)) hy0.le]
+      exact le_of_mul_le_mul_right (h7.trans h8) (by linarith)
+    rw [e, Real.norm_of_nonneg (div_nonneg hlow (sq_nonneg _)), div_le_iff₀ (pow_pos h1 2)]
+    exact hup
+  refine ⟨hgi, ?_⟩
+  set q : ℝ → ℝ := fun y => log y / (1 - y) with hq
+  set G : ℝ → ℝ := fun y => 4 * (y * log y / (1 - y)) - 2 * y with hG
+  have hqi : IntegrableOn q (Ioo 0 1) := integrableOn_log_div_one_sub
+  have hd : ∀ y ∈ Ioo (0 : ℝ) 1, HasDerivAt G (g y + 4 * q y) y := by
+    intro y hy
+    have h1 : (1 : ℝ) - y ≠ 0 := (sub_pos.2 hy.2).ne'
+    have h := ((((hasDerivAt_id y).mul (hasDerivAt_log hy.1.ne')).div
+      ((hasDerivAt_id y).const_sub 1) h1).const_mul 4).sub ((hasDerivAt_id y).const_mul 2)
+    refine h.congr_deriv ?_
+    have := hy.1.ne'
+    simp only [hg, hq, id_eq, Pi.mul_apply]
+    field_simp
+    ring
+  have h0 : Tendsto G (𝓝[>] 0) (𝓝 0) := by
+    have h : ContinuousAt G 0 := by
+      have h2 := continuous_mul_log
+      exact ((h2.continuousAt.div (by fun_prop) (by norm_num)).const_smul (4 : ℝ)).sub
+        (by fun_prop)
+    have e : G 0 = 0 := by simp [hG]
+    rw [ContinuousAt, e] at h
+    exact h.mono_left nhdsWithin_le_nhds
+  have h1 : Tendsto G (𝓝[<] 1) (𝓝 (-6)) := by
+    have hs : Tendsto (fun y => log y / (y - 1)) (𝓝[<] 1) (𝓝 1) := by
+      have h := (hasDerivAt_iff_tendsto_slope.1 (hasDerivAt_log one_ne_zero))
+      rw [inv_one] at h
+      refine (h.mono_left (nhdsWithin_mono _ fun y hy => ne_of_lt hy)).congr fun y => ?_
+      rw [slope_def_field, log_one, sub_zero]
+    have hid : Tendsto (fun y : ℝ => y) (𝓝[<] 1) (𝓝 1) :=
+      tendsto_id.mono_left nhdsWithin_le_nhds
+    have h := ((hid.mul hs).const_mul (-4)).sub (hid.const_mul 2)
+    rw [show -4 * (1 * 1) - 2 * 1 = (-6 : ℝ) by norm_num] at h
+    refine h.congr' ?_
+    filter_upwards [self_mem_nhdsWithin] with y (hy : y < 1)
+    have h2 : y - 1 ≠ 0 := (sub_neg.2 hy).ne
+    have h3 : 1 - y ≠ 0 := (sub_pos.2 hy).ne'
+    simp only [hG]
+    field_simp
+    ring
+  have hI : IntervalIntegrable (fun y => g y + 4 * q y) volume 0 1 :=
+    (intervalIntegrable_iff_integrableOn_Ioo_of_le zero_le_one).2 (hgi.add (hqi.const_mul 4))
+  have h := intervalIntegral.integral_eq_sub_of_hasDerivAt_of_tendsto zero_lt_one hd hI h0 h1
+  rw [intervalIntegral.integral_of_le zero_le_one, integral_Ioc_eq_integral_Ioo,
+    integral_add hgi (hqi.const_mul 4), integral_const_mul, hq, integral_log_div_one_sub] at h
+  linear_combination h
+
 /-- **The integral of the spectrum** is `π² - 9`. -/
 theorem integral_orePowellSpectrum :
     IntegrableOn orePowellSpectrum (Ioo 0 1) ∧
       ∫ x in Ioo (0 : ℝ) 1, orePowellSpectrum x = π ^ 2 - 9 := by
-  -- in the variable `y = 1 - x` there are two parts
-  set f : ℝ → ℝ := fun y => 2 * y * (1 - y) / (1 + y) ^ 2 - 4 * y ^ 2 * log y / (1 + y) ^ 3
-    with hf
-  set g : ℝ → ℝ := fun y => 2 * (1 + y) / (1 - y) + 4 * y * log y / (1 - y) ^ 2 with hg
+  set f : ℝ → ℝ := spectrumRegular with hf
+  set g : ℝ → ℝ := spectrumSingular with hg
+  have hf1 := integral_spectrumRegular
+  have hg1 := integral_spectrumSingular
+  rw [← hf] at hf1
+  rw [← hg] at hg1
   have hsum : ∀ x ∈ Ioo (0 : ℝ) 1, orePowellSpectrum x = f (1 - x) + g (1 - x) := by
     intro x hx
     have e1 : 1 + (1 - x) = 2 - x := by ring
     have e2 : 1 - (1 - x) = x := by ring
     have := hx.1.ne'
     have : (2 : ℝ) - x ≠ 0 := by linarith [hx.2]
-    simp only [orePowellSpectrum, hf, hg, e1, e2]
+    simp only [orePowellSpectrum, hf, hg, spectrumRegular, spectrumSingular, e1, e2]
     field_simp
     ring
-  -- the first part
-  have hf1 : IntegrableOn f (Ioo 0 1) ∧ ∫ y in Ioo (0 : ℝ) 1, f y = π ^ 2 / 3 - 3 := by
-    set F : ℝ → ℝ := fun y => -2 * y + 6 * log (1 + y) + 4 / (1 + y)
-      - 4 * (-(2 * (y * log y / (1 + y) - log (1 + y)))
-        + (y * log y * (y + 2) / (2 * (1 + y) ^ 2) - log (1 + y) / 2 + (2 * (1 + y))⁻¹))
-      with hF
-    set r : ℝ → ℝ := fun y => log y / (1 + y) with hr
-    have hFc : ContinuousOn F (Icc 0 1) := by
-      have h1 : ∀ y ∈ Icc (0 : ℝ) 1, (1 : ℝ) + y ≠ 0 := fun y hy => by linarith [hy.1]
-      have h2 := continuous_mul_log
-      have h3 : ContinuousOn (fun y : ℝ => log (1 + y)) (Icc 0 1) :=
-        ContinuousOn.log (by fun_prop) h1
-      rw [hF]
-      refine ((((by fun_prop : ContinuousOn (fun y : ℝ => -2 * y) (Icc 0 1)).add
-        (h3.const_smul (6 : ℝ))).add (continuousOn_const.div (by fun_prop) h1)).sub
-        (ContinuousOn.const_smul (((((h2.continuousOn.div (by fun_prop) h1).sub h3).const_smul
-          (2 : ℝ)).neg).add ((((h2.continuousOn.mul (by fun_prop)).div (by fun_prop)
-            fun y hy => mul_ne_zero two_ne_zero (pow_ne_zero 2 (h1 y hy))).sub
-              (h3.div_const 2)).add (ContinuousOn.inv₀ (by fun_prop)
-                fun y hy => mul_ne_zero two_ne_zero (h1 y hy)))) (4 : ℝ)))
-    have hd : ∀ y ∈ Ioo (0 : ℝ) 1, HasDerivAt F (f y + 4 * r y) y := by
-      intro y hy
-      have hy0 := hy.1
-      have h1 : (1 : ℝ) + y ≠ 0 := by linarith
-      have hp : HasDerivAt (fun y : ℝ => 1 + y) 1 y := (hasDerivAt_id y).const_add 1
-      have hl := hp.log h1
-      have hyl := (hasDerivAt_id y).mul (hasDerivAt_log hy0.ne')
-      have h := (((((hasDerivAt_id y).const_mul (-2)).add (hl.const_mul 6)).add
-        ((hasDerivAt_const y (4 : ℝ)).div hp h1)).sub
-        (((((hyl.div hp h1).sub hl).const_mul 2).neg.add
-          ((((hyl.mul ((hasDerivAt_id y).add_const 2)).div ((hp.fun_pow 2).const_mul 2)
-            (mul_ne_zero two_ne_zero (pow_ne_zero 2 h1))).sub (hl.div_const 2)).add
-              ((hp.const_mul 2).inv (mul_ne_zero two_ne_zero h1)))).const_mul 4))
-      refine h.congr_deriv ?_
-      have := hy0.ne'
-      simp only [hf, hr, id_eq, Pi.mul_apply, Nat.cast_ofNat]
-      field_simp
-      ring
-    have hlog : IntegrableOn log (Ioo 0 1) :=
-      (intervalIntegrable_iff_integrableOn_Ioo_of_le zero_le_one).1
-        intervalIntegral.intervalIntegrable_log'
-    have hri : IntegrableOn r (Ioo 0 1) := by
-      refine hlog.norm.mono' (Measurable.aestronglyMeasurable (by fun_prop)) ?_
-      filter_upwards [ae_restrict_mem measurableSet_Ioo] with y hy
-      have h1 : (1 : ℝ) ≤ 1 + y := by linarith [hy.1]
-      rw [hr, norm_div, Real.norm_of_nonneg (zero_le_one.trans h1)]
-      exact div_le_self (norm_nonneg _) h1
-    have hfi : IntegrableOn f (Ioo 0 1) := by
-      have h1 : IntegrableOn (fun y : ℝ => 2 * y * (1 - y) / (1 + y) ^ 2) (Ioo 0 1) := by
-        refine (ContinuousOn.integrableOn_Icc ?_).mono_set Ioo_subset_Icc_self
-        exact (by fun_prop : ContinuousOn (fun y : ℝ => 2 * y * (1 - y)) (Icc 0 1)).div
-          (by fun_prop) fun y hy => pow_ne_zero 2 (by linarith [hy.1])
-      refine h1.sub ((hlog.norm.const_mul 4).mono'
-        (Measurable.aestronglyMeasurable (by fun_prop)) ?_)
-      filter_upwards [ae_restrict_mem measurableSet_Ioo] with y hy
-      have h2 : (1 : ℝ) ≤ 1 + y := by linarith [hy.1]
-      have h3 : y ^ 2 ≤ (1 + y) ^ 3 :=
-        (pow_le_one₀ hy.1.le hy.2.le).trans (one_le_pow₀ h2)
-      rw [norm_div, norm_mul, norm_mul, Real.norm_of_nonneg (by positivity : (0 : ℝ) ≤ 4),
-        Real.norm_of_nonneg (sq_nonneg y), norm_pow, Real.norm_of_nonneg (zero_le_one.trans h2),
-        div_le_iff₀ (pow_pos (one_pos.trans_le h2) 3)]
-      nlinarith [mul_le_mul_of_nonneg_left h3 (norm_nonneg (log y))]
-    refine ⟨hfi, ?_⟩
-    have hI : IntervalIntegrable (fun y => f y + 4 * r y) volume 0 1 :=
-      (intervalIntegrable_iff_integrableOn_Ioo_of_le zero_le_one).2
-        (hfi.add (hri.const_mul 4))
-    have h := intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le zero_le_one hFc hd hI
-    rw [intervalIntegral.integral_of_le zero_le_one, integral_Ioc_eq_integral_Ioo,
-      integral_add hfi (hri.const_mul 4), integral_const_mul, hr, integral_log_div_one_add] at h
-    have e : F 1 - F 0 = -3 := by
-      simp only [hF, log_one, add_zero, log_zero, mul_zero, zero_div, sub_zero]
-      rw [one_add_one_eq_two]
-      ring
-    rw [e] at h
-    linear_combination h
-  -- the second part
-  have hg1 : IntegrableOn g (Ioo 0 1) ∧ ∫ y in Ioo (0 : ℝ) 1, g y = 2 * π ^ 2 / 3 - 6 := by
-    have hgi : IntegrableOn g (Ioo 0 1) := by
-      refine Measure.integrableOn_of_bounded (M := 2) measure_Ioo_lt_top.ne
-        (Measurable.aestronglyMeasurable (by fun_prop)) ?_
-      filter_upwards [ae_restrict_mem measurableSet_Ioo] with y hy
-      have hy0 := hy.1
-      have h1 : 0 < 1 - y := sub_pos.2 hy.2
-      have hl : log y ≤ 0 := log_nonpos hy0.le hy.2.le
-      have e : g y = (2 * (1 - y ^ 2) + 4 * y * log y) / (1 - y) ^ 2 := by
-        have := h1.ne'
-        simp only [hg]
-        field_simp
-        ring
-      -- `(y² - 1)/2y ≤ ln y ≤ 2 (y - 1)/(y + 1)`
-      have hlow : 0 ≤ 2 * (1 - y ^ 2) + 4 * y * log y := by
-        have h3 := self_le_sinh_iff.2 (neg_nonneg.2 hl)
-        rw [sinh_eq, neg_neg, exp_neg, exp_log hy0] at h3
-        have h4 := mul_le_mul_of_nonneg_left h3 (by positivity : (0 : ℝ) ≤ 4 * y)
-        have h5 : 4 * y * ((y⁻¹ - y) / 2) = 2 * (1 - y ^ 2) := by
-          have := hy0.ne'
-          field_simp
-          ring
-        rw [h5] at h4
-        linarith
-      have hup : 2 * (1 - y ^ 2) + 4 * y * log y ≤ 2 * (1 - y) ^ 2 := by
-        have h3 := le_log_one_add_of_nonneg (x := y⁻¹ - 1)
-          (sub_nonneg.2 ((one_le_inv₀ hy0).2 hy.2.le))
-        rw [add_sub_cancel, log_inv] at h3
-        have h4 : 2 * (y⁻¹ - 1) / (y⁻¹ - 1 + 2) = 2 * (1 - y) / (1 + y) := by
-          have := hy0.ne'
-          field_simp
-          ring
-        rw [h4, div_le_iff₀ (by linarith)] at h3
-        have h6 : 4 * y * log y * (1 + y) ≤ -(8 * y * (1 - y)) := by
-          nlinarith [mul_le_mul_of_nonneg_left h3 (by positivity : (0 : ℝ) ≤ 4 * y)]
-        have h7 : (2 * (1 - y ^ 2) + 4 * y * log y) * (1 + y) ≤ 2 * (1 - y) ^ 3 := by
-          nlinarith
-        have h8 : 2 * (1 - y) ^ 3 ≤ 2 * (1 - y) ^ 2 * (1 + y) := by
-          nlinarith [mul_nonneg (sq_nonneg (1 - y)) hy0.le]
-        exact le_of_mul_le_mul_right (h7.trans h8) (by linarith)
-      rw [e, Real.norm_of_nonneg (div_nonneg hlow (sq_nonneg _)), div_le_iff₀ (pow_pos h1 2)]
-      exact hup
-    refine ⟨hgi, ?_⟩
-    set q : ℝ → ℝ := fun y => log y / (1 - y) with hq
-    set G : ℝ → ℝ := fun y => 4 * (y * log y / (1 - y)) - 2 * y with hG
-    have hqi : IntegrableOn q (Ioo 0 1) := integrableOn_log_div_one_sub
-    have hd : ∀ y ∈ Ioo (0 : ℝ) 1, HasDerivAt G (g y + 4 * q y) y := by
-      intro y hy
-      have h1 : (1 : ℝ) - y ≠ 0 := (sub_pos.2 hy.2).ne'
-      have h := ((((hasDerivAt_id y).mul (hasDerivAt_log hy.1.ne')).div
-        ((hasDerivAt_id y).const_sub 1) h1).const_mul 4).sub ((hasDerivAt_id y).const_mul 2)
-      refine h.congr_deriv ?_
-      have := hy.1.ne'
-      simp only [hg, hq, id_eq, Pi.mul_apply]
-      field_simp
-      ring
-    have h0 : Tendsto G (𝓝[>] 0) (𝓝 0) := by
-      have h : ContinuousAt G 0 := by
-        have h2 := continuous_mul_log
-        exact ((h2.continuousAt.div (by fun_prop) (by norm_num)).const_smul (4 : ℝ)).sub
-          (by fun_prop)
-      have e : G 0 = 0 := by simp [hG]
-      rw [ContinuousAt, e] at h
-      exact h.mono_left nhdsWithin_le_nhds
-    have h1 : Tendsto G (𝓝[<] 1) (𝓝 (-6)) := by
-      have hs : Tendsto (fun y => log y / (y - 1)) (𝓝[<] 1) (𝓝 1) := by
-        have h := (hasDerivAt_iff_tendsto_slope.1 (hasDerivAt_log one_ne_zero))
-        rw [inv_one] at h
-        refine (h.mono_left (nhdsWithin_mono _ fun y hy => ne_of_lt hy)).congr fun y => ?_
-        rw [slope_def_field, log_one, sub_zero]
-      have hid : Tendsto (fun y : ℝ => y) (𝓝[<] 1) (𝓝 1) :=
-        tendsto_id.mono_left nhdsWithin_le_nhds
-      have h := ((hid.mul hs).const_mul (-4)).sub (hid.const_mul 2)
-      rw [show -4 * (1 * 1) - 2 * 1 = (-6 : ℝ) by norm_num] at h
-      refine h.congr' ?_
-      filter_upwards [self_mem_nhdsWithin] with y (hy : y < 1)
-      have h2 : y - 1 ≠ 0 := (sub_neg.2 hy).ne
-      have h3 : 1 - y ≠ 0 := (sub_pos.2 hy).ne'
-      simp only [hG]
-      field_simp
-      ring
-    have hI : IntervalIntegrable (fun y => g y + 4 * q y) volume 0 1 :=
-      (intervalIntegrable_iff_integrableOn_Ioo_of_le zero_le_one).2 (hgi.add (hqi.const_mul 4))
-    have h := intervalIntegral.integral_eq_sub_of_hasDerivAt_of_tendsto zero_lt_one hd hI h0 h1
-    rw [intervalIntegral.integral_of_le zero_le_one, integral_Ioc_eq_integral_Ioo,
-      integral_add hgi (hqi.const_mul 4), integral_const_mul, hq, integral_log_div_one_sub] at h
-    linear_combination h
   have hcomp : ∀ u : ℝ → ℝ, IntegrableOn u (Ioo 0 1) →
       IntegrableOn (fun x => u (1 - x)) (Ioo 0 1) ∧
         ∫ x in Ioo (0 : ℝ) 1, u (1 - x) = ∫ y in Ioo (0 : ℝ) 1, u y := by
