@@ -79,7 +79,8 @@ theorem areaMean_conj (hR : Rᵀ * R = 1) (D : Matrix (Fin 3) (Fin 3) ℝ) :
   have h1 : R * Rᵀ = 1 := mul_eq_one_comm.1 hR
   have hR' : (Rᵀ)ᵀ * Rᵀ = 1 := by rwa [transpose_transpose]
   have hinv : (R * D * Rᵀ)⁻¹ = R * D⁻¹ * Rᵀ := by
-    rw [Matrix.mul_inv_rev, Matrix.mul_inv_rev, inv_eq_left_inv h1, inv_eq_left_inv hR, ← Matrix.mul_assoc]
+    rw [Matrix.mul_inv_rev, Matrix.mul_inv_rev, inv_eq_left_inv h1, inv_eq_left_inv hR,
+      ← Matrix.mul_assoc]
   have hm : Measurable fun n : Space3 => radius (D⁻¹ᵀ *ᵥ n) :=
     measurable_radius_three.comp
       (Continuous.matrix_mulVec continuous_const continuous_id).measurable

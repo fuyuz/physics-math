@@ -252,7 +252,8 @@ private theorem exists_eigenstate_pairRaise (hν : ν ≤ n) (hνΩ : n + ν ≤
       exact_mod_cast this
     have e : WithLp.toLp 2 ((pairRaise Ω * (pairRaise Ω)ᴴ) *ᵥ ψ)
         = (pairQuasispin Ω).raise ((pairQuasispin Ω).lower v) := by
-      rw [pairQuasispin_raise, pairQuasispin_lower, ← hψv, toEuclideanCLM_toLp, toEuclideanCLM_toLp, mulVec_mulVec]
+      rw [pairQuasispin_raise, pairQuasispin_lower, ← hψv, toEuclideanCLM_toLp,
+        toEuclideanCLM_toLp, mulVec_mulVec]
     rw [key] at e
     have e2 := congrArg WithLp.ofLp e
     rw [WithLp.ofLp_toLp, WithLp.ofLp_smul, ← hψ] at e2

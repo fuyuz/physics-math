@@ -179,14 +179,16 @@ private theorem integrable_lens_div (hR : 0 < R) :
     by_cases h : r ≤ 2 * R
     · rw [indicator_of_mem (show r ∈ Ioc 0 (2 * R) from ⟨hr0, h⟩), hg]
       dsimp only
-      rw [indicator_of_mem (show r ∈ Ioc (-1) (2 * R) from ⟨by linarith, h⟩), ← ENNReal.ofReal_mul (sq_nonneg _)]
+      rw [indicator_of_mem (show r ∈ Ioc (-1) (2 * R) from ⟨by linarith, h⟩),
+        ← ENNReal.ofReal_mul (sq_nonneg _)]
       refine ENNReal.ofReal_le_ofReal ?_
       have e : r ^ 2 * (V * r⁻¹) = r * V := by field_simp
       rw [e]
       exact mul_le_mul_of_nonneg_right h (by positivity)
     · rw [hg]
       dsimp only
-      rw [indicator_of_notMem (show r ∉ Ioc (-1) (2 * R) from fun hm => h hm.2), zero_mul, ENNReal.ofReal_zero, mul_zero]
+      rw [indicator_of_notMem (show r ∉ Ioc (-1) (2 * R) from fun hm => h hm.2), zero_mul,
+        ENNReal.ofReal_zero, mul_zero]
       exact bot_le
   refine hb.trans_lt ?_
   refine lt_of_le_of_lt (setLIntegral_le_lintegral _ _) ?_

@@ -188,7 +188,8 @@ private theorem isHermitian_quasispinMatrix (k : Fin 3) : (quasispinMatrix Ω k)
   · simp [quasispinMatrix, conjTranspose_smul, add_comm]
   · have e : star (-Complex.I / 2) = Complex.I / 2 := by
       rw [Complex.star_def, map_div₀, map_neg, Complex.conj_I, neg_neg, map_ofNat]
-    simp only [quasispinMatrix, Matrix.cons_val, Fin.reduceFinMk, conjTranspose_smul, conjTranspose_sub,
+    simp only [quasispinMatrix, Matrix.cons_val, Fin.reduceFinMk, conjTranspose_smul,
+      conjTranspose_sub,
       conjTranspose_conjTranspose, e]
     module
   · exact conjTranspose_pairSz
@@ -289,7 +290,8 @@ theorem pairQuasispin_sq (f : ModeSet Ω → ℂ) :
     rw [h, Complex.ofReal_one, one_smul]
     abel
   rw [h2, pairQuasispin_raise, pairQuasispin_lower, sub_apply, add_apply, mul_apply_eq_comp,
-    mul_apply_eq_comp, toEuclideanCLM_toLp, toEuclideanCLM_toLp, pairQuasispin_third, pairQuasispin_third, ← mulVec_mulVec]
+    mul_apply_eq_comp, toEuclideanCLM_toLp, toEuclideanCLM_toLp, pairQuasispin_third, pairQuasispin_third,
+    ← mulVec_mulVec]
   rfl
 
 end PhysicsMath.NuclearPhysics
