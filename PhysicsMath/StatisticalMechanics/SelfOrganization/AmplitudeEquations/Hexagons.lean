@@ -187,6 +187,12 @@ theorem hexagonRate_rollState (hμ : 0 ≤ μ) (a g : ℝ) (i : Fin 3) :
   rw [← pow_two, s]
   ring
 
+/-- The rolls, constant in time, solve the equations. -/
+theorem isRollHexagonSolution_rollState (hμ : 0 ≤ μ) (a g : ℝ) :
+    IsRollHexagonSolution μ a g (fun _ => rollState μ) := fun t _ i => by
+  rw [hexagonRate_rollState hμ]
+  exact hasDerivAt_const t _
+
 private theorem rolls_eigen_iff (hμ : 0 ≤ μ) (w : Fin 3 → ℂ) :
     hexagonLinearization μ a g (rollState μ) w = (fun i => (lam : ℂ) * w i) ↔
       (-(2 * μ) * (w 0).re = lam * (w 0).re ∧ 0 = lam * (w 0).im) ∧

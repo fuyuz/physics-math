@@ -64,6 +64,18 @@ theorem IsGinzburgLandauSolution.forward (h : IsGinzburgLandauSolution b c A)
     (hA : ContDiff ℝ 2 (Function.uncurry A)) : IsForwardGinzburgLandauSolution b c A :=
   ⟨hA, fun t _ x => h.equation t x⟩
 
+/-- The stationary patterns `R e^{iqx}`, `R² = 1 - q²`, are solutions in this sense. -/
+theorem isForwardGinzburgLandauSolution_roll {q R : ℝ} (hR : R ^ 2 = 1 - q ^ 2) :
+    IsForwardGinzburgLandauSolution 0 0 (fun t x => (R : ℂ) * carrierWave q 0 t x) := by
+  have h := (isGinzburgLandauSolution_planeWave_iff (b := 0) (c := 0) (Ω := 0)).2
+    (Or.inr ⟨hR, by ring⟩)
+  refine h.forward ?_
+  have e : Function.uncurry (fun t x => (R : ℂ) * carrierWave q 0 t x)
+      = fun p => (R : ℂ) * carrierWave q 0 0 p.2 := funext fun p => by
+    simp [Function.uncurry, carrierWave]
+  rw [e]
+  exact contDiff_const.mul ((contDiff_carrierWave q 0 0).comp contDiff_snd)
+
 /-- The mean of `|A|²` over a period. -/
 noncomputable def meanSquare (L : ℝ) (A : ℝ → ℝ → ℂ) (t : ℝ) : ℝ :=
   (∫ x in (0 : ℝ)..L, normSq (A t x)) / L
