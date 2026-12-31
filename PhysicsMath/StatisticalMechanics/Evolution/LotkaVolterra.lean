@@ -276,9 +276,9 @@ private theorem exists_level (X Y : ℝ) (hb : 0 < b) (hc : 0 < c) (x₀ y₀ : 
 
 /-- Continuous `u`, `v` that start below `log M` stay there, if the conserved quantity is larger
 whenever one of them reaches it. -/
-private theorem max_lt_of_conserved (ha : 0 < a) (hb : 0 < b) (hc : 0 < c) (hd : 0 < d) {u v : ℝ → ℝ}
-    (huc : Continuous u) (hvc : Continuous v) {M H : ℝ} (hM : 0 < M) (hu0 : u 0 < log M)
-    (hv0 : v 0 < log M) (hM1 : H - (a - a * log (a / b)) < c * M - d * log M)
+private theorem max_lt_of_conserved (ha : 0 < a) (hb : 0 < b) (hc : 0 < c) (hd : 0 < d)
+    {u v : ℝ → ℝ} (huc : Continuous u) (hvc : Continuous v) {M H : ℝ} (hM : 0 < M)
+    (hu0 : u 0 < log M) (hv0 : v 0 < log M) (hM1 : H - (a - a * log (a / b)) < c * M - d * log M)
     (hM2 : H - (d - d * log (d / c)) < b * M - a * log M)
     (hcons : ∀ t, u t ≤ log M → v t ≤ log M →
       c * exp (u t) - d * u t + (b * exp (v t) - a * v t) = H) {t : ℝ} (ht : 0 ≤ t) :

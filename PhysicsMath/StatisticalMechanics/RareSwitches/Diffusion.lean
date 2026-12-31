@@ -8,8 +8,9 @@ public import PhysicsMath.StatisticalMechanics.RareSwitches.SwitchingTime
 The diffusion process with the same mean `w₊ - w₋` and variance `(w₊ + w₋)/V` of the jumps per time
 has the stationary density `e^{-V φ_d}/(w₊ + w₋)` with `φ_d = -∫ 2 (w₊ - w₋)/(w₊ + w₋)`. The jump
 process has `φ = -∫ log (w₊/w₋)` (`StationaryDistribution.lean`). Since
-`|log r| > 2 |r - 1|/(r + 1)` for `r ≠ 1`, every barrier of `φ_d` is lower than that of `φ`: the
-times to switch are too short by a factor that grows exponentially with the volume.
+`|log r| > 2 |r - 1|/(r + 1)` for `r ≠ 1`, every barrier of `φ_d` is lower than that of `φ`. The
+time to switch of the diffusion process itself is not computed here; where it grows like
+`e^{V Δφ_d}`, it is too short by a factor that grows exponentially with the volume.
 
 ## Physical assumptions
 Those of `StationaryDistribution.lean`. The diffusion process is the approximation that is
