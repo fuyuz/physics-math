@@ -65,21 +65,7 @@ noncomputable def moranRates (N : ℕ) (r : ℝ) : Fin (N + 1) → Fin (N + 1) �
 noncomputable def fixationProbability (N : ℕ) (r : ℝ) (i : ℕ) : ℝ :=
   if r = 1 then i / N else (1 - r⁻¹ ^ i) / (1 - r⁻¹ ^ N)
 
-private theorem sum_chainRates_mul (n : ℕ) (u v g : ℕ → ℝ) (i : Fin (n + 1)) (h0 : 0 < (i : ℕ))
-    (hn : (i : ℕ) < n) :
-    ∑ j : Fin (n + 1), chainRates n u v i j * (g j - g i)
-      = u i * (g (i + 1) - g i) + v i * (g (i - 1) - g i) := by
-  have hsplit : ∀ j : Fin (n + 1), chainRates n u v i j * (g j - g i)
-      = (if j = ⟨i + 1, by omega⟩ then u i * (g (i + 1) - g i) else 0)
-        + if j = ⟨i - 1, by omega⟩ then v i * (g (i - 1) - g i) else 0 := by
-    intro j
-    simp only [chainRates, Fin.ext_iff]
-    split_ifs with h1 h2 h3 h4 h5 <;> first
-      | omega
-      | (rw [h1, add_zero])
-      | (rw [show (j : ℕ) = i - 1 by omega, zero_add])
-      | (rw [zero_mul, add_zero])
-  simp only [hsplit, Finset.sum_add_distrib, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
+
 
 private theorem denom_pos (hr : 0 < r) {i : ℕ} (hi : i < N) : 0 < r * i + (N - i) := by
   have : (i : ℝ) < N := by exact_mod_cast hi
@@ -179,7 +165,8 @@ theorem fixationProbability_harmonic (hr : 0 < r) (i : Fin (N + 1))
       * (fixationProbability N r j - fixationProbability N r i) = 0 := by
   obtain ⟨h0, hn⟩ := interior_of_notMem hi
   unfold moranRates
-  rw [sum_chainRates_mul N _ _ (fun k => fixationProbability N r k) i h0 hn, moranUp_eq]
+  rw [sum_chainRates_mul _ _ (fun k => fixationProbability N r k) i hn, ite_eq_right h0.ne',
+    moranUp_eq]
   obtain ⟨k, hk⟩ := Nat.exists_eq_add_of_le' h0
   have h := fixationProbability_increments (N := N) hr k
   rw [hk, Nat.add_sub_cancel]

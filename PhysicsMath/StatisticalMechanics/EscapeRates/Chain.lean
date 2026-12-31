@@ -81,6 +81,30 @@ theorem isRateMatrix_absorbingRates_chain (hπ : ∀ y < n, 0 < π y) (hu : ∀ 
     exact h.le
   · exact le_rfl
 
+/-- The generator of the chain at a state below `n`: only the two neighbours contribute, and the
+state `0` has none to the left. -/
+theorem sum_chainRates_mul (u v g : ℕ → ℝ) (i : Fin (n + 1)) (hn : (i : ℕ) < n) :
+    ∑ j : Fin (n + 1), chainRates n u v i j * (g j - g i)
+      = u i * (g (i + 1) - g i) + if (i : ℕ) = 0 then 0 else v i * (g (i - 1) - g i) := by
+  have hsplit : ∀ j : Fin (n + 1), chainRates n u v i j * (g j - g i)
+      = (if j = ⟨i + 1, by omega⟩ then u i * (g (i + 1) - g i) else 0)
+        + if j = ⟨i - 1, by omega⟩ then
+            if (i : ℕ) = 0 then 0 else v i * (g (i - 1) - g i) else 0 := by
+    intro j
+    simp only [chainRates, Fin.ext_iff]
+    by_cases h1 : (j : ℕ) = i + 1
+    · rw [ite_eq_left h1, ite_eq_left h1, ite_eq_right (by omega), h1, add_zero]
+    rw [ite_eq_right h1, ite_eq_right h1, zero_add]
+    by_cases h2 : (j : ℕ) + 1 = i
+    · rw [ite_eq_left h2, ite_eq_left (by omega), ite_eq_right (by omega),
+        show (j : ℕ) = i - 1 by omega]
+    rw [ite_eq_right h2, zero_mul]
+    split_ifs with h3 h4
+    · rfl
+    · omega
+    · rfl
+  simp only [hsplit, sum_add_distrib, sum_ite_eq', Finset.mem_univ, ite_true]
+
 /-- **The formula solves the backward equation** of the chain with the target `n` and the
 reflecting end `0`. -/
 theorem solvesBackwardEquation_chain (hπ : ∀ y < n, 0 < π y) (hu : ∀ y < n, 0 < u y)
@@ -91,23 +115,7 @@ theorem solvesBackwardEquation_chain (hπ : ∀ y < n, 0 < π y) (hu : ∀ y < n
   · rw [Finset.mem_singleton] at hi
     simp [hi, chainPassageTime_self]
   have hin : (i : ℕ) < n := Fin.val_lt_last (by simpa using hi)
-  -- only the two neighbours contribute
   set g : ℕ → ℝ := fun x => chainPassageTime π u n x with hg
-  have hsplit : ∀ j : Fin (n + 1), chainRates n u v i j * (g j - g i)
-      = (if (j : ℕ) = i + 1 then u i * (g (i + 1) - g i) else 0)
-        + if (j : ℕ) + 1 = i then v i * (g (i - 1) - g i) else 0 := by
-    intro j
-    unfold chainRates
-    split_ifs with h1 h2 h2
-    · omega
-    · rw [h1, add_zero]
-    · rw [show (j : ℕ) = i - 1 by omega, zero_add]
-    · rw [zero_mul, add_zero]
-  have hright : ∑ j : Fin (n + 1), (if (j : ℕ) = i + 1 then u i * (g (i + 1) - g i) else 0)
-      = u i * (g (i + 1) - g i) := by
-    have h : ∀ j : Fin (n + 1), (j : ℕ) = i + 1 ↔ j = ⟨i + 1, by omega⟩ := fun j =>
-      (Fin.ext_iff (a := j) (b := ⟨i + 1, by omega⟩)).symm
-    simp only [h, sum_ite_eq', Finset.mem_univ, ite_true]
   have hu' : u i * (g (i + 1) - g i) = -(∑ z ∈ range (i + 1), π z) / π i := by
     have h1 := (hπ i hin).ne'
     have h2 := (hu i hin).ne'
@@ -116,24 +124,14 @@ theorem solvesBackwardEquation_chain (hπ : ∀ y < n, 0 < π y) (hu : ∀ y < n
     field_simp
     ring
   change ∑ j : Fin (n + 1), chainRates n u v i j * (g j - g i) = -1
-  simp only [hsplit, sum_add_distrib]
-  rw [hright, hu']
+  rw [sum_chainRates_mul u v g i hin, hu']
   have hπi := (hπ i hin).ne'
   rcases Nat.eq_zero_or_pos (i : ℕ) with h0 | h0
-  · have hzero : ∑ j : Fin (n + 1), (if (j : ℕ) + 1 = i then v i * (g (i - 1) - g i) else 0)
-        = 0 := sum_eq_zero fun j _ => ite_eq_right (by omega)
-    rw [hzero, add_zero, h0, sum_range_one]
+  · rw [ite_eq_left h0, add_zero, h0, sum_range_one]
     rw [h0] at hπi
     field_simp
   obtain ⟨y, hy⟩ := Nat.exists_eq_add_of_le' h0
   have hyn : y + 1 < n := hy ▸ hin
-  have hleft : ∑ j : Fin (n + 1), (if (j : ℕ) + 1 = i then v i * (g (i - 1) - g i) else 0)
-      = v i * (g (i - 1) - g i) := by
-    have h : ∀ j : Fin (n + 1), (j : ℕ) + 1 = i ↔ j = ⟨y, by omega⟩ := fun j => by
-      rw [Fin.ext_iff]
-      change _ ↔ (j : ℕ) = y
-      omega
-    simp only [h, sum_ite_eq', Finset.mem_univ, ite_true]
   have hv' : v (y + 1) * (g y - g (y + 1)) = (∑ z ∈ range (y + 1), π z) / π (y + 1) := by
     have hyn' : y < n := (Nat.lt_succ_self y).trans hyn
     have h1 := (hπ y hyn').ne'
@@ -143,7 +141,7 @@ theorem solvesBackwardEquation_chain (hπ : ∀ y < n, 0 < π y) (hu : ∀ y < n
     rw [chainPassageTime_step hyn', add_sub_cancel_right, hdb y hyn]
     have h4 := (pos_left hπ hu hdb hyn).ne'
     field_simp
-  rw [hleft, hy, Nat.add_sub_cancel, hv', sum_range_succ π (y + 1)]
+  rw [ite_eq_right h0.ne', hy, Nat.add_sub_cancel, hv', sum_range_succ π (y + 1)]
   rw [hy] at hπi
   field_simp
   ring
