@@ -268,6 +268,160 @@ private theorem exists_time_support {φ : ℝ → ℝ → ℝ}
     obtain ⟨b, hb, hmax⟩ := Kc.exists_isGreatest h
     exact ⟨a, b, Kpos a ha, hmin hb, fun t ht => out t fun hk => ht ⟨hmin hk, hmax hk⟩⟩
 
+/-! #### Test functions in the co-moving variable `ξ = x t^{-α}` -/
+
+/-- `∫ u φ dx` after the substitution `x = t^α ξ`. -/
+private noncomputable def testMass (m C : ℝ) (φ : ℝ → ℝ → ℝ) (t : ℝ) : ℝ :=
+  ∫ ξ in (-√(C / barenblattK m))..√(C / barenblattK m),
+    barenblattProfile m C ξ * φ t (t ^ (m + 1)⁻¹ * ξ)
+
+/-- The integrand of the derivative of `testMass`. -/
+private noncomputable def testRate (m C : ℝ) (φ : ℝ → ℝ → ℝ) (t ξ : ℝ) : ℝ :=
+  barenblattProfile m C ξ * (fderiv ℝ (Function.uncurry φ) (t, t ^ (m + 1)⁻¹ * ξ) (1, 0)
+    + (m + 1)⁻¹ * t ^ ((m + 1)⁻¹ - 1) * ξ
+      * fderiv ℝ (Function.uncurry φ) (t, t ^ (m + 1)⁻¹ * ξ) (0, 1))
+
+variable {φ : ℝ → ℝ → ℝ} {a b : ℝ}
+
+/-- Outside the times `[a, b]` the test function and its derivatives vanish. -/
+private theorem test_eq_zero (hout : ∀ t ∉ Icc a b, ∀ x, (t, x) ∉ tsupport (Function.uncurry φ))
+    {t : ℝ} (ht : t ∉ Icc a b) (x : ℝ) :
+    φ t x = 0 ∧ fderiv ℝ (Function.uncurry φ) (t, x) = 0 :=
+  ⟨(image_eq_zero_of_notMem_tsupport (hout t ht x) : Function.uncurry φ (t, x) = 0),
+    fderiv_of_notMem_tsupport ℝ (hout t ht x)⟩
+
+private theorem hasDerivAt_test_time (hφ : ContDiff ℝ 2 (Function.uncurry φ)) (t x : ℝ) :
+    HasDerivAt (fun s => φ s x) (fderiv ℝ (Function.uncurry φ) (t, x) (1, 0)) t :=
+  (hφ.differentiable two_ne_zero (t, x)).hasFDerivAt.comp_hasDerivAt t (f := fun s => (s, x))
+    ((hasDerivAt_id' t).prodMk (hasDerivAt_const t x))
+
+private theorem hasDerivAt_test_space (hφ : ContDiff ℝ 2 (Function.uncurry φ)) (t x : ℝ) :
+    HasDerivAt (φ t) (fderiv ℝ (Function.uncurry φ) (t, x) (0, 1)) x :=
+  (hφ.differentiable two_ne_zero (t, x)).hasFDerivAt.comp_hasDerivAt x (f := fun y => (t, y))
+    ((hasDerivAt_const x t).prodMk (hasDerivAt_id' x))
+
+private theorem continuous_testRate (hm : 1 < m) (hφ : ContDiff ℝ 2 (Function.uncurry φ))
+    (a0 : 0 < a) (hout : ∀ t ∉ Icc a b, ∀ x, (t, x) ∉ tsupport (Function.uncurry φ)) :
+    Continuous (Function.uncurry (testRate m C φ)) := by
+  set α := (m + 1)⁻¹ with hα
+  have α0 : 0 ≤ α := inv_nonneg.2 (by linarith)
+  have cΦ' : Continuous (fderiv ℝ (Function.uncurry φ)) := hφ.continuous_fderiv two_ne_zero
+  have ca : Continuous fun t : ℝ => t ^ α := continuous_id.rpow_const fun _ => Or.inr α0
+  have path : Continuous fun p : ℝ × ℝ => (p.1, p.1 ^ α * p.2) :=
+    continuous_fst.prodMk ((ca.comp continuous_fst).mul continuous_snd)
+  refine ((continuous_barenblattProfile hm).comp continuous_snd).mul
+    (((cΦ'.clm_apply continuous_const).comp path).add ?_)
+  refine continuous_iff_continuousAt.2 fun p => ?_
+  rcases lt_or_ge p.1 a with h | h
+  · refine (continuousAt_const (y := (0 : ℝ))).congr ?_
+    filter_upwards [(isOpen_lt continuous_fst continuous_const).mem_nhds h] with q hq
+    rw [← hα, (test_eq_zero hout (fun h => (not_le.2 hq) h.1) _).2, _root_.zero_apply,
+      mul_zero]
+  · have p0 : p.1 ≠ 0 := (a0.trans_le h).ne'
+    have c1 : ContinuousAt (fun q : ℝ × ℝ => q.1 ^ (α - 1)) p :=
+      continuousAt_fst.rpow_const (Or.inl p0)
+    exact ((continuousAt_const.mul c1).mul continuousAt_snd).mul
+      ((cΦ'.clm_apply continuous_const).comp path).continuousAt
+
+private theorem hasDerivAt_testMass (hm : 1 < m) (hφ : ContDiff ℝ 2 (Function.uncurry φ))
+    (a0 : 0 < a) (hout : ∀ t ∉ Icc a b, ∀ x, (t, x) ∉ tsupport (Function.uncurry φ)) (t : ℝ) :
+    HasDerivAt (testMass m C φ)
+      (∫ ξ in (-√(C / barenblattK m))..√(C / barenblattK m), testRate m C φ t ξ) t := by
+  have cF := continuous_barenblattProfile (C := C) hm
+  refine hasDerivAt_intervalIntegral_of_continuous
+    (F := fun t ξ => barenblattProfile m C ξ * φ t (t ^ (m + 1)⁻¹ * ξ)) (F' := testRate m C φ)
+    (fun s => cF.mul (hφ.continuous.comp
+      (continuous_const.prodMk (continuous_const.mul continuous_id))))
+    (continuous_testRate hm hφ a0 hout) (fun s ξ => ?_) t
+  refine HasDerivAt.const_mul (barenblattProfile m C ξ) ?_
+  set α := (m + 1)⁻¹ with hα
+  rcases lt_or_ge s a with h | h
+  · have e : (fun r => φ r (r ^ α * ξ)) =ᶠ[𝓝 s] fun _ => 0 := by
+      filter_upwards [Iio_mem_nhds h] with r hr
+      exact (test_eq_zero hout (fun h => (not_le.2 hr) h.1) _).1
+    have z := (test_eq_zero hout (fun h' => (not_le.2 h) h'.1) (s ^ α * ξ)).2
+    rw [z]
+    simp only [_root_.zero_apply, mul_zero, add_zero]
+    exact (hasDerivAt_const s (0 : ℝ)).congr_of_eventuallyEq e
+  · have s0 : s ≠ 0 := (a0.trans_le h).ne'
+    have inner : HasDerivAt (fun r => (r, r ^ α * ξ)) (1, α * s ^ (α - 1) * ξ) s :=
+      (hasDerivAt_id' s).prodMk ((hasDerivAt_rpow_const (Or.inl s0)).mul_const ξ)
+    refine ((hφ.differentiable two_ne_zero (s, s ^ α * ξ)).hasFDerivAt.comp_hasDerivAt s
+      (f := fun r => (r, r ^ α * ξ)) inner).congr_deriv ?_
+    have split : ((1 : ℝ), α * s ^ (α - 1) * ξ)
+        = (1, 0) + (α * s ^ (α - 1) * ξ) • ((0 : ℝ), (1 : ℝ)) := by
+      simp
+    rw [split, map_add, map_smul, smul_eq_mul]
+
+/-- At a time `t > 0` the integral over `x` in the weak equation is the derivative of
+`testMass`: integration by parts with the flux. -/
+private theorem integral_weak_slice (hm : 1 < m) (hφ : ContDiff ℝ 2 (Function.uncurry φ))
+    (hc : HasCompactSupport (Function.uncurry φ)) {t : ℝ} (ht : 0 < t) :
+    ∫ x, (barenblatt m C t x * deriv (fun s => φ s x) t
+        + barenblatt m C t x ^ m * deriv (deriv (φ t)) x)
+      = ∫ ξ in (-√(C / barenblattK m))..√(C / barenblattK m), testRate m C φ t ξ := by
+  set α := (m + 1)⁻¹ with hα
+  set Φt : ℝ → ℝ := fun x => fderiv ℝ (Function.uncurry φ) (t, x) (1, 0) with hΦt
+  set Φx : ℝ → ℝ := fun x => fderiv ℝ (Function.uncurry φ) (t, x) (0, 1) with hΦx
+  have cΦ' : Continuous (fderiv ℝ (Function.uncurry φ)) := hφ.continuous_fderiv two_ne_zero
+  have cF := continuous_barenblattProfile (C := C) hm
+  have t0 : 0 < t := ht
+  have hφt : ContDiff ℝ 2 (φ t) := hφ.comp (contDiff_const.prodMk contDiff_id)
+  have hφx : ContDiff ℝ 1 (deriv (φ t)) := hφt.deriv' (n := 1)
+  have φc : HasCompactSupport (φ t) := by
+    refine HasCompactSupport.of_support_subset_isCompact (hc.isCompact.image continuous_snd) ?_
+    intro x hx
+    exact ⟨(t, x), subset_tsupport _ hx, rfl⟩
+  set u := barenblatt m C t with hu
+  have cu : Continuous u :=
+    continuous_const.mul (cF.comp (continuous_const.mul continuous_id))
+  have cum : Continuous fun x => u x ^ m :=
+    cu.rpow_const fun _ => Or.inr (one_pos.trans hm).le
+  have ct : Continuous fun x => Φt x :=
+    (cΦ'.clm_apply continuous_const).comp (Continuous.prodMk_right t)
+  have cx : Continuous (deriv (φ t)) := hφx.continuous
+  have cxx : Continuous (deriv (deriv (φ t))) := hφx.continuous_deriv le_rfl
+  have tc : HasCompactSupport fun x => Φt x := by
+    refine HasCompactSupport.of_support_subset_isCompact (hc.isCompact.image continuous_snd) ?_
+    intro x hx
+    refine ⟨(t, x), by_contra fun h => hx ?_, rfl⟩
+    simp [hΦt, fderiv_of_notMem_tsupport ℝ h]
+  have i1 : Integrable fun x => u x * Φt x :=
+    (cu.mul ct).integrable_of_hasCompactSupport tc.mul_left
+  have i2 : Integrable fun x => u x ^ m * deriv (deriv (φ t)) x :=
+    (cum.mul cxx).integrable_of_hasCompactSupport φc.deriv.deriv.mul_left
+  have i3 : Integrable fun x => u x * (x * deriv (φ t) x) :=
+    (cu.mul (continuous_id.mul cx)).integrable_of_hasCompactSupport
+      (φc.deriv.mul_left.mul_left)
+  -- integration by parts with the flux
+  have parts : ∫ x, u x ^ m * deriv (deriv (φ t)) x
+      = α / t * ∫ x, u x * (x * deriv (φ t) x) := by
+    have i4 : Integrable fun x => -(α / t) * (x * u x) * deriv (φ t) x :=
+      ((continuous_const.mul (continuous_id.mul cu)).mul cx).integrable_of_hasCompactSupport
+        φc.deriv.mul_left
+    have h := MeasureTheory.integral_mul_deriv_eq_deriv_mul_of_integrable
+      (u := fun x => u x ^ m) (u' := fun x => -(α / t) * (x * u x))
+      (v := deriv (φ t)) (v' := deriv (deriv (φ t)))
+      (fun x _ => hasDerivAt_barenblatt_rpow hm t0 x)
+      (fun x _ => (hφx.differentiable one_ne_zero x).hasDerivAt) i2 i4
+      ((cum.mul cx).integrable_of_hasCompactSupport φc.deriv.mul_left)
+    rw [h, ← MeasureTheory.integral_const_mul, ← MeasureTheory.integral_neg]
+    exact integral_congr_ae (ae_of_all _ fun x => by ring)
+  have e1 : ∀ x, deriv (fun s => φ s x) t = Φt x := fun x => (hasDerivAt_test_time hφ t x).deriv
+  have e2 : deriv (φ t) = fun x => Φx x := funext fun x => (hasDerivAt_test_space hφ t x).deriv
+  simp only [e1]
+  rw [MeasureTheory.integral_add i1 i2, parts, ← MeasureTheory.integral_const_mul,
+    ← MeasureTheory.integral_add i1 (i3.const_mul _)]
+  have e3 : (fun x => u x * Φt x + α / t * (u x * (x * deriv (φ t) x)))
+      = fun x => u x * (Φt x + α / t * (x * Φx x)) := by
+    funext x
+    rw [e2]
+    ring
+  rw [e3, hu, integral_barenblatt_mul t0, integral_profile_mul hm]
+  refine integral_congr fun ξ _ => ?_
+  simp only [testRate, hΦt, hΦx, ← hα, rpow_sub_one t0.ne']
+  ring
+
 /-- **Barenblatt's solution is a weak solution** of the equation for `t > 0`, across its
 front. -/
 theorem isWeakPorousSolution_barenblatt (hm : 1 < m) :
@@ -281,155 +435,38 @@ theorem isWeakPorousSolution_barenblatt (hm : 1 < m) :
   refine ⟨cont.locallyIntegrableOn meas,
     (cont.rpow_const fun _ _ => Or.inr (one_pos.trans hm).le).locallyIntegrableOn meas,
     fun φ hφ hc hs => ?_⟩
-  set α := (m + 1)⁻¹ with hα
-  set R := √(C / barenblattK m) with hR
   obtain ⟨a, b, a0, ab, hout⟩ := exists_time_support hc hs
-  set Φ := Function.uncurry φ with hΦ
-  have dΦ : Differentiable ℝ Φ := hφ.differentiable two_ne_zero
-  set Φt : ℝ × ℝ → ℝ := fun p => fderiv ℝ Φ p (1, 0) with hΦt
-  set Φx : ℝ × ℝ → ℝ := fun p => fderiv ℝ Φ p (0, 1) with hΦx
-  have cΦ' : Continuous (fderiv ℝ Φ) := hφ.continuous_fderiv two_ne_zero
-  have cΦt : Continuous Φt := cΦ'.clm_apply continuous_const
-  have cΦx : Continuous Φx := cΦ'.clm_apply continuous_const
-  have zero : ∀ t ∉ Icc a b, ∀ x, φ t x = 0 ∧ Φt (t, x) = 0 ∧ Φx (t, x) = 0 := by
-    intro t ht x
-    have h := hout t ht x
-    have d : fderiv ℝ Φ (t, x) = 0 := fderiv_of_notMem_tsupport ℝ h
-    refine ⟨(image_eq_zero_of_notMem_tsupport h : Φ (t, x) = 0), ?_, ?_⟩ <;> simp [hΦt, hΦx, d]
-  have dt : ∀ t x, HasDerivAt (fun s => φ s x) (Φt (t, x)) t := fun t x =>
-    (dΦ (t, x)).hasFDerivAt.comp_hasDerivAt t (f := fun s => (s, x))
-      ((hasDerivAt_id' t).prodMk (hasDerivAt_const t x))
-  have dx : ∀ t x, HasDerivAt (φ t) (Φx (t, x)) x := fun t x =>
-    (dΦ (t, x)).hasFDerivAt.comp_hasDerivAt x (f := fun y => (t, y))
-      ((hasDerivAt_const x t).prodMk (hasDerivAt_id' x))
-  -- the integral `∫ u φ dx` after the substitution, and its derivative
-  set G : ℝ → ℝ := fun t => ∫ ξ in (-R)..R, barenblattProfile m C ξ * φ t (t ^ α * ξ) with hG
-  set G' : ℝ → ℝ → ℝ := fun t ξ => barenblattProfile m C ξ
-    * (Φt (t, t ^ α * ξ) + α * t ^ (α - 1) * ξ * Φx (t, t ^ α * ξ)) with hG'
-  have α0 : 0 ≤ α := inv_nonneg.2 (by linarith)
-  have ca : Continuous fun t : ℝ => t ^ α := continuous_id.rpow_const fun _ => Or.inr α0
-  have cF := continuous_barenblattProfile (C := C) hm
-  have path : Continuous fun p : ℝ × ℝ => (p.1, p.1 ^ α * p.2) :=
-    continuous_fst.prodMk ((ca.comp continuous_fst).mul continuous_snd)
-  have cG' : Continuous (Function.uncurry G') := by
-    refine (cF.comp continuous_snd).mul ((cΦt.comp path).add ?_)
-    refine continuous_iff_continuousAt.2 fun p => ?_
-    rcases lt_or_ge p.1 a with h | h
-    · refine (continuousAt_const (y := (0 : ℝ))).congr ?_
-      filter_upwards [(isOpen_lt continuous_fst continuous_const).mem_nhds h] with q hq
-      rw [(zero q.1 (fun h => (not_le.2 hq) h.1) _).2.2, mul_zero]
-    · have p0 : p.1 ≠ 0 := (a0.trans_le h).ne'
-      have c1 : ContinuousAt (fun q : ℝ × ℝ => q.1 ^ (α - 1)) p :=
-        continuousAt_fst.rpow_const (Or.inl p0)
-      exact ((continuousAt_const.mul c1).mul continuousAt_snd).mul
-        (cΦx.comp path).continuousAt
-  have dG : ∀ t, HasDerivAt G (∫ ξ in (-R)..R, G' t ξ) t := by
-    intro t
-    refine hasDerivAt_intervalIntegral_of_continuous
-      (F := fun t ξ => barenblattProfile m C ξ * φ t (t ^ α * ξ)) (F' := G')
-      (fun s => cF.mul (hφ.continuous.comp
-        (continuous_const.prodMk (continuous_const.mul continuous_id)))) cG'
-      (fun s ξ => ?_) t
-    refine HasDerivAt.const_mul (barenblattProfile m C ξ) ?_
-    rcases lt_or_ge s a with h | h
-    · have e : (fun r => φ r (r ^ α * ξ)) =ᶠ[𝓝 s] fun _ => 0 := by
-        filter_upwards [Iio_mem_nhds h] with r hr
-        exact (zero r (fun h => (not_le.2 hr) h.1) _).1
-      have z := zero s (fun h' => (not_le.2 h) h'.1) (s ^ α * ξ)
-      rw [z.2.1, z.2.2, mul_zero, add_zero]
-      exact (hasDerivAt_const s (0 : ℝ)).congr_of_eventuallyEq e
-    · have s0 : s ≠ 0 := (a0.trans_le h).ne'
-      have inner : HasDerivAt (fun r => (r, r ^ α * ξ)) (1, α * s ^ (α - 1) * ξ) s :=
-        (hasDerivAt_id' s).prodMk ((hasDerivAt_rpow_const (Or.inl s0)).mul_const ξ)
-      refine ((dΦ (s, s ^ α * ξ)).hasFDerivAt.comp_hasDerivAt s
-        (f := fun r => (r, r ^ α * ξ)) inner).congr_deriv ?_
-      have split : ((1 : ℝ), α * s ^ (α - 1) * ξ)
-          = (1, 0) + (α * s ^ (α - 1) * ξ) • ((0 : ℝ), (1 : ℝ)) := by
-        simp
-      rw [split, map_add, map_smul, smul_eq_mul]
-  -- at every time the integral over `x` is `G'`
+  set R := √(C / barenblattK m) with hR
+  -- at every time the integral over `x` is the derivative of `testMass`
   have inner : ∀ t, ∫ x, (barenblatt m C t x * deriv (fun s => φ s x) t
-      + barenblatt m C t x ^ m * deriv (deriv (φ t)) x) = ∫ ξ in (-R)..R, G' t ξ := by
+      + barenblatt m C t x ^ m * deriv (deriv (φ t)) x) = ∫ ξ in (-R)..R, testRate m C φ t ξ := by
     intro t
     by_cases ht : t ∈ Icc a b
-    swap
-    · have z := zero t ht
-      have e1 : ∀ x, deriv (fun s => φ s x) t = 0 := fun x => by rw [(dt t x).deriv, (z x).2.1]
-      have e2 : φ t = fun _ => 0 := funext fun x => (z x).1
-      have e3 : ∀ ξ, G' t ξ = 0 := fun ξ => by
-        simp only [hG', (z _).2.1, (z _).2.2, mul_zero, add_zero]
-      simp only [e1, e2, e3, deriv_const', mul_zero, add_zero, MeasureTheory.integral_zero,
-        intervalIntegral.integral_zero]
-    have t0 : 0 < t := a0.trans_le ht.1
-    have hφt : ContDiff ℝ 2 (φ t) := hφ.comp (contDiff_const.prodMk contDiff_id)
-    have hφx : ContDiff ℝ 1 (deriv (φ t)) := hφt.deriv' (n := 1)
-    have φc : HasCompactSupport (φ t) := by
-      refine HasCompactSupport.of_support_subset_isCompact (hc.isCompact.image continuous_snd) ?_
-      intro x hx
-      exact ⟨(t, x), subset_tsupport _ hx, rfl⟩
-    set u := barenblatt m C t with hu
-    have cu : Continuous u :=
-      continuous_const.mul (cF.comp (continuous_const.mul continuous_id))
-    have cum : Continuous fun x => u x ^ m :=
-      cu.rpow_const fun _ => Or.inr (one_pos.trans hm).le
-    have ct : Continuous fun x => Φt (t, x) := cΦt.comp (Continuous.prodMk_right t)
-    have cx : Continuous (deriv (φ t)) := hφx.continuous
-    have cxx : Continuous (deriv (deriv (φ t))) := hφx.continuous_deriv le_rfl
-    have tc : HasCompactSupport fun x => Φt (t, x) := by
-      refine HasCompactSupport.of_support_subset_isCompact (hc.isCompact.image continuous_snd) ?_
-      intro x hx
-      refine ⟨(t, x), by_contra fun h => hx ?_, rfl⟩
-      simp [hΦt, fderiv_of_notMem_tsupport ℝ h]
-    have i1 : Integrable fun x => u x * Φt (t, x) :=
-      (cu.mul ct).integrable_of_hasCompactSupport tc.mul_left
-    have i2 : Integrable fun x => u x ^ m * deriv (deriv (φ t)) x :=
-      (cum.mul cxx).integrable_of_hasCompactSupport φc.deriv.deriv.mul_left
-    have i3 : Integrable fun x => u x * (x * deriv (φ t) x) :=
-      (cu.mul (continuous_id.mul cx)).integrable_of_hasCompactSupport
-        (φc.deriv.mul_left.mul_left)
-    -- integration by parts with the flux
-    have parts : ∫ x, u x ^ m * deriv (deriv (φ t)) x
-        = α / t * ∫ x, u x * (x * deriv (φ t) x) := by
-      have i4 : Integrable fun x => -(α / t) * (x * u x) * deriv (φ t) x :=
-        ((continuous_const.mul (continuous_id.mul cu)).mul cx).integrable_of_hasCompactSupport
-          φc.deriv.mul_left
-      have h := MeasureTheory.integral_mul_deriv_eq_deriv_mul_of_integrable
-        (u := fun x => u x ^ m) (u' := fun x => -(α / t) * (x * u x))
-        (v := deriv (φ t)) (v' := deriv (deriv (φ t)))
-        (fun x _ => hasDerivAt_barenblatt_rpow hm t0 x)
-        (fun x _ => (hφx.differentiable one_ne_zero x).hasDerivAt) i2 i4
-        ((cum.mul cx).integrable_of_hasCompactSupport φc.deriv.mul_left)
-      rw [h, ← MeasureTheory.integral_const_mul, ← MeasureTheory.integral_neg]
-      exact integral_congr_ae (ae_of_all _ fun x => by ring)
-    have e1 : ∀ x, deriv (fun s => φ s x) t = Φt (t, x) := fun x => (dt t x).deriv
-    have e2 : deriv (φ t) = fun x => Φx (t, x) := funext fun x => (dx t x).deriv
-    simp only [e1]
-    rw [MeasureTheory.integral_add i1 i2, parts, ← MeasureTheory.integral_const_mul,
-      ← MeasureTheory.integral_add i1 (i3.const_mul _)]
-    have e3 : (fun x => u x * Φt (t, x) + α / t * (u x * (x * deriv (φ t) x)))
-        = fun x => u x * (Φt (t, x) + α / t * (x * Φx (t, x))) := by
-      funext x
-      rw [e2]
-      ring
-    rw [e3, hu, integral_barenblatt_mul t0, integral_profile_mul hm]
-    refine integral_congr fun ξ _ => ?_
-    simp only [hG', ← hα, rpow_sub_one t0.ne']
-    ring
+    · exact integral_weak_slice hm hφ hc (a0.trans_le ht.1)
+    have z := test_eq_zero hout ht
+    have e1 : ∀ x, deriv (fun s => φ s x) t = 0 := fun x => by
+      rw [(hasDerivAt_test_time hφ t x).deriv, (z x).2, _root_.zero_apply]
+    have e2 : φ t = fun _ => 0 := funext fun x => (z x).1
+    have e3 : ∀ ξ, testRate m C φ t ξ = 0 := fun ξ => by
+      simp only [testRate, (z _).2, _root_.zero_apply, mul_zero, add_zero]
+    simp only [e1, e2, e3, deriv_const', mul_zero, add_zero, MeasureTheory.integral_zero,
+      intervalIntegral.integral_zero]
   simp only [inner]
-  -- integrate the derivative of `G` in time
-  have G0 : ∀ t ∉ Icc a b, G t = 0 := fun t ht => by
-    simp only [hG, (zero t ht _).1, mul_zero, intervalIntegral.integral_zero]
-  have G'0 : ∀ t ∉ Ioc (a / 2) (b + 1), (∫ ξ in (-R)..R, G' t ξ) = 0 := by
+  -- integrate the derivative of `testMass` in time
+  have G0 : ∀ t ∉ Icc a b, testMass m C φ t = 0 := fun t ht => by
+    simp only [testMass, (test_eq_zero hout ht _).1, mul_zero, intervalIntegral.integral_zero]
+  have G'0 : ∀ t ∉ Ioc (a / 2) (b + 1), (∫ ξ in (-R)..R, testRate m C φ t ξ) = 0 := by
     intro t ht
     have h : t ∉ Icc a b := fun h => ht ⟨by linarith [h.1], by linarith [h.2]⟩
-    have e : ∀ ξ, G' t ξ = 0 := fun ξ => by
-      simp only [hG', (zero t h _).2.1, (zero t h _).2.2, mul_zero, add_zero]
+    have e : ∀ ξ, testRate m C φ t ξ = 0 := fun ξ => by
+      simp only [testRate, (test_eq_zero hout h _).2, _root_.zero_apply, mul_zero, add_zero]
     simp only [e, intervalIntegral.integral_zero]
-  have cI : Continuous fun t => ∫ ξ in (-R)..R, G' t ξ :=
-    continuous_parametric_intervalIntegral_of_continuous' cG' _ _
+  have cI : Continuous fun t => ∫ ξ in (-R)..R, testRate m C φ t ξ :=
+    continuous_parametric_intervalIntegral_of_continuous' (continuous_testRate hm hφ a0 hout) _ _
   rw [← setIntegral_eq_integral_of_forall_compl_eq_zero G'0,
     ← intervalIntegral.integral_of_le (by linarith),
-    integral_eq_sub_of_hasDerivAt (fun t _ => dG t) (cI.intervalIntegrable _ _),
+    integral_eq_sub_of_hasDerivAt (fun t _ => hasDerivAt_testMass hm hφ a0 hout t)
+      (cI.intervalIntegrable _ _),
     G0 _ (fun h => by linarith [h.2]), G0 _ (fun h => by linarith [h.1]), sub_zero]
 
 end PhysicsMath.FluidDynamics.PorousMedia

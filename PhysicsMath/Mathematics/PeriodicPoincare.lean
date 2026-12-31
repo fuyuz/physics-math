@@ -153,7 +153,8 @@ theorem two_mul_setIntegral_periodBox_sq_le (hG : ∀ i, 0 < G i) (hf : ContDiff
       have i12 : Integrable (fun z => f (x + z) ^ 2 - 2 * f x * f (x + z))
           (volume.restrict (periodBox G)) := integrableOn_periodBox (t1.sub t2)
       rw [e, integral_add i12 (integrable_const _), integral_sub (integrableOn_periodBox t1)
-        (integrableOn_periodBox t2), MeasureTheory.integral_const_mul, s1, s2, setIntegral_const, ← hV,
+        (integrableOn_periodBox t2), MeasureTheory.integral_const_mul, s1, s2, setIntegral_const,
+        ← hV,
         smul_eq_mul]
       ring
     simp only [inner]

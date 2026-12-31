@@ -221,6 +221,93 @@ theorem setIntegral_field (t : ℝ) (i : Fin 3) : ∫ y in periodBox G, B (event
     t 0
   exact key.trans (H.mean_zero i)
 
+/-- The transport term `vⱼ Bᵢ ∂ⱼBᵢ` has no integral, because the flow is incompressible. -/
+private theorem setIntegral_transport (t : ℝ) :
+    ∫ y in periodBox G, ∑ i, ∑ j : Fin 3, v (event t y) j
+      * (B (event t y) i * partialDeriv j.succ (fun x => B x i) (event t y)) = 0 := by
+  have hB : ∀ i, ContDiff ℝ 1 fun x => B x i := fun i => (H.contDiff_B i).of_le one_le_two
+  set Y : ScalarField := fun x => ∑ i, ∑ j : Fin 3,
+    v x j * (B x i * partialDeriv j.succ (fun x => B x i) x) with hY
+  change ∫ y in periodBox G, Y (event t y) = 0
+  set e : ScalarField := fun x => ∑ i, B x i ^ 2 / 2 with he
+  have ce : ContDiff ℝ 1 e := ContDiff.sum fun i _ => ((hB i).pow 2).div_const 2
+  have pe : IsBoxPeriodic G fun y => e (event t y) := fun j y => by
+    simp only [he, H.periodic_field t j y]
+  have de : ∀ x (j : Fin 3), partialDeriv j.succ e x
+      = ∑ i, B x i * partialDeriv j.succ (fun x => B x i) x := by
+    intro x j
+    have h : HasFDerivAt e (∑ i, B x i • fderiv ℝ (fun x => B x i) x) x := by
+      refine HasFDerivAt.fun_sum fun i _ => ?_
+      have d := ((hB i).differentiable one_ne_zero x).hasFDerivAt
+      have m := (d.fun_mul d).const_mul (2 : ℝ)⁻¹
+      have f : (fun y => B y i ^ 2 / 2) = fun y => 2⁻¹ * (B y i * B y i) := by
+        funext y
+        ring
+      rw [f]
+      refine m.congr_fderiv ?_
+      rw [← two_smul ℝ, smul_smul, inv_mul_cancel₀ two_ne_zero, one_smul]
+    rw [partialDeriv, h.fderiv, _root_.sum_apply]
+    rfl
+  have part : ∀ j : Fin 3, ∫ y in periodBox G, v (event t y) j
+        * partialDeriv j.succ e (event t y)
+      = -∫ y in periodBox G, e (event t y)
+        * partialDeriv j.succ (fun x => v x j) (event t y) := fun j =>
+    setIntegral_slice_mul_partialDeriv H.period_pos (H.contDiff_v j) ce t (H.periodic_v t j)
+      pe j
+  have iv : ∀ j : Fin 3, IntegrableOn
+      (fun y => v (event t y) j * partialDeriv j.succ e (event t y)) (periodBox G) := fun j =>
+    integrable_slice (f := fun x => v x j * partialDeriv j.succ e x)
+      ((H.contDiff_v j).continuous.mul (continuous_partialDeriv ce)) t
+  have iw : ∀ j : Fin 3, IntegrableOn
+      (fun y => e (event t y) * partialDeriv j.succ (fun x => v x j) (event t y))
+      (periodBox G) := fun j =>
+    integrable_slice (f := fun x => e x * partialDeriv j.succ (fun x => v x j) x)
+      (ce.continuous.mul (continuous_partialDeriv (H.contDiff_v j))) t
+  have eY : ∀ x, Y x = ∑ j : Fin 3, v x j * partialDeriv j.succ e x := fun x => by
+    simp only [hY, de, Finset.mul_sum]
+    exact Finset.sum_comm
+  have sum0 : ∀ x : Event, ∑ j : Fin 3, e x * partialDeriv j.succ (fun x => v x j) x = 0 := by
+    intro x
+    rw [← Finset.mul_sum]
+    exact mul_eq_zero_of_right _ (H.incompressible x)
+  simp only [eY]
+  rw [integral_finsetSum _ fun j _ => iv j]
+  simp only [part]
+  rw [Finset.sum_neg_distrib, ← integral_finsetSum _ fun j _ => iw j]
+  simp only [sum0, integral_zero, neg_zero]
+
+/-- Diffusion: `∫ Bᵢ ΔBᵢ = -∫ |∇B|²`. -/
+private theorem setIntegral_diffusion (t : ℝ) :
+    ∫ y in periodBox G, ∑ i, B (event t y) i * spatialLaplacian (fun x => B x i) (event t y)
+      = -magneticDissipation G B t := by
+  have hB : ∀ i, ContDiff ℝ 1 fun x => B x i := fun i => (H.contDiff_B i).of_le one_le_two
+  set Z : ScalarField := fun x => ∑ i, B x i * spatialLaplacian (fun x => B x i) x with hZ
+  change ∫ y in periodBox G, Z (event t y) = _
+  have i1 : ∀ i j : Fin 3, IntegrableOn (fun y => B (event t y) i
+      * partialDeriv j.succ (partialDeriv j.succ fun x => B x i) (event t y)) (periodBox G) :=
+    fun i j => integrable_slice
+      (f := fun x => B x i * partialDeriv j.succ (partialDeriv j.succ fun x => B x i) x)
+      ((hB i).continuous.mul (continuous_partialDeriv (H.contDiff_dB i j))) t
+  have i2 : ∀ i j : Fin 3, IntegrableOn (fun y => partialDeriv j.succ (fun x => B x i)
+      (event t y) ^ 2) (periodBox G) := fun i j => integrable_slice
+    (f := fun x => partialDeriv j.succ (fun x => B x i) x ^ 2)
+    ((H.contDiff_dB i j).continuous.pow 2) t
+  have part : ∀ i j : Fin 3, ∫ y in periodBox G, B (event t y) i
+        * partialDeriv j.succ (partialDeriv j.succ fun x => B x i) (event t y)
+      = -∫ y in periodBox G, partialDeriv j.succ (fun x => B x i) (event t y) ^ 2 := by
+    intro i j
+    simp only [sq]
+    exact setIntegral_slice_mul_partialDeriv H.period_pos (hB i) (H.contDiff_dB i j) t
+      (H.periodic_B t i) (H.periodic_dB t i j) j
+  simp only [hZ, spatialLaplacian, Finset.mul_sum, magneticDissipation]
+  rw [integral_finsetSum _ fun i _ => integrable_finsetSum _ fun j _ => i1 i j,
+    integral_finsetSum _ fun i _ => integrable_finsetSum _ fun j _ => i2 i j,
+    ← Finset.sum_neg_distrib]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [integral_finsetSum _ fun j _ => i1 i j, integral_finsetSum _ fun j _ => i2 i j,
+    ← Finset.sum_neg_distrib]
+  exact Finset.sum_congr rfl fun j _ => part i j
+
 /-- **The balance of the magnetic energy**: stretching by the flow against dissipation,
 `dE/dt = ∫ Bᵢ Bⱼ ∂ⱼvᵢ - η ∫ |∇B|²`. -/
 theorem hasDerivAt_magneticEnergy (t : ℝ) :
@@ -262,80 +349,9 @@ theorem hasDerivAt_magneticEnergy (t : ℝ) :
     (H.contDiff_v j).continuous.mul ((hB i).continuous.mul (continuous_partialDeriv (hB i)))
   have cZ : Continuous Z := continuous_finsetSum _ fun i _ => (hB i).continuous.mul
     (continuous_finsetSum _ fun j _ => continuous_partialDeriv (H.contDiff_dB i j))
-  -- the transport term has no integral, because the flow is incompressible
-  have Y0 : ∫ y in periodBox G, Y (event t y) = 0 := by
-    set e : ScalarField := fun x => ∑ i, B x i ^ 2 / 2 with he
-    have ce : ContDiff ℝ 1 e := ContDiff.sum fun i _ => ((hB i).pow 2).div_const 2
-    have pe : IsBoxPeriodic G fun y => e (event t y) := fun j y => by
-      simp only [he, H.periodic_field t j y]
-    have de : ∀ x (j : Fin 3), partialDeriv j.succ e x
-        = ∑ i, B x i * partialDeriv j.succ (fun x => B x i) x := by
-      intro x j
-      have h : HasFDerivAt e (∑ i, B x i • fderiv ℝ (fun x => B x i) x) x := by
-        refine HasFDerivAt.fun_sum fun i _ => ?_
-        have d := ((hB i).differentiable one_ne_zero x).hasFDerivAt
-        have m := (d.fun_mul d).const_mul (2 : ℝ)⁻¹
-        have f : (fun y => B y i ^ 2 / 2) = fun y => 2⁻¹ * (B y i * B y i) := by
-          funext y
-          ring
-        rw [f]
-        refine m.congr_fderiv ?_
-        rw [← two_smul ℝ, smul_smul, inv_mul_cancel₀ two_ne_zero, one_smul]
-      rw [partialDeriv, h.fderiv, _root_.sum_apply]
-      rfl
-    have part : ∀ j : Fin 3, ∫ y in periodBox G, v (event t y) j
-          * partialDeriv j.succ e (event t y)
-        = -∫ y in periodBox G, e (event t y)
-          * partialDeriv j.succ (fun x => v x j) (event t y) := fun j =>
-      setIntegral_slice_mul_partialDeriv H.period_pos (H.contDiff_v j) ce t (H.periodic_v t j)
-        pe j
-    have iv : ∀ j : Fin 3, IntegrableOn
-        (fun y => v (event t y) j * partialDeriv j.succ e (event t y)) (periodBox G) := fun j =>
-      integrable_slice (f := fun x => v x j * partialDeriv j.succ e x)
-        ((H.contDiff_v j).continuous.mul (continuous_partialDeriv ce)) t
-    have iw : ∀ j : Fin 3, IntegrableOn
-        (fun y => e (event t y) * partialDeriv j.succ (fun x => v x j) (event t y))
-        (periodBox G) := fun j =>
-      integrable_slice (f := fun x => e x * partialDeriv j.succ (fun x => v x j) x)
-        (ce.continuous.mul (continuous_partialDeriv (H.contDiff_v j))) t
-    have eY : ∀ x, Y x = ∑ j : Fin 3, v x j * partialDeriv j.succ e x := fun x => by
-      simp only [hY, de, Finset.mul_sum]
-      exact Finset.sum_comm
-    have sum0 : ∀ x : Event, ∑ j : Fin 3, e x * partialDeriv j.succ (fun x => v x j) x = 0 := by
-      intro x
-      rw [← Finset.mul_sum]
-      exact mul_eq_zero_of_right _ (H.incompressible x)
-    simp only [eY]
-    rw [integral_finsetSum _ fun j _ => iv j]
-    simp only [part]
-    rw [Finset.sum_neg_distrib, ← integral_finsetSum _ fun j _ => iw j]
-    simp only [sum0, integral_zero, neg_zero]
-  -- diffusion
-  have Z0 : ∫ y in periodBox G, Z (event t y) = -magneticDissipation G B t := by
-    have i1 : ∀ i j : Fin 3, IntegrableOn (fun y => B (event t y) i
-        * partialDeriv j.succ (partialDeriv j.succ fun x => B x i) (event t y)) (periodBox G) :=
-      fun i j => integrable_slice
-        (f := fun x => B x i * partialDeriv j.succ (partialDeriv j.succ fun x => B x i) x)
-        ((hB i).continuous.mul (continuous_partialDeriv (H.contDiff_dB i j))) t
-    have i2 : ∀ i j : Fin 3, IntegrableOn (fun y => partialDeriv j.succ (fun x => B x i)
-        (event t y) ^ 2) (periodBox G) := fun i j => integrable_slice
-      (f := fun x => partialDeriv j.succ (fun x => B x i) x ^ 2)
-      ((H.contDiff_dB i j).continuous.pow 2) t
-    have part : ∀ i j : Fin 3, ∫ y in periodBox G, B (event t y) i
-          * partialDeriv j.succ (partialDeriv j.succ fun x => B x i) (event t y)
-        = -∫ y in periodBox G, partialDeriv j.succ (fun x => B x i) (event t y) ^ 2 := by
-      intro i j
-      simp only [sq]
-      exact setIntegral_slice_mul_partialDeriv H.period_pos (hB i) (H.contDiff_dB i j) t
-        (H.periodic_B t i) (H.periodic_dB t i j) j
-    simp only [hZ, spatialLaplacian, Finset.mul_sum, magneticDissipation]
-    rw [integral_finsetSum _ fun i _ => integrable_finsetSum _ fun j _ => i1 i j,
-      integral_finsetSum _ fun i _ => integrable_finsetSum _ fun j _ => i2 i j,
-      ← Finset.sum_neg_distrib]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [integral_finsetSum _ fun j _ => i1 i j, integral_finsetSum _ fun j _ => i2 i j,
-      ← Finset.sum_neg_distrib]
-    exact Finset.sum_congr rfl fun j _ => part i j
+  have Y0 : ∫ y in periodBox G, Y (event t y) = 0 := H.setIntegral_transport t
+  have Z0 : ∫ y in periodBox G, Z (event t y) = -magneticDissipation G B t :=
+    H.setIntegral_diffusion t
   have iX : IntegrableOn (fun y => X (event t y)) (periodBox G) := integrable_slice cX t
   have iY : IntegrableOn (fun y => Y (event t y)) (periodBox G) := integrable_slice cY t
   have iZ : IntegrableOn (fun y => Z (event t y)) (periodBox G) := integrable_slice cZ t
