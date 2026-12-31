@@ -42,7 +42,8 @@ theorem failureProbability_reindex {V E F F' : Type*} [Fintype V] [Fintype E] [F
     (hd : ∀ e : E → ZMod 2, C'.d1 *ᵥ (e ∘ σ.symm) = C.d1 *ᵥ e)
     (hB : ∀ e : E → ZMod 2, e ∘ σ.symm ∈ C'.boundaries ↔ e ∈ C.boundaries)
     {dec' : (V → ZMod 2) → E → ZMod 2} (hdec : IsMinWeightDecoder C' dec') (p : ℝ) :
-    ∃ dec, IsMinWeightDecoder C dec ∧ failureProbability C' dec' p = failureProbability C dec p := by
+    ∃ dec, IsMinWeightDecoder C dec
+      ∧ failureProbability C' dec' p = failureProbability C dec p := by
   classical
   have hnorm : ∀ (τ : E ≃ E) (e : E → ZMod 2), hammingNorm (e ∘ τ) = hammingNorm e := by
     intro τ e

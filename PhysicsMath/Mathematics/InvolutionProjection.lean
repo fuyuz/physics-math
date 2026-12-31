@@ -54,7 +54,8 @@ variable {g : κ → R} (hg : ∀ i j, Commute (g i) (g j))
 include hg
 
 omit [Algebra ℂ R] in
-theorem pairwise_commute_of_commute (s : Finset κ) : (s : Set κ).Pairwise (Function.onFun Commute g) :=
+theorem pairwise_commute_of_commute (s : Finset κ) :
+    (s : Set κ).Pairwise (Function.onFun Commute g) :=
   fun i _ j _ _ => hg i j
 
 theorem pairwise_commute_involutionHalf (s : Finset κ) :
@@ -142,7 +143,8 @@ theorem involutionProj_eq_sum :
   classical
   have h : ∀ t : Finset κ,
       t.noncommProd (fun i => involutionHalf (g i)) (pairwise_commute_involutionHalf hg t)
-        = (2 : ℂ)⁻¹ ^ #t • ∑ s ∈ t.powerset, s.noncommProd g (pairwise_commute_of_commute hg s) := by
+        = (2 : ℂ)⁻¹ ^ #t
+          • ∑ s ∈ t.powerset, s.noncommProd g (pairwise_commute_of_commute hg s) := by
     intro t
     induction t using Finset.induction_on with
     | empty => rw [noncommProd_empty, powerset_empty, sum_singleton, card_empty, pow_zero, one_smul,

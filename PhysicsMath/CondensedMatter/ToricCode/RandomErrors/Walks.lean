@@ -189,7 +189,8 @@ private theorem exists_walk_of_minimal (c : Finset (TorusEdge L₁ L₂))
         funext x
         simp [chainOf, Pi.single_apply]
       rw [h1, d1_mulVec_single_edge, ← h, add_self_binary]
-    have h1 := (hmin {g} (singleton_subset_iff.2 hg) h0).resolve_left (singleton_nonempty _).ne_empty
+    have h1 := (hmin {g} (singleton_subset_iff.2 hg) h0).resolve_left
+      (singleton_nonempty _).ne_empty
     exact ⟨g.1, [(g.2, false)], List.nodup_singleton _, h1, h.symm⟩
   push Not at hloop
   have hends : ∀ f ∈ c, (torus L₁ L₂).d1 f.1 f = 1 := fun f hf => by
@@ -242,7 +243,8 @@ private theorem exists_walk_of_minimal (c : Finset (TorusEdge L₁ L₂))
         rfl
       have h2 : u ≠ u0 := fun h2 => by
         refine huv (h2 ▸ ?_)
-        have hlast0 : ∀ (x : TorusVertex L₁ L₂) (l : List WalkDir), walkEnd x l ∈ walkVerts x l := by
+        have hlast0 : ∀ (x : TorusVertex L₁ L₂) (l : List WalkDir),
+            walkEnd x l ∈ walkVerts x l := by
           intro x l
           induction l generalizing x with
           | nil => exact List.mem_singleton_self _

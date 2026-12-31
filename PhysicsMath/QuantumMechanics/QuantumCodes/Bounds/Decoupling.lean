@@ -67,7 +67,8 @@ private theorem inner_reducedSnd_eq {H K : Type*} [NormedAddCommGroup H] [InnerP
     ⟪v, σ.reducedSnd.op w⟫_ℂ = ∑ k, ⟪b k ⊗ₜ[ℂ] v, σ.op (b k ⊗ₜ[ℂ] w)⟫_ℂ := by
   rw [← reducedFst_unitaryTransform_comm, inner_reducedFst _ b]
   refine sum_congr rfl fun k _ => ?_
-  rw [unitaryTransform_apply, ← LinearIsometryEquiv.inner_map_map (TensorProduct.commIsometry ℂ H K).symm,
+  rw [unitaryTransform_apply,
+    ← LinearIsometryEquiv.inner_map_map (TensorProduct.commIsometry ℂ H K).symm,
     LinearIsometryEquiv.symm_apply_apply]
   rfl
 

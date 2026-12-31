@@ -45,7 +45,8 @@ variable {E : Type*} [Fintype E] [DecidableEq E]
 /-- The matrix element of the operator `|x⟩⟨y|` on the qubits of `S`, where `e` splits a
 configuration into the part on `S` and the rest. -/
 private theorem dotProduct_onSites_single {R : Type*} [Fintype R] (S : Finset E)
-    (e : (E → ZMod 2) ≃ ({q // q ∈ S} → ZMod 2) × R) (he : ∀ σ, (e σ).1 = fun q : {q // q ∈ S} => σ q)
+    (e : (E → ZMod 2) ≃ ({q // q ∈ S} → ZMod 2) × R) 
+    (he : ∀ σ, (e σ).1 = fun q : {q // q ∈ S} => σ q)
     (he' : ∀ σ τ, (∀ q ∉ S, σ q = τ q) ↔ (e σ).2 = (e τ).2)
     (x y : {q // q ∈ S} → ZMod 2) (v w : (E → ZMod 2) → ℂ) :
     w ⬝ᵥ (onSites (Q := fun _ => ZMod 2) S (Matrix.single x y 1) *ᵥ v)
@@ -155,7 +156,8 @@ private theorem finrank_le_of_disjoint {P : QubitOp E} (hP : IsStarProjection P)
       → ({q // q ∈ (A ∪ B)ᶜ} → ZMod 2) → ℂ := fun r x y z => s * v r (e.symm (x, y, z)) with hf
   -- the reduced state of the reference and one of the two parts
   have key : ∀ {T : Type _} [Fintype T] (S : Finset E)
-      (e' : (E → ZMod 2) ≃ ({q // q ∈ S} → ZMod 2) × T), (∀ σ, (e' σ).1 = fun q : {q // q ∈ S} => σ q) →
+      (e' : (E → ZMod 2) ≃ ({q // q ∈ S} → ZMod 2) × T),
+      (∀ σ, (e' σ).1 = fun q : {q // q ∈ S} => σ q) →
       (∀ σ τ, (∀ q ∉ S, σ q = τ q) ↔ (e' σ).2 = (e' τ).2) →
       (∀ O : QubitOp E, IsSupportedOn S O → ∃ c : ℂ, P * O * P = c • P) →
       ∃ σ : ({q // q ∈ S} → ZMod 2) → ({q // q ∈ S} → ZMod 2) → ℂ, ∀ r r' x x',
