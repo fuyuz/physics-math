@@ -169,7 +169,8 @@ theorem quarterWave_linearJones (β : ℝ) :
         Matrix.cons_val_one, Matrix.cons_val_fin_one]
     · ring
     · linear_combination ((Real.sin β : ℂ)) * I_sq
-  rw [wavePlate, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, turn_mulVec_linearJones, hl, turn_add,
+  rw [wavePlate, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, turn_mulVec_linearJones, hl,
+    turn_add,
     ← Matrix.mulVec_mulVec, h1, Matrix.mulVec_smul, h3, smul_smul, mul_comm]
 
 /-! ### Polarizers -/

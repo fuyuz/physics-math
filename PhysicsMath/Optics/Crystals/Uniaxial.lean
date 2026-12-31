@@ -60,8 +60,8 @@ theorem isCrystalWave_ordinary (θ : ℝ) {n : ℝ} (hn : n ^ 2 = εo) :
     fin_cases i <;> simp [uniaxial, mulVec_diagonal]
   have h0 : axisDirection θ ⬝ᵥ ![0, 1, 0] = 0 := by
     simp [axisDirection, dotProduct, Fin.sum_univ_three]
-  rw [IsCrystalWave, displacement_complexVector, h, complexVector_dotProduct, h0, Complex.ofReal_zero,
-    zero_smul, sub_zero, ← hn]
+  rw [IsCrystalWave, displacement_complexVector, h, complexVector_dotProduct, h0,
+    Complex.ofReal_zero, zero_smul, sub_zero, ← hn]
   funext i
   simp [complexVector]
 
