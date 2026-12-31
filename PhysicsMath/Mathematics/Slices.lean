@@ -66,6 +66,7 @@ theorem partialDeriv_zero_eq_slice (hG : DifferentiableAt ℝ G p) :
     hG'.comp_hasDerivAt _ h
   exact hc.deriv.symm
 
+/-- A function of two variables that is `Cⁿ` jointly is `Cⁿ` in the second variable. -/
 theorem contDiff_slice {E F G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedAddCommGroup G] [NormedSpace ℝ G]
     {n : ℕ∞ω} {z : E → F → G} (hz : ContDiff ℝ n (Function.uncurry z)) (t : E) :
