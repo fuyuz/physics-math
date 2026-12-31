@@ -64,9 +64,9 @@ private theorem partialDeriv_coupling (g : ℝ) (ha : Differentiable ℝ a) {F :
       = g * (partialDeriv μ a x * F x i + a x * partialDeriv μ (fun y => F y i) x) := by
   have h1 := (ha x).hasFDerivAt
   have h2 := (differentiable_pi.1 hF i x).hasFDerivAt
-  have h := (h1.const_mul g).mul h2
+  have h := (h1.const_mul g).fun_mul h2
   unfold partialDeriv
-  rw [show (fun y => g * a y * F y i) = (fun y => g * a y) * fun y => F y i from rfl, h.fderiv]
+  rw [h.fderiv]
   simp only [_root_.add_apply, _root_.smul_apply, smul_eq_mul]
   ring
 
