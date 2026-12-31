@@ -15,7 +15,8 @@ space is labelled by the bit strings `Fin 3 → Fin 2`.
 - `isCorrectable_bitFlip`: **a single bit flip can be corrected**, whatever its probabilities
 
 ## Not covered
-Phase errors, which this code does not correct, and two or more flips.
+Phase errors, which this code does not correct, and two or more flips. Shor's code, which corrects
+every error on one qubit, is in `QuantumMechanics/QuantumCodes/Shor.lean`.
 
 ## References
 - M. A. Nielsen, I. L. Chuang, *Quantum Computation and Quantum Information*, §10.1.1
