@@ -18,8 +18,9 @@ with conformal symmetry form such a representation with a positive form (unitari
 assumption of the theorems that use positivity.
 
 The hypotheses of this file can be satisfied: `oscillatorRep` in `Oscillators.lean` has the central
-charge `1` for each oscillator, with a positive form and `h = p²/2` for real momentum. That there
-are unitary representations for other values of `c` and `h`, as for the Ising model, is not shown.
+charge `1` for each oscillator, with `h = p²/2` for real momentum and a positive form
+(`OscillatorForm.lean`). That there are unitary representations for other values of `c` and `h`, as
+for the Ising model, is not shown.
 
 ## Main definitions
 - `IsPrimary R h v`
