@@ -36,7 +36,8 @@ a model. For `sin² θ_W`: that the gauge fields of `SU(2)` and `U(1)` couple wi
 
 ## Not covered
 The masses of the fermions and right-handed neutrinos. The breaking of `SU(5)` by an adjoint Higgs
-field and its additional gauge bosons are in `BaryonNumber/HeavyBosons.lean` and `BaryonNumber/GrandUnification.lean`.
+field and its additional gauge bosons are in `BaryonNumber/HeavyBosons.lean`, their couplings to
+the fermions in `BaryonNumber/GrandUnification.lean`.
 
 ## References
 - H. Georgi, S. L. Glashow, *Unity of all elementary-particle forces*, Phys. Rev. Lett. 32, 438

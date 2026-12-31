@@ -39,7 +39,8 @@ variable {m c : ℝ}
 
 /-- **The action of a free particle is `-m c²` times its proper time**, for uniform motion with the
 velocity `w` between the times `a ≤ b`. For `‖w‖ > c` both sides are zero and mean nothing. -/
-theorem action_freeParticle_uniform (hc : 0 < c) (x₀ w : EuclideanSpace ℝ (Fin 3)) {a b : ℝ} (hab : a ≤ b) :
+theorem action_freeParticle_uniform (hc : 0 < c) (x₀ w : EuclideanSpace ℝ (Fin 3)) {a b : ℝ}
+    (hab : a ≤ b) :
     (freeParticle m c).action a b (fun t => x₀ + t • w)
       = -(m * c ^ 2) * properTime c (event c (fun t => x₀ + t • w) a)
           (event c (fun t => x₀ + t • w) b) := by

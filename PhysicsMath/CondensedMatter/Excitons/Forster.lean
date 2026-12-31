@@ -94,7 +94,8 @@ theorem mean_sq_orientationFactor {r : Fin 3 → ℝ} (hr : r ⬝ᵥ r = 1) :
   simp only [sq (_ ⬝ᵥ r)] at h1
   rw [integral_congr_ae h1, integral_add (integrable_const _)
     ((integrable_sphereMeasure_dotProduct_mul r r).const_mul _), integral_const,
-    integral_const_mul, integral_sphereMeasure_dotProduct_mul, sphereMeasure_three_real_univ, hr, smul_eq_mul]
+    integral_const_mul, integral_sphereMeasure_dotProduct_mul, sphereMeasure_three_real_univ, hr,
+    smul_eq_mul]
   field_simp
   ring
 

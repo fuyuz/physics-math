@@ -8,8 +8,8 @@ public import PhysicsMath.QuantumMechanics.AdiabaticTheorem.Basic
 
 In finite dimension nothing has to be assumed about the projections onto the level: if `K s` is
 twice continuously differentiable, `E s` is a continuous function with values in the spectrum of
-`K s`, and the other eigenvalues keep the distance `g` from `E s`, then the eigenprojections are twice
-continuously differentiable and `E` is continuously differentiable. The level may have any
+`K s`, and the other eigenvalues keep the distance `g` from `E s`, then the eigenprojections are
+twice continuously differentiable and `E` is continuously differentiable. The level may have any
 multiplicity.
 
 ## Physical assumptions

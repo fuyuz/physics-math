@@ -91,8 +91,8 @@ theorem exists_diagonalizing_frame {η : Matrix (Fin 3) (Fin 3) ℝ} (hη : η.I
     simp only [add_dotProduct, smul_dotProduct, smul_eq_mul, Pi.add_apply, Pi.smul_apply]
     linear_combination (-((f 0 ⬝ᵥ v) * f 0 i + (f 1 ⬝ᵥ v) * f 1 i)) * hCS
 
-/-- **Orthogonality to a full orthogonal family**: a complex vector that is orthogonal to the rows of
-a real square matrix vanishes, if the rows are nonzero and orthogonal to each other. -/
+/-- **Orthogonality to a full orthogonal family**: a complex vector that is orthogonal to the rows
+of a real square matrix vanishes, if the rows are nonzero and orthogonal to each other. -/
 theorem eq_zero_of_mulVec_eq_zero_of_pairwise_orthogonal {n : Type*} [Fintype n] [DecidableEq n]
     (M : Matrix n n ℝ) (h : Pairwise fun i j => M i ⬝ᵥ M j = 0) (h0 : ∀ i, M i ≠ 0) {z : n → ℂ}
     (hz : M.map ofReal *ᵥ z = 0) : z = 0 := by

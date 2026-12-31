@@ -15,7 +15,8 @@ Pure mathematics; no physical assumption is used.
 - `OrderedPairs n`, `antisymmSquare M`
 
 ## Main results
-- `antisymmSquare_apply`, `antisymmSquare_add`, `antisymmSquare_sub`, `antisymmSquare_smul`, `antisymmSquare_commutator`
+- `antisymmSquare_apply`, `antisymmSquare_add`, `antisymmSquare_sub`, `antisymmSquare_smul`,
+  `antisymmSquare_commutator`
 - `trace_antisymmSquare`, `trace_antisymmSquare_pow_two`, `trace_antisymmSquare_pow_three`
 -/
 

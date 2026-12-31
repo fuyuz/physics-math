@@ -171,7 +171,8 @@ theorem wave_creation (h : IsSeaFermions c c') (k : ℤ) (v : V) :
         = F a k + ∑ b ∈ (Icc (k - Q) (k + Q)).erase k, F a b := by
       intro a ha
       rw [← sum_sdiff hsub, sum_eq_zero (hrest a ha), zero_add, add_sum_erase _ _ hkmem]
-    rw [sum_congr rfl split, sum_add_distrib, sum_sum_antisymm_finset ℂ F (fun a b => hanti b a), add_zero]
+    rw [sum_congr rfl split, sum_add_distrib,
+      sum_sum_antisymm_finset ℂ F (fun a b => hanti b a), add_zero]
     exact sum_congr rfl hk'
   have hocc : ∑ a ∈ (Icc (k - Q) (k + Q)).erase k, occupation c c' a v
       = number h v + ((1 - (k - Q) : ℤ) : ℂ) • v - occupation c c' k v := by

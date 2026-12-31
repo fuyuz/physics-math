@@ -472,7 +472,8 @@ theorem pairSum_cluster (J : E → ℝ≥0) (A B : Finset V) {C : Finset V} {z :
         · exact a4 e (by simpa [h0] using he)
         · exact a3 e h0.ne'
     simp only [hf, hg]
-    rw [ite_eq_left ⟨(sources_add_inner_iff a1 a3 A).mpr ⟨s11, s12⟩, (sources_add_inner_iff a2 a4 B).mpr ⟨s21, s22⟩⟩,
+    rw [ite_eq_left ⟨(sources_add_inner_iff a1 a3 A).mpr ⟨s11, s12⟩,
+        (sources_add_inner_iff a2 a4 B).mpr ⟨s21, s22⟩⟩,
       ite_eq_left hcl, ite_eq_left (And.intro s11 s21), ite_eq_left hconn,
       ite_eq_left (And.intro s12 s22),
       currentWeight_split J a1 a3, currentWeight_split J a2 a4]
