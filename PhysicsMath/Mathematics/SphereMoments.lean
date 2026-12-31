@@ -10,6 +10,7 @@ permutations of the coordinates. Pure mathematics; no physical assumption is use
 
 ## Main results
 - `integral_sphereMeasure_mul`: the second moments
+- `integral_sphereMeasure_dotProduct_mul`: `∫ (n·u)(n·v) dn = (4π/3) u·v`
 - `integral_sphereMeasure_transverse`: `∫ (u·v - (n·u)(n·v)) dn = (8π/3) u·v`
 -/
 
@@ -89,32 +90,38 @@ theorem integral_sphereMeasure_mul (i j : Fin 3) :
     integral_sphereMeasure_sq_eq 2 i] at hsum
   linarith
 
+private theorem dotProduct_mul_dotProduct_eq_sum (n u v : Fin 3 → ℝ) :
+    (n ⬝ᵥ u) * (n ⬝ᵥ v) = ∑ i, ∑ j, u i * v j * (n i * n j) := by
+  rw [dotProduct, dotProduct, Finset.sum_mul_sum]
+  exact Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by ring
+
+theorem integrable_sphereMeasure_dotProduct_mul (u v : Fin 3 → ℝ) :
+    Integrable (fun n : Fin 3 → ℝ => (n ⬝ᵥ u) * (n ⬝ᵥ v)) (sphereMeasure 3) := by
+  simp only [dotProduct_mul_dotProduct_eq_sum]
+  exact integrable_finsetSum _ fun i _ => integrable_finsetSum _ fun j _ =>
+    (integrable_sphereMeasure_mul i j).const_mul _
+
+/-- **Second moments along two vectors**: `∫ (n·u)(n·v) dn = (4π/3) u·v`. -/
+theorem integral_sphereMeasure_dotProduct_mul (u v : Fin 3 → ℝ) :
+    ∫ n, (n ⬝ᵥ u) * (n ⬝ᵥ v) ∂sphereMeasure 3 = 4 * π / 3 * (u ⬝ᵥ v) := by
+  have hi : ∀ i j : Fin 3, Integrable (fun n : Fin 3 → ℝ => u i * v j * (n i * n j))
+      (sphereMeasure 3) := fun i j => (integrable_sphereMeasure_mul i j).const_mul _
+  simp only [dotProduct_mul_dotProduct_eq_sum]
+  rw [integral_finsetSum _ fun i _ => integrable_finsetSum _ fun j _ => hi i j, dotProduct,
+    Finset.mul_sum]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [integral_finsetSum _ fun j _ => hi i j]
+  simp only [integral_const_mul, integral_sphereMeasure_mul, mul_ite, mul_zero,
+    Finset.sum_ite_eq, Finset.mem_univ, ite_true]
+  ring
+
 /-- The average over directions of the product of the parts of two vectors orthogonal to the
 direction: `∫ (u·v - (n·u)(n·v)) dn = (8π/3) u·v`. -/
 theorem integral_sphereMeasure_transverse (u v : Space3) :
     ∫ n, (u ⬝ᵥ v - (n ⬝ᵥ u) * (n ⬝ᵥ v)) ∂sphereMeasure 3 = 8 * π / 3 * (u ⬝ᵥ v) := by
-  have h : ∀ n : Space3, (n ⬝ᵥ u) * (n ⬝ᵥ v)
-      = ∑ i : Fin 3, ∑ j : Fin 3, u i * v j * (n i * n j) := by
-    intro n
-    simp only [dotProduct, Finset.sum_mul, Finset.mul_sum]
-    rw [Finset.sum_comm]
-    exact Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by ring
-  have hi : ∀ i : Fin 3,
-      Integrable (fun n : Space3 => ∑ j : Fin 3, u i * v j * (n i * n j)) (sphereMeasure 3) :=
-    fun i => integrable_finsetSum _ fun j _ => (integrable_sphereMeasure_mul i j).const_mul _
-  have hs : Integrable (fun n : Space3 => ∑ i : Fin 3, ∑ j : Fin 3, u i * v j * (n i * n j))
-      (sphereMeasure 3) := integrable_finsetSum _ fun i _ => hi i
-  simp only [h]
-  rw [integral_sub (integrable_const _) hs, integral_const, sphereMeasure_three_real_univ,
-    integral_finsetSum _ fun i _ => hi i]
-  have h2 : ∀ i : Fin 3, ∫ n, ∑ j : Fin 3, u i * v j * (n i * n j) ∂sphereMeasure 3
-      = u i * v i * (4 * π / 3) := by
-    intro i
-    rw [integral_finsetSum _ fun j _ => (integrable_sphereMeasure_mul i j).const_mul _]
-    simp only [integral_const_mul, integral_sphereMeasure_mul, mul_ite, mul_zero,
-      Finset.sum_ite_eq, Finset.mem_univ, ite_true]
-  simp only [h2, ← Finset.sum_mul, smul_eq_mul]
-  rw [dotProduct]
+  rw [integral_sub (integrable_const _) (integrable_sphereMeasure_dotProduct_mul u v),
+    integral_const, sphereMeasure_three_real_univ, integral_sphereMeasure_dotProduct_mul,
+    smul_eq_mul]
   ring
 
 end PhysicsMath.Mathematics

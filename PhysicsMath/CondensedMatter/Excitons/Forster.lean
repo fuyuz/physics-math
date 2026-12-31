@@ -79,33 +79,6 @@ theorem exists_orientationFactor :
     ⟨![1, 0, 0], ![1, 0, 0], ![1, 0, 0], ?_, ?_, ?_, ?_⟩⟩ <;>
   norm_num [orientationFactor, dotProduct, Fin.sum_univ_three]
 
-private theorem integrable_dotProduct_sq (v : Fin 3 → ℝ) :
-    Integrable (fun n : Fin 3 → ℝ => (n ⬝ᵥ v) ^ 2) (sphereMeasure 3) := by
-  have h : (fun n : Fin 3 → ℝ => (n ⬝ᵥ v) ^ 2)
-      = fun n => ∑ i, ∑ j, v i * v j * (n i * n j) := by
-    funext n
-    rw [pow_two, dotProduct, Finset.sum_mul_sum]
-    exact Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by ring
-  rw [h]
-  exact integrable_finsetSum _ fun i _ => integrable_finsetSum _ fun j _ =>
-    (integrable_sphereMeasure_mul i j).const_mul _
-
-private theorem integral_dotProduct_sq (v : Fin 3 → ℝ) :
-    ∫ n, (n ⬝ᵥ v) ^ 2 ∂sphereMeasure 3 = 4 * π / 3 * (v ⬝ᵥ v) := by
-  have h : ∀ n : Fin 3 → ℝ, (n ⬝ᵥ v) ^ 2 = ∑ i, ∑ j, v i * v j * (n i * n j) := fun n => by
-    rw [pow_two, dotProduct, Finset.sum_mul_sum]
-    exact Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by ring
-  have hi : ∀ i j : Fin 3, Integrable (fun n : Fin 3 → ℝ => v i * v j * (n i * n j))
-      (sphereMeasure 3) := fun i j => (integrable_sphereMeasure_mul i j).const_mul _
-  simp only [h]
-  rw [integral_finsetSum _ fun i _ => integrable_finsetSum _ fun j _ => hi i j, dotProduct,
-    Finset.mul_sum]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  rw [integral_finsetSum _ fun j _ => hi i j]
-  simp only [integral_const_mul, integral_sphereMeasure_mul, mul_ite, mul_zero,
-    Finset.sum_ite_eq, Finset.mem_univ, ite_true]
-  ring
-
 /-- **The mean of `κ²`** over independent, uniformly distributed directions of the dipoles is
 `2/3`. -/
 theorem mean_sq_orientationFactor {r : Fin 3 → ℝ} (hr : r ⬝ᵥ r = 1) :
@@ -115,11 +88,13 @@ theorem mean_sq_orientationFactor {r : Fin 3 → ℝ} (hr : r ⬝ᵥ r = 1) :
       = 4 * π / 3 + 4 * π * (d₂ ⬝ᵥ r) ^ 2 := by
     filter_upwards [ae_dotProduct_self_eq_one (d := 3)] with d₂ h2
     simp only [orientationFactor_eq]
-    rw [integral_dotProduct_sq, fieldDirection_sq h2 hr]
+    simp only [sq (_ ⬝ᵥ _)]
+    rw [integral_sphereMeasure_dotProduct_mul, fieldDirection_sq h2 hr]
     ring
+  simp only [sq (_ ⬝ᵥ r)] at h1
   rw [integral_congr_ae h1, integral_add (integrable_const _)
-    ((integrable_dotProduct_sq r).const_mul _), integral_const, integral_const_mul,
-    integral_dotProduct_sq, sphereMeasure_three_real_univ, hr, smul_eq_mul]
+    ((integrable_sphereMeasure_dotProduct_mul r r).const_mul _), integral_const,
+    integral_const_mul, integral_sphereMeasure_dotProduct_mul, sphereMeasure_three_real_univ, hr, smul_eq_mul]
   field_simp
   ring
 
