@@ -325,8 +325,10 @@ theorem integral_sq_le (hD : 0 ≤ D) (hL : 0 < L) {t : ℝ} (ht : 0 ≤ t) :
   rwa [gronwallBound_ε0, sub_zero] at key
 
 /-- **Below the critical side** `π √(3D/α)` every solution dies out in the mean square. -/
-theorem tendsto_zero (hD : 0 < D) (hα : 0 < α) (hL : 0 < L) (hcrit : L < π * √(3 * D / α)) :
+theorem tendsto_zero (hD : 0 < D) (hL : 0 < L) (hcrit : L < π * √(3 * D / α)) :
     Tendsto (fun t => ∫ x in reactorCube L, n t x ^ 2) atTop (𝓝 0) := by
+  have hα : 0 < α := (div_pos_iff_of_pos_left (by positivity)).1
+    (Real.sqrt_pos.1 (pos_of_mul_pos_right (hL.trans hcrit) pi_pos.le))
   have hneg : α - D * (3 * (π / L) ^ 2) < 0 := by
     have h1 : (L / π) ^ 2 < 3 * D / α := by
       have h2 : L / π < √(3 * D / α) := by

@@ -189,6 +189,7 @@ theorem isBalancedLoad_iff (f : ι → E) :
       simpa using h0
     exact ⟨h1, fun Ω hΩ => by simpa [h1] using h 0 Ω hΩ⟩
 
+omit [FiniteDimensional ℝ E] in
 /-- The loads that the bars of a rigid frame can carry are the balanced loads. -/
 theorem IsRigid.mem_range_forces_iff {F : Frame E ι β} (h : F.IsRigid) (f : ι → E) :
     f ∈ LinearMap.range F.forces ↔ F.IsBalancedLoad f := by
@@ -199,6 +200,7 @@ theorem IsRigid.mem_range_forces_iff {F : Frame E ι β} (h : F.IsRigid) (f : ι
     obtain ⟨m, rfl⟩ := h hu
     exact H m
 
+omit [FiniteDimensional ℝ E] in
 /-- **In a rigid frame without self-stress every balanced load is carried by exactly one set of
 tensions.** -/
 theorem IsRigid.existsUnique_forces_eq {F : Frame E ι β} (h : F.IsRigid)

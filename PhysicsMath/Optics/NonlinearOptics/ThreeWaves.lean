@@ -138,14 +138,14 @@ private theorem normSq_mul_mismatchPhase (x : ℂ) (Δ z : ℝ) :
 
 /-- **The gain of the parametric amplifier**: without idler at the start and for
 `G² = g² - Δ²/4 > 0`, `|a|² = |a₀|²(1 + (g/G)² sinh² Gz)` and `|b|² = (g/G)²|a₀|² sinh² Gz`. -/
-theorem IsParametric.gain (h : IsParametric g Δ a b) (hb : b 0 = 0) {G : ℝ} (hG : 0 < G)
+theorem IsParametric.gain (h : IsParametric g Δ a b) (hb : b 0 = 0) {G : ℝ} (hG : G ≠ 0)
     (hG2 : G ^ 2 = g ^ 2 - Δ ^ 2 / 4) (z : ℝ) :
     normSq (a z) = normSq (a 0) * (1 + (g / G) ^ 2 * Real.sinh (G * z) ^ 2) ∧
       normSq (b z) = (g / G) ^ 2 * normSq (a 0) * Real.sinh (G * z) ^ 2 := by
   set α : ℝ → ℂ := fun z =>
     a 0 * (Real.cosh (G * z) - I * (Δ / (2 * G) : ℝ) * Real.sinh (G * z)) with hα
   set γ : ℝ → ℂ := fun z => a 0 * (-(I * (g / G : ℝ)) * Real.sinh (G * z)) with hγ
-  have hGc : (G : ℂ) ≠ 0 := ofReal_ne_zero.2 hG.ne'
+  have hGc : (G : ℂ) ≠ 0 := ofReal_ne_zero.2 hG
   have hG2c : (G : ℂ) ^ 2 = g ^ 2 - Δ ^ 2 / 4 := by exact_mod_cast hG2
   have sol : ∀ z, HasDerivAt (fun z => (α z, γ z)) (parametricField g Δ (α z, γ z)) z := by
     intro z
@@ -186,7 +186,7 @@ theorem IsParametric.gain (h : IsParametric g Δ a b) (hb : b 0 = 0) {G : ℝ} (
     rw [map_mul, e, normSq_add_mul_I]
     ring
   have coef : (Δ / (2 * G)) ^ 2 = (g / G) ^ 2 - 1 := by
-    have := hG.ne'
+    have := hG
     field_simp
     linear_combination 4 * hG2
   constructor

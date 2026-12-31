@@ -81,15 +81,15 @@ theorem exists_phaseMatching_iff (hm : 0 < m) (ho : 0 < o) (he : 0 < e) :
 /-- **The matched waves**: at a matching angle the extraordinary wave of frequency `2ω` has the
 index `m` of the ordinary wave of frequency `ω`, so that its wave vector is twice that of the
 fundamental wave. -/
-theorem isCrystalWave_phaseMatched (ho : 0 < o) (he : 0 < e) (hm : 0 < m)
+theorem isCrystalWave_phaseMatched (ho : o ≠ 0) (he : e ≠ 0) (hm : m ≠ 0)
     (h : cos θ ^ 2 / o ^ 2 + sin θ ^ 2 / e ^ 2 = 1 / m ^ 2) (ω : ℝ) :
     IsCrystalWave (uniaxial (m ^ 2) (m ^ 2)) (axisDirection θ) m (complexVector ![0, 1, 0]) ∧
       IsCrystalWave (uniaxial (o ^ 2) (e ^ 2)) (axisDirection θ) m
         (complexVector (extraordinaryField (o ^ 2) (e ^ 2) θ)) ∧
       waveVector m (2 * ω) (axisDirection θ) = (2 : ℂ) • waveVector m ω (axisDirection θ) := by
   refine ⟨isCrystalWave_ordinary θ rfl,
-    isCrystalWave_extraordinary (pow_ne_zero 2 ho.ne') (pow_ne_zero 2 he.ne') ?_, ?_⟩
-  · rw [h, mul_one_div_cancel (pow_ne_zero 2 hm.ne')]
+    isCrystalWave_extraordinary (pow_ne_zero 2 ho) (pow_ne_zero 2 he) ?_, ?_⟩
+  · rw [h, mul_one_div_cancel (pow_ne_zero 2 hm)]
   · rw [waveVector, waveVector, smul_smul]
     congr 1
     push_cast

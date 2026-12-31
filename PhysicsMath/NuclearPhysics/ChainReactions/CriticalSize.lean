@@ -266,8 +266,10 @@ theorem integral_sq_le (hD : 0 ≤ D) (hR : 0 < R) {t : ℝ} (ht : 0 ≤ t) :
   rwa [gronwallBound_ε0, sub_zero] at key
 
 /-- **Below the critical radius** `π √(D/α)` every solution dies out in the mean square. -/
-theorem tendsto_zero (hD : 0 < D) (hα : 0 < α) (hR : 0 < R) (hcrit : R < π * √(D / α)) :
+theorem tendsto_zero (hD : 0 < D) (hR : 0 < R) (hcrit : R < π * √(D / α)) :
     Tendsto (fun t => ∫ r in (0 : ℝ)..R, u t r ^ 2) atTop (𝓝 0) := by
+  have hα : 0 < α := (div_pos_iff_of_pos_left (by positivity)).1
+    (Real.sqrt_pos.1 (pos_of_mul_pos_right (hR.trans hcrit) pi_pos.le))
   have hneg : α - D * (π / R) ^ 2 < 0 := by
     have h1 : (R / π) ^ 2 < D / α := by
       have h2 : R / π < √(D / α) := by
