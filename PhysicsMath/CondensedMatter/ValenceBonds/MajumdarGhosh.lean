@@ -252,12 +252,14 @@ private theorem blockSwap_mulVec_valenceBondState (hM : 2 ≤ M) (s i : ZMod (2 
     rw [← hl]
     exact spinSwap_mulVec_valenceBondState s l
 
-/-- **The valence bond states are ground states**: their energy is `-(3/8) J N`. -/
-theorem majumdarGhosh_mulVec_valenceBondState (hM : 2 ≤ M) {J : ℝ} (hJ : 0 < J)
-    (s : ZMod (2 * M)) :
+/-- **The valence bond states have the energy `-(3/8) J N`** for every `J`; for `J ≥ 0` they are
+ground states (`le_majumdarGhosh_energy`). -/
+theorem majumdarGhosh_mulVec_valenceBondState (hM : 2 ≤ M) (J : ℝ) (s : ZMod (2 * M)) :
     majumdarGhoshHamiltonian M J *ᵥ valenceBondState M s
-      = ((-(3 * J * M / 4) : ℝ) : ℂ) • valenceBondState M s :=
-  (majumdarGhosh_mulVec_eq_ground_iff hM hJ _).2 (blockSwap_mulVec_valenceBondState hM s)
+      = ((-(3 * J * M / 4) : ℝ) : ℂ) • valenceBondState M s := by
+  rw [majumdarGhoshHamiltonian_eq hM, sub_mulVec, smul_mulVec, smul_mulVec, sum_mulVec,
+    sum_eq_zero fun i _ => blockSwap_mulVec_valenceBondState hM s i, smul_zero, zero_sub,
+    one_mulVec, Complex.ofReal_neg, neg_smul]
 
 /-- The values of a configuration at the ends of the bonds. -/
 private noncomputable def bondValues (s : ZMod (2 * M)) :

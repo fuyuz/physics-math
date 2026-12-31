@@ -19,6 +19,7 @@ operators, and the recovery is a perfect physical operation: these are models, i
 
 ## Main definitions
 - `HasCodeDistance P d`
+- `CorrectsOneQubit P`: one recovery undoes any noise on any one qubit
 - `randomPauli x`: the noise that applies a random Pauli operator to one random qubit
 
 ## Main results
@@ -55,6 +56,16 @@ variable {E : Type*} [Fintype E] [DecidableEq E]
 `d` qubits is a number on the code. -/
 def HasCodeDistance (P : QubitOp E) (d : ℕ) : Prop :=
   ∀ S : Finset E, #S < d → ∀ O : QubitOp E, IsSupportedOn S O → ∃ c : ℂ, P * O * P = c • P
+
+/-- **One recovery corrects any one qubit**: there is a channel `R` that restores every state of
+the code `P` after every channel, given by Kraus operators `K i`, that acts on a single qubit,
+whichever qubit it is. -/
+def CorrectsOneQubit (P : QubitOp E) : Prop :=
+  ∃ R : Channels.SuperOp (EuclideanSpace ℂ (E → ZMod 2)) (EuclideanSpace ℂ (E → ZMod 2)),
+    IsChannel R ∧ ∀ (q : E) (n : ℕ) (K : Fin n → QubitOp E), (∀ i, IsSupportedOn {q} (K i)) →
+      ∑ i, (K i)ᴴ * K i = 1 →
+      ∀ ρ, IsCodeState (Complex2.toHilbert P) ρ →
+        R (krausMap (fun i => Complex2.toHilbert (K i)) ρ.op) = ρ.op
 
 /-- The dimension of the code, the range of `P`, is the trace of `P`. -/
 theorem finrank_range_eq_trace {P : QubitOp E} (hP : IsIdempotentElem P) :
@@ -155,8 +166,9 @@ theorem sum_randomPauli [Nonempty E] :
   rw [h4, one_smul]
 
 /-- An operator on the single qubit `q` is a combination of the errors `randomPauli`. -/
-theorem exists_eq_sum_randomPauli [Nonempty E] {q : E} {A : QubitOp E}
+theorem exists_eq_sum_randomPauli {q : E} {A : QubitOp E}
     (hA : IsSupportedOn {q} A) : ∃ c : E × ZMod 2 × ZMod 2 → ℂ, A = ∑ k, c k • randomPauli k := by
+  have : Nonempty E := ⟨q⟩
   have hn : (√(4 * Fintype.card E : ℝ) : ℂ) ≠ 0 := by
     have : (0 : ℝ) < Fintype.card E := Nat.cast_pos.2 Fintype.card_pos
     rw [Complex.ofReal_ne_zero, Real.sqrt_ne_zero (by positivity)]
@@ -210,13 +222,12 @@ theorem HasCodeDistance.isCorrectable_randomPauli [Nonempty E] {P : QubitOp E}
 
 /-- **The discretization of errors** (Shor): a code of distance three has one recovery that
 restores every code state after *any* noise on *any* one qubit. -/
-theorem HasCodeDistance.exists_recovery_one_qubit [Nonempty E] {P : QubitOp E}
-    (hd : HasCodeDistance P 3) (hP : IsStarProjection P) :
-    ∃ R : Channels.SuperOp (EuclideanSpace ℂ (E → ZMod 2)) (EuclideanSpace ℂ (E → ZMod 2)),
-      IsChannel R ∧ ∀ (q : E) (n : ℕ) (K : Fin n → QubitOp E), (∀ i, IsSupportedOn {q} (K i)) →
-        ∑ i, (K i)ᴴ * K i = 1 →
-        ∀ ρ, IsCodeState (Complex2.toHilbert P) ρ →
-          R (krausMap (fun i => Complex2.toHilbert (K i)) ρ.op) = ρ.op := by
+theorem HasCodeDistance.exists_recovery_one_qubit {P : QubitOp E}
+    (hd : HasCodeDistance P 3) (hP : IsStarProjection P) : CorrectsOneQubit P := by
+  rcases isEmpty_or_nonempty E with h | h
+  · -- there is no qubit: the identity is a recovery
+    exact ⟨krausMap fun _ : Unit => 1,
+      isChannel_krausMap _ (by simp [ContinuousLinearMap.one_def]), fun q => isEmptyElim q⟩
   obtain ⟨R, hR, hcorr⟩ := hd.isCorrectable_randomPauli hP
   refine ⟨R, hR, fun q n K hK htr ρ hρ => ?_⟩
   choose c hc using fun i => exists_eq_sum_randomPauli (hK i)
@@ -270,10 +281,20 @@ theorem exists_two_singles {S : Finset E} [Nonempty E] (hS : #S < 3) {a b : E �
 
 /-- **Conversely**: a code that corrects the random Pauli errors on one qubit has the distance
 three. -/
-theorem hasCodeDistance_three_of_isCorrectable [Nonempty E] {P : QubitOp E}
+theorem hasCodeDistance_three_of_isCorrectable {P : QubitOp E}
     (hP : IsStarProjection P)
     (h : IsCorrectable (Complex2.toHilbert P) fun k : E × ZMod 2 × ZMod 2 =>
       Complex2.toHilbert (randomPauli k)) : HasCodeDistance P 3 := by
+  rcases isEmpty_or_nonempty E with hE | hE
+  · -- there is no qubit: every operator is a number
+    intro S _ O _
+    have hO : O = O 0 0 • (1 : QubitOp E) := by
+      ext i j
+      rw [Subsingleton.elim i 0, Subsingleton.elim j 0, Matrix.smul_apply, Matrix.one_apply_eq,
+        smul_eq_mul, mul_one]
+    refine ⟨O 0 0, ?_⟩
+    conv_lhs => rw [hO]
+    rw [mul_smul_comm, mul_one, smul_mul_assoc, hP.isIdempotentElem.eq]
   obtain ⟨α, hα⟩ := knill_condition_of_isCorrectable (hP.map Complex2.toHilbert) h
   refine hasCodeDistance_of_pauli fun S hS a b ha hb => ?_
   obtain ⟨q, r, ha', hb'⟩ := exists_two_singles hS ha hb

@@ -196,6 +196,29 @@ def planeWavePressure (c : ℝ) (n : Fin 3 → ℝ) (f : ℝ → ℝ) : ScalarFi
 noncomputable def planeWaveVelocity (ρ₀ c : ℝ) (n : Fin 3 → ℝ) (f : ℝ → ℝ) : VectorField :=
   fun x i => n i * planeWavePressure c n f x / (ρ₀ * c)
 
+/-- The derivatives of a multiple of a plane wave: `∂_t = -u ∂_n` along the direction `n`. -/
+theorem partialDeriv_const_mul_planeWavePressure {n : Fin 3 → ℝ} {f : ℝ → ℝ}
+    (hf : Differentiable ℝ f)
+    (u A : ℝ) (x : Event) :
+    DifferentiableAt ℝ (fun y => A * planeWavePressure u n f y) x ∧
+      partialDeriv 0 (fun y => A * planeWavePressure u n f y) x
+        = -u * (A * deriv f (∑ i, n i * x i.succ - u * x 0)) ∧
+      ∀ i : Fin 3, partialDeriv i.succ (fun y => A * planeWavePressure u n f y) x
+        = n i * (A * deriv f (∑ i, n i * x i.succ - u * x 0)) := by
+  have h0 := hasFDerivAt_apply (𝕜 := ℝ) (0 : Fin 4) x
+  have h1 : HasFDerivAt (fun y : Event => ∑ i : Fin 3, n i * y i.succ)
+      (∑ i : Fin 3, n i • ContinuousLinearMap.proj (R := ℝ) i.succ) x :=
+    HasFDerivAt.fun_sum fun i _ => (hasFDerivAt_apply (𝕜 := ℝ) i.succ x).const_mul (n i)
+  have h : HasFDerivAt (fun y => A * planeWavePressure u n f y) _ x :=
+    ((hf _).hasDerivAt.comp_hasFDerivAt x (h1.sub (h0.const_mul u))).const_mul A
+  refine ⟨h.differentiableAt, ?_, fun i => ?_⟩
+  · rw [partialDeriv, h.fderiv]
+    simp [Fin.succ_ne_zero]
+    ring
+  · rw [partialDeriv, h.fderiv]
+    simp [Pi.single_apply, Fin.succ_inj, (Fin.succ_ne_zero i).symm]
+    ring
+
 /-- **Plane waves of any form** are solutions, for a unit vector `n`. -/
 theorem solvesAcousticsOn_planeWave (hρ : ρ₀ ≠ 0) (hc : c ≠ 0) {n : Fin 3 → ℝ}
     (hn : ∑ i, n i ^ 2 = 1) {f : ℝ → ℝ} (hf : Differentiable ℝ f) :
@@ -204,19 +227,9 @@ theorem solvesAcousticsOn_planeWave (hρ : ρ₀ ≠ 0) (hc : c ≠ 0) {n : Fin 
   have hder : ∀ x : Event, ∃ d, DifferentiableAt ℝ p x ∧ partialDeriv 0 p x = -c * d ∧
       ∀ i : Fin 3, partialDeriv i.succ p x = n i * d := by
     intro x
-    have h0 := hasFDerivAt_apply (𝕜 := ℝ) (0 : Fin 4) x
-    have h1 : HasFDerivAt (fun y : Event => ∑ i : Fin 3, n i * y i.succ)
-        (∑ i : Fin 3, n i • ContinuousLinearMap.proj (R := ℝ) i.succ) x :=
-      HasFDerivAt.fun_sum fun i _ => (hasFDerivAt_apply (𝕜 := ℝ) i.succ x).const_mul (n i)
-    have h : HasFDerivAt p _ x :=
-      (hf _).hasDerivAt.comp_hasFDerivAt x (h1.sub (h0.const_mul c))
-    refine ⟨deriv f (∑ i, n i * x i.succ - c * x 0), h.differentiableAt, ?_, fun i => ?_⟩
-    · rw [partialDeriv, h.fderiv]
-      simp [Fin.succ_ne_zero]
-      ring
-    · rw [partialDeriv, h.fderiv]
-      simp [Pi.single_apply, Fin.succ_inj, (Fin.succ_ne_zero i).symm]
-      ring
+    have h := partialDeriv_const_mul_planeWavePressure (n := n) hf c 1 x
+    simp only [one_mul] at h
+    exact ⟨_, h⟩
   have hd : ∀ x, DifferentiableAt ℝ p x := fun x => (hder x).choose_spec.1
   have hv : ∀ i, (fun y => planeWaveVelocity ρ₀ c n f y i) = fun y => n i / (ρ₀ * c) * p y :=
     fun i => funext fun y => by

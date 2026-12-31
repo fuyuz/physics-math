@@ -39,37 +39,6 @@ open Mathematics
 
 variable {u : ℝ → ℝ → ℝ} {L t : ℝ}
 
-/-- An odd periodic function is small near `0`: `v(x)² ≤ |x| ∫ v'²` for `|x| ≤ L/2`. -/
-private theorem sq_le_abs_mul_integral {v : ℝ → ℝ} (hv : ContDiff ℝ 1 v)
-    (hp : Function.Periodic v L) (h0 : v 0 = 0) (hL : 0 < L) {x : ℝ} (hx : |x| ≤ L / 2) :
-    v x ^ 2 ≤ |x| * ∫ y in (0 : ℝ)..L, deriv v y ^ 2 := by
-  have dc : Continuous (deriv v) := hv.continuous_deriv le_rfl
-  have c2 : Continuous fun y => deriv v y ^ 2 := dc.pow 2
-  have per : Function.Periodic (fun y => deriv v y ^ 2) L := fun y => by
-    have := periodic_of_hasDerivAt (fun y => (hv.differentiable one_ne_zero y).hasDerivAt) hp y
-    simp only [this]
-  have whole : ∫ y in (-(L / 2))..(L / 2), deriv v y ^ 2 = ∫ y in (0 : ℝ)..L, deriv v y ^ 2 := by
-    have := per.intervalIntegral_add_eq (-(L / 2)) 0
-    rwa [show -(L / 2) + L = L / 2 by ring, zero_add] at this
-  have piece : ∀ a b : ℝ, a ≤ b → -(L / 2) ≤ a → b ≤ L / 2 →
-      (v b - v a) ^ 2 ≤ (b - a) * ∫ y in (0 : ℝ)..L, deriv v y ^ 2 := by
-    intro a b hab ha hb
-    have ftc : ∫ y in a..b, deriv v y = v b - v a :=
-      integral_eq_sub_of_hasDerivAt (fun y _ => (hv.differentiable one_ne_zero y).hasDerivAt)
-        (dc.intervalIntegrable _ _)
-    rw [← ftc, ← whole]
-    refine (sq_intervalIntegral_le dc hab).trans (mul_le_mul_of_nonneg_left ?_ (sub_nonneg.2 hab))
-    exact integral_mono_interval ha hab hb (ae_of_all _ fun _ => sq_nonneg _)
-      (c2.intervalIntegrable _ _)
-  obtain ⟨h1, h2⟩ := abs_le.1 hx
-  rcases le_total 0 x with h | h
-  · have := piece 0 x h (by linarith) h2
-    rw [h0, sub_zero, sub_zero] at this
-    exact this.trans_eq (by rw [abs_of_nonneg h])
-  · have := piece x 0 h h1 (by linarith)
-    rw [h0, zero_sub, neg_sq, zero_sub] at this
-    exact this.trans_eq (by rw [abs_of_nonpos h])
-
 /-- The **gauge**: a smooth periodic odd `φ` with `φ' = 4 - 2ψ`, where `ψ ≥ 0` has the integral
 `2L` over a period and is so narrow that `∫ψv² ≤ (∫v'²)/4` for odd periodic `v`. -/
 private theorem exists_gauge (hL : 0 < L) : ∃ φ ψ : ℝ → ℝ, ContDiff ℝ 2 φ ∧
@@ -110,7 +79,7 @@ private theorem exists_gauge (hL : 0 < L) : ∃ φ ψ : ℝ → ℝ, ContDiff �
       have hx' : |x| ≤ L / 2 := abs_le.2 hx
       rcases le_total δ |x| with h | h
       · rw [ψz x h hx', zero_mul, zero_mul]
-      · exact mul_le_mul_of_nonneg_left ((sq_le_abs_mul_integral hv vp v0 hL hx').trans
+      · exact mul_le_mul_of_nonneg_left ((sq_le_abs_mul_integral_sq_deriv hv vp v0 hL hx').trans
           (mul_le_mul_of_nonneg_right h X0)) (ψ0 x)
     have small : δ * (2 * L) ≤ 1 / 4 := by
       refine (mul_le_mul_of_nonneg_right (min_le_left _ _) (by positivity)).trans_eq ?_
@@ -191,6 +160,143 @@ private theorem gauge_estimate {v w φ d ψ : ℝ → ℝ} (hv : Continuous v) (
   rw [gauge]
   linarith [young v hv, young w hw]
 
+/-- `d/dt ∫u² = 2(∫u_x² - ∫u_xx²)`, in terms of the time derivative of a periodic solution. -/
+private theorem integral_two_mul_fstDeriv (h : IsKuramotoSivashinskySolution u)
+    (hp : ∀ t, 0 ≤ t → Function.Periodic (u t) L) {s : ℝ} (hs : 0 ≤ s) :
+    ∫ x in (0 : ℝ)..L, 2 * u s x * fstDeriv (Function.uncurry u) (s, x)
+      = 2 * ((∫ x in (0 : ℝ)..L, iteratedDeriv 1 (u s) x ^ 2)
+        - ∫ x in (0 : ℝ)..L, iteratedDeriv 2 (u s) x ^ 2) := by
+  have d1 := hasDerivAt_intervalIntegral_of_continuous (a := 0) (b := L)
+    (F := fun s x => u s x ^ 2)
+    (F' := fun s x => 2 * u s x * fstDeriv (Function.uncurry u) (s, x))
+    (fun s => (h.contDiff_slice s).continuous.pow 2)
+    (by
+      have c1 := h.contDiff.continuous
+      have c2 := h.continuous_fstDeriv
+      unfold Function.uncurry at c1 c2 ⊢
+      fun_prop)
+    (fun s x => ((h.hasDerivAt_time s x).fun_pow 2).congr_deriv (by push_cast; ring)) s
+  rw [iteratedDeriv_one]
+  exact d1.unique (h.hasDerivAt_energy hp hs)
+
+/-- The integral of the time derivative of a periodic solution against a periodic `φ` with
+`φ' = 4 - 2ψ`: all derivatives are moved onto `φ`. -/
+private theorem integral_gauge_mul_fstDeriv (h : IsKuramotoSivashinskySolution u)
+    (hp : ∀ t, 0 ≤ t → Function.Periodic (u t) L) {s : ℝ} (hs : 0 ≤ s) {φ ψ : ℝ → ℝ}
+    (φ2 : ContDiff ℝ 2 φ) (φp : Function.Periodic φ L) (ψc : Continuous ψ)
+    (dφ : ∀ x, HasDerivAt φ (4 - 2 * ψ x) x) :
+    ∫ x in (0 : ℝ)..L, φ x * fstDeriv (Function.uncurry u) (s, x)
+      = (∫ x in (0 : ℝ)..L, (4 - 2 * ψ x) * u s x ^ 2) / 2
+        - (∫ x in (0 : ℝ)..L, deriv (deriv φ) x * u s x)
+        - ∫ x in (0 : ℝ)..L, deriv (deriv φ) x * iteratedDeriv 2 (u s) x := by
+  have φc : Continuous φ := φ2.continuous
+  have φ1c : ContDiff ℝ 1 (deriv φ) := (φ2.of_le (by norm_num : (1 + 1 : WithTop ℕ∞) ≤ 2)).deriv'
+  set d : ℝ → ℝ := deriv (deriv φ) with hd
+  have dc : Continuous d := φ1c.continuous_deriv le_rfl
+  have dφ' : ∀ x, HasDerivAt (deriv φ) (d x) x := fun x =>
+    (φ1c.differentiable one_ne_zero x).hasDerivAt
+  set v : ℕ → ℝ → ℝ := fun j => iteratedDeriv j (u s) with hv
+  have dv : ∀ j < 4, ∀ x, HasDerivAt (v j) (v (j + 1) x) x := fun j hj x =>
+    h.hasDerivAt_iteratedDeriv s x hj
+  have cv : ∀ j ≤ 4, Continuous (v j) := fun j hj => h.continuous_iteratedDeriv s hj
+  have per : ∀ j ≤ 4, v j L = v j 0 := fun j hj => by
+    simpa using h.periodic_iteratedDeriv (hp s hs) hj 0
+  have v0 : v 0 = u s := iteratedDeriv_zero
+  have v1 : v 1 = deriv (u s) := iteratedDeriv_one
+  have c0 := cv 0 (by norm_num)
+  have c1 := cv 1 (by norm_num)
+  have c2 := cv 2 (by norm_num)
+  have c4 := cv 4 le_rfl
+  have i : ∀ {f : ℝ → ℝ}, Continuous f → IntervalIntegrable f volume 0 L := fun hf =>
+    hf.intervalIntegrable _ _
+  have φL : φ L = φ 0 := by simpa using φp 0
+  have dφL : deriv φ L = deriv φ 0 := by
+    have := periodic_of_hasDerivAt
+      (fun x => (φ2.differentiable two_ne_zero x).hasDerivAt) φp 0
+    simpa using this
+  -- the integrals of `φ` against the three terms of the equation
+  have cubic : ∫ x in (0 : ℝ)..L, φ x * (v 0 x * v 1 x)
+      = -∫ x in (0 : ℝ)..L, (4 - 2 * ψ x) * (v 0 x ^ 2 / 2) := by
+    refine integral_mul_deriv_periodic (g := fun x => v 0 x ^ 2 / 2) dφ
+      (fun x => (((dv 0 (by norm_num) x).fun_pow 2).div_const 2).congr_deriv
+        (by push_cast; ring))
+      (i (continuous_const.sub (continuous_const.mul ψc))) (i (c0.mul c1)) φL ?_
+    rw [per 0 (by norm_num)]
+  have second : ∫ x in (0 : ℝ)..L, φ x * v 2 x = ∫ x in (0 : ℝ)..L, d x * v 0 x :=
+    integral_mul_deriv_deriv_periodic
+      (fun x => (φ2.differentiable two_ne_zero x).hasDerivAt) dφ' (dv 0 (by norm_num))
+      (dv 1 (by norm_num)) dc c2 φL dφL (per 0 (by norm_num)) (per 1 (by norm_num))
+  have fourth : ∫ x in (0 : ℝ)..L, φ x * v 4 x = ∫ x in (0 : ℝ)..L, d x * v 2 x :=
+    integral_mul_deriv_deriv_periodic
+      (fun x => (φ2.differentiable two_ne_zero x).hasDerivAt) dφ' (dv 2 (by norm_num))
+      (dv 3 (by norm_num)) dc c4 φL dφL (per 2 (by norm_num)) (per 3 (by norm_num))
+  have ut : ∀ x, fstDeriv (Function.uncurry u) (s, x)
+      = -(v 0 x * v 1 x) - v 2 x - v 4 x := fun x => by
+    rw [(h.hasDerivAt_time s x).unique (h.equation s hs x), v0, v1]
+  have e : (fun x => φ x * fstDeriv (Function.uncurry u) (s, x))
+      = fun x => -(φ x * (v 0 x * v 1 x)) - φ x * v 2 x - φ x * v 4 x := by
+    funext x
+    rw [ut]
+    ring
+  have j1 : IntervalIntegrable (fun x => -(φ x * (v 0 x * v 1 x))) volume 0 L :=
+    i (φc.mul (c0.mul c1)).neg
+  have j2 : IntervalIntegrable (fun x => φ x * v 2 x) volume 0 L := i (φc.mul c2)
+  have half : (fun x => (4 - 2 * ψ x) * (v 0 x ^ 2 / 2))
+      = fun x => (4 - 2 * ψ x) * v 0 x ^ 2 / 2 := funext fun x => by ring
+  rw [e, integral_sub (j1.sub j2) (i (f := fun x => φ x * v 4 x) (φc.mul c4)),
+    integral_sub j1 j2, intervalIntegral.integral_neg, cubic, neg_neg, second, fourth, half,
+    intervalIntegral.integral_div, v0]
+
+/-- **The distance to the gauge decays**: the derivative of `∫(u - φ)²` is at most
+`-(∫(u - φ)² - K)/2`, with `K = 2∫φ² + 4∫φ''²`. -/
+private theorem integral_deriv_dist_gauge_le (h : IsKuramotoSivashinskySolution u)
+    (hp : ∀ t, 0 ≤ t → Function.Periodic (u t) L) {s : ℝ} (hs : 0 ≤ s) (hL : 0 ≤ L)
+    {φ ψ : ℝ → ℝ} (φ2 : ContDiff ℝ 2 φ) (φp : Function.Periodic φ L) (ψc : Continuous ψ)
+    (dφ : ∀ x, HasDerivAt φ (4 - 2 * ψ x) x)
+    (bump : ∫ x in (0 : ℝ)..L, ψ x * u s x ^ 2 ≤ (∫ x in (0 : ℝ)..L, deriv (u s) x ^ 2) / 4) :
+    ∫ x in (0 : ℝ)..L, 2 * (u s x - φ x) * fstDeriv (Function.uncurry u) (s, x)
+      ≤ -(1 / 2) * ((∫ x in (0 : ℝ)..L, (u s x - φ x) ^ 2)
+        - (2 * (∫ x in (0 : ℝ)..L, φ x ^ 2) + 4 * ∫ x in (0 : ℝ)..L, deriv (deriv φ) x ^ 2)) := by
+  have φc : Continuous φ := φ2.continuous
+  have φ1c : ContDiff ℝ 1 (deriv φ) := (φ2.of_le (by norm_num : (1 + 1 : WithTop ℕ∞) ≤ 2)).deriv'
+  have dc : Continuous (deriv (deriv φ)) := φ1c.continuous_deriv le_rfl
+  have cu : Continuous (u s) := (h.contDiff_slice s).continuous
+  have c1 := h.continuous_iteratedDeriv s (j := 1) (by norm_num)
+  have c2 := h.continuous_iteratedDeriv s (j := 2) (by norm_num)
+  have per : ∀ j ≤ 4, iteratedDeriv j (u s) L = iteratedDeriv j (u s) 0 := fun j hj => by
+    simpa using h.periodic_iteratedDeriv (hp s hs) hj 0
+  have square : ∫ x in (0 : ℝ)..L, u s x * iteratedDeriv 2 (u s) x
+      = -∫ x in (0 : ℝ)..L, iteratedDeriv 1 (u s) x ^ 2 := by
+    have h0 := integral_mul_deriv_periodic (L := L) (f := iteratedDeriv 0 (u s))
+      (g := iteratedDeriv 1 (u s))
+      (fun x => h.hasDerivAt_iteratedDeriv s x (j := 0) (by norm_num))
+      (fun x => h.hasDerivAt_iteratedDeriv s x (j := 1) (by norm_num))
+      (c1.intervalIntegrable _ _) (c2.intervalIntegrable _ _)
+      (per 0 (by norm_num)) (per 1 (by norm_num))
+    simpa only [iteratedDeriv_zero, pow_two] using h0
+  have cut : Continuous fun x => fstDeriv (Function.uncurry u) (s, x) :=
+    h.continuous_fstDeriv.comp (Continuous.prodMk_right s)
+  have split : ∫ x in (0 : ℝ)..L, 2 * (u s x - φ x) * fstDeriv (Function.uncurry u) (s, x)
+      = (∫ x in (0 : ℝ)..L, 2 * u s x * fstDeriv (Function.uncurry u) (s, x))
+        - 2 * ∫ x in (0 : ℝ)..L, φ x * fstDeriv (Function.uncurry u) (s, x) := by
+    have e : (fun x => 2 * (u s x - φ x) * fstDeriv (Function.uncurry u) (s, x))
+        = fun x => 2 * u s x * fstDeriv (Function.uncurry u) (s, x)
+          - 2 * (φ x * fstDeriv (Function.uncurry u) (s, x)) := by
+      funext x
+      ring
+    have k1 : Continuous fun x => 2 * u s x * fstDeriv (Function.uncurry u) (s, x) :=
+      (continuous_const.mul cu).mul cut
+    have k2 : Continuous fun x => 2 * (φ x * fstDeriv (Function.uncurry u) (s, x)) :=
+      continuous_const.mul (φc.mul cut)
+    rw [e, integral_sub (k1.intervalIntegrable _ _) (k2.intervalIntegrable _ _),
+      intervalIntegral.integral_const_mul]
+  have main := gauge_estimate (L := L) (φ := φ) cu c2 dc ψc hL
+    (X := ∫ x in (0 : ℝ)..L, iteratedDeriv 1 (u s) x ^ 2) (by rw [square, neg_neg])
+    (by rwa [iteratedDeriv_one]) φc
+  rw [split, integral_two_mul_fstDeriv h hp hs,
+    integral_gauge_mul_fstDeriv h hp hs φ2 φp ψc dφ]
+  linarith
+
 /-- **Odd solutions stay bounded**: for every period `L` there is `R` such that every periodic
 solution that is odd in `x` obeys `∫u² ≤ R + C e^{-t/2}`. -/
 theorem exists_odd_energy_bound (hL : 0 < L) : ∃ R : ℝ, ∀ u : ℝ → ℝ → ℝ,
@@ -199,15 +305,8 @@ theorem exists_odd_energy_bound (hL : 0 < L) : ∃ R : ℝ, ∀ u : ℝ → ℝ 
     ∃ C : ℝ, ∀ t, 0 ≤ t → ∫ x in (0 : ℝ)..L, u t x ^ 2 ≤ R + C * exp (-t / 2) := by
   obtain ⟨φ, ψ, φ2, φp, ψ0, ψc, dφ, small⟩ := exists_gauge hL
   have φc : Continuous φ := φ2.continuous
-  have φ1c : ContDiff ℝ 1 (deriv φ) := (φ2.of_le (by norm_num : (1 + 1 : WithTop ℕ∞) ≤ 2)).deriv'
-  set d : ℝ → ℝ := deriv (deriv φ) with hd
-  have dc : Continuous d := φ1c.continuous_deriv le_rfl
-  have dφ' : ∀ x, HasDerivAt (deriv φ) (d x) x := fun x =>
-    (φ1c.differentiable one_ne_zero x).hasDerivAt
-  have eφ : deriv φ = fun x => 4 - 2 * ψ x := funext fun x => (dφ x).deriv
   set P := ∫ x in (0 : ℝ)..L, φ x ^ 2 with hP
-  set Q := ∫ x in (0 : ℝ)..L, d x ^ 2 with hQ
-  set K := 2 * P + 4 * Q with hK
+  set K := 2 * P + 4 * ∫ x in (0 : ℝ)..L, deriv (deriv φ) x ^ 2 with hK
   refine ⟨2 * K + 2 * P, fun u h hp hodd => ?_⟩
   set W : ℝ → ℝ := fun t => ∫ x in (0 : ℝ)..L, (u t x - φ x) ^ 2 with hW
   refine ⟨2 * (W 0 - K), fun t ht => ?_⟩
@@ -227,105 +326,10 @@ theorem exists_odd_energy_bound (hL : 0 < L) : ∃ R : ℝ, ∀ u : ℝ → ℝ 
         (by simp only [hF']; push_cast; ring)) s
   have bound : ∀ s, 0 ≤ s → (∫ x in (0 : ℝ)..L, F' s x) ≤ -(1 / 2) * (W s - K) := by
     intro s hs
-    set v : ℕ → ℝ → ℝ := fun j => iteratedDeriv j (u s) with hv
-    have dv : ∀ j < 4, ∀ x, HasDerivAt (v j) (v (j + 1) x) x := fun j hj x =>
-      h.hasDerivAt_iteratedDeriv s x hj
-    have cv : ∀ j ≤ 4, Continuous (v j) := fun j hj => h.continuous_iteratedDeriv s hj
-    have per : ∀ j ≤ 4, v j L = v j 0 := fun j hj => by
-      simpa using h.periodic_iteratedDeriv (hp s hs) hj 0
-    have v0 : v 0 = u s := iteratedDeriv_zero
-    have v1 : v 1 = deriv (u s) := iteratedDeriv_one
-    have c0 := cv 0 (by norm_num)
-    have c1 := cv 1 (by norm_num)
-    have c2 := cv 2 (by norm_num)
-    have c4 := cv 4 le_rfl
-    have i : ∀ {f : ℝ → ℝ}, Continuous f → IntervalIntegrable f volume 0 L := fun hf =>
-      hf.intervalIntegrable _ _
-    have φL : φ L = φ 0 := by simpa using φp 0
-    have dφL : deriv φ L = deriv φ 0 := by
-      have := periodic_of_hasDerivAt
-        (fun x => (φ2.differentiable two_ne_zero x).hasDerivAt) φp 0
-      simpa using this
-    -- the integrals of `φ` against the three terms of the equation
-    have cubic : ∫ x in (0 : ℝ)..L, φ x * (v 0 x * v 1 x)
-        = -∫ x in (0 : ℝ)..L, (4 - 2 * ψ x) * (v 0 x ^ 2 / 2) := by
-      refine integral_mul_deriv_periodic (g := fun x => v 0 x ^ 2 / 2) dφ
-        (fun x => (((dv 0 (by norm_num) x).fun_pow 2).div_const 2).congr_deriv
-          (by push_cast; ring))
-        (i (continuous_const.sub (continuous_const.mul ψc))) (i (c0.mul c1)) φL ?_
-      rw [per 0 (by norm_num)]
-    have second : ∫ x in (0 : ℝ)..L, φ x * v 2 x = ∫ x in (0 : ℝ)..L, d x * v 0 x :=
-      integral_mul_deriv_deriv_periodic
-        (fun x => (φ2.differentiable two_ne_zero x).hasDerivAt) dφ' (dv 0 (by norm_num))
-        (dv 1 (by norm_num)) dc c2 φL dφL (per 0 (by norm_num)) (per 1 (by norm_num))
-    have fourth : ∫ x in (0 : ℝ)..L, φ x * v 4 x = ∫ x in (0 : ℝ)..L, d x * v 2 x :=
-      integral_mul_deriv_deriv_periodic
-        (fun x => (φ2.differentiable two_ne_zero x).hasDerivAt) dφ' (dv 2 (by norm_num))
-        (dv 3 (by norm_num)) dc c4 φL dφL (per 2 (by norm_num)) (per 3 (by norm_num))
-    have square : ∫ x in (0 : ℝ)..L, v 0 x * v 2 x = -∫ x in (0 : ℝ)..L, v 1 x ^ 2 := by
-      simp only [pow_two]
-      exact integral_mul_deriv_periodic (dv 0 (by norm_num)) (dv 1 (by norm_num)) (i c1) (i c2)
-        (per 0 (by norm_num)) (per 1 (by norm_num))
-    have energy : ∫ x in (0 : ℝ)..L, 2 * u s x * fstDeriv (Function.uncurry u) (s, x)
-        = 2 * ((∫ x in (0 : ℝ)..L, v 1 x ^ 2) - ∫ x in (0 : ℝ)..L, v 2 x ^ 2) := by
-      have d1 := hasDerivAt_intervalIntegral_of_continuous (a := 0) (b := L)
-        (F := fun s x => u s x ^ 2)
-        (F' := fun s x => 2 * u s x * fstDeriv (Function.uncurry u) (s, x))
-        (fun s => (cu s).pow 2)
-        (by
-          have c1 := h.contDiff.continuous
-          have c2 := h.continuous_fstDeriv
-          unfold Function.uncurry at c1 c2 ⊢
-          fun_prop)
-        (fun s x => ((h.hasDerivAt_time s x).fun_pow 2).congr_deriv (by push_cast; ring)) s
-      rw [v1]
-      exact d1.unique (h.hasDerivAt_energy hp hs)
-    have ut : ∀ x, fstDeriv (Function.uncurry u) (s, x)
-        = -(v 0 x * v 1 x) - v 2 x - v 4 x := fun x => by
-      rw [(h.hasDerivAt_time s x).unique (h.equation s hs x), v0, v1]
-    have cut : Continuous fun x => fstDeriv (Function.uncurry u) (s, x) :=
-      h.continuous_fstDeriv.comp (Continuous.prodMk_right s)
-    have against : ∫ x in (0 : ℝ)..L, φ x * fstDeriv (Function.uncurry u) (s, x)
-        = (∫ x in (0 : ℝ)..L, (4 - 2 * ψ x) * v 0 x ^ 2) / 2
-          - (∫ x in (0 : ℝ)..L, d x * v 0 x) - ∫ x in (0 : ℝ)..L, d x * v 2 x := by
-      have e : (fun x => φ x * fstDeriv (Function.uncurry u) (s, x))
-          = fun x => -(φ x * (v 0 x * v 1 x)) - φ x * v 2 x - φ x * v 4 x := by
-        funext x
-        rw [ut]
-        ring
-      have j1 : IntervalIntegrable (fun x => -(φ x * (v 0 x * v 1 x))) volume 0 L :=
-        i (φc.mul (c0.mul c1)).neg
-      have j2 : IntervalIntegrable (fun x => φ x * v 2 x) volume 0 L := i (φc.mul c2)
-      have half : (fun x => (4 - 2 * ψ x) * (v 0 x ^ 2 / 2))
-          = fun x => (4 - 2 * ψ x) * v 0 x ^ 2 / 2 := funext fun x => by ring
-      rw [e, integral_sub (j1.sub j2) (i (f := fun x => φ x * v 4 x) (φc.mul c4)),
-        integral_sub j1 j2, intervalIntegral.integral_neg, cubic, neg_neg, second, fourth, half,
-        intervalIntegral.integral_div]
-    have split : ∫ x in (0 : ℝ)..L, F' s x
-        = (∫ x in (0 : ℝ)..L, 2 * u s x * fstDeriv (Function.uncurry u) (s, x))
-          - 2 * ∫ x in (0 : ℝ)..L, φ x * fstDeriv (Function.uncurry u) (s, x) := by
-      have e : F' s = fun x => 2 * u s x * fstDeriv (Function.uncurry u) (s, x)
-          - 2 * (φ x * fstDeriv (Function.uncurry u) (s, x)) := by
-        funext x
-        simp only [hF']
-        ring
-      have k1 : Continuous fun x => 2 * u s x * fstDeriv (Function.uncurry u) (s, x) :=
-        (continuous_const.mul (cu s)).mul cut
-      have k2 : Continuous fun x => 2 * (φ x * fstDeriv (Function.uncurry u) (s, x)) :=
-        continuous_const.mul (φc.mul cut)
-      rw [e, integral_sub (i k1) (i k2), intervalIntegral.integral_const_mul]
-    have bump : ∫ x in (0 : ℝ)..L, ψ x * v 0 x ^ 2 ≤ (∫ x in (0 : ℝ)..L, v 1 x ^ 2) / 4 := by
-      rw [v0, v1]
-      refine small (u s) ((h.contDiff_slice s).of_le (by norm_num)) (hp s hs) ?_
-      have := hodd s hs 0
-      rw [neg_zero] at this
-      linarith
-    have main := gauge_estimate (L := L) (φ := φ) c0 c2 dc ψc hL.le
-      (X := ∫ x in (0 : ℝ)..L, v 1 x ^ 2) (by rw [square, neg_neg]) bump φc
-    rw [split, energy, against]
-    have eW : W s = ∫ x in (0 : ℝ)..L, (v 0 x - φ x) ^ 2 := by rw [v0]
-    rw [← eW, ← hP, ← hQ] at main
-    rw [hK]
+    refine integral_deriv_dist_gauge_le h hp hs hL.le φ2 φp ψc dφ
+      (small (u s) ((h.contDiff_slice s).of_le (by norm_num)) (hp s hs) ?_)
+    have := hodd s hs 0
+    rw [neg_zero] at this
     linarith
   have decay := le_mul_exp_neg_of_hasDerivAt (E := fun s => W s - K) (c := 1 / 2) (T := t)
     (fun s _ => (dW s).sub_const K) (fun s hs => bound s hs.1) (t := t) ⟨ht, le_rfl⟩

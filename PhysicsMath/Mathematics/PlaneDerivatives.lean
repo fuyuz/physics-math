@@ -15,6 +15,7 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 Pure analysis; no physical assumption is used.
 
 ## Main results
+- `exists_mixed_deriv_of_contDiff_two`: derivatives of a `C²` function of two variables
 - `hasDerivAt_fstDeriv`, `hasDerivAt_sndDeriv`, `fstDeriv_sndDeriv_comm`
 - `iteratedDeriv_slice`
 - `hasDerivAt_intervalIntegral_of_continuous`, `periodic_of_hasDerivAt`,
@@ -95,6 +96,49 @@ theorem iteratedDeriv_slice (hf : ContDiff ℝ n f) (t : ℝ) :
       (hasDerivAt_sndDeriv (p := (t, y)) (hf.differentiable (by simp) _)).deriv
     rw [iteratedDeriv_succ', h1, ih (contDiff_sndDeriv hf)]
     simp only [Function.iterate_succ_apply]
+
+/-- **The derivatives of a twice continuously differentiable function of two variables**, with
+values in any normed space: the derivative `Dt` in the first variable, the mixed derivative `M`,
+which is the derivative of `Dt` in the second variable and of the derivative in the second variable
+in the first one, and their continuity. -/
+theorem exists_mixed_deriv_of_contDiff_two {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {A : ℝ → ℝ → E} (hA : ContDiff ℝ 2 (Function.uncurry A)) :
+    ∃ Dt M : ℝ × ℝ → E, Continuous Dt ∧ Continuous M
+      ∧ Continuous (fun p : ℝ × ℝ => deriv (A p.1) p.2)
+      ∧ (∀ s x, HasDerivAt (fun s => A s x) (Dt (s, x)) s)
+      ∧ (∀ s x, HasDerivAt (A s) (deriv (A s) x) x)
+      ∧ (∀ s x, HasDerivAt (fun x => Dt (s, x)) (M (s, x)) x)
+      ∧ ∀ s x, HasDerivAt (fun s => deriv (A s) x) (M (s, x)) s := by
+  set G := Function.uncurry A with hG
+  have F1 : ContDiff ℝ 1 (fderiv ℝ G) := hA.fderiv_right (by norm_num)
+  have path1 : ∀ s x : ℝ, HasDerivAt (fun s => (s, x)) ((1 : ℝ), (0 : ℝ)) s := fun s x =>
+    (hasDerivAt_id s).prodMk (hasDerivAt_const s x)
+  have path2 : ∀ s x : ℝ, HasDerivAt (fun x => (s, x)) ((0 : ℝ), (1 : ℝ)) x := fun s x =>
+    (hasDerivAt_const x s).prodMk (hasDerivAt_id x)
+  have dt : ∀ s x, HasDerivAt (fun s => A s x) (fderiv ℝ G (s, x) (1, 0)) s := fun s x =>
+    (hA.differentiable two_ne_zero (s, x)).hasFDerivAt.comp_hasDerivAt (f := fun s => (s, x)) s
+      (path1 s x)
+  have dx : ∀ s x, HasDerivAt (A s) (fderiv ℝ G (s, x) (0, 1)) x := fun s x =>
+    (hA.differentiable two_ne_zero (s, x)).hasFDerivAt.comp_hasDerivAt (f := fun x => (s, x)) x
+      (path2 s x)
+  have e : ∀ s x, deriv (A s) x = fderiv ℝ G (s, x) (0, 1) := fun s x => (dx s x).deriv
+  have dF : ∀ p, HasFDerivAt (fderiv ℝ G) (fderiv ℝ (fderiv ℝ G) p) p := fun p =>
+    (F1.differentiable one_ne_zero p).hasFDerivAt
+  refine ⟨fun p => fderiv ℝ G p (1, 0), fun p => fderiv ℝ (fderiv ℝ G) p (1, 0) (0, 1),
+    F1.continuous.clm_apply continuous_const,
+    ((F1.continuous_fderiv one_ne_zero).clm_apply continuous_const).clm_apply continuous_const,
+    ?_, dt, fun s x => e s x ▸ dx s x, fun s x => ?_, fun s x => ?_⟩
+  · simp only [e]
+    exact F1.continuous.clm_apply continuous_const
+  · have := ((dF (s, x)).comp_hasDerivAt (f := fun x => (s, x)) x (path2 s x)).clm_apply
+      (hasDerivAt_const x ((1 : ℝ), (0 : ℝ)))
+    simp only [map_zero, add_zero] at this
+    refine this.congr_deriv ?_
+    exact (hA.contDiffAt.isSymmSndFDerivAt (by simp)).eq _ _
+  · have := ((dF (s, x)).comp_hasDerivAt (f := fun s => (s, x)) s (path1 s x)).clm_apply
+      (hasDerivAt_const s ((0 : ℝ), (1 : ℝ)))
+    simp only [e]
+    exact this.congr_deriv (by simp only [map_zero, add_zero])
 
 /-- Differentiation under an interval integral of a function that is continuous in the variable of
 integration, with a jointly continuous derivative in the parameter. -/

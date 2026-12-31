@@ -100,12 +100,6 @@ def Spans (a b : E → ZMod 2) : Prop := ∃ s : Finset κ, a = ∑ i ∈ s, G.x
 /-- No generator is a product of the others. -/
 def Independent : Prop := ∀ s : Finset κ, ∑ i ∈ s, G.x i = 0 → ∑ i ∈ s, G.z i = 0 → s = ∅
 
-private theorem pauliOp_comm (a b a' b' : E → ZMod 2) :
-    pauliOp a b * pauliOp a' b'
-      = binSign (a ⬝ᵥ b' + a' ⬝ᵥ b) • (pauliOp a' b' * pauliOp a b) := by
-  rw [pauliOp_mul, pauliOp_mul, smul_smul, add_comm a a', add_comm b b', AddChar.map_add_eq_mul,
-    mul_right_comm, binSign_mul_self, one_mul]
-
 omit [Fintype κ] in
 theorem commute_op (i j : κ) : Commute (G.op i) (G.op j) := by
   rw [commute_iff_eq, op, op, pauliOp_comm, G.commute, AddChar.map_zero_eq_one, one_smul]
@@ -140,10 +134,9 @@ theorem proj_pauliOp_proj_of_syndrome_ne_zero {a b : E → ZMod 2} (h : G.syndro
     G.proj * pauliOp a b * G.proj = 0 := by
   obtain ⟨i, hi⟩ := Function.ne_iff.1 h
   refine involutionProj_mul_mul_eq_zero _ G.op_mul_self (i := i) ?_
-  have h1 : ∀ y : ZMod 2, y ≠ 0 → y = 1 := by decide
   have h' : a ⬝ᵥ G.z i + G.x i ⬝ᵥ b = 1 := by
     rw [add_comm]
-    exact h1 _ hi
+    exact Fin.eq_one_of_ne_zero _ hi
   rw [op, pauliOp_comm, h', binSign_one, neg_one_smul]
 
 omit [Fintype κ] in

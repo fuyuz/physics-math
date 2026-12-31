@@ -72,7 +72,9 @@ theorem boltzmannConstant_of_ratio {k θ : ℝ} (hk : k ≠ 0) (hθ : θ ≠ 0) 
   field_simp
 
 /-- **Boltzmann's constant from diffusion**: `k = γD/θ`, where `D` is the diffusion constant of a
-particle with friction coefficient `γ` at the temperature `θ`. -/
+particle with friction coefficient `γ` at the temperature `θ`. This is the definition
+`D = T/γ` solved for `k`, with `T = kθ`. That `D` is the rate at which the mean square displacement
+grows is `tendsto_meanSquareDisplacement_long` (`BrownianMotion/Diffusion.lean`). -/
 theorem boltzmannConstant_of_diffusionConstant (S : Particle) {k θ : ℝ} (hθ : θ ≠ 0) :
     k = S.friction * diffusionConstant S (k * θ) / θ := by
   have := S.friction_pos.ne'

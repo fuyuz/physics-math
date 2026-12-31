@@ -100,6 +100,12 @@ theorem exists_take_of_mem_walkVerts {v x : TorusVertex L₁ L₂} {w : List Wal
 theorem mem_walkVerts_self (v : TorusVertex L₁ L₂) (w : List WalkDir) : v ∈ walkVerts v w := by
   cases w <;> exact List.mem_cons_self
 
+private theorem walkEnd_mem_walkVerts (v : TorusVertex L₁ L₂) (w : List WalkDir) :
+    walkEnd v w ∈ walkVerts v w := by
+  induction w generalizing v with
+  | nil => exact List.mem_singleton_self _
+  | cons δ w ih => exact List.mem_cons_of_mem _ (ih _)
+
 variable [NeZero L₁] [NeZero L₂]
 
 /-- The boundary of one edge: its two ends. -/
@@ -174,6 +180,95 @@ private theorem mem_walkVerts_of_mem_walkEdges {v u : TorusVertex L₁ L₂} {w 
       exact absurd h' one_ne_zero
     · exact List.mem_cons_of_mem _ (ih hf)
 
+/-- **A path cannot stop**: if every vertex has an even number of edges of `c`, then a walk in `c`
+that visits no vertex twice and starts at an edge of `c` has an unused edge of `c` at its end. -/
+private theorem exists_unused_edge {c : Finset (TorusEdge L₁ L₂)}
+    (hc : (torus L₁ L₂).d1 *ᵥ chainOf c = 0) {v : TorusVertex L₁ L₂} {w : List WalkDir}
+    (hsub : ∀ e ∈ walkEdges v w, e ∈ c) (hverts0 : (walkVerts v w).Nodup)
+    (hstart : ∃ f ∈ c, (torus L₁ L₂).d1 v f = 1) :
+    ∃ f ∈ c, (torus L₁ L₂).d1 (walkEnd v w) f = 1 ∧ f ∉ walkEdges v w := by
+  set u := walkEnd v w with hu
+  rcases List.eq_nil_or_concat' w with rfl | ⟨w0, δ, hw0⟩
+  · obtain ⟨f, hf, h⟩ := hstart
+    exact ⟨f, hf, h, List.not_mem_nil⟩
+  set u0 := walkEnd v w0 with hu0
+  have hedges : walkEdges v w = walkEdges v w0 ++ [walkEdge u0 δ] := by
+    rw [hw0, walkEdges_append]
+    rfl
+  have hverts : walkVerts v w = walkVerts v w0 ++ [u] := by
+    rw [hu, hw0, walkVerts_append_singleton]
+  have huv : u ∉ walkVerts v w0 := fun h =>
+    (List.nodup_append.1 (hverts ▸ hverts0)).2.2 u h u (List.mem_singleton_self u) rfl
+  have hlast : walkEdge u0 δ ∈ c := hsub _ (by
+    rw [hedges]
+    exact List.mem_append_right _ (List.mem_singleton_self _))
+  -- the last edge ends at `u`
+  have hlast1 : (torus L₁ L₂).d1 u (walkEdge u0 δ) = 1 := by
+    have h := congrFun (d1_mulVec_single_walkEdge u0 δ) u
+    rw [mulVec_single_one] at h
+    change (torus L₁ L₂).d1 u (walkEdge u0 δ) = _ at h
+    have h1 : u = u0 + stepVec δ := by
+      rw [hu, hw0, walkEnd_append]
+      rfl
+    have h2 : u ≠ u0 := fun h2 => by
+      refine huv (h2 ▸ ?_)
+      have hlast0 : ∀ (x : TorusVertex L₁ L₂) (l : List WalkDir),
+          walkEnd x l ∈ walkVerts x l := by
+        intro x l
+        induction l generalizing x with
+        | nil => exact List.mem_singleton_self _
+        | cons γ l ih => exact List.mem_cons_of_mem _ (ih _)
+      exact hlast0 v w0
+    rw [h, Pi.add_apply, Pi.single_eq_of_ne h2, ← h1, Pi.single_eq_same, zero_add]
+  -- the number of edges of `c` at `u` is even
+  have hsum : ∑ f ∈ c, (torus L₁ L₂).d1 u f = 0 := by
+    have h := congrFun hc u
+    simp only [mulVec, dotProduct, chainOf, mul_ite, mul_one, mul_zero, sum_ite_mem,
+      univ_inter, Pi.zero_apply] at h
+    exact h
+  obtain ⟨f, hf, hne', hf1⟩ : ∃ f ∈ c, f ≠ walkEdge u0 δ ∧ (torus L₁ L₂).d1 u f = 1 := by
+    by_contra h
+    push Not at h
+    have h01 : ∀ y : ZMod 2, y ≠ 1 → y = 0 := by decide
+    rw [sum_eq_single_of_mem _ hlast fun f hf hne' => h01 _ (h f hf hne'), hlast1] at hsum
+    exact one_ne_zero hsum
+  refine ⟨f, hf, hf1, fun hmem => ?_⟩
+  rw [hedges] at hmem
+  rcases List.mem_append.1 hmem with h | h
+  · exact huv (mem_walkVerts_of_mem_walkEdges h hf1)
+  · exact hne' (List.mem_singleton.1 h)
+
+/-- If a walk in a minimal closed set `c` without a repeated edge returns to a vertex that it has
+visited before its last step, then the part after that visit runs through all of `c`. -/
+private theorem exists_walk_of_return {c : Finset (TorusEdge L₁ L₂)}
+    (hmin : ∀ T ⊆ c, (torus L₁ L₂).d1 *ᵥ chainOf T = 0 → T = ∅ ∨ T = c)
+    {v : TorusVertex L₁ L₂} {w : List WalkDir} {δ : WalkDir}
+    (hnodup' : (walkEdges v (w ++ [δ])).Nodup) (hsub' : ∀ e ∈ walkEdges v (w ++ [δ]), e ∈ c)
+    (hback : walkEnd v (w ++ [δ]) ∈ walkVerts v w) :
+    ∃ v w, (walkEdges v w).Nodup ∧ (walkEdges v w).toFinset = c ∧ walkEnd v w = v := by
+  set w' := w ++ [δ] with hw'
+  -- so the last part of the walk is closed
+  obtain ⟨j, hj, hx⟩ := exists_take_of_mem_walkVerts hback
+  have htake : w.take j = w'.take j := (List.take_append_of_le_length hj).symm
+  rw [htake] at hx
+  set x := walkEnd v w' with hxdef
+  have hclosed : walkEnd x (w'.drop j) = x := by
+    conv_lhs => rw [← hx]
+    rw [← walkEnd_append, List.take_append_drop]
+  have hsplit : walkEdges v w' = walkEdges v (w'.take j) ++ walkEdges x (w'.drop j) := by
+    conv_lhs => rw [← List.take_append_drop j w']
+    rw [walkEdges_append, hx]
+  have hnd : (walkEdges x (w'.drop j)).Nodup := (hsplit ▸ hnodup').of_append_right
+  have hTc : (walkEdges x (w'.drop j)).toFinset ⊆ c := fun e he =>
+    hsub' e (hsplit ▸ List.mem_append_right _ (List.mem_toFinset.1 he))
+  have hT0 : (torus L₁ L₂).d1 *ᵥ chainOf (walkEdges x (w'.drop j)).toFinset = 0 := by
+    rw [d1_mulVec_chainOf_walk _ _ hnd, hclosed, add_self_binary]
+  refine ⟨x, w'.drop j, hnd, (hmin _ hTc hT0).resolve_left fun h => ?_, hclosed⟩
+  have h1 := congrArg card h
+  rw [List.toFinset_card_of_nodup hnd, length_walkEdges, List.length_drop, card_empty, hw',
+    List.length_append, List.length_singleton] at h1
+  omega
+
 /-- A set of edges that is closed, not a boundary, and has no proper closed part is the set of the
 edges of a closed walk without a repeated edge. -/
 private theorem exists_walk_of_minimal (c : Finset (TorusEdge L₁ L₂))
@@ -218,56 +313,7 @@ private theorem exists_walk_of_minimal (c : Finset (TorusEdge L₁ L₂))
       ⟨mem_range.2 (Nat.lt_succ_of_le (hlen _ _ h)), v', w', h, rfl⟩)
   set u := walkEnd v w with hu
   -- there is an unused edge of `c` at its end
-  obtain ⟨f, hfc, hf1, hfw⟩ : ∃ f ∈ c, (torus L₁ L₂).d1 u f = 1 ∧ f ∉ walkEdges v w := by
-    rcases List.eq_nil_or_concat' w with rfl | ⟨w0, δ, hw0⟩
-    · obtain ⟨f, hf, h⟩ := hw.2.2.2
-      exact ⟨f, hf, h, List.not_mem_nil⟩
-    set u0 := walkEnd v w0 with hu0
-    have hedges : walkEdges v w = walkEdges v w0 ++ [walkEdge u0 δ] := by
-      rw [hw0, walkEdges_append]
-      rfl
-    have hverts : walkVerts v w = walkVerts v w0 ++ [u] := by
-      rw [hu, hw0, walkVerts_append_singleton]
-    have huv : u ∉ walkVerts v w0 := fun h =>
-      (List.nodup_append.1 (hverts ▸ hw.2.2.1)).2.2 u h u (List.mem_singleton_self u) rfl
-    have hlast : walkEdge u0 δ ∈ c := hw.2.1 _ (by
-      rw [hedges]
-      exact List.mem_append_right _ (List.mem_singleton_self _))
-    -- the last edge ends at `u`
-    have hlast1 : (torus L₁ L₂).d1 u (walkEdge u0 δ) = 1 := by
-      have h := congrFun (d1_mulVec_single_walkEdge u0 δ) u
-      rw [mulVec_single_one] at h
-      change (torus L₁ L₂).d1 u (walkEdge u0 δ) = _ at h
-      have h1 : u = u0 + stepVec δ := by
-        rw [hu, hw0, walkEnd_append]
-        rfl
-      have h2 : u ≠ u0 := fun h2 => by
-        refine huv (h2 ▸ ?_)
-        have hlast0 : ∀ (x : TorusVertex L₁ L₂) (l : List WalkDir),
-            walkEnd x l ∈ walkVerts x l := by
-          intro x l
-          induction l generalizing x with
-          | nil => exact List.mem_singleton_self _
-          | cons γ l ih => exact List.mem_cons_of_mem _ (ih _)
-        exact hlast0 v w0
-      rw [h, Pi.add_apply, Pi.single_eq_of_ne h2, ← h1, Pi.single_eq_same, zero_add]
-    -- the number of edges of `c` at `u` is even
-    have hsum : ∑ f ∈ c, (torus L₁ L₂).d1 u f = 0 := by
-      have h := congrFun hc u
-      simp only [mulVec, dotProduct, chainOf, mul_ite, mul_one, mul_zero, sum_ite_mem,
-        univ_inter, Pi.zero_apply] at h
-      exact h
-    obtain ⟨f, hf, hne', hf1⟩ : ∃ f ∈ c, f ≠ walkEdge u0 δ ∧ (torus L₁ L₂).d1 u f = 1 := by
-      by_contra h
-      push Not at h
-      have h01 : ∀ y : ZMod 2, y ≠ 1 → y = 0 := by decide
-      rw [sum_eq_single_of_mem _ hlast fun f hf hne' => h01 _ (h f hf hne'), hlast1] at hsum
-      exact one_ne_zero hsum
-    refine ⟨f, hf, hf1, fun hmem => ?_⟩
-    rw [hedges] at hmem
-    rcases List.mem_append.1 hmem with h | h
-    · exact huv (mem_walkVerts_of_mem_walkEdges h hf1)
-    · exact hne' (List.mem_singleton.1 h)
+  obtain ⟨f, hfc, hf1, hfw⟩ := exists_unused_edge hc hw.2.1 hw.2.2.1 hw.2.2.2
   -- extend the walk by this edge
   obtain ⟨δ, hδ⟩ := exists_walkEdge_eq hf1
   set w' := w ++ [δ] with hw'
@@ -294,27 +340,7 @@ private theorem exists_walk_of_minimal (c : Finset (TorusEdge L₁ L₂))
     have := hlongest _ _ hpath
     rw [hw', List.length_append, List.length_singleton] at this
     omega
-  -- so the last part of the walk is closed
-  obtain ⟨j, hj, hx⟩ := exists_take_of_mem_walkVerts hback
-  have htake : w.take j = w'.take j := (List.take_append_of_le_length hj).symm
-  rw [htake] at hx
-  set x := walkEnd v w' with hxdef
-  have hclosed : walkEnd x (w'.drop j) = x := by
-    conv_lhs => rw [← hx]
-    rw [← walkEnd_append, List.take_append_drop]
-  have hsplit : walkEdges v w' = walkEdges v (w'.take j) ++ walkEdges x (w'.drop j) := by
-    conv_lhs => rw [← List.take_append_drop j w']
-    rw [walkEdges_append, hx]
-  have hnd : (walkEdges x (w'.drop j)).Nodup := (hsplit ▸ hnodup').of_append_right
-  have hTc : (walkEdges x (w'.drop j)).toFinset ⊆ c := fun e he =>
-    hsub' e (hsplit ▸ List.mem_append_right _ (List.mem_toFinset.1 he))
-  have hT0 : (torus L₁ L₂).d1 *ᵥ chainOf (walkEdges x (w'.drop j)).toFinset = 0 := by
-    rw [d1_mulVec_chainOf_walk _ _ hnd, hclosed, add_self_binary]
-  refine ⟨x, w'.drop j, hnd, (hmin _ hTc hT0).resolve_left fun h => ?_, hclosed⟩
-  have h1 := congrArg card h
-  rw [List.toFinset_card_of_nodup hnd, length_walkEdges, List.length_drop, card_empty, hw',
-    List.length_append, List.length_singleton] at h1
-  omega
+  exact exists_walk_of_return hmin hnodup' hsub' hback
 
 /-! ### The closed walks that are not boundaries -/
 
@@ -457,7 +483,6 @@ theorem exists_cycleSet {z : TorusEdge L₁ L₂ → ZMod 2} (hz : (torus L₁ L
       rw [hl]
       exact mem_biUnion.2 ⟨δ, mem_univ _, mem_image.2 ⟨w, mem_wordsAfter hnd, rfl⟩⟩
   · have h := hcz hx
-    have key : ∀ y : ZMod 2, y ≠ 0 → y = 1 := by decide
-    exact key _ (mem_filter.1 h).2
+    exact Fin.eq_one_of_ne_zero _ (mem_filter.1 h).2
 
 end PhysicsMath.CondensedMatter.ToricCode

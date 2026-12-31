@@ -20,6 +20,8 @@ physical assumption is used.
 - `IsModeDecomposition Q s P b`
 
 ## Main results
+- `exists_isModeDecomposition_of_anticommute`: the modes of `i ∑ X_k b_k` for anticommuting
+  `X_k`, `b_k`
 - `exists_isModeDecomposition`
 - `IsModeDecomposition.exists_eigenvector_iff`: the eigenvalues are `∑ ± s_k`
 - `IsModeDecomposition.neg_sum_le`: none is below `-∑ s_k`
@@ -65,135 +67,91 @@ structure IsModeDecomposition (Q : Matrix m m ℂ) (s : n → ℝ) (P b : n → 
   /-- `b_k` commutes with `P_l` for `l ≠ k`. -/
   flip_commute : ∀ k l, k ≠ l → Commute (b k) (P l)
 
-/-- **Every such `Q` decomposes into modes with the singular values of `M`.** -/
-theorem exists_isModeDecomposition {γ : n ⊕ n → Matrix m m ℂ} (hγ : IsCliffordFamily γ)
-    (M : Matrix n n ℝ) :
-    ∃ P b : n → Matrix m m ℂ, IsModeDecomposition (biQuadratic γ M) (singularValue M) P b := by
+/-- There is an orthogonal `V` for which the columns of `M V` are orthogonal, with the singular
+values of `M` as their lengths. -/
+theorem exists_orthogonal_transpose_mul_self_eq_diagonal (M : Matrix n n ℝ) :
+    ∃ V : Matrix n n ℝ, V * Vᵀ = 1 ∧ (M * V)ᵀ * (M * V)
+      = diagonal fun k => singularValue M k ^ 2 := by
   have hA : (Mᴴ * M).IsHermitian := isHermitian_conjTranspose_mul_self M
   set V : Matrix n n ℝ := (hA.eigenvectorUnitary : Matrix n n ℝ) with hVdef
   have hV : V * Vᵀ = 1 := by
     have h : V * star V = 1 := mem_unitaryGroup_iff.1 hA.eigenvectorUnitary.2
     rwa [star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial] at h
-  have hV' : Vᵀ * V = 1 := mul_eq_one_comm.1 hV
-  set ev := hA.eigenvalues with hev
-  have hev0 : ∀ k, 0 ≤ ev k := eigenvalues_conjTranspose_mul_self_nonneg M
-  have hs : ∀ k, singularValue M k = √(ev k) := fun k => rfl
-  set B := M * V with hB
-  have hBB : Bᵀ * B = diagonal ev := by
-    have h := hA.conjStarAlgAut_star_eigenvectorUnitary
-    rw [Unitary.conjStarAlgAut_star_apply] at h
-    have h' : Vᵀ * (Mᴴ * M) * V = diagonal ev := by
-      rw [star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial] at h
-      exact h
-    rw [← h', hB, transpose_mul, conjTranspose_eq_transpose_of_trivial]
-    simp only [Matrix.mul_assoc]
-  -- the rotated generators
-  set X : n → Matrix m m ℂ := fun k => majoranaLin γ (Sum.elim (fun j => (B j k : ℂ)) 0) with hX
-  set b : n → Matrix m m ℂ := fun k => majoranaLin γ (Sum.elim 0 (fun j => (V j k : ℂ))) with hb
-  have anti : ∀ v w : n ⊕ n → ℂ, ∑ x, v x * w x = 0 →
-      majoranaLin γ v * majoranaLin γ w = -(majoranaLin γ w * majoranaLin γ v) := by
-    intro v w h
-    have h' := hγ.majoranaLin_anticomm v w
-    rw [h, mul_zero, zero_smul] at h'
-    exact eq_neg_of_add_eq_zero_left h'
-  have sq : ∀ (v : n ⊕ n → ℂ) (r : ℂ), ∑ x, v x * v x = r →
-      majoranaLin γ v * majoranaLin γ v = r • 1 := by
-    intro v r h
-    have h' := hγ.majoranaLin_anticomm v v
-    rw [h, ← two_smul ℂ, mul_smul] at h'
-    exact smul_right_injective _ (two_ne_zero (α := ℂ)) h'
-  have hBsum : ∀ k l, ∑ j, (B j k : ℂ) * B j l = if k = l then (ev k : ℂ) else 0 := by
-    intro k l
-    have h := congrFun (congrFun hBB k) l
-    rw [Matrix.mul_apply, diagonal_apply] at h
-    simp only [transpose_apply] at h
-    split_ifs at h ⊢ <;> exact_mod_cast h
-  have hVsum : ∀ k l, ∑ j, (V j k : ℂ) * V j l = if k = l then 1 else 0 := by
-    intro k l
-    have h := congrFun (congrFun hV' k) l
-    rw [Matrix.mul_apply, Matrix.one_apply] at h
-    simp only [transpose_apply] at h
-    split_ifs at h ⊢ <;> exact_mod_cast h
-  have dot : ∀ u v u' v' : n → ℂ, ∑ x, Sum.elim u v x * Sum.elim u' v' x
-      = ∑ j, u j * u' j + ∑ j, v j * v' j := fun u v u' v' => by
-    rw [Fintype.sum_sum_type]
-    rfl
-  have dotXX : ∀ k l, ∑ x, Sum.elim (fun j => (B j k : ℂ)) (0 : n → ℂ) x
-      * Sum.elim (fun j => (B j l : ℂ)) (0 : n → ℂ) x = if k = l then (ev k : ℂ) else 0 :=
-    fun k l => by
-    rw [dot, hBsum]
-    simp only [Pi.zero_apply, mul_zero, sum_const_zero, add_zero]
-  have dotbb : ∀ k l, ∑ x, Sum.elim (0 : n → ℂ) (fun j => (V j k : ℂ)) x
-      * Sum.elim (0 : n → ℂ) (fun j => (V j l : ℂ)) x = if k = l then 1 else 0 := fun k l => by
-    rw [dot, hVsum]
-    simp only [Pi.zero_apply, mul_zero, sum_const_zero, zero_add]
-  have dotXb : ∀ k l, ∑ x, Sum.elim (fun j => (B j k : ℂ)) (0 : n → ℂ) x
-      * Sum.elim (0 : n → ℂ) (fun j => (V j l : ℂ)) x = 0 := fun k l => by
-    rw [dot]
-    simp only [Pi.zero_apply, mul_zero, zero_mul, sum_const_zero, add_zero]
-  have hbb : ∀ k, b k * b k = 1 := fun k => by
-    rw [hb, sq _ 1 (by rw [dotbb, ite_eq_left rfl]), one_smul]
-  have hXX : ∀ k, X k * X k = (ev k : ℂ) • 1 := fun k =>
-    sq _ _ (by rw [dotXX, ite_eq_left rfl])
-  have hXherm : ∀ k, (X k).IsHermitian := fun k => by
-    rw [IsHermitian, hX, hγ.conjTranspose_majoranaLin]
-    exact congrArg _ (funext fun x => by cases x <;> simp)
-  have hbherm : ∀ k, (b k).IsHermitian := fun k => by
-    rw [IsHermitian, hb, hγ.conjTranspose_majoranaLin]
-    exact congrArg _ (funext fun x => by cases x <;> simp)
+  have hev : (fun k => singularValue M k ^ 2) = hA.eigenvalues :=
+    funext fun k => Real.sq_sqrt (eigenvalues_conjTranspose_mul_self_nonneg M k)
+  refine ⟨V, hV, ?_⟩
+  have h := hA.conjStarAlgAut_star_eigenvectorUnitary
+  rw [Unitary.conjStarAlgAut_star_apply] at h
+  have h' : Vᵀ * (Mᴴ * M) * V = diagonal hA.eigenvalues := by
+    rw [star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial] at h
+    exact h
+  rw [hev, ← h', transpose_mul, conjTranspose_eq_transpose_of_trivial]
+  simp only [Matrix.mul_assoc]
+
+omit [DecidableEq n] in
+/-- **A rotation of the generators**: if `M = B Vᵀ`, then `Q = i ∑ X_k b_k` with the combinations
+`X_k` of the first generators with the columns of `B` and `b_k` of the second with those of `V`. -/
+theorem biQuadratic_mul_transpose (γ : n ⊕ n → Matrix m m ℂ) (B V : Matrix n n ℝ) :
+    biQuadratic γ (B * Vᵀ)
+      = I • ∑ k, majoranaLin γ (Sum.elim (fun j => (B j k : ℂ)) 0)
+          * majoranaLin γ (Sum.elim 0 fun j => (V j k : ℂ)) := by
+  have hentry : ∀ j l, (((B * Vᵀ) j l : ℝ) : ℂ) = ∑ k, (B j k : ℂ) * V l k := fun j l => by
+    simp only [Matrix.mul_apply, transpose_apply, ofReal_sum, ofReal_mul]
+  have hXb : ∀ k, majoranaLin γ (Sum.elim (fun j => (B j k : ℂ)) 0)
+        * majoranaLin γ (Sum.elim 0 fun j => (V j k : ℂ))
+      = ∑ j, ∑ l, ((B j k : ℂ) * V l k) • (γ (.inl j) * γ (.inr l)) := fun k => by
+    simp only [majoranaLin, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr, Pi.zero_apply,
+      zero_smul, sum_const_zero, add_zero, zero_add, Matrix.sum_mul, Matrix.mul_sum,
+      smul_mul_smul_comm]
+    exact sum_comm
+  simp only [biQuadratic, hentry, sum_smul, hXb]
+  rw [sum_comm (s := univ) (t := univ) (f := fun k j => ∑ l, ((B j k : ℂ) * V l k)
+    • (γ (.inl j) * γ (.inr l)))]
+  exact congrArg _ (sum_congr rfl fun j _ => sum_comm)
+
+omit [DecidableEq m] in
+/-- A matrix that anticommutes with two matrices commutes with their product. -/
+private theorem commute_mul_of_anticommute {x y z : Matrix m m ℂ} (h1 : x * y = -(y * x))
+    (h2 : x * z = -(z * x)) : Commute x (y * z) := by
+  rw [commute_iff_eq, ← Matrix.mul_assoc, h1, Matrix.neg_mul, Matrix.mul_assoc, h2,
+    Matrix.mul_neg, neg_neg, Matrix.mul_assoc]
+
+omit [DecidableEq n] in
+/-- **Modes from anticommuting matrices**: for Hermitian `X_k` with `X_k² = s_k²` and Hermitian
+involutions `b_k`, all of which anticommute with each other, `i ∑ X_k b_k` decomposes into the
+modes `s_k`. -/
+theorem exists_isModeDecomposition_of_anticommute {s : n → ℝ} {X b : n → Matrix m m ℂ}
+    (hXherm : ∀ k, (X k).IsHermitian) (hbherm : ∀ k, (b k).IsHermitian)
+    (hXX : ∀ k, X k * X k = ((s k : ℂ) * s k) • 1) (hbb : ∀ k, b k * b k = 1)
+    (hXX' : ∀ k l, k ≠ l → X k * X l = -(X l * X k)) (hXb : ∀ k l, X k * b l = -(b l * X k))
+    (hbb' : ∀ k l, k ≠ l → b k * b l = -(b l * b k)) :
+    ∃ P : n → Matrix m m ℂ, IsModeDecomposition (I • ∑ k, X k * b k) s P b := by
   -- a mode of energy zero does not occur
-  have hX0 : ∀ k, singularValue M k = 0 → X k = 0 := fun k h => by
-    rw [hs, Real.sqrt_eq_zero (hev0 k)] at h
-    rw [← conjTranspose_mul_self_eq_zero, (hXherm k).eq, hXX, h, ofReal_zero, zero_smul]
-  set a : n → Matrix m m ℂ := fun k => ((singularValue M k : ℂ))⁻¹ • X k with ha
-  set P : n → Matrix m m ℂ := fun k => if singularValue M k = 0 then 1 else I • (a k * b k) with hP
-  have hXa : ∀ k, (singularValue M k : ℂ) • a k = X k := fun k => by
-    rcases eq_or_ne (singularValue M k) 0 with h | h
+  have hX0 : ∀ k, s k = 0 → X k = 0 := fun k h => by
+    rw [← conjTranspose_mul_self_eq_zero, (hXherm k).eq, hXX, h, ofReal_zero, mul_zero, zero_smul]
+  set a : n → Matrix m m ℂ := fun k => ((s k : ℂ))⁻¹ • X k with ha
+  set P : n → Matrix m m ℂ := fun k => if s k = 0 then 1 else I • (a k * b k) with hP
+  have hXa : ∀ k, (s k : ℂ) • a k = X k := fun k => by
+    rcases eq_or_ne (s k) 0 with h | h
     · rw [h, hX0 k h, ofReal_zero, zero_smul]
     · rw [ha, smul_smul, mul_inv_cancel₀ (ofReal_ne_zero.2 h), one_smul]
-  have haa : ∀ k, singularValue M k ≠ 0 → a k * a k = 1 := fun k h => by
-    have h2 : (singularValue M k : ℂ) * singularValue M k = ev k := by
-      rw [hs, ← ofReal_mul, Real.mul_self_sqrt (hev0 k)]
-    rw [ha, smul_mul_smul_comm, hXX, smul_smul, ← mul_inv, h2,
-      inv_mul_cancel₀ (h2 ▸ mul_ne_zero (ofReal_ne_zero.2 h) (ofReal_ne_zero.2 h)), one_smul]
+  have haa : ∀ k, s k ≠ 0 → a k * a k = 1 := fun k h => by
+    rw [ha, smul_mul_smul_comm, hXX, smul_smul, ← mul_inv, inv_mul_cancel₀
+      (mul_ne_zero (ofReal_ne_zero.2 h) (ofReal_ne_zero.2 h)), one_smul]
   have haherm : ∀ k, (a k).IsHermitian := fun k => by
     rw [IsHermitian, ha, conjTranspose_smul, (hXherm k).eq, star_inv₀, star_def, conj_ofReal]
   have haa' : ∀ k l, k ≠ l → a k * a l = -(a l * a k) := fun k l h => by
-    simp only [ha, smul_mul_smul_comm, mul_comm (singularValue M k : ℂ)⁻¹]
-    rw [hX, anti _ _ (by rw [dotXX, ite_eq_right h]), smul_neg]
+    simp only [ha, smul_mul_smul_comm, mul_comm (s k : ℂ)⁻¹]
+    rw [hXX' k l h, smul_neg]
   have hab : ∀ k l, a k * b l = -(b l * a k) := fun k l => by
-    rw [ha, smul_mul_assoc, mul_smul_comm, hX, hb, anti _ _ (dotXb k l), smul_neg]
-  have hbb' : ∀ k l, k ≠ l → b k * b l = -(b l * b k) := fun k l h => by
-    rw [hb, anti _ _ (by rw [dotbb, ite_eq_right h])]
-  -- products of two anticommuting pairs
-  have anti_mul : ∀ {x y z : Matrix m m ℂ}, x * y = -(y * x) → x * z = -(z * x) →
-      Commute x (y * z) := fun {x y z} h1 h2 => by
-    rw [commute_iff_eq, ← Matrix.mul_assoc, h1, Matrix.neg_mul, Matrix.mul_assoc, h2,
-      Matrix.mul_neg, neg_neg, Matrix.mul_assoc]
+    rw [ha, smul_mul_assoc, mul_smul_comm, hXb, smul_neg]
   have hba : ∀ k l, b l * a k = -(a k * b l) := fun k l => by rw [hab, neg_neg]
-  refine ⟨P, b, ⟨?_, fun k => ?_, fun k => ?_, fun k l => ?_, hbb, fun k h => ?_,
+  refine ⟨P, ⟨?_, fun k => ?_, fun k => ?_, fun k l => ?_, hbb, fun k h => ?_,
     fun k l h => ?_⟩⟩
-  · have hQ : biQuadratic γ M = I • ∑ k, X k * b k := by
-      have hMBV : M = B * Vᵀ := by rw [hB, Matrix.mul_assoc, hV, Matrix.mul_one]
-      have hentry : ∀ j l, (M j l : ℂ) = ∑ k, (B j k : ℂ) * V l k := fun j l => by
-        have h := congrFun (congrFun hMBV j) l
-        rw [Matrix.mul_apply] at h
-        simp only [transpose_apply] at h
-        exact_mod_cast h
-      have hXb : ∀ k, X k * b k
-          = ∑ j, ∑ l, ((B j k : ℂ) * V l k) • (γ (.inl j) * γ (.inr l)) := fun k => by
-        simp only [hX, hb, majoranaLin, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr,
-          Pi.zero_apply, zero_smul, sum_const_zero, add_zero, zero_add, Matrix.sum_mul,
-          Matrix.mul_sum, smul_mul_smul_comm]
-        exact sum_comm
-      simp only [biQuadratic, hentry, sum_smul, hXb]
-      rw [sum_comm (s := univ) (t := univ) (f := fun k j => ∑ l, ((B j k : ℂ) * V l k)
-        • (γ (.inl j) * γ (.inr l)))]
-      exact congrArg _ (sum_congr rfl fun j _ => sum_comm)
-    rw [hQ, smul_sum]
+  · rw [smul_sum]
     refine sum_congr rfl fun k _ => ?_
     rw [← hXa, smul_mul_assoc, smul_comm]
-    rcases eq_or_ne (singularValue M k) 0 with h | h
+    rcases eq_or_ne (s k) 0 with h | h
     · rw [h, ofReal_zero, zero_smul, zero_smul]
     · simp only [hP, ite_eq_right h]
   · simp only [hP]
@@ -216,7 +174,8 @@ theorem exists_isModeDecomposition {γ : n ⊕ n → Matrix m m ℂ} (hγ : IsCl
     · exact Commute.one_left _
     · exact Commute.one_right _
     · refine (Commute.smul_left ?_ I).smul_right I
-      exact (anti_mul (haa' k l h) (hab k l)).mul_left (anti_mul (hba l k) (hbb' k l h))
+      exact (commute_mul_of_anticommute (haa' k l h) (hab k l)).mul_left
+        (commute_mul_of_anticommute (hba l k) (hbb' k l h))
   · have hPk : P k = I • (a k * b k) := ite_eq_right h
     have h1 : b k * (a k * b k) = -(a k * b k * b k) := by
       rw [← Matrix.mul_assoc, hba, Matrix.neg_mul]
@@ -225,7 +184,78 @@ theorem exists_isModeDecomposition {γ : n ⊕ n → Matrix m m ℂ} (hγ : IsCl
   · simp only [hP]
     split_ifs
     · exact Commute.one_right _
-    · exact (anti_mul (hba l k) (hbb' k l h)).smul_right I
+    · exact (commute_mul_of_anticommute (hba l k) (hbb' k l h)).smul_right I
+
+/-- **Every such `Q` decomposes into modes with the singular values of `M`.** -/
+theorem exists_isModeDecomposition {γ : n ⊕ n → Matrix m m ℂ} (hγ : IsCliffordFamily γ)
+    (M : Matrix n n ℝ) :
+    ∃ P b : n → Matrix m m ℂ, IsModeDecomposition (biQuadratic γ M) (singularValue M) P b := by
+  obtain ⟨V, hV, hBB⟩ := exists_orthogonal_transpose_mul_self_eq_diagonal M
+  have hV' : Vᵀ * V = 1 := mul_eq_one_comm.1 hV
+  set B := M * V with hB
+  -- the rotated generators
+  set X : n → Matrix m m ℂ := fun k => majoranaLin γ (Sum.elim (fun j => (B j k : ℂ)) 0) with hX
+  set b : n → Matrix m m ℂ := fun k => majoranaLin γ (Sum.elim 0 (fun j => (V j k : ℂ))) with hb
+  have anti : ∀ v w : n ⊕ n → ℂ, ∑ x, v x * w x = 0 →
+      majoranaLin γ v * majoranaLin γ w = -(majoranaLin γ w * majoranaLin γ v) := by
+    intro v w h
+    have h' := hγ.majoranaLin_anticomm v w
+    rw [h, mul_zero, zero_smul] at h'
+    exact eq_neg_of_add_eq_zero_left h'
+  have sq : ∀ (v : n ⊕ n → ℂ) (r : ℂ), ∑ x, v x * v x = r →
+      majoranaLin γ v * majoranaLin γ v = r • 1 := by
+    intro v r h
+    have h' := hγ.majoranaLin_anticomm v v
+    rw [h, ← two_smul ℂ, mul_smul] at h'
+    exact smul_right_injective _ (two_ne_zero (α := ℂ)) h'
+  have hBsum : ∀ k l, ∑ j, (B j k : ℂ) * B j l
+      = if k = l then (singularValue M k : ℂ) * singularValue M k else 0 := by
+    intro k l
+    have h := congrFun (congrFun hBB k) l
+    rw [Matrix.mul_apply, diagonal_apply] at h
+    simp only [transpose_apply, pow_two] at h
+    split_ifs at h ⊢ <;> exact_mod_cast h
+  have hVsum : ∀ k l, ∑ j, (V j k : ℂ) * V j l = if k = l then 1 else 0 := by
+    intro k l
+    have h := congrFun (congrFun hV' k) l
+    rw [Matrix.mul_apply, Matrix.one_apply] at h
+    simp only [transpose_apply] at h
+    split_ifs at h ⊢ <;> exact_mod_cast h
+  have dot : ∀ u v u' v' : n → ℂ, ∑ x, Sum.elim u v x * Sum.elim u' v' x
+      = ∑ j, u j * u' j + ∑ j, v j * v' j := fun u v u' v' => by
+    rw [Fintype.sum_sum_type]
+    rfl
+  have dotXX : ∀ k l, ∑ x, Sum.elim (fun j => (B j k : ℂ)) (0 : n → ℂ) x
+      * Sum.elim (fun j => (B j l : ℂ)) (0 : n → ℂ) x
+        = if k = l then (singularValue M k : ℂ) * singularValue M k else 0 := fun k l => by
+    rw [dot, hBsum]
+    simp only [Pi.zero_apply, mul_zero, sum_const_zero, add_zero]
+  have dotbb : ∀ k l, ∑ x, Sum.elim (0 : n → ℂ) (fun j => (V j k : ℂ)) x
+      * Sum.elim (0 : n → ℂ) (fun j => (V j l : ℂ)) x = if k = l then 1 else 0 := fun k l => by
+    rw [dot, hVsum]
+    simp only [Pi.zero_apply, mul_zero, sum_const_zero, zero_add]
+  have dotXb : ∀ k l, ∑ x, Sum.elim (fun j => (B j k : ℂ)) (0 : n → ℂ) x
+      * Sum.elim (0 : n → ℂ) (fun j => (V j l : ℂ)) x = 0 := fun k l => by
+    rw [dot]
+    simp only [Pi.zero_apply, mul_zero, zero_mul, sum_const_zero, add_zero]
+  obtain ⟨P, h⟩ := exists_isModeDecomposition_of_anticommute (s := singularValue M) (X := X)
+    (b := b)
+    (fun k => by
+      rw [IsHermitian, hX, hγ.conjTranspose_majoranaLin]
+      exact congrArg _ (funext fun x => by cases x <;> simp))
+    (fun k => by
+      rw [IsHermitian, hb, hγ.conjTranspose_majoranaLin]
+      exact congrArg _ (funext fun x => by cases x <;> simp))
+    (fun k => sq _ _ (by rw [dotXX, ite_eq_left rfl]))
+    (fun k => by rw [hb, sq _ 1 (by rw [dotbb, ite_eq_left rfl]), one_smul])
+    (fun k l h => anti _ _ (by rw [dotXX, ite_eq_right h]))
+    (fun k l => anti _ _ (dotXb k l))
+    (fun k l h => anti _ _ (by rw [dotbb, ite_eq_right h]))
+  have hQ : biQuadratic γ M = I • ∑ k, X k * b k := by
+    have hMBV : M = B * Vᵀ := by rw [hB, Matrix.mul_assoc, hV, Matrix.mul_one]
+    conv_lhs => rw [hMBV]
+    exact biQuadratic_mul_transpose γ B V
+  exact ⟨P, b, hQ ▸ h⟩
 
 namespace IsModeDecomposition
 

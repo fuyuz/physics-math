@@ -113,13 +113,7 @@ theorem steane_not_hasCodeDistance : ¬ HasCodeDistance steane.groundProj 4 := b
   exact this x hx
 
 /-- **Every error on one qubit can be corrected** by Steane's code. -/
-theorem steane_exists_recovery :
-    ∃ R : Channels.SuperOp (EuclideanSpace ℂ (Fin 7 → ZMod 2))
-        (EuclideanSpace ℂ (Fin 7 → ZMod 2)),
-      IsChannel R ∧ ∀ (q : Fin 7) (n : ℕ) (K : Fin n → QubitOp (Fin 7)),
-        (∀ i, IsSupportedOn {q} (K i)) → ∑ i, (K i)ᴴ * K i = 1 →
-        ∀ ρ, IsCodeState (Complex2.toHilbert steane.groundProj) ρ →
-          R (krausMap (fun i => Complex2.toHilbert (K i)) ρ.op) = ρ.op :=
+theorem steane_exists_recovery : CorrectsOneQubit steane.groundProj :=
   exists_recovery_of_hasDistance steane steane_hasDistance
 
 end PhysicsMath.QuantumMechanics.QuantumCodes

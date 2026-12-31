@@ -3,6 +3,7 @@ module
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.LinearAlgebra.BilinearForm.Basic
+public import Mathlib.LinearAlgebra.BilinearForm.Properties
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.Matrix.Symmetric
 
@@ -72,6 +73,10 @@ theorem minkowski_apply (u v : FourVector) :
 theorem minkowski_comm (u v : FourVector) : minkowski u v = minkowski v u := by
   rw [minkowski_apply, minkowski_apply]
   ring
+
+/-- The Minkowski inner product is a symmetric bilinear form. -/
+theorem minkowski_isSymm : LinearMap.BilinForm.IsSymm minkowski :=
+  ⟨minkowski_comm⟩
 
 /-- The Minkowski matrix `η = diag(1, -1, -1, -1)`. -/
 def minkowskiMatrix : Matrix (Fin 4) (Fin 4) ℝ := Matrix.diagonal metricSign

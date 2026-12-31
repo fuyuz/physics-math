@@ -32,6 +32,7 @@ None beyond the postulates of quantum mechanics.
 
 ## Main results
 - `star_commute_plaq`: the terms of the Hamiltonian commute
+- `starProj_mul_zOp`, `plaqProj_mul_xOp`: a Pauli error flips the syndrome projectors
 - `sum_sector`, `sector_mul_sector`: the sectors decompose the space
 - `trace_sector`: a sector is empty unless `(s, t)` is a syndrome, and then has the dimension
   `|H₁|`
@@ -397,16 +398,48 @@ theorem trace_sector (s : V → ZMod 2) (t : F → ZMod 2) [Decidable (C.IsSyndr
   field_simp
   linear_combination keyc
 
+omit [Fintype F] [DecidableEq F] [DecidableEq E] in
+theorem isHermitian_starProj (s : V → ZMod 2) : (C.starProj s)ᴴ = C.starProj s := by
+  rw [starProj, conjTranspose_smul, conjTranspose_sum, star_inv₀, star_pow, star_ofNat]
+  exact congrArg _ (sum_congr rfl fun g _ => by
+    rw [conjTranspose_smul, conjTranspose_xOp, star_binSign])
+
+omit [Fintype V] [DecidableEq V] [DecidableEq E] in
+theorem isHermitian_plaqProj (t : F → ZMod 2) : (C.plaqProj t)ᴴ = C.plaqProj t := by
+  rw [plaqProj, conjTranspose_smul, conjTranspose_sum, star_inv₀, star_pow, star_ofNat]
+  exact congrArg _ (sum_congr rfl fun f _ => by
+    rw [conjTranspose_smul, conjTranspose_zOp, star_binSign])
+
+omit [Fintype F] [DecidableEq F] in
+/-- A flip `Z^b` changes the syndrome of the stars by `∂b`. -/
+theorem starProj_mul_zOp (s : V → ZMod 2) (b : E → ZMod 2) :
+    C.starProj s * zOp b = zOp b * C.starProj (s + C.d1 *ᵥ b) := by
+  rw [starProj, starProj, smul_mul_assoc, mul_smul_comm, Finset.sum_mul, Finset.mul_sum]
+  refine congrArg _ (sum_congr rfl fun g _ => ?_)
+  have h : xOp (g ᵥ* C.d1) * zOp b = binSign (g ⬝ᵥ C.d1 *ᵥ b) • (zOp b * xOp (g ᵥ* C.d1)) := by
+    rw [zOp_mul_xOp, ← dotProduct_mulVec, smul_smul, binSign_mul_self, one_smul]
+  rw [smul_mul_assoc, mul_smul_comm, h, smul_smul, add_dotProduct, dotProduct_comm (C.d1 *ᵥ b),
+    AddChar.map_add_eq_mul]
+
+omit [Fintype V] [DecidableEq V] in
+/-- A flip `X^a` changes the syndrome of the plaquettes by `δa`. -/
+theorem plaqProj_mul_xOp (t : F → ZMod 2) (a : E → ZMod 2) :
+    C.plaqProj t * xOp a = xOp a * C.plaqProj (t + C.dual.d1 *ᵥ a) := by
+  rw [plaqProj, plaqProj, smul_mul_assoc, mul_smul_comm, Finset.sum_mul, Finset.mul_sum]
+  refine congrArg _ (sum_congr rfl fun f _ => ?_)
+  have h : zOp (C.d2 *ᵥ f) * xOp a
+      = binSign (f ⬝ᵥ C.dual.d1 *ᵥ a) • (xOp a * zOp (C.d2 *ᵥ f)) := by
+    rw [zOp_mul_xOp, dotProduct_mulVec a, dotProduct_comm f]
+    change _ = binSign ((C.d2ᵀ *ᵥ a) ⬝ᵥ f) • _
+    rw [mulVec_transpose]
+  rw [smul_mul_assoc, mul_smul_comm, h, smul_smul, add_dotProduct,
+    dotProduct_comm (C.dual.d1 *ᵥ a), AddChar.map_add_eq_mul]
+
 /-- The sector projectors are Hermitian. -/
 theorem isHermitian_sector (s : V → ZMod 2) (t : F → ZMod 2) : (C.sector s t).IsHermitian := by
-  have h1 : (C.starProj s).IsHermitian :=
-    IsSelfAdjoint.smul (by simp [IsSelfAdjoint])
-      (isSelfAdjoint_sum _ fun g _ => IsSelfAdjoint.smul (star_binSign _) (conjTranspose_xOp _))
-  have h2 : (C.plaqProj t).IsHermitian :=
-    IsSelfAdjoint.smul (by simp [IsSelfAdjoint])
-      (isSelfAdjoint_sum _ fun f _ => IsSelfAdjoint.smul (star_binSign _) (conjTranspose_zOp _))
   change (C.sector s t)ᴴ = C.sector s t
-  rw [sector, conjTranspose_mul, h1.eq, h2.eq, (C.starProj_commute_plaqProj s t).eq]
+  rw [sector, conjTranspose_mul, C.isHermitian_starProj, C.isHermitian_plaqProj,
+    (C.starProj_commute_plaqProj s t).eq]
 
 /-- A sector is not empty exactly if its labels are a syndrome. -/
 theorem sector_ne_zero_iff (s : V → ZMod 2) (t : F → ZMod 2) :

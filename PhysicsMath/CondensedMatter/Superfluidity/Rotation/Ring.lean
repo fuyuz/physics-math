@@ -4,6 +4,7 @@ public import Mathlib.Algebra.Order.Round
 public import Mathlib.Analysis.Calculus.Deriv.Star
 public import Mathlib.Analysis.Complex.RealDeriv
 public import PhysicsMath.Mathematics.TwistedWirtinger
+public import PhysicsMath.QuantumMechanics.GaugePotentials.Ring
 
 /-!
 # Helium in a rotating ring (Hess and Fairbank)
@@ -52,6 +53,16 @@ noncomputable def ringHamiltonian (ħ m R Ω : ℝ) (ψ : ℝ → ℂ) (θ : ℝ
 /-- The level `(ħ²/2mR²)((l - a)² - a²)` with `a = mR²Ω/ħ`. -/
 noncomputable def ringLevel (ħ m R Ω : ℝ) (l : ℤ) : ℝ :=
   ħ ^ 2 / (2 * m * R ^ 2) * ((l - m * R ^ 2 * Ω / ħ) ^ 2 - (m * R ^ 2 * Ω / ħ) ^ 2)
+
+/-- A ring that turns is a ring with a flux `α = m R² Ω / ħ`
+(`QuantumMechanics/GaugePotentials/Ring.lean`): its levels are those of the flux, measured from
+the level of the state at rest. -/
+theorem ringLevel_eq_sub_ringLevel (ħ m R Ω : ℝ) (l : ℤ) :
+    ringLevel ħ m R Ω l
+      = QuantumMechanics.GaugePotentials.ringLevel m R ħ (m * R ^ 2 * Ω / ħ) l
+        - QuantumMechanics.GaugePotentials.ringLevel m R ħ (m * R ^ 2 * Ω / ħ) 0 := by
+  simp only [ringLevel, QuantumMechanics.GaugePotentials.ringLevel, Int.cast_zero]
+  ring
 
 /-- The wave function `e^{ilθ}`. -/
 noncomputable def ringMode (l : ℤ) (θ : ℝ) : ℂ := Complex.exp (I * l * θ)

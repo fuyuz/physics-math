@@ -42,27 +42,6 @@ variable {ρs ρn σ : ℝ} {x : Event}
 
 /-! ### Plane waves -/
 
-private theorem partialDeriv_planeWave {n : Fin 3 → ℝ} {f : ℝ → ℝ} (hf : Differentiable ℝ f)
-    (u A : ℝ) (x : Event) :
-    DifferentiableAt ℝ (fun y => A * planeWavePressure u n f y) x ∧
-      partialDeriv 0 (fun y => A * planeWavePressure u n f y) x
-        = -u * (A * deriv f (∑ i, n i * x i.succ - u * x 0)) ∧
-      ∀ i : Fin 3, partialDeriv i.succ (fun y => A * planeWavePressure u n f y) x
-        = n i * (A * deriv f (∑ i, n i * x i.succ - u * x 0)) := by
-  have h0 := hasFDerivAt_apply (𝕜 := ℝ) (0 : Fin 4) x
-  have h1 : HasFDerivAt (fun y : Event => ∑ i : Fin 3, n i * y i.succ)
-      (∑ i : Fin 3, n i • ContinuousLinearMap.proj (R := ℝ) i.succ) x :=
-    HasFDerivAt.fun_sum fun i _ => (hasFDerivAt_apply (𝕜 := ℝ) i.succ x).const_mul (n i)
-  have h : HasFDerivAt (fun y => A * planeWavePressure u n f y) _ x :=
-    ((hf _).hasDerivAt.comp_hasFDerivAt x (h1.sub (h0.const_mul u))).const_mul A
-  refine ⟨h.differentiableAt, ?_, fun i => ?_⟩
-  · rw [partialDeriv, h.fderiv]
-    simp [Fin.succ_ne_zero]
-    ring
-  · rw [partialDeriv, h.fderiv]
-    simp [Pi.single_apply, Fin.succ_inj, (Fin.succ_ne_zero i).symm]
-    ring
-
 /-- The **plane wave** of the two fluids in the direction `n` with the speed `u` and the profile
 `f`: the amplitudes `P` of the pressure, `Θ` of the temperature, `a` and `b` of the velocities of
 the superfluid and the normal part, with the density and the entropy of the equation of state. -/
@@ -107,10 +86,11 @@ theorem isTwoFluidPlaneWave_of_amplitudes (hn : ∑ i, n i ^ 2 = 1) (hf : Differ
     intro c x
     have h : ∀ i : Fin 3, partialDeriv i.succ (fun y => n i * c * planeWavePressure u n f y) x
         = n i ^ 2 * (c * deriv f (∑ i, n i * x i.succ - u * x 0)) := fun i => by
-      rw [(partialDeriv_planeWave hf u (n i * c) x).2.2 i]
+      rw [(partialDeriv_const_mul_planeWavePressure hf u (n i * c) x).2.2 i]
       ring
     simp only [spatialDiv, h, ← Finset.sum_mul, hn, one_mul]
-  have hd := fun (A : ℝ) (x : Event) => (partialDeriv_planeWave (n := n) hf u A x).1
+  have hd := fun (A : ℝ) (x : Event) =>
+      (partialDeriv_const_mul_planeWavePressure (n := n) hf u A x).1
   unfold IsTwoFluidPlaneWave
   rw [hρ, hS]
   refine ⟨fun x _ => hd _ x, fun x _ => hd _ x, fun x _ => hd _ x, fun x _ => hd _ x,
@@ -122,18 +102,21 @@ theorem isTwoFluidPlaneWave_of_amplitudes (hn : ∑ i, n i ^ 2 = 1) (hf : Differ
         = fun y i => n i * (ρs * a + ρn * b) * planeWavePressure u n f y := by
       funext y i
       exact congrFun (hflow ρs ρn i) y
-    rw [h, hdiv, (partialDeriv_planeWave hf u _ x).2.1]
+    rw [h, hdiv, (partialDeriv_const_mul_planeWavePressure hf u _ x).2.1]
     linear_combination (-deriv f (∑ i, n i * x i.succ - u * x 0)) * hmass
   · have h : (fun (y : Event) i => b * n i * planeWavePressure u n f y)
         = fun y i => n i * b * planeWavePressure u n f y := by
       funext y i
       ring
-    rw [h, hdiv, (partialDeriv_planeWave hf u _ x).2.1, (partialDeriv_planeWave hf u _ x).2.1]
+    rw [h, hdiv, (partialDeriv_const_mul_planeWavePressure hf u _ x).2.1,
+        (partialDeriv_const_mul_planeWavePressure hf u _ x).2.1]
     linear_combination (-deriv f (∑ i, n i * x i.succ - u * x 0)) * hent
-  · rw [hflow, (partialDeriv_planeWave hf u _ x).2.1, (partialDeriv_planeWave hf u _ x).2.2 i]
+  · rw [hflow, (partialDeriv_const_mul_planeWavePressure hf u _ x).2.1,
+      (partialDeriv_const_mul_planeWavePressure hf u _ x).2.2 i]
     linear_combination (-(n i) * deriv f (∑ i, n i * x i.succ - u * x 0)) * hmom
-  · rw [(partialDeriv_planeWave hf u _ x).2.1, (partialDeriv_planeWave hf u _ x).2.2 i,
-      (partialDeriv_planeWave hf u _ x).2.2 i]
+  · rw [(partialDeriv_const_mul_planeWavePressure hf u _ x).2.1,
+      (partialDeriv_const_mul_planeWavePressure hf u _ x).2.2 i,
+      (partialDeriv_const_mul_planeWavePressure hf u _ x).2.2 i]
     linear_combination (-(n i) * deriv f (∑ i, n i * x i.succ - u * x 0)) * hsup
 
 /-- Conversely, a plane wave with a profile that is not constant obeys the four linear
@@ -180,10 +163,10 @@ theorem IsTwoFluidPlaneWave.amplitudes (h : IsTwoFluidPlaneWave ρs ρn σ ρp �
     intro c
     have h : ∀ i : Fin 3, partialDeriv i.succ (fun y => n i * c * planeWavePressure u n f y) x
         = n i ^ 2 * (c * deriv f z) := fun i => by
-      rw [(partialDeriv_planeWave hf u (n i * c) x).2.2 i, hz']
+      rw [(partialDeriv_const_mul_planeWavePressure hf u (n i * c) x).2.2 i, hz']
       ring
     simp only [spatialDiv, h, ← Finset.sum_mul, hn, one_mul]
-  have hD := fun A : ℝ => (partialDeriv_planeWave (n := n) hf u A x).2
+  have hD := fun A : ℝ => (partialDeriv_const_mul_planeWavePressure (n := n) hf u A x).2
   simp only [hz'] at hD
   unfold IsTwoFluidPlaneWave at h
   rw [hρ, hS] at h

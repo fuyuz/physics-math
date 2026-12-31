@@ -123,10 +123,13 @@ private theorem eq_or_isLinkPair_of_flipBase (α : Fin 3) (i j : Site L₁ L₂)
     rw [inj _ _ _ h]
   · exact Or.inl (by rw [inj _ _ _ h])
 
+omit [Fact (1 < L₁)] [Fact (1 < L₂)] in
 /-- **Two Pauli matrices flip the same fluxes** only if they are equal, or if they are of the same
 kind `α` and sit at the two ends of a link of the kind `α`. -/
 theorem flipSign_eq_iff (h₁ : 2 < L₁) (h₂ : 2 < L₂) (α β : Fin 3) (i j : Site L₁ L₂) :
     (∀ v, flipSign α i v = flipSign β j v) ↔ α = β ∧ (i = j ∨ IsLinkPair α i j) := by
+  have : Fact (1 < L₁) := ⟨by omega⟩
+  have : Fact (1 < L₂) := ⟨by omega⟩
   constructor
   · intro h
     have two : ∀ (L : ℕ), 2 < L → (2 : ZMod L) ≠ 0 := fun L hL h => by
@@ -226,21 +229,27 @@ theorem expectation_pauliSite_eq_zero (α : Fin 3) (j : Site L₁ L₂) :
   exact dotProduct_mulVec_eq_zero_of_anticommute (isHermitian_flux _) (flux_mul_self _)
     (flux_anticommute h) (hψ _)
 
+omit [Fact (1 < L₁)] [Fact (1 < L₂)] in
 /-- **No correlations**: `⟨ψ, σ^α_i σ^β_j ψ⟩ = 0` unless the two matrices are equal or sit at the
 two ends of a link of their kind. -/
 theorem expectation_pauliSite_mul_eq_zero (h₁ : 2 < L₁) (h₂ : 2 < L₂) {α β : Fin 3}
     {i j : Site L₁ L₂} (h : ¬(α = β ∧ (i = j ∨ IsLinkPair α i j))) :
     star ψ ⬝ᵥ (pauliSite α i * pauliSite β j) *ᵥ ψ = 0 := by
+  have : Fact (1 < L₁) := ⟨by omega⟩
+  have : Fact (1 < L₂) := ⟨by omega⟩
   obtain ⟨v, hv⟩ := not_forall.1 (mt (flipSign_eq_iff h₁ h₂ α β i j).1 h)
   exact dotProduct_mulVec_eq_zero_of_anticommute (isHermitian_flux v) (flux_mul_self v)
     (flux_anticommute_mul hv (flux_mul_pauliSite v α i)) (hψ v)
 
+omit [Fact (1 < L₁)] [Fact (1 < L₂)] in
 /-- **No correlations at two times**: `⟨ψ, σ^α_i(t) σ^β_j ψ⟩ = 0` in the same cases, for every
 `t`. -/
 theorem expectation_heisenberg_eq_zero (J : Fin 3 → ℝ) (t : ℝ) (h₁ : 2 < L₁) (h₂ : 2 < L₂)
     {α β : Fin 3} {i j : Site L₁ L₂} (h : ¬(α = β ∧ (i = j ∨ IsLinkPair α i j))) :
     star ψ ⬝ᵥ (heisenberg (honeycombObservable J) t (pauliSite α i) * pauliSite β j) *ᵥ ψ
       = 0 := by
+  have : Fact (1 < L₁) := ⟨by omega⟩
+  have : Fact (1 < L₂) := ⟨by omega⟩
   obtain ⟨v, hv⟩ := not_forall.1 (mt (flipSign_eq_iff h₁ h₂ α β i j).1 h)
   exact dotProduct_mulVec_eq_zero_of_anticommute (isHermitian_flux v) (flux_mul_self v)
     (flux_anticommute_mul hv (flux_mul_heisenberg J t v α i)) (hψ v)
@@ -253,19 +262,13 @@ end Eigenstate
 private theorem thermalExpectation_eq_zero (J : Fin 3 → ℝ) (β : ℝ) {v : Cell L₁ L₂}
     {X : QubitOp (Site L₁ L₂)} (hX : flux v * X = -(X * flux v)) :
     thermalExpectation (honeycombHamiltonian J) (isHermitian_honeycombHamiltonian J) β X = 0 := by
-  have hexp : NormedSpace.exp ((-β : ℂ) • (matrixObservable (honeycombHamiltonian J)
-        (isHermitian_honeycombHamiltonian (L₁ := L₁) (L₂ := L₂) J)
-          : EuclideanSpace ℂ (Site L₁ L₂ → ZMod 2) →L[ℂ] _))
-      = toEuclideanCLM (𝕜 := ℂ)
-        (NormedSpace.exp ((-β : ℂ) • honeycombHamiltonian (L₁ := L₁) (L₂ := L₂) J)) := by
-    simp only [matrixObservable]
-    rw [← map_smul, exp_toEuclideanCLM]
   have htr : (NormedSpace.exp ((-β : ℂ) • honeycombHamiltonian (L₁ := L₁) (L₂ := L₂) J)
       * X).trace = 0 :=
     trace_mul_eq_zero_of_anticommute (flux_mul_self v)
       (((commute_flux_honeycombHamiltonian J v).smul_right _).exp_right) hX
-  rw [thermalExpectation, thermalState, gibbsState_op_eq_exp, hexp, smul_mul_assoc,
-    PhysicsMath.QuantumMechanics.MixedStates.tr_smul, ← map_mul, tr_toEuclideanCLM, htr, mul_zero]
+  rw [thermalExpectation, thermalState, gibbsState_op_eq_exp, exp_smul_matrixObservable,
+    smul_mul_assoc, PhysicsMath.QuantumMechanics.MixedStates.tr_smul, ← map_mul,
+    tr_toEuclideanCLM, htr, mul_zero]
 
 /-- No magnetization at any temperature. -/
 theorem thermalExpectation_pauliSite_eq_zero (J : Fin 3 → ℝ) (β : ℝ) (α : Fin 3)
@@ -275,21 +278,27 @@ theorem thermalExpectation_pauliSite_eq_zero (J : Fin 3 → ℝ) (β : ℝ) (α 
   thermalExpectation_eq_zero J β
     (flux_anticommute ((flipSign_eq_neg_one_iff α j _).2 (Or.inl rfl)))
 
+omit [Fact (1 < L₁)] [Fact (1 < L₂)] in
 /-- **No correlations at any temperature.** -/
 theorem thermalExpectation_pauliSite_mul_eq_zero (J : Fin 3 → ℝ) (β : ℝ) (h₁ : 2 < L₁)
     (h₂ : 2 < L₂) {α γ : Fin 3} {i j : Site L₁ L₂}
     (h : ¬(α = γ ∧ (i = j ∨ IsLinkPair α i j))) :
     thermalExpectation (honeycombHamiltonian J) (isHermitian_honeycombHamiltonian J) β
       (pauliSite α i * pauliSite γ j) = 0 := by
+  have : Fact (1 < L₁) := ⟨by omega⟩
+  have : Fact (1 < L₂) := ⟨by omega⟩
   obtain ⟨v, hv⟩ := not_forall.1 (mt (flipSign_eq_iff h₁ h₂ α γ i j).1 h)
   exact thermalExpectation_eq_zero J β (flux_anticommute_mul hv (flux_mul_pauliSite v α i))
 
+omit [Fact (1 < L₁)] [Fact (1 < L₂)] in
 /-- No correlations at two times at any temperature. -/
 theorem thermalExpectation_heisenberg_eq_zero (J : Fin 3 → ℝ) (β t : ℝ) (h₁ : 2 < L₁)
     (h₂ : 2 < L₂) {α γ : Fin 3} {i j : Site L₁ L₂}
     (h : ¬(α = γ ∧ (i = j ∨ IsLinkPair α i j))) :
     thermalExpectation (honeycombHamiltonian J) (isHermitian_honeycombHamiltonian J) β
       (heisenberg (honeycombObservable J) t (pauliSite α i) * pauliSite γ j) = 0 := by
+  have : Fact (1 < L₁) := ⟨by omega⟩
+  have : Fact (1 < L₂) := ⟨by omega⟩
   obtain ⟨v, hv⟩ := not_forall.1 (mt (flipSign_eq_iff h₁ h₂ α γ i j).1 h)
   exact thermalExpectation_eq_zero J β (flux_anticommute_mul hv (flux_mul_heisenberg J t v α i))
 

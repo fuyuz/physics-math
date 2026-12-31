@@ -124,13 +124,7 @@ theorem shor_not_hasCodeDistance : ¬ HasCodeDistance shor.groundProj 4 := by
   exact this x hx
 
 /-- **Every error on one qubit can be corrected** by Shor's code. -/
-theorem shor_exists_recovery :
-    ∃ R : Channels.SuperOp (EuclideanSpace ℂ (Fin 9 → ZMod 2))
-        (EuclideanSpace ℂ (Fin 9 → ZMod 2)),
-      IsChannel R ∧ ∀ (q : Fin 9) (n : ℕ) (K : Fin n → QubitOp (Fin 9)),
-        (∀ i, IsSupportedOn {q} (K i)) → ∑ i, (K i)ᴴ * K i = 1 →
-        ∀ ρ, IsCodeState (Complex2.toHilbert shor.groundProj) ρ →
-          R (krausMap (fun i => Complex2.toHilbert (K i)) ρ.op) = ρ.op :=
+theorem shor_exists_recovery : CorrectsOneQubit shor.groundProj :=
   exists_recovery_of_hasDistance shor shor_hasDistance
 
 /-- **Shor's code is degenerate**: the phase flips of the first and of the second qubit are

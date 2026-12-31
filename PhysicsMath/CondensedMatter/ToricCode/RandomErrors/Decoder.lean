@@ -45,11 +45,6 @@ variable {V E F : Type*} [Fintype V] [Fintype E] [Fintype F] [DecidableEq E]
 
 /-! ### Chains as sets of edges -/
 
-omit [DecidableEq E] in
-private theorem bit_eq_one {x : ZMod 2} (h : x ≠ 0) : x = 1 := by
-  have key : ∀ y : ZMod 2, y ≠ 0 → y = 1 := by decide
-  exact key x h
-
 /-- The edges of a chain. -/
 def chainSupport (e : E → ZMod 2) : Finset E := univ.filter fun x => e x ≠ 0
 
@@ -66,7 +61,7 @@ theorem chainOf_chainSupport (e : E → ZMod 2) : chainOf (chainSupport e) = e :
   funext x
   simp only [chainOf, chainSupport, mem_filter, mem_univ, true_and]
   split_ifs with h
-  · exact (bit_eq_one h).symm
+  · exact (Fin.eq_one_of_ne_zero _ h).symm
   · exact (not_not.1 h).symm
 
 /-- Chains over `ZMod 2` are sets of edges. -/

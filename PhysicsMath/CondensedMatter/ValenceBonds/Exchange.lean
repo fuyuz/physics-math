@@ -1,7 +1,7 @@
 module
 
 public import PhysicsMath.CondensedMatter.QuantumSpins.Basic
-public import PhysicsMath.QuantumMechanics.Metrology.Probes
+public import PhysicsMath.QuantumMechanics.ManyBody.Support
 
 /-!
 # The exchange of spins one half
@@ -25,7 +25,7 @@ configuration are equal. Pure mathematics of spin operators; no physical assumpt
 namespace PhysicsMath.CondensedMatter.ValenceBonds
 
 open Matrix Finset Complex Equiv PhysicsMath.QuantumMechanics.ManyBody
-  PhysicsMath.QuantumMechanics.Metrology PhysicsMath.Mathematics
+  PhysicsMath.Mathematics
   PhysicsMath.CondensedMatter.QuantumSpins
 
 variable {Λ : Type*} [Fintype Λ] [DecidableEq Λ]

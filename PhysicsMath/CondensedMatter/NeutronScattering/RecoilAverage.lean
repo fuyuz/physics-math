@@ -2,6 +2,7 @@ module
 
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import PhysicsMath.CondensedMatter.NeutronScattering.ThermalOscillator
+public import PhysicsMath.Mathematics.GaussianProduct
 public import PhysicsMath.Mathematics.PhaseMultiplication
 
 /-!
@@ -56,31 +57,6 @@ theorem inner_recoilPhase (k : ℝ) (f : Lp ℂ 2 (volume : Measure ℝ)) :
     ⟪f, recoilPhase k f⟫_ℂ
       = ∫ x, Complex.exp ((k * x : ℝ) * Complex.I) * ((‖f x‖ ^ 2 : ℝ) : ℂ) :=
   inner_phaseMul (by fun_prop) (fun _ => Complex.norm_exp_ofReal_mul_I _) f
-
-private theorem integral_eq_gaussian_prod {ν : ℝ≥0} (hν : ν ≠ 0) (F : ℂ → ℂ) :
-    ∫ β : ℂ, ((Real.exp (-(‖β‖ ^ 2 / (2 * ν))) / (π * (2 * ν)) : ℝ) : ℂ) * F β
-      = ∫ p : ℝ × ℝ, F ⟨p.1, p.2⟩ ∂(gaussianReal 0 ν).prod (gaussianReal 0 ν) := by
-  have hν' : (0 : ℝ) < ν := lt_of_le_of_ne ν.2 fun h => hν (NNReal.coe_eq_zero.1 h.symm)
-  rw [gaussianReal_of_var_ne_zero 0 hν,
-    prod_withDensity (measurable_gaussianPDF _ _) (measurable_gaussianPDF _ _),
-    integral_withDensity_eq_integral_toReal_smul
-      (by fun_prop : Measurable fun z : ℝ × ℝ => gaussianPDF 0 ν z.1 * gaussianPDF 0 ν z.2)
-      (ae_of_all _ fun p => ENNReal.mul_lt_top ENNReal.ofReal_lt_top ENNReal.ofReal_lt_top),
-    ← Measure.volume_eq_prod,
-    ← Complex.volume_preserving_equiv_real_prod.integral_comp
-      Complex.measurableEquivRealProd.measurableEmbedding]
-  refine integral_congr_ae (ae_of_all _ fun β => ?_)
-  have e : Real.exp (-(‖β‖ ^ 2 / (2 * ν))) / (π * (2 * ν))
-      = gaussianPDFReal 0 ν β.re * gaussianPDFReal 0 ν β.im := by
-    have h1 : √(2 * π * ν) * √(2 * π * ν) = 2 * π * ν :=
-      mul_self_sqrt (by positivity)
-    rw [show π * (2 * (ν : ℝ)) = 2 * π * ν by ring, gaussianPDFReal,
-      gaussianPDFReal, mul_mul_mul_comm, ← mul_inv, h1,
-      ← Real.exp_add, Complex.sq_norm, Complex.normSq_apply, inv_mul_eq_div]
-    congr 2
-    ring
-  simp only [Complex.measurableEquivRealProd_apply, ENNReal.toReal_mul, toReal_gaussianPDF,
-    Complex.real_smul, e, Complex.eta]
 
 /-- The average of the recoil in a coherent state is the characteristic function of the Gaussian
 density of the wave packet. -/
@@ -144,7 +120,7 @@ theorem oscillatorThermalMean_recoilPhase (hT : 0 < T) (k : ℝ) :
     ring
   rw [oscillatorThermalMean_eq_integral_coherent o hT, ← hqdef]
   simp only [h2]
-  rw [integral_eq_gaussian_prod hν0]
+  rw [integral_complexGaussian_eq_integral_prod hν0]
   simp only [inner_recoilPhase_coherent]
   have hsplit : ∀ p : ℝ × ℝ, Complex.exp ((k * (√2 * o.length * p.1) : ℝ) * Complex.I
         - (k ^ 2 * o.length ^ 2 / 4 : ℝ))

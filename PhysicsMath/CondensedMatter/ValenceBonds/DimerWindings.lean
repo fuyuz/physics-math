@@ -33,10 +33,9 @@ Those of `SquareDimers`.
 namespace PhysicsMath.CondensedMatter.ValenceBonds
 
 open Matrix Finset
+open ToricCode (torusStep)
 
 variable {L₁ L₂ : ℕ} [NeZero L₁] [NeZero L₂]
-
-private theorem fin_two_cases (j : Fin 2) : j = 0 ∨ j = 1 := by omega
 
 /-! ### The winding numbers -/
 
@@ -60,9 +59,9 @@ def checkerSign (v : ZMod L₁ × ZMod L₂) : ℤ := alternatingSign h₁ v.1 *
 
 omit [NeZero L₁] [NeZero L₂] in
 private theorem checkerSign_add_step (v : ZMod L₁ × ZMod L₂) (j : Fin 2) :
-    checkerSign h₁ h₂ (v + step j) = -checkerSign h₁ h₂ v := by
-  rcases fin_two_cases j with rfl | rfl <;>
-    simp [checkerSign, step, alternatingSign_add_one]
+    checkerSign h₁ h₂ (v + torusStep j) = -checkerSign h₁ h₂ v := by
+  rcases Fin.exists_fin_two.1 ⟨j, rfl⟩ with rfl | rfl <;>
+    simp [checkerSign, torusStep, alternatingSign_add_one]
 
 /-- The sites of the column (`i = 0`) or row (`i = 1`) through `a`. -/
 def latticeLine (i : Fin 2) (a : ZMod L₁ × ZMod L₂) : Finset (ZMod L₁ × ZMod L₂) :=
@@ -74,27 +73,28 @@ def winding (i : Fin 2) (a : ZMod L₁ × ZMod L₂) (C : Finset (Bond L₁ L₂
   ∑ v ∈ latticeLine i a, if (v, i) ∈ C then checkerSign h₁ h₂ v else 0
 
 private theorem mem_latticeLine_add {i j : Fin 2} (hij : j ≠ i) (a v : ZMod L₁ × ZMod L₂) :
-    v + step j ∈ latticeLine i a ↔ v ∈ latticeLine i a := by
-  rcases fin_two_cases i with rfl | rfl <;> rcases fin_two_cases j with rfl | rfl <;>
-    simp [latticeLine, step] at hij ⊢
+    v + torusStep j ∈ latticeLine i a ↔ v ∈ latticeLine i a := by
+  rcases Fin.exists_fin_two.1 ⟨i, rfl⟩ with rfl | rfl <;>
+    rcases Fin.exists_fin_two.1 ⟨j, rfl⟩ with rfl | rfl <;>
+    simp [latticeLine, torusStep] at hij ⊢
 
 private theorem sum_latticeLine_add {i j : Fin 2} (hij : j ≠ i) (a : ZMod L₁ × ZMod L₂)
     (g : ZMod L₁ × ZMod L₂ → ℤ) :
-    ∑ v ∈ latticeLine i a, g (v + step j) = ∑ v ∈ latticeLine i a, g v :=
-  sum_equiv (Equiv.addRight (step j))
+    ∑ v ∈ latticeLine i a, g (v + torusStep j) = ∑ v ∈ latticeLine i a, g v :=
+  sum_equiv (Equiv.addRight (torusStep j))
     (fun v => (mem_latticeLine_add hij a v).symm) fun _ _ => rfl
 
 omit [NeZero L₁] [NeZero L₂] in
 private theorem dimerCount_eq (C : Finset (Bond L₁ L₂)) (w : ZMod L₁ × ZMod L₂) :
     (dimerCount C w : ℤ) = ∑ j, ((if (w, j) ∈ C then 1 else 0)
-      + if (w - step j, j) ∈ C then 1 else 0) := by
+      + if (w - torusStep j, j) ∈ C then 1 else 0) := by
   have key : ∀ e : Bond L₁ L₂, ((if e.1 = w then 1 else 0)
-      + if e.1 + step e.2 = w then 1 else 0 : ℤ)
-      = ∑ j, ((if e = (w, j) then 1 else 0) + if e = (w - step j, j) then 1 else 0) := by
+      + if e.1 + torusStep e.2 = w then 1 else 0 : ℤ)
+      = ∑ j, ((if e = (w, j) then 1 else 0) + if e = (w - torusStep j, j) then 1 else 0) := by
     rintro ⟨u, k⟩
     have h1 : ∀ j, ((u, k) = (w, j)) = (k = j ∧ u = w) := fun j => by
       rw [Prod.mk.injEq, and_comm]
-    have h2 : ∀ j, ((u, k) = (w - step j, j)) = (k = j ∧ u + step j = w) := fun j => by
+    have h2 : ∀ j, ((u, k) = (w - torusStep j, j)) = (k = j ∧ u + torusStep j = w) := fun j => by
       rw [Prod.mk.injEq, and_comm, eq_sub_iff_add_eq]
     simp only [h1, h2, ite_and, sum_add_distrib, sum_ite_eq, mem_univ, ite_true]
   rw [dimerCount]
@@ -108,9 +108,9 @@ private theorem dimerCount_eq (C : Finset (Bond L₁ L₂)) (w : ZMod L₁ × ZM
 theorem winding_eq (C : DimerCovering L₁ L₂) (i : Fin 2) (a b : ZMod L₁ × ZMod L₂) :
     winding h₁ h₂ i a C.1 = winding h₁ h₂ i b C.1 := by
   have hj : ∀ i : Fin 2, i + 1 ≠ i := by decide
-  have shift : ∀ a, winding h₁ h₂ i (a + step i) C.1 = winding h₁ h₂ i a C.1 := by
+  have shift : ∀ a, winding h₁ h₂ i (a + torusStep i) C.1 = winding h₁ h₂ i a C.1 := by
     intro a
-    set b := a + step i with hb
+    set b := a + torusStep i with hb
     set χ := checkerSign h₁ h₂ with hχ
     set f : ZMod L₁ × ZMod L₂ → Fin 2 → ℤ := fun v j => if (v, j) ∈ C.1 then 1 else 0 with hf
     -- every site of the line carries one dimer
@@ -119,38 +119,38 @@ theorem winding_eq (C : DimerCovering L₁ L₂) (i : Fin 2) (a b : ZMod L₁ ×
       simp only [hχ, checkerSign_add_step, sum_neg_distrib] at h ⊢
       omega
     have h1 : ∑ v ∈ latticeLine i b, χ v
-        = ∑ v ∈ latticeLine i b, χ v * ((f v i + f (v - step i) i)
-          + (f v (i + 1) + f (v - step (i + 1)) (i + 1))) := by
+        = ∑ v ∈ latticeLine i b, χ v * ((f v i + f (v - torusStep i) i)
+          + (f v (i + 1) + f (v - torusStep (i + 1)) (i + 1))) := by
       refine sum_congr rfl fun v _ => ?_
       have h := dimerCount_eq C.1 v
       rw [C.2, Nat.cast_one] at h
       have e : ∀ g : Fin 2 → ℤ, ∑ j, g j = g i + g (i + 1) := fun g => by
-        rcases fin_two_cases i with rfl | rfl
+        rcases Fin.exists_fin_two.1 ⟨i, rfl⟩ with rfl | rfl
         · exact Fin.sum_univ_two g
         · exact (Fin.sum_univ_two g).trans (add_comm _ _)
       rw [e] at h
       simp only [hf]
       rw [← h, mul_one]
     -- the dimers across the line cancel
-    have h2 : ∑ v ∈ latticeLine i b, χ v * f (v - step (i + 1)) (i + 1)
+    have h2 : ∑ v ∈ latticeLine i b, χ v * f (v - torusStep (i + 1)) (i + 1)
         = -∑ v ∈ latticeLine i b, χ v * f v (i + 1) := by
       rw [← sum_latticeLine_add (hj i), ← sum_neg_distrib]
       refine sum_congr rfl fun v _ => ?_
       rw [add_sub_cancel_right, hχ, checkerSign_add_step, neg_mul]
     -- the dimers that start one line before
-    have h3 : ∑ v ∈ latticeLine i b, χ v * f (v - step i) i
+    have h3 : ∑ v ∈ latticeLine i b, χ v * f (v - torusStep i) i
         = -∑ v ∈ latticeLine i a, χ v * f v i := by
       rw [← sum_neg_distrib]
       symm
-      refine sum_equiv (Equiv.addRight (step i)) (fun v => ?_) fun v _ => ?_
-      · rcases fin_two_cases i with rfl | rfl <;> simp [latticeLine, step, hb]
+      refine sum_equiv (Equiv.addRight (torusStep i)) (fun v => ?_) fun v _ => ?_
+      · rcases Fin.exists_fin_two.1 ⟨i, rfl⟩ with rfl | rfl <;> simp [latticeLine, torusStep, hb]
       · rw [Equiv.coe_addRight, add_sub_cancel_right, hχ, checkerSign_add_step, neg_mul]
     have hw : ∀ a, winding h₁ h₂ i a C.1 = ∑ v ∈ latticeLine i a, χ v * f v i := fun a =>
       sum_congr rfl fun v _ => by rw [hf, mul_ite, mul_one, mul_zero]
     simp only [mul_add, sum_add_distrib, h2, h3, h0] at h1
     rw [hw, hw]
     omega
-  have iter : ∀ (n : ℕ) a, winding h₁ h₂ i (a + n • step i) C.1 = winding h₁ h₂ i a C.1 := by
+  have iter : ∀ (n : ℕ) a, winding h₁ h₂ i (a + n • torusStep i) C.1 = winding h₁ h₂ i a C.1 := by
     intro n
     induction n with
     | zero => simp
@@ -162,13 +162,13 @@ theorem winding_eq (C : DimerCovering L₁ L₂) (i : Fin 2) (a b : ZMod L₁ ×
       winding h₁ h₂ i c C.1 = winding h₁ h₂ i d C.1 := fun c d h => by
     refine sum_congr (filter_congr fun v _ => ?_) fun _ _ => rfl
     split_ifs at h ⊢ <;> rw [h]
-  obtain ⟨n, hn⟩ : ∃ n : ℕ, if i = 0 then (a + n • step i).1 = b.1
-      else (a + n • step i).2 = b.2 := by
-    rcases fin_two_cases i with rfl | rfl
+  obtain ⟨n, hn⟩ : ∃ n : ℕ, if i = 0 then (a + n • torusStep i).1 = b.1
+      else (a + n • torusStep i).2 = b.2 := by
+    rcases Fin.exists_fin_two.1 ⟨i, rfl⟩ with rfl | rfl
     · refine ⟨(b.1 - a.1).val, ?_⟩
-      simp [step]
+      simp [torusStep]
     · refine ⟨(b.2 - a.2).val, ?_⟩
-      simp [step]
+      simp [torusStep]
   rw [← iter n a]
   exact same _ _ hn
 
@@ -204,7 +204,7 @@ theorem winding_flipCovering (v a : ZMod L₁ × ZMod L₂) (i : Fin 2) (C : Dim
     by_cases hj : j = i
     · subst hj
       have hne : ∀ j : Fin 2, j + 1 ≠ j := by decide
-      have e : (v + step (j + 1) ∈ latticeLine j a) = (v ∈ latticeLine j a) :=
+      have e : (v + torusStep (j + 1) ∈ latticeLine j a) = (v ∈ latticeLine j a) :=
         propext (mem_latticeLine_add (hne j) a v)
       simp only [hg, e, true_and, checkerSign_add_step]
       split_ifs <;> ring
@@ -228,8 +228,8 @@ private theorem dimerCount_rowBonds (p : ZMod L₂ → ZMod 2) (w : ZMod L₁ ×
   have h := dimerCount_eq (rowBonds h₁ p) w
   have key : ∀ a b : ZMod 2, ((if a = b then 1 else 0) + if a - 1 = b then 1 else 0 : ℤ) = 1 := by
     decide
-  have e1 : (w - step 0 : ZMod L₁ × ZMod L₂).1 = w.1 - 1 := by simp [step]
-  have e2 : (w - step 0 : ZMod L₁ × ZMod L₂).2 = w.2 := by simp [step]
+  have e1 : (w - torusStep 0 : ZMod L₁ × ZMod L₂).1 = w.1 - 1 := by simp [torusStep]
+  have e2 : (w - torusStep 0 : ZMod L₁ × ZMod L₂).2 = w.2 := by simp [torusStep]
   simp only [Fin.sum_univ_two, rowBonds, mem_filter, mem_univ, true_and, one_ne_zero, false_and,
     ite_false, add_zero, e1, e2, map_sub, map_one, key] at h
   exact_mod_cast h
@@ -246,8 +246,8 @@ theorem exists_staggered : ∃ C : DimerCovering L₁ L₂, ∀ v, ¬IsFlippable
   · have a := h (mem_insert_self _ _)
     have b := h (mem_insert_of_mem (mem_singleton_self _))
     simp only [rowCovering, rowBonds, mem_filter, mem_univ, true_and] at a b
-    have e1 : (v + step (0 + 1) : ZMod L₁ × ZMod L₂).1 = v.1 := by simp [step]
-    have e2 : (v + step (0 + 1) : ZMod L₁ × ZMod L₂).2 = v.2 + 1 := by simp [step]
+    have e1 : (v + torusStep (0 + 1) : ZMod L₁ × ZMod L₂).1 = v.1 := by simp [torusStep]
+    have e2 : (v + torusStep (0 + 1) : ZMod L₁ × ZMod L₂).2 = v.2 + 1 := by simp [torusStep]
     rw [e1, e2, map_add, map_one, ← a] at b
     exact (by decide : ∀ x : ZMod 2, x ≠ x + 1) _ b
   · have a : (v, (1 : Fin 2)) ∈ rowBonds h₁ _ := h (mem_insert_self _ _)

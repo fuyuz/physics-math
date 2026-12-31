@@ -37,6 +37,9 @@ The action of Nambu and Gotō.
 - `hasFDerivAt_areaLagrangian`: in the conformal gauge the derivatives of the Lagrangian are `Ẋ`
   and `-X'`, so that the equations of motion are linear
 
+The same action for a string `x(t, σ)` whose first coordinate is the time, with its equations of
+motion and its energy, is in `Relativity/CosmicStrings/NambuGoto.lean`.
+
 ## Not covered
 The first variation of the action for general parameters, the action of Polyakov, the existence of
 the conformal gauge for a given surface.

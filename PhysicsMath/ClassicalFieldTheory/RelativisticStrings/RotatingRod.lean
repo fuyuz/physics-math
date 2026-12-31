@@ -127,9 +127,6 @@ private theorem wave_rotatingRod (p : ℝ × ℝ) :
     · simpa using hasDerivAt_const p.2 (0 : ℝ)
   rw [a, b]
 
-theorem minkowski_isSymm : LinearMap.BilinForm.IsSymm minkowski :=
-  ⟨fun u v => minkowski_comm u v⟩
-
 /-- The rotating rod is a string in the conformal gauge. -/
 theorem isConformalString_rotatingRod : IsConformalString minkowski (rotatingRod A) := by
   refine ⟨contDiff_rotatingRod A, wave_rotatingRod A, fun p => ?_, fun p => ?_⟩ <;>

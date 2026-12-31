@@ -209,6 +209,135 @@ private theorem drift_argument_ge (hε : ∀ r, 0 ≤ r → c * r ≤ ε r) (hT 
     ring]
   exact div_le_div_of_nonneg_right (sub_le_sub h2 h1) hT.le
 
+/-- The linear form `w ↦ p·w`. -/
+private noncomputable def dotForm (p : Fin 3 → ℝ) : (Fin 3 → ℝ) →L[ℝ] ℝ :=
+  ∑ j, p j • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 3 => ℝ) j
+
+private theorem dotForm_apply (p v : Fin 3 → ℝ) : dotForm p v = p ⬝ᵥ v := by
+  simp [dotForm, dotProduct]
+
+private theorem norm_dotForm_le (p : Fin 3 → ℝ) : ‖dotForm p‖ ≤ 3 * radius p := by
+  refine ContinuousLinearMap.opNorm_le_bound _ (mul_nonneg zero_le_three (radius_nonneg p))
+    fun v => ?_
+  rw [dotForm_apply, Real.norm_eq_abs, dotProduct]
+  refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
+  have : ∀ i ∈ Finset.univ, |p i * v i| ≤ radius p * ‖v‖ := fun i _ => by
+    rw [abs_mul]
+    exact mul_le_mul (abs_apply_le_radius p i) (norm_le_pi_norm v i) (abs_nonneg _)
+      (radius_nonneg p)
+  refine (Finset.sum_le_sum this).trans_eq ?_
+  rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+  push_cast
+  ring
+
+/-- The derivative of `bose((ε(|p|) - p·w)/T) p` with respect to `w`. -/
+private noncomputable def driftDeriv (ε : ℝ → ℝ) (T : ℝ) (w p : Fin 3 → ℝ) :
+    (Fin 3 → ℝ) →L[ℝ] (Fin 3 → ℝ) :=
+  (boseSlope ((ε (radius p) - p ⬝ᵥ w) / T) / T) • (dotForm p).smulRight p
+
+private theorem hasFDerivAt_bose_drift_smul {p w : Fin 3 → ℝ}
+    (h0 : (ε (radius p) - p ⬝ᵥ w) / T ≠ 0) :
+    HasFDerivAt (fun w : Fin 3 → ℝ => bose ((ε (radius p) - p ⬝ᵥ w) / T) • p)
+      (driftDeriv ε T w p) w := by
+  have hd : HasFDerivAt (fun w : Fin 3 → ℝ => (ε (radius p) - p ⬝ᵥ w) / T)
+      (-(T⁻¹ • dotForm p)) w := by
+    have h := ((dotForm p).hasFDerivAt (x := w)).const_sub (ε (radius p)) |>.mul_const T⁻¹
+    simp only [dotForm_apply, ← div_eq_mul_inv] at h
+    rwa [smul_neg] at h
+  have h := ((hasDerivAt_bose h0).comp_hasFDerivAt w hd).smul_const p
+  refine h.congr_fderiv (ContinuousLinearMap.ext fun v => ?_)
+  simp only [driftDeriv, ContinuousLinearMap.smulRight_apply, FunLike.coe_smul, FunLike.coe_neg,
+    Pi.smul_apply, Pi.neg_apply, smul_eq_mul, smul_smul]
+  congr 1
+  ring
+
+/-- The bound of the derivative that holds for all small drifts. -/
+private theorem norm_driftDeriv_le (hc : 0 < c) (hT : 0 < T) (hε : ∀ r, 0 ≤ r → c * r ≤ ε r)
+    {p w : Fin 3 → ℝ} (hp : p ≠ 0) (hw : radius w ≤ c / 2) :
+    ‖driftDeriv ε T w p‖ ≤ 3 * (radius p ^ 2 * boseSlope (c / (2 * T) * radius p)) / T := by
+  have hr := radius_pos hp
+  have h0 : 0 < c / (2 * T) * radius p := by positivity
+  have h1 := drift_argument_ge hε hT (p := p) hw
+  have hs := boseSlope_nonneg (h0.trans_le h1)
+  rw [driftDeriv, norm_smul, norm_div, norm_of_nonneg hs, norm_of_nonneg hT.le,
+    ContinuousLinearMap.norm_smulRight_apply, div_mul_eq_mul_div]
+  refine div_le_div_of_nonneg_right ?_ hT.le
+  refine (mul_le_mul (antitoneOn_boseSlope h0 (h0.trans_le h1) h1)
+    (mul_le_mul (norm_dotForm_le p) (norm_le_radius p) (norm_nonneg _) (by positivity))
+    (by positivity) (boseSlope_nonneg h0)).trans_eq ?_
+  ring
+
+/-- Without drift the integrand is integrable. -/
+private theorem integrable_bose_smul (hc : 0 < c) (hT : 0 < T)
+    (hε : ∀ r, 0 ≤ r → c * r ≤ ε r)
+    (hm : AEStronglyMeasurable (fun p : Fin 3 → ℝ => bose (ε (radius p) / T) • p) volume) :
+    Integrable fun p : Fin 3 → ℝ => bose (ε (radius p) / T) • p := by
+  have h := integrable_comp_radius_fin_three (w := fun r => r * bose (c / T * r))
+    ((integrableOn_cube_mul_bose (div_pos hc hT)).congr_fun (fun r _ => by ring)
+      measurableSet_Ioi)
+  have hae : ∀ᵐ p : Fin 3 → ℝ, p ≠ 0 := by
+    rw [ae_iff]
+    simp
+  refine h.mono' hm (hae.mono fun p hp => ?_)
+  have hr := radius_pos hp
+  have h1 : c / T * radius p ≤ ε (radius p) / T := by
+    rw [div_mul_eq_mul_div]
+    exact div_le_div_of_nonneg_right (hε _ hr.le) hT.le
+  have h0 : 0 < c / T * radius p := mul_pos (div_pos hc hT) hr
+  have hb0 := bose_pos (h0.trans_le h1)
+  rw [norm_smul, norm_of_nonneg hb0.le, mul_comm (radius p)]
+  exact mul_le_mul (strictAntiOn_bose.antitoneOn h0 (h0.trans_le h1) h1) (norm_le_radius p)
+    (norm_nonneg _) (bose_pos h0).le
+
+/-- **Isotropy of the derivative** at vanishing drift: it is a multiple of the identity. -/
+private theorem integral_driftDeriv_zero (hc : 0 < c) (hT : 0 < T) (hεc : Continuous ε)
+    (hε : ∀ r, 0 ≤ r → c * r ≤ ε r)
+    (hi : Integrable fun p : Fin 3 → ℝ => driftDeriv ε T 0 p) :
+    ∫ p : Fin 3 → ℝ, driftDeriv ε T 0 p
+      = ((∫ p : Fin 3 → ℝ, radius p ^ 2 * boseSlope (ε (radius p) / T)) / (3 * T))
+        • ContinuousLinearMap.id ℝ (Fin 3 → ℝ) := by
+  refine ContinuousLinearMap.ext fun v => funext fun i => ?_
+  have hf : IntegrableOn (fun r => r ^ 4 * (boseSlope (ε r / T) / T)) (Ioi 0) := by
+    refine (((integrableOn_pow_four_mul_boseSlope (div_pos hc hT)).div_const T)).mono'
+      ((measurable_id.pow_const 4).mul ((measurable_boseSlope.comp
+        (hεc.measurable.div_const T)).div_const T)).aestronglyMeasurable ?_
+    refine (ae_restrict_iff' measurableSet_Ioi).2 (ae_of_all _ fun r (hr : 0 < r) => ?_)
+    have h0 : 0 < c / T * r := mul_pos (div_pos hc hT) hr
+    have h1 : c / T * r ≤ ε r / T := by
+      rw [div_mul_eq_mul_div]
+      exact div_le_div_of_nonneg_right (hε _ hr.le) hT.le
+    have hs := boseSlope_nonneg (h0.trans_le h1)
+    rw [norm_of_nonneg (mul_nonneg (pow_nonneg hr.le _) (div_nonneg hs hT.le)), ← mul_div_assoc]
+    exact div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left
+      (antitoneOn_boseSlope h0 (h0.trans_le h1) h1) (pow_nonneg hr.le _)) hT.le
+  have hiso := integral_apply_mul_apply_mul_radius hf i
+  have hcomp : (∫ p, driftDeriv ε T 0 p) v i = ∫ p, driftDeriv ε T 0 p v i := by
+    rw [ContinuousLinearMap.integral_apply hi]
+    exact ((ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 3 => ℝ) i).integral_comp_comm
+      (hi.apply_continuousLinearMap v)).symm
+  have hpt : ∀ p, driftDeriv ε T 0 p v i
+      = ∑ j, v j * (p i * p j * (boseSlope (ε (radius p) / T) / T)) := by
+    intro p
+    have e : driftDeriv ε T 0 p
+        = (boseSlope (ε (radius p) / T) / T) • (dotForm p).smulRight p := by
+      simp only [driftDeriv, dotProduct_zero, sub_zero]
+    rw [e]
+    simp only [FunLike.coe_smul, Pi.smul_apply, ContinuousLinearMap.smulRight_apply,
+      dotForm_apply, smul_eq_mul, dotProduct, Finset.sum_mul, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun j _ => by ring
+  rw [hcomp]
+  simp only [hpt]
+  rw [integral_finsetSum _ fun j _ => (hiso j).1.const_mul _]
+  simp only [integral_const_mul, (hiso _).2, mul_ite, mul_zero, Finset.sum_ite_eq,
+    Finset.mem_univ, ite_true, FunLike.coe_smul, ContinuousLinearMap.coe_id', Pi.smul_apply,
+    id_eq, smul_eq_mul]
+  have e : ∫ p : Fin 3 → ℝ, radius p ^ 2 * (boseSlope (ε (radius p) / T) / T)
+      = (∫ p : Fin 3 → ℝ, radius p ^ 2 * boseSlope (ε (radius p) / T)) / T := by
+    rw [← integral_div]
+    exact integral_congr_ae (ae_of_all _ fun p => by ring)
+  rw [e]
+  ring
+
 /-- **The derivative of `∫ bose((ε(|p|) - p·w)/T) p dp` at `w = 0`** is
 `(∫ |p|² g(ε(|p|)/T) dp)/(3T)` times the identity, for `ε(r) ≥ c r`. -/
 theorem hasFDerivAt_integral_bose_smul (hc : 0 < c) (hT : 0 < T) (hεc : Continuous ε)
@@ -219,29 +348,22 @@ theorem hasFDerivAt_integral_bose_smul (hc : 0 < c) (hT : 0 < T) (hεc : Continu
         • ContinuousLinearMap.id ℝ (Fin 3 → ℝ)) 0 := by
   set a := c / (2 * T) with ha
   have ha0 : 0 < a := by positivity
-  set D : (Fin 3 → ℝ) → (Fin 3 → ℝ) →L[ℝ] ℝ := fun p =>
-    ∑ j, p j • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 3 => ℝ) j with hD
-  have hDv : ∀ p v, D p v = p ⬝ᵥ v := fun p v => by
-    simp [hD, dotProduct]
   have hrad : Continuous fun p : Fin 3 → ℝ => radius p := by
     have : Continuous fun p : Fin 3 → ℝ => radiusSq p := by
       unfold radiusSq
       fun_prop
     exact this.sqrt
-  set F : (Fin 3 → ℝ) → (Fin 3 → ℝ) → Fin 3 → ℝ :=
-    fun w p => bose ((ε (radius p) - p ⬝ᵥ w) / T) • p with hF
-  set F' : (Fin 3 → ℝ) → (Fin 3 → ℝ) → (Fin 3 → ℝ) →L[ℝ] (Fin 3 → ℝ) :=
-    fun w p => (boseSlope ((ε (radius p) - p ⬝ᵥ w) / T) / T) • (D p).smulRight p with hF'
   have harg : ∀ w : Fin 3 → ℝ, Continuous fun p : Fin 3 → ℝ => (ε (radius p) - p ⬝ᵥ w) / T :=
     fun w => ((hεc.comp hrad).sub (continuous_id.dotProduct continuous_const)).div_const _
-  have hFm : ∀ w, AEStronglyMeasurable (F w) volume := fun w =>
-    ((measurable_bose.comp (harg w).measurable).smul measurable_id).aestronglyMeasurable
-  have hDc : Continuous D := by
-    rw [hD]
-    fun_prop
-  have hDp : Continuous fun p : Fin 3 → ℝ => (D p).smulRight p :=
-    isBoundedBilinearMap_smulRight.continuous.comp (hDc.prodMk continuous_id)
-  have hF'm : AEStronglyMeasurable (F' 0) volume :=
+  have hFm : ∀ w : Fin 3 → ℝ, AEStronglyMeasurable
+      (fun p : Fin 3 → ℝ => bose ((ε (radius p) - p ⬝ᵥ w) / T) • p) volume :=
+    fun w => ((measurable_bose.comp (harg w).measurable).smul measurable_id).aestronglyMeasurable
+  have hDp : Continuous fun p : Fin 3 → ℝ => (dotForm p).smulRight p := by
+    have hDc : Continuous (dotForm : (Fin 3 → ℝ) → _) := by
+      unfold dotForm
+      fun_prop
+    exact isBoundedBilinearMap_smulRight.continuous.comp (hDc.prodMk continuous_id)
+  have hF'm : AEStronglyMeasurable (driftDeriv ε T 0) volume :=
     ((measurable_boseSlope.comp (harg 0).measurable).div_const T).aestronglyMeasurable.smul
       hDp.aestronglyMeasurable
   have hball : ∀ w ∈ Metric.ball (0 : Fin 3 → ℝ) (c / 4), radius w ≤ c / 2 := by
@@ -260,140 +382,23 @@ theorem hasFDerivAt_integral_bose_smul (hc : 0 < c) (hT : 0 < T) (hεc : Continu
       ((integrableOn_pow_four_mul_boseSlope ha0).congr_fun (fun r _ => by ring)
         measurableSet_Ioi)
     exact (h.const_mul 3).div_const T
-  have hF0 : Integrable (F 0) := by
-    have h := integrable_comp_radius_fin_three (w := fun r => r * bose (c / T * r))
-      ((integrableOn_cube_mul_bose (div_pos hc hT)).congr_fun (fun r _ => by ring)
-        measurableSet_Ioi)
-    refine h.mono' (hFm 0) (hae.mono fun p hp => ?_)
-    have hr := radius_pos hp
-    have h1 : c / T * radius p ≤ ε (radius p) / T := by
-      rw [div_mul_eq_mul_div]
-      exact div_le_div_of_nonneg_right (hε _ hr.le) hT.le
-    have h0 : 0 < c / T * radius p := mul_pos (div_pos hc hT) hr
-    have hb0 := bose_pos (h0.trans_le h1)
-    simp only [hF, dotProduct_zero, sub_zero]
-    rw [norm_smul, norm_of_nonneg hb0.le, mul_comm (radius p)]
-    refine mul_le_mul (strictAntiOn_bose.antitoneOn h0 (h0.trans_le h1) h1) ?_ (norm_nonneg _)
-      (bose_pos h0).le
-    exact (pi_norm_le_iff_of_nonneg hr.le).2 fun i => abs_apply_le_radius p i
-  have hmain := hasFDerivAt_integral_of_dominated_of_fderiv_le (𝕜 := ℝ) (F := F) (F' := F')
-    (x₀ := 0) (s := Metric.ball 0 (c / 4))
-    (bound := fun p => 3 * (radius p ^ 2 * boseSlope (a * radius p)) / T)
-    (Metric.ball_mem_nhds 0 (by positivity)) (.of_forall hFm) hF0 hF'm ?_ hb ?_
-  · have hval : ∫ p, F' 0 p
-        = ((∫ p : Fin 3 → ℝ, radius p ^ 2 * boseSlope (ε (radius p) / T)) / (3 * T))
-          • ContinuousLinearMap.id ℝ (Fin 3 → ℝ) := by
-      have hi : Integrable (F' 0) := by
-        refine hb.mono' hF'm (hae.mono fun p hp => ?_)
-        have hr := radius_pos hp
-        have h0 : 0 < a * radius p := mul_pos ha0 hr
-        have h1 : a * radius p ≤ (ε (radius p) - p ⬝ᵥ 0) / T :=
-          drift_argument_ge hε hT (by rw [radius_zero]; positivity)
-        have hs := boseSlope_nonneg (h0.trans_le h1)
-        have hn : ‖p‖ ≤ radius p :=
-          (pi_norm_le_iff_of_nonneg hr.le).2 fun i => abs_apply_le_radius p i
-        have hDn : ‖D p‖ ≤ 3 * radius p := by
-          refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v => ?_
-          rw [hDv, Real.norm_eq_abs, dotProduct]
-          refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
-          have : ∀ i ∈ Finset.univ, |p i * v i| ≤ radius p * ‖v‖ := fun i _ => by
-            rw [abs_mul]
-            exact mul_le_mul (abs_apply_le_radius p i) (norm_le_pi_norm v i) (abs_nonneg _) hr.le
-          refine (Finset.sum_le_sum this).trans_eq ?_
-          rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-          push_cast
-          ring
-        simp only [hF']
-        rw [norm_smul, norm_div, norm_of_nonneg hs, norm_of_nonneg hT.le,
-          ContinuousLinearMap.norm_smulRight_apply, div_mul_eq_mul_div]
-        refine div_le_div_of_nonneg_right ?_ hT.le
-        refine (mul_le_mul (antitoneOn_boseSlope h0 (h0.trans_le h1) h1)
-          (mul_le_mul hDn hn (norm_nonneg _) (by positivity)) (by positivity)
-          (boseSlope_nonneg h0)).trans_eq ?_
-        ring
-      refine ContinuousLinearMap.ext fun v => funext fun i => ?_
-      have hf : IntegrableOn (fun r => r ^ 4 * (boseSlope (ε r / T) / T)) (Ioi 0) := by
-        refine (((integrableOn_pow_four_mul_boseSlope (div_pos hc hT)).div_const T)).mono'
-          ((measurable_id.pow_const 4).mul ((measurable_boseSlope.comp
-            (hεc.measurable.div_const T)).div_const T)).aestronglyMeasurable ?_
-        refine (ae_restrict_iff' measurableSet_Ioi).2 (ae_of_all _ fun r (hr : 0 < r) => ?_)
-        have h0 : 0 < c / T * r := mul_pos (div_pos hc hT) hr
-        have h1 : c / T * r ≤ ε r / T := by
-          rw [div_mul_eq_mul_div]
-          exact div_le_div_of_nonneg_right (hε _ hr.le) hT.le
-        have hs := boseSlope_nonneg (h0.trans_le h1)
-        rw [norm_of_nonneg (mul_nonneg (pow_nonneg hr.le _) (div_nonneg hs hT.le)),
-          ← mul_div_assoc]
-        exact div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left
-          (antitoneOn_boseSlope h0 (h0.trans_le h1) h1) (pow_nonneg hr.le _)) hT.le
-      have hiso := integral_apply_mul_apply_mul_radius hf i
-      have hcomp : (∫ p, F' 0 p) v i = ∫ p, F' 0 p v i := by
-        rw [ContinuousLinearMap.integral_apply hi]
-        exact ((ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 3 => ℝ) i).integral_comp_comm
-          (hi.apply_continuousLinearMap v)).symm
-      have hpt : ∀ p, F' 0 p v i
-          = ∑ j, v j * (p i * p j * (boseSlope (ε (radius p) / T) / T)) := by
-        intro p
-        have e : F' 0 p = (boseSlope (ε (radius p) / T) / T) • (D p).smulRight p := by
-          simp only [hF', dotProduct_zero, sub_zero]
-        rw [e]
-        simp only [FunLike.coe_smul, Pi.smul_apply, ContinuousLinearMap.smulRight_apply, hDv,
-          smul_eq_mul, dotProduct, Finset.sum_mul, Finset.mul_sum]
-        exact Finset.sum_congr rfl fun j _ => by ring
-      rw [hcomp]
-      simp only [hpt]
-      rw [integral_finsetSum _ fun j _ => (hiso j).1.const_mul _]
-      simp only [integral_const_mul, (hiso _).2, mul_ite, mul_zero, Finset.sum_ite_eq,
-        Finset.mem_univ, ite_true, FunLike.coe_smul, ContinuousLinearMap.coe_id', Pi.smul_apply,
-        id_eq, smul_eq_mul]
-      have e : ∫ p : Fin 3 → ℝ, radius p ^ 2 * (boseSlope (ε (radius p) / T) / T)
-          = (∫ p : Fin 3 → ℝ, radius p ^ 2 * boseSlope (ε (radius p) / T)) / T := by
-        rw [← integral_div]
-        exact integral_congr_ae (ae_of_all _ fun p => by ring)
-      rw [e]
-      ring
-    rwa [hval] at hmain
-  · refine hae.mono fun p hp w hw => ?_
-    have hr := radius_pos hp
-    have h0 : 0 < a * radius p := mul_pos ha0 hr
-    have h1 : a * radius p ≤ (ε (radius p) - p ⬝ᵥ w) / T :=
-      drift_argument_ge hε hT (hball w hw)
-    have hs := boseSlope_nonneg (h0.trans_le h1)
-    have hn : ‖p‖ ≤ radius p :=
-      (pi_norm_le_iff_of_nonneg hr.le).2 fun i => abs_apply_le_radius p i
-    have hDn : ‖D p‖ ≤ 3 * radius p := by
-      refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v => ?_
-      rw [hDv, Real.norm_eq_abs, dotProduct]
-      refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
-      have : ∀ i ∈ Finset.univ, |p i * v i| ≤ radius p * ‖v‖ := fun i _ => by
-        rw [abs_mul]
-        exact mul_le_mul (abs_apply_le_radius p i) (norm_le_pi_norm v i) (abs_nonneg _) hr.le
-      refine (Finset.sum_le_sum this).trans_eq ?_
-      rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-      push_cast
-      ring
-    simp only [hF']
-    rw [norm_smul, norm_div, norm_of_nonneg hs, norm_of_nonneg hT.le,
-      ContinuousLinearMap.norm_smulRight_apply, div_mul_eq_mul_div]
-    refine div_le_div_of_nonneg_right ?_ hT.le
-    refine (mul_le_mul (antitoneOn_boseSlope h0 (h0.trans_le h1) h1)
-      (mul_le_mul hDn hn (norm_nonneg _) (by positivity)) (by positivity)
-      (boseSlope_nonneg h0)).trans_eq ?_
-    ring
-  · refine hae.mono fun p hp w hw => ?_
-    have hr := radius_pos hp
-    have h0 : 0 < (ε (radius p) - p ⬝ᵥ w) / T :=
-      (mul_pos ha0 hr).trans_le (drift_argument_ge hε hT (hball w hw))
-    have hd : HasFDerivAt (fun w : Fin 3 → ℝ => (ε (radius p) - p ⬝ᵥ w) / T)
-        (-(T⁻¹ • D p)) w := by
-      have h := ((D p).hasFDerivAt (x := w)).const_sub (ε (radius p)) |>.mul_const T⁻¹
-      simp only [hDv, ← div_eq_mul_inv] at h
-      rwa [smul_neg] at h
-    have h := ((hasDerivAt_bose h0.ne').comp_hasFDerivAt w hd).smul_const p
-    refine h.congr_fderiv (ContinuousLinearMap.ext fun v => ?_)
-    simp only [hF', ContinuousLinearMap.smulRight_apply, FunLike.coe_smul, FunLike.coe_neg,
-      Pi.smul_apply, Pi.neg_apply, smul_eq_mul, smul_smul]
-    congr 1
-    ring
+  have hF0 : Integrable fun p : Fin 3 → ℝ => bose ((ε (radius p) - p ⬝ᵥ 0) / T) • p := by
+    have hm := hFm 0
+    simp only [dotProduct_zero, sub_zero] at hm ⊢
+    exact integrable_bose_smul hc hT hε hm
+  have hbound : ∀ᵐ p : Fin 3 → ℝ, ∀ w ∈ Metric.ball (0 : Fin 3 → ℝ) (c / 4),
+      ‖driftDeriv ε T w p‖ ≤ 3 * (radius p ^ 2 * boseSlope (a * radius p)) / T :=
+    hae.mono fun p hp w hw => norm_driftDeriv_le hc hT hε hp (hball w hw)
+  have hdiff : ∀ᵐ p : Fin 3 → ℝ, ∀ w ∈ Metric.ball (0 : Fin 3 → ℝ) (c / 4),
+      HasFDerivAt (fun w : Fin 3 → ℝ => bose ((ε (radius p) - p ⬝ᵥ w) / T) • p)
+        (driftDeriv ε T w p) w :=
+    hae.mono fun p hp w hw => hasFDerivAt_bose_drift_smul
+      ((mul_pos ha0 (radius_pos hp)).trans_le (drift_argument_ge hε hT (hball w hw))).ne'
+  have hmain := hasFDerivAt_integral_of_dominated_of_fderiv_le (𝕜 := ℝ)
+    (x₀ := (0 : Fin 3 → ℝ)) (Metric.ball_mem_nhds 0 (by positivity : (0 : ℝ) < c / 4))
+    (.of_forall hFm) hF0 hF'm hbound hb hdiff
+  have hi : Integrable fun p : Fin 3 → ℝ => driftDeriv ε T 0 p :=
+    hb.mono' hF'm (hbound.mono fun p h => h 0 (Metric.mem_ball_self (by positivity)))
+  rwa [integral_driftDeriv_zero hc hT hεc hε hi] at hmain
 
 end PhysicsMath.Mathematics

@@ -68,6 +68,11 @@ noncomputable def poissonProb (m : ℝ) (n : ℕ) : ℝ := exp (-m) * m ^ n / n 
 /-- Poisson's probabilities add up to `1`. -/
 theorem hasSum_poissonProb (m : ℝ) : HasSum (poissonProb m) 1 := hasSum_poisson m
 
+/-- These are the probabilities of Mathlib's Poisson measure. -/
+theorem poissonMeasure_real_singleton_eq_poissonProb (r : NNReal) (n : ℕ) :
+    (ProbabilityTheory.poissonMeasure r).real {n} = poissonProb r n :=
+  ProbabilityTheory.poissonMeasure_real_singleton r n
+
 /-- **Many bacteria, each with a small probability**: the binomial distribution of the number of
 mutants tends to Poisson's. -/
 theorem tendsto_binomial_poisson (m : ℝ) (k : ℕ) :

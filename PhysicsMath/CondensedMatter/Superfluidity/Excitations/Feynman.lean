@@ -1,5 +1,8 @@
 module
 
+public import PhysicsMath.Mathematics.ComplexPartialDeriv
+public import PhysicsMath.Mathematics.ComplexFields
+public import PhysicsMath.Mathematics.ProductRule
 public import Mathlib.Analysis.Calculus.FDeriv.Star
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import PhysicsMath.Mathematics.PartialDeriv
@@ -109,23 +112,6 @@ private theorem contDiff_ofReal_comp (hΦ : ContDiff ℝ 2 Φ) :
     ContDiff ℝ 2 fun x => (Φ x : ℂ) :=
   Complex.ofRealCLM.contDiff.comp hΦ
 
-private theorem partialDeriv_ofReal_comp (hΦ : Differentiable ℝ Φ) (i : Fin (N * 3))
-    (x : BoxConfiguration N) :
-    partialDeriv i (fun y => (Φ y : ℂ)) x = ((partialDeriv i Φ x : ℝ) : ℂ) :=
-  partialDeriv_clm_comp Complex.ofRealCLM (hΦ x) i
-
-private theorem partialDeriv_mul' {f g : BoxConfiguration N → ℂ} {x : BoxConfiguration N}
-    (hf : DifferentiableAt ℝ f x) (hg : DifferentiableAt ℝ g x) (i : Fin (N * 3)) :
-    partialDeriv i (fun y => f y * g y) x
-      = partialDeriv i f x * g x + f x * partialDeriv i g x := by
-  simp only [partialDeriv, fderiv_fun_mul hf hg, _root_.add_apply, _root_.smul_apply, smul_eq_mul]
-  ring
-
-private theorem partialDeriv_conj {f : BoxConfiguration N → ℂ} {x : BoxConfiguration N}
-    (hf : DifferentiableAt ℝ f x) (i : Fin (N * 3)) :
-    partialDeriv i (fun y => conj (f y)) x = conj (partialDeriv i f x) :=
-  partialDeriv_clm_comp (Complex.conjCLE : ℂ →L[ℝ] ℂ) hf i
-
 /-- The Laplacian of a product. -/
 private theorem configurationLaplacian_mul {f g : BoxConfiguration N → ℂ} (hf : ContDiff ℝ 2 f)
     (hg : ContDiff ℝ 2 g) (x : BoxConfiguration N) :
@@ -143,9 +129,9 @@ private theorem configurationLaplacian_mul {f g : BoxConfiguration N → ℂ} (h
   refine Finset.sum_congr rfl fun i _ => ?_
   have h : partialDeriv i (fun y => f y * g y)
       = fun y => partialDeriv i f y * g y + f y * partialDeriv i g y :=
-    funext fun y => partialDeriv_mul' (hf1 y) (hg1 y) i
+    funext fun y => partialDeriv_mul (hf1 y) (hg1 y)
   rw [h, partialDeriv_add ((hf2 i x).fun_mul (hg1 x)) ((hf1 x).fun_mul (hg2 i x)),
-    partialDeriv_mul' (hf2 i x) (hg1 x), partialDeriv_mul' (hf1 x) (hg2 i x)]
+    partialDeriv_mul (hf2 i x) (hg1 x), partialDeriv_mul (hf1 x) (hg2 i x)]
   ring
 
 /-- **The ground state transformation**: `⟨FΦ, (H - E₀) FΦ⟩ = (ħ²/2m) ∫ |∇F|² Φ²`. -/
@@ -186,8 +172,8 @@ theorem excitationForm_mul (hL : 0 < L) (h : IsPositiveGroundState ħ m L E₀ V
         ((hφ1 x).mul (hφ1 x)).mul hd
       have hc : DifferentiableAt ℝ (fun y => conj (F y)) x :=
         (Complex.conjCLE : ℂ →L[ℝ] ℂ).differentiableAt.comp x (hF1 x)
-      rw [hg, partialDeriv_mul' hc h2, partialDeriv_conj (hF1 x),
-        partialDeriv_mul' ((hφ1 x).fun_mul (hφ1 x)) hd, partialDeriv_mul' (hφ1 x) (hφ1 x),
+      rw [hg, partialDeriv_mul hc h2, partialDeriv_conj (hF1 x),
+        partialDeriv_mul ((hφ1 x).fun_mul (hφ1 x)) hd, partialDeriv_mul (hφ1 x) (hφ1 x),
         Complex.ofReal_mul, Complex.ofReal_pow, Complex.ofReal_pow, ← Complex.conj_mul']
       simp only [hφ]
       ring
@@ -195,10 +181,10 @@ theorem excitationForm_mul (hL : 0 < L) (h : IsPositiveGroundState ħ m L E₀ V
       simp only [configurationLaplacian, Complex.ofReal_sum]
       refine Finset.sum_congr rfl fun i _ => ?_
       have e : partialDeriv i φ = fun y => ((partialDeriv i Φ y : ℝ) : ℂ) :=
-        funext fun y => partialDeriv_ofReal_comp hΦ1 i y
+        funext fun y => partialDeriv_ofReal (hΦ1 y) i
       rw [e]
-      exact partialDeriv_ofReal_comp
-        ((contDiff_partialDeriv (n := 1) h.contDiff).differentiable one_ne_zero) i x
+      exact partialDeriv_ofReal
+        ((contDiff_partialDeriv (n := 1) h.contDiff).differentiable one_ne_zero x) i
     have hS : -((ħ ^ 2 / (2 * m) : ℝ) : ℂ) * configurationLaplacian φ x + V x * φ x
         = E₀ * φ x := by
       have hc := congrArg (fun r : ℝ => (r : ℂ)) (h.schrodinger x)
@@ -356,23 +342,6 @@ theorem excitationForm_densityWave (hL : 0 < L) (h : IsPositiveGroundState ħ m 
   congr 1
   ring
 
-private theorem integral_pos_of_periodBox (hL : 0 < L) {f : BoxConfiguration N → ℝ}
-    (hf : Continuous f) (h0 : ∀ x, 0 ≤ f x) (h : f 0 ≠ 0) :
-    0 < ∫ x in periodBox (fun _ => L), f x := by
-  rw [setIntegral_pos_iff_support_of_nonneg_ae (ae_of_all _ h0) (integrableOn_periodBox hf)]
-  set U : Set (BoxConfiguration N) := support f ∩ univ.pi fun _ => Ioo 0 L with hU
-  have hUo : IsOpen U :=
-    hf.isOpen_support.inter (isOpen_set_pi finite_univ fun _ _ => isOpen_Ioo)
-  have hUne : U.Nonempty := by
-    have hcl : (0 : BoxConfiguration N) ∈ closure (univ.pi fun _ => Ioo 0 L) := by
-      rw [closure_pi_set]
-      intro i _
-      rw [closure_Ioo hL.ne]
-      exact ⟨le_rfl, hL.le⟩
-    exact mem_closure_iff.1 hcl _ hf.isOpen_support h
-  refine lt_of_lt_of_le (hUo.measure_pos volume hUne) (measure_mono ?_)
-  exact inter_subset_inter_right _ (pi_mono fun _ _ => Ioo_subset_Ico_self)
-
 /-- The norm of Feynman's state is `N S(Q) ⟨Φ, Φ⟩`, and it is not zero. -/
 theorem waveNormSq_densityWave [NeZero N] (hL : 0 < L) (h : IsPositiveGroundState ħ m L E₀ V Φ)
     (Q : Fin 3 → ℝ) :
@@ -381,7 +350,7 @@ theorem waveNormSq_densityWave [NeZero N] (hL : 0 < L) (h : IsPositiveGroundStat
       ∧ 0 < waveNormSq L (fun x => densityWave (N := N) Q x * Φ x) := by
   have hN : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne N)
   have hΦ : 0 < ∫ x in periodBox (fun _ => L), Φ x ^ 2 :=
-    integral_pos_of_periodBox hL (h.contDiff.continuous.pow 2) (fun _ => sq_nonneg _)
+    setIntegral_periodBox_pos (fun _ => hL) (h.contDiff.continuous.pow 2) (fun _ => sq_nonneg _)
       (pow_ne_zero 2 (h.pos 0).ne')
   have e : waveNormSq L (fun x => densityWave Q x * Φ x)
       = ∫ x in periodBox (fun _ => L), ‖densityWave Q x‖ ^ 2 * Φ x ^ 2 := by
@@ -392,7 +361,7 @@ theorem waveNormSq_densityWave [NeZero N] (hL : 0 < L) (h : IsPositiveGroundStat
     have := hΦ.ne'
     field_simp
   · rw [e]
-    refine integral_pos_of_periodBox hL
+    refine setIntegral_periodBox_pos (fun _ => hL)
       (((contDiff_densityWave Q).continuous.norm.pow 2).mul (h.contDiff.continuous.pow 2))
       (fun _ => mul_nonneg (sq_nonneg _) (sq_nonneg _)) ?_
     have h0 : densityWave (N := N) Q 0 = N := by

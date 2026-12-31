@@ -1,6 +1,7 @@
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+public import PhysicsMath.Mathematics.CosineMoments
 public import PhysicsMath.StatisticalMechanics.SelfOrganization.AmplitudeEquations.MeanSquare
 public import PhysicsMath.StatisticalMechanics.SelfOrganization.AmplitudeEquations.Modes
 
@@ -67,65 +68,29 @@ theorem neg_le_ginzburgLandauEnergy {v : ℝ → ℂ} (hv : ContDiff ℝ 1 v) (h
 
 /-! ### Decrease along solutions -/
 
-/-- **The energy decreases at the rate `2 ∫|∂ₜA|²`** along periodic solutions. -/
-theorem IsForwardGinzburgLandauSolution.hasDerivAt_energy
-    (h : IsForwardGinzburgLandauSolution 0 0 A)
-    (hp : ∀ t, 0 ≤ t → Function.Periodic (A t) L) {t : ℝ} (ht : 0 ≤ t) :
+/-- The derivative of the energy of a twice continuously differentiable field, before any
+equation of motion is used. -/
+private theorem hasDerivAt_ginzburgLandauEnergy (L : ℝ) {Dt M : ℝ × ℝ → ℂ}
+    (cA : Continuous (Function.uncurry A)) (cDt : Continuous Dt) (cM : Continuous M)
+    (cDx : Continuous fun p : ℝ × ℝ => deriv (A p.1) p.2)
+    (dt : ∀ s x, HasDerivAt (fun s => A s x) (Dt (s, x)) s)
+    (dxt : ∀ s x, HasDerivAt (fun s => deriv (A s) x) (M (s, x)) s) (t : ℝ) :
     HasDerivAt (fun s => ginzburgLandauEnergy L (A s))
-      (-(2 * ∫ x in (0 : ℝ)..L, normSq (deriv (fun s => A s x) t))) t := by
-  set G := Function.uncurry A with hG
-  have G2 : ContDiff ℝ 2 G := h.contDiff
-  have F1 : ContDiff ℝ 1 (fderiv ℝ G) := G2.fderiv_right (by norm_num)
-  set Dt : ℝ × ℝ → ℂ := fun p => fderiv ℝ G p (1, 0) with hDt
-  set Dx : ℝ × ℝ → ℂ := fun p => fderiv ℝ G p (0, 1) with hDx
-  set M : ℝ × ℝ → ℂ := fun p => fderiv ℝ (fderiv ℝ G) p (1, 0) (0, 1) with hM
-  have cDt : Continuous Dt := F1.continuous.clm_apply continuous_const
-  have cDx : Continuous Dx := F1.continuous.clm_apply continuous_const
-  have cM : Continuous M :=
-    ((F1.continuous_fderiv one_ne_zero).clm_apply continuous_const).clm_apply continuous_const
-  have cG : Continuous G := G2.continuous
-  have path1 : ∀ s x : ℝ, HasDerivAt (fun s => (s, x)) ((1 : ℝ), (0 : ℝ)) s := fun s x =>
-    (hasDerivAt_id s).prodMk (hasDerivAt_const s x)
-  have path2 : ∀ s x : ℝ, HasDerivAt (fun x => (s, x)) ((0 : ℝ), (1 : ℝ)) x := fun s x =>
-    (hasDerivAt_const x s).prodMk (hasDerivAt_id x)
-  have dt : ∀ s x, HasDerivAt (fun s => A s x) (Dt (s, x)) s := fun s x =>
-    (G2.differentiable two_ne_zero (s, x)).hasFDerivAt.comp_hasDerivAt (f := fun s => (s, x)) s
-      (path1 s x)
-  have dx : ∀ s x, HasDerivAt (A s) (Dx (s, x)) x := fun s x =>
-    (G2.differentiable two_ne_zero (s, x)).hasFDerivAt.comp_hasDerivAt (f := fun x => (s, x)) x
-      (path2 s x)
-  have dF : ∀ p, HasFDerivAt (fderiv ℝ G) (fderiv ℝ (fderiv ℝ G) p) p := fun p =>
-    (F1.differentiable one_ne_zero p).hasFDerivAt
-  have dxt : ∀ s x, HasDerivAt (fun s => Dx (s, x)) (M (s, x)) s := fun s x => by
-    have := ((dF (s, x)).comp_hasDerivAt (f := fun s => (s, x)) s (path1 s x)).clm_apply
-      (hasDerivAt_const s ((0 : ℝ), (1 : ℝ)))
-    exact this.congr_deriv (by simp only [map_zero, add_zero, hM])
-  have dtx : ∀ s x, HasDerivAt (fun x => Dt (s, x)) (M (s, x)) x := fun s x => by
-    have := ((dF (s, x)).comp_hasDerivAt (f := fun x => (s, x)) x (path2 s x)).clm_apply
-      (hasDerivAt_const x ((1 : ℝ), (0 : ℝ)))
-    simp only [map_zero, add_zero] at this
-    refine this.congr_deriv ?_
-    exact (G2.contDiffAt.isSymmSndFDerivAt (by simp)).eq _ _
-  set F' : ℝ → ℝ → ℝ := fun s x => 2 * (conj (Dx (s, x)) * M (s, x)).re
+      (∫ x in (0 : ℝ)..L, (2 * (conj (deriv (A t) x) * M (t, x)).re
+        - 2 * ((conj (A t x) - (normSq (A t x) : ℂ) * conj (A t x)) * Dt (t, x)).re)) t := by
+  set F' : ℝ → ℝ → ℝ := fun s x => 2 * (conj (deriv (A s) x) * M (s, x)).re
     - 2 * (conj (A s x) * Dt (s, x)).re
     + 2 * normSq (A s x) * (2 * (conj (A s x) * Dt (s, x)).re) / 2 with hF'
-  have e : (fun s => ginzburgLandauEnergy L (A s))
-      = fun s => ∫ x in (0 : ℝ)..L, (normSq (Dx (s, x)) - normSq (A s x)
-          + normSq (A s x) ^ 2 / 2) := funext fun s => by
-    refine intervalIntegral.integral_congr fun x _ => ?_
-    simp only [(dx s x).deriv]
-  have cA : ∀ s, Continuous (A s) := fun s => cG.comp (Continuous.prodMk_right s)
+  have cAs : ∀ s, Continuous (A s) := fun s => cA.comp (Continuous.prodMk_right s)
   have d := hasDerivAt_intervalIntegral_of_continuous (a := 0) (b := L)
-    (F := fun s x => normSq (Dx (s, x)) - normSq (A s x) + normSq (A s x) ^ 2 / 2) (F' := F')
+    (F := fun s x => normSq (deriv (A s) x) - normSq (A s x) + normSq (A s x) ^ 2 / 2) (F' := F')
     (fun s => by
-      have c0 : Continuous fun x => normSq (A s x) := continuous_normSq.comp (cA s)
-      have c1 : Continuous fun x => normSq (Dx (s, x)) :=
+      have c0 : Continuous fun x => normSq (A s x) := continuous_normSq.comp (cAs s)
+      have c1 : Continuous fun x => normSq (deriv (A s) x) :=
         continuous_normSq.comp (cDx.comp (Continuous.prodMk_right s))
       exact (c1.sub c0).add ((c0.pow 2).div_const 2))
     (by
-      have a := cG
-      rw [hG] at a
-      unfold Function.uncurry at a ⊢
+      unfold Function.uncurry at cA ⊢
       simp only [hF']
       fun_prop)
     (fun s x => by
@@ -134,41 +99,49 @@ theorem IsForwardGinzburgLandauSolution.hasDerivAt_energy
       simp only [hF']
       push_cast
       ring) t
-  rw [e]
-  refine d.congr_deriv ?_
+  refine d.congr_deriv (intervalIntegral.integral_congr fun x _ => ?_)
+  simp only [hF', sub_mul, sub_re, mul_assoc, re_ofReal_mul]
+  ring
+
+/-- **The energy decreases at the rate `2 ∫|∂ₜA|²`** along periodic solutions. -/
+theorem IsForwardGinzburgLandauSolution.hasDerivAt_energy
+    (h : IsForwardGinzburgLandauSolution 0 0 A)
+    (hp : ∀ t, 0 ≤ t → Function.Periodic (A t) L) {t : ℝ} (ht : 0 ≤ t) :
+    HasDerivAt (fun s => ginzburgLandauEnergy L (A s))
+      (-(2 * ∫ x in (0 : ℝ)..L, normSq (deriv (fun s => A s x) t))) t := by
+  obtain ⟨Dt, M, cDt, cM, cDx, dt, -, dtx, dxt⟩ := exists_mixed_deriv_of_contDiff_two h.contDiff
+  refine (hasDerivAt_ginzburgLandauEnergy L h.contDiff.continuous cDt cM cDx dt dxt t).congr_deriv
+    ?_
   simp only [(dt t _).deriv]
-  have c0 := cA t
-  have cx : Continuous fun x => Dx (t, x) := cDx.comp (Continuous.prodMk_right t)
+  have c2 : ContDiff ℝ 2 (A t) := h.contDiff.comp (contDiff_prodMk_right t)
+  have c0 : Continuous (A t) := c2.continuous
+  have cx : Continuous (deriv (A t)) := cDx.comp (Continuous.prodMk_right t)
   have ct : Continuous fun x => Dt (t, x) := cDt.comp (Continuous.prodMk_right t)
   have cm : Continuous fun x => M (t, x) := cM.comp (Continuous.prodMk_right t)
-  have c2 : ContDiff ℝ 2 (A t) := G2.comp (contDiff_prodMk_right t)
-  have e2 : (fun x => Dx (t, x)) = deriv (A t) := funext fun x => (dx t x).deriv.symm
-  have dxx : ∀ x, HasDerivAt (fun x => Dx (t, x)) (iteratedDeriv 2 (A t) x) x := fun x => by
+  have dxx : ∀ x, HasDerivAt (deriv (A t)) (iteratedDeriv 2 (A t) x) x := fun x => by
     have c1 : ContDiff ℝ 1 (deriv (A t)) :=
       (c2.of_le (by norm_num : (1 + 1 : WithTop ℕ∞) ≤ 2)).deriv'
-    rw [e2, iteratedDeriv_succ, iteratedDeriv_one]
+    rw [iteratedDeriv_succ, iteratedDeriv_one]
     exact (c1.differentiable one_ne_zero x).hasDerivAt
   have cxx : Continuous (iteratedDeriv 2 (A t)) := c2.continuous_iteratedDeriv 2 le_rfl
-  have perA : A t L = A t 0 := by simpa using hp t ht 0
-  have perx : Dx (t, L) = Dx (t, 0) := by
-    rw [congrFun e2 L, congrFun e2 0]
+  have perx : deriv (A t) L = deriv (A t) 0 := by
     simpa using periodic_deriv (hp t ht) 0
   have pert : Dt (t, L) = Dt (t, 0) := by
-    have h1 := dt t L
     have h2 : (fun s => A s L) =ᶠ[𝓝[Ici 0] t] fun s => A s 0 := by
       filter_upwards [self_mem_nhdsWithin] with s hs
       simpa using hp s hs 0
-    exact (uniqueDiffOn_Ici 0 t ht).eq_deriv _ h1.hasDerivWithinAt
+    exact (uniqueDiffOn_Ici 0 t ht).eq_deriv _ (dt t L).hasDerivWithinAt
       ((dt t 0).hasDerivWithinAt.congr_of_eventuallyEq h2
         (by simpa using hp t ht 0))
-  have dc : ∀ x, HasDerivAt (fun x => conj (Dx (t, x))) (conj (iteratedDeriv 2 (A t) x)) x :=
+  have dc : ∀ x, HasDerivAt (fun x => conj (deriv (A t) x))
+      (conj (iteratedDeriv 2 (A t) x)) x :=
     fun x => conjCLE.toContinuousLinearMap.hasFDerivAt.comp_hasDerivAt x (dxx x)
-  have parts : ∫ x in (0 : ℝ)..L, conj (Dx (t, x)) * M (t, x)
+  have parts : ∫ x in (0 : ℝ)..L, conj (deriv (A t) x) * M (t, x)
       = -∫ x in (0 : ℝ)..L, conj (iteratedDeriv 2 (A t) x) * Dt (t, x) := by
     rw [integral_mul_deriv_eq_deriv_mul (fun x _ => dc x) (fun x _ => dtx t x)
       ((continuous_conj.comp cxx).intervalIntegrable _ _) (cm.intervalIntegrable _ _)]
     simp only [perx, pert, sub_self, zero_sub]
-  have k1 : Continuous fun x => conj (Dx (t, x)) * M (t, x) := (continuous_conj.comp cx).mul cm
+  have k1 : Continuous fun x => conj (deriv (A t) x) * M (t, x) := (continuous_conj.comp cx).mul cm
   have k2 : Continuous fun x => conj (iteratedDeriv 2 (A t) x) * Dt (t, x) :=
     (continuous_conj.comp cxx).mul ct
   have k3 : Continuous fun x => (conj (A t x) - (normSq (A t x) : ℂ) * conj (A t x)) * Dt (t, x) :=
@@ -177,11 +150,7 @@ theorem IsForwardGinzburgLandauSolution.hasDerivAt_energy
   have re : ∀ f : ℝ → ℂ, Continuous f →
       ∫ x in (0 : ℝ)..L, (f x).re = (∫ x in (0 : ℝ)..L, f x).re := fun f hf =>
     reCLM.intervalIntegral_comp_comm (hf.intervalIntegrable _ _)
-  have split : F' t = fun x => 2 * (conj (Dx (t, x)) * M (t, x)).re
-      - 2 * ((conj (A t x) - (normSq (A t x) : ℂ) * conj (A t x)) * Dt (t, x)).re := by
-    funext x
-    simp only [hF', sub_mul, sub_re, mul_assoc, re_ofReal_mul]
-    ring
+  -- the equation of motion
   have total : ∀ x, normSq (Dt (t, x))
       = (conj (iteratedDeriv 2 (A t) x) * Dt (t, x)).re
         + ((conj (A t x) - (normSq (A t x) : ℂ) * conj (A t x)) * Dt (t, x)).re := by
@@ -195,7 +164,7 @@ theorem IsForwardGinzburgLandauSolution.hasDerivAt_energy
       simp only [map_sub, map_add, map_mul, conj_ofReal]
       ring
     rw [← add_re, ← add_mul, ← this, ← normSq_eq_conj_mul_self, ofReal_re]
-  have r1 : Continuous fun x => 2 * (conj (Dx (t, x)) * M (t, x)).re :=
+  have r1 : Continuous fun x => 2 * (conj (deriv (A t) x) * M (t, x)).re :=
     continuous_const.mul (continuous_re.comp k1)
   have r2 : Continuous fun x => (conj (iteratedDeriv 2 (A t) x) * Dt (t, x)).re :=
     continuous_re.comp k2
@@ -206,7 +175,7 @@ theorem IsForwardGinzburgLandauSolution.hasDerivAt_energy
       2 * ((conj (A t x) - (normSq (A t x) : ℂ) * conj (A t x)) * Dt (t, x)).re :=
     continuous_const.mul r3
   simp only [total]
-  rw [split, integral_sub (r1.intervalIntegrable _ _) (r3'.intervalIntegrable _ _),
+  rw [integral_sub (r1.intervalIntegrable _ _) (r3'.intervalIntegrable _ _),
     integral_add (r2.intervalIntegrable _ _) (r3.intervalIntegrable _ _),
     intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul, re _ k1, re _ k2,
     parts, neg_re]
@@ -224,58 +193,6 @@ theorem IsForwardGinzburgLandauSolution.antitoneOn_energy
     (integral_nonneg hL fun _ _ => normSq_nonneg _))
 
 /-! ### Eckhaus-unstable patterns are not minima -/
-
-private theorem integral_cos_powers {m : ℕ} (hm : m ≠ 0) (hL : 0 < L)
-    (hk : k = 2 * Real.pi * m / L) (c₀ c₁ c₂ c₃ c₄ : ℝ) :
-    ∫ x in (0 : ℝ)..L, (c₀ + c₁ * Real.cos (k * x) + c₂ * Real.cos (k * x) ^ 2
-        + c₃ * Real.cos (k * x) ^ 3 + c₄ * Real.cos (k * x) ^ 4)
-      = L * (c₀ + c₂ / 2 + 3 * c₄ / 8) := by
-  have k0 : k ≠ 0 := by
-    have : (m : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hm
-    have := Real.pi_ne_zero
-    have := hL.ne'
-    rw [hk]
-    positivity
-  have kL : k * L = (2 * m : ℕ) * Real.pi := by
-    rw [hk, div_mul_cancel₀ _ hL.ne']
-    push_cast
-    ring
-  have s : Real.sin (k * L) = 0 := by rw [kL]; exact Real.sin_nat_mul_pi _
-  have pow : ∀ n : ℕ, ∫ x in (0 : ℝ)..L, Real.cos (k * x) ^ n
-      = k⁻¹ * ∫ x in (0 : ℝ)..(k * L), Real.cos x ^ n := fun n => by
-    rw [integral_comp_mul_left (fun x => Real.cos x ^ n) k0, mul_zero, smul_eq_mul]
-  have I0 : ∫ x in (0 : ℝ)..L, Real.cos (k * x) ^ 0 = L := by simp
-  have I1 : ∫ x in (0 : ℝ)..L, Real.cos (k * x) ^ 1 = 0 := by
-    rw [pow]
-    simp [s]
-  have I2 : ∫ x in (0 : ℝ)..L, Real.cos (k * x) ^ 2 = L / 2 := by
-    rw [pow, integral_cos_sq, s, Real.sin_zero]
-    field_simp
-    ring
-  have I3 : ∫ x in (0 : ℝ)..L, Real.cos (k * x) ^ 3 = 0 := by
-    rw [pow, integral_cos_pow, s, Real.sin_zero]
-    simp [s]
-  have I4 : ∫ x in (0 : ℝ)..L, Real.cos (k * x) ^ 4 = 3 * L / 8 := by
-    rw [pow, integral_cos_pow, integral_cos_sq, s, Real.sin_zero]
-    push_cast
-    field_simp
-    ring
-  have i : ∀ (c : ℝ) (n : ℕ),
-      IntervalIntegrable (fun x => c * Real.cos (k * x) ^ n) volume 0 L := fun c n =>
-    (by fun_prop : Continuous fun x => c * Real.cos (k * x) ^ n).intervalIntegrable _ _
-  have e : (fun x => c₀ + c₁ * Real.cos (k * x) + c₂ * Real.cos (k * x) ^ 2
-        + c₃ * Real.cos (k * x) ^ 3 + c₄ * Real.cos (k * x) ^ 4)
-      = fun x => c₀ * Real.cos (k * x) ^ 0 + c₁ * Real.cos (k * x) ^ 1
-        + c₂ * Real.cos (k * x) ^ 2 + c₃ * Real.cos (k * x) ^ 3 + c₄ * Real.cos (k * x) ^ 4 := by
-    funext x
-    ring
-  rw [e, integral_add ((((i c₀ 0).add (i c₁ 1)).add (i c₂ 2)).add (i c₃ 3)) (i c₄ 4),
-    integral_add (((i c₀ 0).add (i c₁ 1)).add (i c₂ 2)) (i c₃ 3),
-    integral_add ((i c₀ 0).add (i c₁ 1)) (i c₂ 2), integral_add (i c₀ 0) (i c₁ 1),
-    intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul,
-    intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul,
-    intervalIntegral.integral_const_mul, I0, I1, I2, I3, I4]
-  ring
 
 /-- The energy of the disturbed pattern `(R + ε(α cos kx + iβ sin kx)) e^{iqx}`. -/
 private theorem energy_disturbed {m : ℕ} (hm : m ≠ 0) (hL : 0 < L)
@@ -346,7 +263,7 @@ private theorem energy_disturbed {m : ℕ} (hm : m ≠ 0) (hL : 0 < L)
     ring
   rw [ginzburgLandauEnergy]
   simp only [point]
-  rw [integral_cos_powers hm hL hk]
+  rw [integral_quartic_cos hm hL hk]
   ring
 
 /-- **An Eckhaus-unstable pattern is not a local minimum of the energy.** For a wave number

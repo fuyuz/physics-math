@@ -15,6 +15,7 @@ about which code state was stored.
 - `IsCorrectable P E`: some channel restores every code state after the noise
 
 ## Main results
+- `exists_smul_of_recovery`: a recovery inverts each error on the code
 - `knill_condition_of_isCorrectable`: necessity
 - `isCorrectable_of_knill_condition`: sufficiency, with an explicit recovery channel
 - `isCorrectable_iff`: the **Knill–Laflamme theorem**
@@ -49,26 +50,19 @@ def IsCorrectable (P : Op H) (E : ι → Op H) : Prop :=
   ∃ R : SuperOp H H, IsChannel R ∧ ∀ ρ : DensityOperator H, IsCodeState P ρ →
     R (krausMap E ρ.op) = ρ.op
 
-/-- **Necessity**: if the errors can be corrected, then `P (E a)† (E b) P = α a b • P`. -/
-theorem knill_condition_of_isCorrectable {P : Op H} (hP : IsStarProjection P) {E : ι → Op H}
-    (h : IsCorrectable P E) : ∃ α : ι → ι → ℂ, ∀ a b,
-      P * (E a).adjoint * E b * P = α a b • P := by
-  obtain ⟨R, hR, hcorr⟩ := h
-  obtain ⟨n, V, hV, rfl⟩ := (isChannel_iff_kraus R).mp hR
+/-- **A recovery inverts each error on the code**: if the channel with the Kraus operators `V k`
+restores every code state after the errors `E a`, then each `V k (E a)` is a multiple of the
+identity on the code. -/
+theorem exists_smul_of_recovery {P : Op H} (hP : IsStarProjection P) {E : ι → Op H}
+    {κ : Type*} [Fintype κ] {V : κ → H →L[ℂ] H}
+    (hcorr : ∀ ρ : DensityOperator H, IsCodeState P ρ → krausMap V (krausMap E ρ.op) = ρ.op)
+    (k : κ) (a : ι) : ∃ c : ℂ, V k * E a * P = c • P := by
   have hPP : P * P = P := hP.isIdempotentElem.eq
   have hPadj : P.adjoint = P := by
     rw [← ContinuousLinearMap.star_eq_adjoint, hP.isSelfAdjoint.star_eq]
-  -- the recovery restores the pure code states
   have hpure : ∀ ψ : H, P ψ = ψ →
-      ∑ k : Fin n × ι, rankOne ℂ (V k.1 (E k.2 ψ)) (V k.1 (E k.2 ψ)) = rankOne ℂ ψ ψ := by
+      ∑ j : κ × ι, rankOne ℂ (V j.1 (E j.2 ψ)) (V j.1 (E j.2 ψ)) = rankOne ℂ ψ ψ := by
     intro ψ hψ
-    have hstate : ∀ φ : State H, P φ.vec = φ.vec →
-        krausMap V (krausMap E (rankOne ℂ φ.vec φ.vec)) = rankOne ℂ φ.vec φ.vec := by
-      intro φ hφ
-      refine hcorr (ofState φ) ?_
-      change P * rankOne ℂ φ.vec φ.vec * P = rankOne ℂ φ.vec φ.vec
-      rw [ContinuousLinearMap.mul_def, ContinuousLinearMap.mul_def, comp_rankOne, rankOne_comp,
-        hPadj, hφ]
     have hrank : krausMap V (krausMap E (rankOne ℂ ψ ψ)) = rankOne ℂ ψ ψ := by
       by_cases h0 : ψ = 0
       · simp [h0]
@@ -76,6 +70,13 @@ theorem knill_condition_of_isCorrectable {P : Op H} (hP : IsStarProjection P) {E
       let φ : State H := ⟨(‖ψ‖ : ℂ)⁻¹ • ψ, by
         rw [norm_smul, norm_inv, Complex.norm_real, norm_norm,
           inv_mul_cancel₀ (by simpa using h0)]⟩
+      have hφ : P φ.vec = φ.vec := by simp [φ, hψ]
+      have hstate : krausMap V (krausMap E (rankOne ℂ φ.vec φ.vec))
+          = rankOne ℂ φ.vec φ.vec := by
+        refine hcorr (ofState φ) ?_
+        change P * rankOne ℂ φ.vec φ.vec * P = rankOne ℂ φ.vec φ.vec
+        rw [ContinuousLinearMap.mul_def, ContinuousLinearMap.mul_def, comp_rankOne,
+          rankOne_comp, hPadj, hφ]
       have hsq : rankOne ℂ ψ ψ = ((‖ψ‖ : ℂ) * ‖ψ‖) • rankOne ℂ φ.vec φ.vec := by
         have hv : ψ = (‖ψ‖ : ℂ) • φ.vec := by simp [φ, smul_smul, hn]
         refine ContinuousLinearMap.ext fun x => ?_
@@ -84,24 +85,30 @@ theorem knill_condition_of_isCorrectable {P : Op H} (hP : IsStarProjection P) {E
           smul_smul]
         congr 1
         ring
-      rw [hsq, map_smul, map_smul, hstate φ (by simp [φ, hψ])]
+      rw [hsq, map_smul, map_smul, hstate]
     conv_rhs => rw [← hrank]
     rw [krausMap_apply, Fintype.sum_prod_type]
     refine Finset.sum_congr rfl fun k _ => ?_
-    rw [krausMap_apply, ContinuousLinearMap.finsetSum_comp,
-      ContinuousLinearMap.comp_finsetSum]
+    rw [krausMap_apply, ContinuousLinearMap.finsetSum_comp, ContinuousLinearMap.comp_finsetSum]
     refine Finset.sum_congr rfl fun a _ => ?_
     simp only [rankOne_comp, comp_rankOne, ContinuousLinearMap.adjoint_adjoint]
-  -- so each `V k (E a)` is a multiple of the identity on the code
-  have hc : ∀ (k : Fin n) (a : ι), ∃ c : ℂ, V k * E a * P = c • P := by
-    intro k a
-    have hv : ∀ ψ ∈ LinearMap.range (P : H →ₗ[ℂ] H), ∃ c : ℂ, (V k * E a) ψ = c • ψ := by
-      rintro ψ ⟨x, rfl⟩
-      have hψ : P (P x) = P x := by rw [← mul_apply_eq_comp, hPP]
-      exact exists_eq_smul_of_sum_rankOne_eq (fun j : Fin n × ι => V j.1 (E j.2 (P x))) (P x)
-        (hpure (P x) hψ) (k, a)
-    obtain ⟨c, hc⟩ := exists_forall_eq_smul ((V k * E a : Op H) : H →ₗ[ℂ] H) _ hv
-    exact ⟨c, ContinuousLinearMap.ext fun x => hc (P x) ⟨x, rfl⟩⟩
+  have hv : ∀ ψ ∈ LinearMap.range (P : H →ₗ[ℂ] H), ∃ c : ℂ, (V k * E a) ψ = c • ψ := by
+    rintro ψ ⟨x, rfl⟩
+    have hψ : P (P x) = P x := by rw [← mul_apply_eq_comp, hPP]
+    exact exists_eq_smul_of_sum_rankOne_eq (fun j : κ × ι => V j.1 (E j.2 (P x))) (P x)
+      (hpure (P x) hψ) (k, a)
+  obtain ⟨c, hc⟩ := exists_forall_eq_smul ((V k * E a : Op H) : H →ₗ[ℂ] H) _ hv
+  exact ⟨c, ContinuousLinearMap.ext fun x => hc (P x) ⟨x, rfl⟩⟩
+
+/-- **Necessity**: if the errors can be corrected, then `P (E a)† (E b) P = α a b • P`. -/
+theorem knill_condition_of_isCorrectable {P : Op H} (hP : IsStarProjection P) {E : ι → Op H}
+    (h : IsCorrectable P E) : ∃ α : ι → ι → ℂ, ∀ a b,
+      P * (E a).adjoint * E b * P = α a b • P := by
+  obtain ⟨R, hR, hcorr⟩ := h
+  obtain ⟨n, V, hV, rfl⟩ := (isChannel_iff_kraus R).mp hR
+  have hPP : P * P = P := hP.isIdempotentElem.eq
+  -- each `V k (E a)` is a multiple of the identity on the code
+  have hc := fun k a => exists_smul_of_recovery hP hcorr k a
   choose c hc using hc
   refine ⟨fun a b => ∑ k, conj (c k a) * c k b, fun a b => ?_⟩
   have h1 : P * (E a).adjoint * E b * P = ∑ k, star (V k * E a * P) * (V k * E b * P) := by
@@ -116,28 +123,27 @@ theorem knill_condition_of_isCorrectable {P : Op H} (hP : IsStarProjection P) {E
   rw [hc, hc, star_smul, hP.isSelfAdjoint.star_eq, smul_mul_smul_comm, hPP]
   rfl
 
-/-- A recovery channel for errors `F k` whose images of the code are orthogonal,
-`P (F k)† (F l) P = δ k l • d l • P`, with `∑ k, d k = 1`: it undoes each error, and sends
-everything outside their images to the unit vector `ψ`. The errors `E a` only have to act on code
-states as the errors `F k` do. -/
-private theorem isCorrectable_of_orthogonal_errors {κ : Type*} [Fintype κ] [DecidableEq κ]
-    {P : Op H} (hP : IsStarProjection P) {E : ι → Op H} (F : κ → Op H) {d : κ → ℝ}
-    (hd0 : ∀ k, 0 ≤ d k)
-    (hPFP : ∀ k l, P * star (F k) * F l * P = (if k = l then (d l : ℂ) else 0) • P)
-    (htot : ∑ k, (d k : ℂ) = 1) {ψ : H} (hψ1 : ‖ψ‖ = 1)
-    (hrot : ∀ ρ : DensityOperator H, IsCodeState P ρ →
-      krausMap E ρ.op = ∑ k, F k * ρ.op * star (F k)) : IsCorrectable P E := by
-  classical
+omit [FiniteDimensional ℂ H] in
+/-- **Errors with orthogonal images of the code** are multiples of partial isometries on it: if
+`P (F k)† (F l) P = δ k l • d l • P`, then `F k P = √(d k) W k` with `(W k)† (W l) = δ k l • P`
+for the errors that occur, `d k ≠ 0`, and `W k = 0` for the others. -/
+private theorem exists_partialIsometry_of_orthogonal_errors {κ : Type*} [DecidableEq κ]
+    {P : Op H} (hP : IsStarProjection P) (F : κ → Op H) {d : κ → ℝ} (hd0 : ∀ k, 0 ≤ d k)
+    (hPFP : ∀ k l, P * star (F k) * F l * P = (if k = l then (d l : ℂ) else 0) • P) :
+    ∃ W : κ → Op H, (∀ k, W k * P = W k) ∧ (∀ k, d k = 0 → W k = 0)
+      ∧ (∀ k, (√(d k) : ℂ) • W k = F k * P)
+      ∧ ∀ k l, star (W k) * W l = (if k = l ∧ d l ≠ 0 then (1 : ℂ) else 0) • P := by
   have hPP : P * P = P := hP.isIdempotentElem.eq
   have hPs : star P = P := hP.isSelfAdjoint.star_eq
-  -- the partial isometries from the code to the error subspaces
   set W : κ → Op H := fun k => ((√(d k))⁻¹ : ℂ) • (F k * P) with hW
-  have hWP : ∀ k, W k * P = W k := fun k => by
-    simp only [hW, smul_mul_assoc, mul_assoc, hPP]
   have hsqrt : ∀ k, (√(d k) : ℂ) * √(d k) = d k := fun k => by
     rw [← Complex.ofReal_mul, Real.mul_self_sqrt (hd0 k)]
-  have hsW : ∀ k, (√(d k) : ℂ) • W k = F k * P := fun k => by
-    by_cases h0 : d k = 0
+  have hne : ∀ k, d k ≠ 0 → (√(d k) : ℂ) ≠ 0 := fun k h0 => by
+    rw [Complex.ofReal_ne_zero, Real.sqrt_ne_zero (hd0 k)]
+    exact h0
+  refine ⟨W, fun k => ?_, fun k h0 => by simp [hW, h0], fun k => ?_, fun k l => ?_⟩
+  · simp only [hW, smul_mul_assoc, mul_assoc, hPP]
+  · by_cases h0 : d k = 0
     · have hz : star (F k * P) * (F k * P) = 0 := by
         rw [star_mul, hPs, ← mul_assoc, hPFP, ite_eq_left rfl, h0, Complex.ofReal_zero, zero_smul]
       rw [ContinuousLinearMap.star_eq_adjoint] at hz
@@ -148,13 +154,8 @@ private theorem isCorrectable_of_orthogonal_errors {κ : Type*} [Fintype κ] [De
         rw [ContinuousLinearMap.adjoint_inner_right, inner_zero_right, inner_self_eq_zero] at this
         exact this
       simp [h0, hFP]
-    · have hne : (√(d k) : ℂ) ≠ 0 := by
-        rw [Complex.ofReal_ne_zero, Real.sqrt_ne_zero (hd0 k)]
-        exact h0
-      simp only [hW, smul_smul, mul_inv_cancel₀ hne, one_smul]
-  have hWW : ∀ k l, star (W k) * W l = (if k = l ∧ d l ≠ 0 then (1 : ℂ) else 0) • P := by
-    intro k l
-    have h : star (W k) * W l
+    · simp only [hW, smul_smul, mul_inv_cancel₀ (hne k h0), one_smul]
+  · have h : star (W k) * W l
         = ((√(d k))⁻¹ * (√(d l))⁻¹ : ℂ) • (P * star (F k) * F l * P) := by
       simp only [hW, star_smul, star_mul, hPs, smul_mul_assoc, mul_smul_comm, smul_smul,
         star_inv₀, RCLike.star_def, Complex.conj_ofReal, mul_assoc]
@@ -166,23 +167,32 @@ private theorem isCorrectable_of_orthogonal_errors {κ : Type*} [Fintype κ] [De
     · subst hkl
       by_cases h0 : d k = 0
       · simp [h0]
-      have hne : (√(d k) : ℂ) ≠ 0 := by
-        rw [Complex.ofReal_ne_zero, Real.sqrt_ne_zero (hd0 k)]
-        exact h0
+      have := hne k h0
       rw [ite_eq_left rfl, ite_eq_left ⟨rfl, h0⟩, Complex.ofReal_inv, ← hsqrt]
       field_simp
     · simp [hkl]
-  -- the recovery: undo `W k`, and send everything else to `ψ`
+
+/-- **One channel undoes all partial isometries with orthogonal images**: it applies `(W k)†` and
+sends everything outside the images to the unit vector `ψ`. The indices `k` with `s k` false stand
+for vanishing operators. -/
+private theorem exists_channel_undoing {κ : Type*} [Fintype κ] [DecidableEq κ] {P : Op H}
+    (hP : IsStarProjection P) {W : κ → Op H} {s : κ → Prop} [DecidablePred s]
+    (hWP : ∀ k, W k * P = W k) (hW0 : ∀ k, ¬s k → W k = 0)
+    (hWW : ∀ k l, star (W k) * W l = (if k = l ∧ s l then (1 : ℂ) else 0) • P)
+    {ψ : H} (hψ1 : ‖ψ‖ = 1) :
+    ∃ R : SuperOp H H, IsChannel R ∧ ∀ ρ : DensityOperator H, IsCodeState P ρ →
+      ∀ k, s k → R (W k * ρ.op * star (W k)) = ρ.op := by
+  classical
+  have hPP : P * P = P := hP.isIdempotentElem.eq
   set Q : Op H := 1 - ∑ k, W k * star (W k) with hQ
   have hWWW : ∀ k l, W k * star (W k) * W l = if k = l then W l else 0 := by
     intro k l
     rw [mul_assoc, hWW, mul_smul_comm, hWP]
     by_cases hkl : k = l
     · subst hkl
-      by_cases h0 : d k = 0
-      · have : W k = 0 := by simp [hW, h0]
-        simp [this]
+      by_cases h0 : s k
       · simp [h0]
+      · simp [hW0 k h0]
     · simp [hkl]
   have hQW : ∀ l, Q * W l = 0 := fun l => by
     rw [hQ, sub_mul, one_mul, Finset.sum_mul]
@@ -213,53 +223,70 @@ private theorem isCorrectable_of_orthogonal_errors {κ : Type*} [Fintype κ] [De
     rw [Fintype.sum_sum_type]
     simp only [hR, Sum.elim_inl, Sum.elim_inr, star_star, hrest]
     rw [hQ, add_sub_cancel]
-  refine ⟨krausMap R, isChannel_krausMap R hRR, fun ρ hρ => ?_⟩
-  -- on a code state only the operators `W k†` act, and each returns a multiple of `ρ`
+  refine ⟨krausMap R, isChannel_krausMap R hRR, fun ρ hρ k hk => ?_⟩
+  -- on the image of `W k` only the operator `(W k)†` acts, and it returns `ρ`
+  have hterm : ∀ r, R r * (W k * ρ.op * star (W k)) * star (R r)
+      = if r = Sum.inl k then ρ.op else 0 := by
+    rintro (l | j)
+    · have h3 : R (Sum.inl l) * (W k * ρ.op * star (W k)) * star (R (Sum.inl l))
+          = (star (W l) * W k) * ρ.op * (star (W k) * W l) := by
+        simp only [hR, Sum.elim_inl, star_star, mul_assoc]
+      rw [h3, hWW l k, hWW k l]
+      by_cases hlk : l = k
+      · subst hlk
+        simp only [hk, and_self, ite_true, one_smul]
+        rw [show P * ρ.op * P = ρ.op from hρ]
+      · have hne : (Sum.inl l : κ ⊕ Fin (Module.finrank ℂ H)) ≠ Sum.inl k :=
+          fun h => hlk (Sum.inl_injective h)
+        rw [ite_eq_right hne]
+        simp [hlk]
+    · have h4 : R (Sum.inr j) * W k = 0 := by
+        simp only [hR, Sum.elim_inr, mul_assoc, hQW, mul_zero]
+      rw [ite_eq_right Sum.inr_ne_inl]
+      simp only [← mul_assoc, h4, zero_mul]
+  have e : krausMap R (W k * ρ.op * star (W k))
+      = ∑ r, R r * (W k * ρ.op * star (W k)) * star (R r) := by
+    rw [krausMap_apply]
+    exact Finset.sum_congr rfl fun r _ => (mul_assoc _ _ _).symm
+  rw [e]
+  simp only [hterm, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
+
+/-- A recovery channel for errors `F k` whose images of the code are orthogonal,
+`P (F k)† (F l) P = δ k l • d l • P`, with `∑ k, d k = 1`: it undoes each error, and sends
+everything outside their images to the unit vector `ψ`. The errors `E a` only have to act on code
+states as the errors `F k` do. -/
+private theorem isCorrectable_of_orthogonal_errors {κ : Type*} [Fintype κ] [DecidableEq κ]
+    {P : Op H} (hP : IsStarProjection P) {E : ι → Op H} (F : κ → Op H) {d : κ → ℝ}
+    (hd0 : ∀ k, 0 ≤ d k)
+    (hPFP : ∀ k l, P * star (F k) * F l * P = (if k = l then (d l : ℂ) else 0) • P)
+    (htot : ∑ k, (d k : ℂ) = 1) {ψ : H} (hψ1 : ‖ψ‖ = 1)
+    (hrot : ∀ ρ : DensityOperator H, IsCodeState P ρ →
+      krausMap E ρ.op = ∑ k, F k * ρ.op * star (F k)) : IsCorrectable P E := by
+  have hPP : P * P = P := hP.isIdempotentElem.eq
+  obtain ⟨W, hWP, hW0, hsW, hWW⟩ := exists_partialIsometry_of_orthogonal_errors hP F hd0 hPFP
+  obtain ⟨R, hR, hundo⟩ := exists_channel_undoing hP (s := fun k => d k ≠ 0) hWP
+    (fun k h => hW0 k (not_not.1 h)) hWW hψ1
+  refine ⟨R, hR, fun ρ hρ => ?_⟩
   have hPρ : P * ρ.op = ρ.op := by
     conv_lhs => rw [← hρ]
     rw [← mul_assoc, ← mul_assoc, hPP]
     exact hρ
   have hFρ : ∀ k, F k * ρ.op = (√(d k) : ℂ) • (W k * ρ.op) := fun k => by
     rw [← smul_mul_assoc, hsW, mul_assoc, hPρ]
-  have hterm : ∀ (r) (k), R r * (F k * ρ.op * star (F k)) * star (R r)
-      = if r = Sum.inl k then (d k : ℂ) • ρ.op else 0 := by
-    intro r k
-    have hsplit : F k * ρ.op * star (F k) = (d k : ℂ) • (W k * ρ.op * star (W k)) := by
-      have h2 : ρ.op * star (F k) = (√(d k) : ℂ) • (ρ.op * star (W k)) := by
-        have := congrArg star (hFρ k)
-        simpa only [star_mul, star_smul, ρ.isPositive.isSelfAdjoint.star_eq, RCLike.star_def,
-          Complex.conj_ofReal] using this
-      rw [hFρ, smul_mul_assoc, mul_assoc, h2, mul_smul_comm, smul_smul, hsqrt, ← mul_assoc]
-    rcases r with l | j
-    · have h1 : star (W l) * W k = (if l = k ∧ d k ≠ 0 then (1 : ℂ) else 0) • P := hWW l k
-      have h2 : star (W k) * W l = (if k = l ∧ d l ≠ 0 then (1 : ℂ) else 0) • P := hWW k l
-      have h3 : R (Sum.inl l) * (W k * ρ.op * star (W k)) * star (R (Sum.inl l))
-          = (star (W l) * W k) * ρ.op * (star (W k) * W l) := by
-        simp only [hR, Sum.elim_inl, star_star, mul_assoc]
-      rw [hsplit, mul_smul_comm, smul_mul_assoc, h3, h1, h2]
-      by_cases hlk : l = k
-      · subst hlk
-        by_cases h0 : d l = 0
-        · simp [h0]
-        · simp only [ne_eq, h0, not_false_eq_true, and_self, ite_true, one_smul]
-          rw [show P * ρ.op * P = ρ.op from hρ]
-      · have hne : (Sum.inl l : κ ⊕ Fin (Module.finrank ℂ H)) ≠ Sum.inl k :=
-          fun h => hlk (Sum.inl_injective h)
-        rw [ite_eq_right hne]
-        simp [hlk]
-    · have h3 : R (Sum.inr j) * (W k * ρ.op * star (W k)) * star (R (Sum.inr j)) = 0 := by
-        have h4 : R (Sum.inr j) * W k = 0 := by
-          simp only [hR, Sum.elim_inr, mul_assoc, hQW, mul_zero]
-        simp only [← mul_assoc, h4, zero_mul]
-      rw [hsplit, mul_smul_comm, smul_mul_assoc, h3, smul_zero, ite_eq_right Sum.inr_ne_inl]
-  have hsum : krausMap R (krausMap E ρ.op)
-      = ∑ r, ∑ k, R r * (F k * ρ.op * star (F k)) * star (R r) := by
-    rw [hrot ρ hρ, krausMap_apply]
-    refine Finset.sum_congr rfl fun r _ => ?_
-    rw [← Finset.sum_mul, ← Finset.mul_sum, mul_assoc]
-    rfl
-  rw [hsum, Finset.sum_comm]
-  simp only [hterm, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
+  have hsplit : ∀ k, F k * ρ.op * star (F k) = (d k : ℂ) • (W k * ρ.op * star (W k)) := fun k => by
+    have h2 : ρ.op * star (F k) = (√(d k) : ℂ) • (ρ.op * star (W k)) := by
+      have := congrArg star (hFρ k)
+      simpa only [star_mul, star_smul, ρ.isPositive.isSelfAdjoint.star_eq, RCLike.star_def,
+        Complex.conj_ofReal] using this
+    rw [hFρ, smul_mul_assoc, mul_assoc, h2, mul_smul_comm, smul_smul, ← Complex.ofReal_mul,
+      Real.mul_self_sqrt (hd0 k), ← mul_assoc]
+  have hterm : ∀ k, R (F k * ρ.op * star (F k)) = (d k : ℂ) • ρ.op := fun k => by
+    rw [hsplit, map_smul]
+    by_cases h0 : d k = 0
+    · rw [h0, Complex.ofReal_zero, zero_smul, zero_smul]
+    · rw [hundo ρ hρ k h0]
+  rw [hrot ρ hρ, map_sum]
+  simp only [hterm]
   rw [← Finset.sum_smul, htot, one_smul]
 
 /-- Mixing a family of operators with the coefficients of an orthonormal basis of `ℂ^ι` does not
