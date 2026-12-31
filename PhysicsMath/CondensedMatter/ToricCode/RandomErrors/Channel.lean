@@ -178,6 +178,59 @@ theorem channel_apply (h0 : 0 ≤ p) (h1 : p ≤ 1)
   rw [hsum, Fintype.sum_prod_type_right]
   simp only [hterm, sum_ite_eq', mem_univ, ite_true]
 
+/-- **The state after the correction** is `(1 - q) ρ + τ` with a positive operator `τ` of trace
+`q`, the probability that error plus correction is not in `B`. -/
+theorem channel_apply_eq_add [DecidablePred (· ∈ B)] (h0 : 0 ≤ p) (h1 : p ≤ 1)
+    (ρ : DensityOperator (EuclideanSpace ℂ (E → ZMod 2)))
+    (hρ : IsCodeState (Complex2.toHilbert P) ρ) :
+    ∃ τ : EuclideanSpace ℂ (E → ZMod 2) →L[ℂ] EuclideanSpace ℂ (E → ZMod 2), τ.IsPositive
+      ∧ tr τ = (∑ e : E → ZMod 2 with e + dec (d *ᵥ e) ∉ B, chainWeight p e : ℝ)
+      ∧ S.channel dec p ρ.op
+        = ((1 - ∑ e : E → ZMod 2 with e + dec (d *ᵥ e) ∉ B, chainWeight p e : ℝ) : ℂ) • ρ.op
+          + τ := by
+  set Z : (E → ZMod 2) → EuclideanSpace ℂ (E → ZMod 2) →L[ℂ] EuclideanSpace ℂ (E → ZMod 2) :=
+    fun e => Complex2.toHilbert (S.U (e + dec (d *ᵥ e))) with hZ
+  have hZs : ∀ e, star (Z e) = Z e := fun e => by
+    simp only [hZ]
+    rw [← map_star, star_eq_conjTranspose, S.isHermitian_U]
+  have hZZ : ∀ e, Z e * Z e = 1 := fun e => by
+    simp only [hZ]
+    rw [← map_mul, S.U_mul_self, map_one]
+  set bad := univ.filter fun e : E → ZMod 2 => e + dec (d *ᵥ e) ∉ B with hbad
+  refine ⟨∑ e ∈ bad, (chainWeight p e : ℂ) • (Z e * ρ.op * Z e), ?_, ?_, ?_⟩
+  · refine ContinuousLinearMap.isPositive_sum _ fun e _ => ?_
+    have h := ρ.isPositive.conj_adjoint (Z e)
+    rw [← ContinuousLinearMap.star_eq_adjoint, hZs] at h
+    exact h.smul_of_nonneg (Complex.zero_le_real.2 (chainWeight_nonneg h0 h1 e))
+  · have htr : ∀ e, tr (Z e * ρ.op * Z e) = 1 := fun e => by
+      rw [tr_mul_comm, ← mul_assoc, hZZ, one_mul, ρ.tr_op]
+    simp only [tr_sum, tr_smul, htr, mul_one, Complex.ofReal_sum]
+  · have hgood : ∀ e, e + dec (d *ᵥ e) ∈ B → Z e * ρ.op * Z e = ρ.op := by
+      intro e he
+      have hZP : Z e * Complex2.toHilbert P = Complex2.toHilbert P := by
+        simp only [hZ]
+        rw [← map_mul, S.U_mul_code _ he]
+      have hZρ : Z e * ρ.op = ρ.op := by
+        conv_lhs => rw [← hρ]
+        rw [← mul_assoc, ← mul_assoc, hZP]
+        exact hρ
+      have h := congrArg star hZρ
+      rw [star_mul, hZs, ρ.isPositive.isSelfAdjoint.star_eq] at h
+      rw [hZρ, h]
+    have hsum : ∑ e ∈ univ.filter (fun e => e + dec (d *ᵥ e) ∈ B),
+        (chainWeight p e : ℂ) • (Z e * ρ.op * Z e)
+          = ((1 - ∑ e ∈ bad, chainWeight p e : ℝ) : ℂ) • ρ.op := by
+      have h : (1 - ∑ e ∈ bad, chainWeight p e : ℝ)
+          = ∑ e ∈ univ.filter (fun e => e + dec (d *ᵥ e) ∈ B), chainWeight p e := by
+        rw [← sum_chainWeight (E := E) p, hbad,
+          ← sum_filter_add_sum_filter_not univ (fun e => e + dec (d *ᵥ e) ∈ B),
+          add_sub_cancel_right]
+      rw [h, Complex.ofReal_sum, sum_smul]
+      exact sum_congr rfl fun e he => by rw [hgood e (mem_filter.1 he).2]
+    rw [S.channel_apply dec h0 h1 ρ hρ,
+      ← sum_filter_add_sum_filter_not univ (fun e => e + dec (d *ᵥ e) ∈ B), ← hbad]
+    exact congrArg (· + _) hsum
+
 /-- **The distance from the stored state is at most the probability** that error plus correction
 is not in `B`. -/
 theorem traceDistance_le [DecidablePred (· ∈ B)] (h0 : 0 ≤ p) (h1 : p ≤ 1)

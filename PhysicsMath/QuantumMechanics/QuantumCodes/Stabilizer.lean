@@ -204,6 +204,16 @@ theorem trace_proj (hG : G.Independent) :
     have h0 : ¬(∑ i ∈ s, G.x i = 0 ∧ ∑ i ∈ s, G.z i = 0) := fun h => hs (hG s h.1 h.2)
     rw [h, trace_smul, trace_pauliOp, ite_eq_right h0, smul_zero]
 
+/-- The code of `r` independent generators on `n` qubits, the range of the projection, has the
+dimension `2^(n - r)`. -/
+theorem finrank_mul_two_pow (hG : G.Independent) :
+    Module.finrank ℂ (LinearMap.range (Complex2.toHilbert G.proj).toLinearMap)
+      * 2 ^ Fintype.card κ = 2 ^ Fintype.card E := by
+  have h := finrank_range_eq_trace G.isStarProjection_proj.isIdempotentElem
+  rw [G.trace_proj hG, inv_pow, inv_mul_eq_div,
+    eq_div_iff (pow_ne_zero _ two_ne_zero)] at h
+  exact_mod_cast h
+
 /-- A code with independent generators is not zero. -/
 theorem proj_ne_zero (hG : G.Independent) : G.proj ≠ 0 := by
   intro h
