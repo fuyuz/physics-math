@@ -36,8 +36,6 @@ open Matrix Finset
 
 variable {L₁ L₂ : ℕ} [NeZero L₁] [NeZero L₂]
 
-private theorem fin_two_cases (j : Fin 2) : j = 0 ∨ j = 1 := by omega
-
 /-! ### The winding numbers -/
 
 section Winding
@@ -61,7 +59,7 @@ def checkerSign (v : ZMod L₁ × ZMod L₂) : ℤ := alternatingSign h₁ v.1 *
 omit [NeZero L₁] [NeZero L₂] in
 private theorem checkerSign_add_step (v : ZMod L₁ × ZMod L₂) (j : Fin 2) :
     checkerSign h₁ h₂ (v + step j) = -checkerSign h₁ h₂ v := by
-  rcases fin_two_cases j with rfl | rfl <;>
+  rcases Fin.exists_fin_two.1 ⟨j, rfl⟩ with rfl | rfl <;>
     simp [checkerSign, step, alternatingSign_add_one]
 
 /-- The sites of the column (`i = 0`) or row (`i = 1`) through `a`. -/
@@ -75,7 +73,7 @@ def winding (i : Fin 2) (a : ZMod L₁ × ZMod L₂) (C : Finset (Bond L₁ L₂
 
 private theorem mem_latticeLine_add {i j : Fin 2} (hij : j ≠ i) (a v : ZMod L₁ × ZMod L₂) :
     v + step j ∈ latticeLine i a ↔ v ∈ latticeLine i a := by
-  rcases fin_two_cases i with rfl | rfl <;> rcases fin_two_cases j with rfl | rfl <;>
+  rcases Fin.exists_fin_two.1 ⟨i, rfl⟩ with rfl | rfl <;> rcases Fin.exists_fin_two.1 ⟨j, rfl⟩ with rfl | rfl <;>
     simp [latticeLine, step] at hij ⊢
 
 private theorem sum_latticeLine_add {i j : Fin 2} (hij : j ≠ i) (a : ZMod L₁ × ZMod L₂)
@@ -125,7 +123,7 @@ theorem winding_eq (C : DimerCovering L₁ L₂) (i : Fin 2) (a b : ZMod L₁ ×
       have h := dimerCount_eq C.1 v
       rw [C.2, Nat.cast_one] at h
       have e : ∀ g : Fin 2 → ℤ, ∑ j, g j = g i + g (i + 1) := fun g => by
-        rcases fin_two_cases i with rfl | rfl
+        rcases Fin.exists_fin_two.1 ⟨i, rfl⟩ with rfl | rfl
         · exact Fin.sum_univ_two g
         · exact (Fin.sum_univ_two g).trans (add_comm _ _)
       rw [e] at h
@@ -143,7 +141,7 @@ theorem winding_eq (C : DimerCovering L₁ L₂) (i : Fin 2) (a b : ZMod L₁ ×
       rw [← sum_neg_distrib]
       symm
       refine sum_equiv (Equiv.addRight (step i)) (fun v => ?_) fun v _ => ?_
-      · rcases fin_two_cases i with rfl | rfl <;> simp [latticeLine, step, hb]
+      · rcases Fin.exists_fin_two.1 ⟨i, rfl⟩ with rfl | rfl <;> simp [latticeLine, step, hb]
       · rw [Equiv.coe_addRight, add_sub_cancel_right, hχ, checkerSign_add_step, neg_mul]
     have hw : ∀ a, winding h₁ h₂ i a C.1 = ∑ v ∈ latticeLine i a, χ v * f v i := fun a =>
       sum_congr rfl fun v _ => by rw [hf, mul_ite, mul_one, mul_zero]
@@ -164,7 +162,7 @@ theorem winding_eq (C : DimerCovering L₁ L₂) (i : Fin 2) (a b : ZMod L₁ ×
     split_ifs at h ⊢ <;> rw [h]
   obtain ⟨n, hn⟩ : ∃ n : ℕ, if i = 0 then (a + n • step i).1 = b.1
       else (a + n • step i).2 = b.2 := by
-    rcases fin_two_cases i with rfl | rfl
+    rcases Fin.exists_fin_two.1 ⟨i, rfl⟩ with rfl | rfl
     · refine ⟨(b.1 - a.1).val, ?_⟩
       simp [step]
     · refine ⟨(b.2 - a.2).val, ?_⟩

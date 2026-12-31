@@ -55,12 +55,7 @@ theorem trace_groundProj : C.groundProj.trace = Nat.card C.Homology := by
 
 /-- A code of distance three from a complex has one recovery that restores every code state after
 any channel on any one qubit. -/
-theorem exists_recovery_of_hasDistance [Nonempty E] (h : C.HasDistance 3) :
-    ∃ R : Channels.SuperOp (EuclideanSpace ℂ (E → ZMod 2)) (EuclideanSpace ℂ (E → ZMod 2)),
-      IsChannel R ∧ ∀ (q : E) (n : ℕ) (K : Fin n → QubitOp E), (∀ i, IsSupportedOn {q} (K i)) →
-        ∑ i, (K i)ᴴ * K i = 1 →
-        ∀ ρ, IsCodeState (Complex2.toHilbert C.groundProj) ρ →
-          R (krausMap (fun i => Complex2.toHilbert (K i)) ρ.op) = ρ.op :=
+theorem exists_recovery_of_hasDistance (h : C.HasDistance 3) : CorrectsOneQubit C.groundProj :=
   ((hasCodeDistance_groundProj_iff C 3).2 h).exists_recovery_one_qubit C.isStarProjection_groundProj
 
 end PhysicsMath.QuantumMechanics.QuantumCodes

@@ -270,7 +270,7 @@ theorem five_le_card_of_hasCodeDistance_three {P : QubitOp E} (hP : IsStarProjec
 
 /-- **No code of four qubits corrects an arbitrary error on one qubit**: not even the random Pauli
 errors on one qubit can be undone. -/
-theorem not_isCorrectable_of_card_le_four [Nonempty E] (hn : Fintype.card E ≤ 4)
+theorem not_isCorrectable_of_card_le_four (hn : Fintype.card E ≤ 4)
     {P : QubitOp E} (hP : IsStarProjection P)
     (hK : 2 ≤ Module.finrank ℂ (LinearMap.range (Complex2.toHilbert P).toLinearMap)) :
     ¬ IsCorrectable (Complex2.toHilbert P) fun k : E × ZMod 2 × ZMod 2 =>

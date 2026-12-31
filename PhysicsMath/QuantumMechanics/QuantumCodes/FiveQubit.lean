@@ -101,13 +101,7 @@ theorem fiveQubit_not_hasCodeDistance : ¬ HasCodeDistance fiveQubit.proj 4 := b
 
 /-- **Every error on one qubit can be corrected**: one recovery restores every code state after any
 channel on any one of the five qubits. -/
-theorem fiveQubit_exists_recovery :
-    ∃ R : Channels.SuperOp (EuclideanSpace ℂ (Fin 5 → ZMod 2))
-        (EuclideanSpace ℂ (Fin 5 → ZMod 2)),
-      IsChannel R ∧ ∀ (q : Fin 5) (n : ℕ) (K : Fin n → QubitOp (Fin 5)),
-        (∀ i, IsSupportedOn {q} (K i)) → ∑ i, (K i)ᴴ * K i = 1 →
-        ∀ ρ, IsCodeState (Complex2.toHilbert fiveQubit.proj) ρ →
-          R (krausMap (fun i => Complex2.toHilbert (K i)) ρ.op) = ρ.op :=
+theorem fiveQubit_exists_recovery : CorrectsOneQubit fiveQubit.proj :=
   fiveQubit_hasCodeDistance.exists_recovery_one_qubit fiveQubit.isStarProjection_proj
 
 end PhysicsMath.QuantumMechanics.QuantumCodes

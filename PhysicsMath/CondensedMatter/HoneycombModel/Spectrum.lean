@@ -79,7 +79,7 @@ private theorem stdAddChar_eq_exp {L : ℕ} [NeZero L] (j : ZMod L) :
   push_cast
   ring_nf
 
-private theorem sum_bond_planeWave [Fact (1 < L₁)] [Fact (1 < L₂)] (J : Fin 3 → ℝ)
+private theorem sum_bond_planeWave (J : Fin 3 → ℝ)
     (q : Cell L₁ L₂) :
     ∑ γ, (J γ : ℂ) * planeWave q (linkOffset γ) = bondAmplitude J q := by
   have h0 : planeWave q (linkOffset 0) = ZMod.stdAddChar q.1 := by
@@ -105,7 +105,7 @@ private theorem sum_planeWave (p : Cell L₁ L₂) :
   by_cases h1 : p.1 = 0 <;> by_cases h2 : p.2 = 0 <;> simp [h1, h2, Prod.ext_iff]
 
 /-- The plane waves diagonalize `Mᵀ M`. -/
-private theorem gram_mul_planeWaves [Fact (1 < L₁)] [Fact (1 < L₂)] (J : Fin 3 → ℝ) :
+private theorem gram_mul_planeWaves (J : Fin 3 → ℝ) :
     ((bondMatrix (L₁ := L₁) (L₂ := L₂) J)ᴴ * bondMatrix J).map ofRealHom
         * Matrix.of (fun v q => planeWave q v)
       = Matrix.of (fun v q => planeWave q v)
@@ -169,7 +169,7 @@ private theorem roots_prod_X_sub {ι : Type*} [Fintype ι] (a : ι → ℂ) :
 
 /-- **The singular values of the couplings are the numbers `|f(q)|`**, with their
 multiplicities. -/
-theorem map_singularValue_bondMatrix [Fact (1 < L₁)] [Fact (1 < L₂)] (J : Fin 3 → ℝ) :
+theorem map_singularValue_bondMatrix (J : Fin 3 → ℝ) :
     univ.val.map (singularValue (bondMatrix (L₁ := L₁) (L₂ := L₂) J))
       = univ.val.map fun q : Cell L₁ L₂ => ‖bondAmplitude J q‖ := by
   set M := bondMatrix (L₁ := L₁) (L₂ := L₂) J with hM
@@ -255,7 +255,7 @@ private theorem fluxFreeHamiltonian_eq_biQuadratic (J : Fin 3 → ℝ) :
     _ = _ := sum_comm
 
 /-- **The eigenvalues without flux are exactly the numbers `∑_q ± |f(q)|`.** -/
-theorem exists_fluxFree_eigenvector_iff [Fact (1 < L₁)] [Fact (1 < L₂)] [Nonempty m]
+theorem exists_fluxFree_eigenvector_iff [Nonempty m]
     (hm : IsMajoranaFamily c) (hh : ∀ x, (c x).IsHermitian) (J : Fin 3 → ℝ) (μ : ℂ) :
     (∃ ψ : m → ℂ, ψ ≠ 0 ∧ fluxFreeHamiltonian c J *ᵥ ψ = μ • ψ)
       ↔ ∃ ε : Cell L₁ L₂ → ℝ, (∀ q, ε q = 1 ∨ ε q = -1)
@@ -277,7 +277,7 @@ theorem exists_fluxFree_eigenvector_iff [Fact (1 < L₁)] [Fact (1 < L₂)] [Non
     exact ⟨fun k => ε (e k), fun k => hε _, by rw [hsum]⟩
 
 /-- **No energy lies below `-∑_q |f(q)|`.** -/
-theorem neg_sum_le_fluxFree [Fact (1 < L₁)] [Fact (1 < L₂)] (hm : IsMajoranaFamily c)
+theorem neg_sum_le_fluxFree (hm : IsMajoranaFamily c)
     (hh : ∀ x, (c x).IsHermitian) (J : Fin 3 → ℝ) {E : ℝ} {ψ : m → ℂ} (h0 : ψ ≠ 0)
     (hE : fluxFreeHamiltonian c J *ᵥ ψ = (E : ℂ) • ψ) :
     -∑ q : Cell L₁ L₂, ‖bondAmplitude J q‖ ≤ E := by
@@ -289,7 +289,7 @@ theorem neg_sum_le_fluxFree [Fact (1 < L₁)] [Fact (1 < L₂)] (hm : IsMajorana
 
 /-- **An excitation costs `2 |f(q)|`**: for every `q` there is an eigenstate of the energy
 `2 |f(q)|` above the lowest one, `-∑_p |f(p)|`. -/
-theorem exists_fluxFree_excitation [Fact (1 < L₁)] [Fact (1 < L₂)] [Nonempty m]
+theorem exists_fluxFree_excitation [Nonempty m]
     (hm : IsMajoranaFamily c) (hh : ∀ x, (c x).IsHermitian) (J : Fin 3 → ℝ) (q : Cell L₁ L₂) :
     ∃ (E : ℝ) (ψ φ : m → ℂ), ψ ≠ 0 ∧ φ ≠ 0 ∧ fluxFreeHamiltonian c J *ᵥ ψ = (E : ℂ) • ψ
       ∧ fluxFreeHamiltonian c J *ᵥ φ = ((E + 2 * ‖bondAmplitude J q‖ : ℝ) : ℂ) • φ

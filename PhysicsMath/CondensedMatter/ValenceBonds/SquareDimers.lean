@@ -71,8 +71,6 @@ def IsFlippable (v : ZMod L₁ × ZMod L₂) (C : DimerCovering L₁ L₂) : Pro
 instance (v : ZMod L₁ × ZMod L₂) (C : DimerCovering L₁ L₂) : Decidable (IsFlippable v C) :=
   inferInstanceAs (Decidable (_ ∨ _))
 
-private theorem fin_two_cases (j : Fin 2) : j = 0 ∨ j = 1 := by omega
-
 /-! ### The moves -/
 
 section Moves
@@ -81,7 +79,7 @@ variable [Fact (1 < L₁)] [Fact (1 < L₂)]
 
 omit [NeZero L₁] [NeZero L₂] in
 private theorem step_ne_zero (j : Fin 2) : (step j : ZMod L₁ × ZMod L₂) ≠ 0 := by
-  rcases fin_two_cases j with rfl | rfl <;> simp [step, Prod.ext_iff]
+  rcases Fin.exists_fin_two.1 ⟨j, rfl⟩ with rfl | rfl <;> simp [step, Prod.ext_iff]
 
 omit [NeZero L₁] [NeZero L₂] in
 /-- A sum over a pair of parallel bonds. -/
@@ -95,7 +93,7 @@ omit [NeZero L₁] [NeZero L₂] in
 private theorem dimerCount_squarePair (v w : ZMod L₁ × ZMod L₂) (j : Fin 2) :
     dimerCount (squarePair v j) w = dimerCount (squarePair v 0) w := by
   have e : v + step 1 + step 0 = v + step 0 + (step 1 : ZMod L₁ × ZMod L₂) := add_right_comm _ _ _
-  rcases fin_two_cases j with rfl | rfl
+  rcases Fin.exists_fin_two.1 ⟨j, rfl⟩ with rfl | rfl
   · rfl
   simp only [dimerCount, sum_squarePair, zero_add, show (1 : Fin 2) + 1 = 0 from rfl, e]
   abel
@@ -135,7 +133,7 @@ theorem symmDiff_squarePair (C : DimerCovering L₁ L₂) (v : ZMod L₁ × ZMod
       = (C.1 \ squarePair v j) ∪ squarePair v (j + 1) := by
   have hd := disjoint_squarePair C v j h
   have hu : squarePair v 0 ∪ squarePair v 1 = squarePair v j ∪ squarePair v (j + 1) := by
-    rcases fin_two_cases j with rfl | rfl
+    rcases Fin.exists_fin_two.1 ⟨j, rfl⟩ with rfl | rfl
     · rfl
     · exact union_comm _ _
   ext e

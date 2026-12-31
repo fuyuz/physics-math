@@ -355,7 +355,7 @@ theorem blockSwap_mulVec_eq_zero_iff_mem_span (hM : 2 ≤ M)
       ↔ ψ ∈ Submodule.span ℂ {valenceBondState M 0, valenceBondState M 1} := by
   have ground : ∀ s i, blockSwap M i *ᵥ valenceBondState M s = 0 := fun s i =>
     (majumdarGhosh_mulVec_eq_ground_iff hM one_pos _).1
-      (majumdarGhosh_mulVec_valenceBondState hM one_pos s) i
+      (majumdarGhosh_mulVec_valenceBondState hM 1 s) i
   constructor
   swap
   · intro h i
