@@ -19,7 +19,8 @@ cell `j`. So the zero mode, its profile `(-μ / 2t)^j` and the exponentially sma
 finite chain carry over.
 
 ## Physical assumptions
-Those of `Kitaev`, at `Δ = t`.
+Those of `Kitaev`, at `Δ = t`. The results on the edge mode, its commutator, the small
+excitation energy and the zero mode need `t ≠ 0`.
 
 ## Main definitions
 - `majoranaComb x`: `Γ x = ∑ x_i γ_i`
