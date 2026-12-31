@@ -2,6 +2,8 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
+public import PhysicsMath.Mathematics.PlaneDerivatives
 public import PhysicsMath.Mathematics.Wirtinger
 
 /-!
@@ -16,6 +18,7 @@ analysis; no physical assumption is used.
 - `abs_integral_mul_le_left`, `_right`: for `f`, `g` that vanish at one end,
   `|∫ f g| ≤ (b - a)²/4 (s ∫ f'² + s⁻¹ ∫ g'²)`
 - `integral_sq_le_of_integral_eq_zero`: `∫ f² ≤ ∫ f'²` on `[0, 1]` for `f` with mean zero
+- `sq_le_abs_mul_integral_sq_deriv`: the same for a periodic function, on both sides of its zero
 - `sq_wirtinger_second`: `(π/h)⁴ ∫ f² ≤ ∫ f''²` for `f` that vanishes at both ends
 -/
 
@@ -238,5 +241,37 @@ theorem sq_wirtinger_second (hf : ContDiff ℝ 2 f) {h : ℝ} (hh : 0 < h) (h0 :
   rw [h4]
   have := mul_le_mul_of_nonneg_left w hl0
   nlinarith
+
+/-- A periodic function that vanishes at `0` is small near `0`: `v(x)² ≤ |x| ∫ v'²` for
+`|x| ≤ L/2`. -/
+theorem sq_le_abs_mul_integral_sq_deriv {v : ℝ → ℝ} {L : ℝ} (hv : ContDiff ℝ 1 v)
+    (hp : Function.Periodic v L) (h0 : v 0 = 0) (hL : 0 < L) {x : ℝ} (hx : |x| ≤ L / 2) :
+    v x ^ 2 ≤ |x| * ∫ y in (0 : ℝ)..L, deriv v y ^ 2 := by
+  have dc : Continuous (deriv v) := hv.continuous_deriv le_rfl
+  have c2 : Continuous fun y => deriv v y ^ 2 := dc.pow 2
+  have per : Function.Periodic (fun y => deriv v y ^ 2) L := fun y => by
+    have := periodic_of_hasDerivAt (fun y => (hv.differentiable one_ne_zero y).hasDerivAt) hp y
+    simp only [this]
+  have whole : ∫ y in (-(L / 2))..(L / 2), deriv v y ^ 2 = ∫ y in (0 : ℝ)..L, deriv v y ^ 2 := by
+    have := per.intervalIntegral_add_eq (-(L / 2)) 0
+    rwa [show -(L / 2) + L = L / 2 by ring, zero_add] at this
+  have piece : ∀ a b : ℝ, a ≤ b → -(L / 2) ≤ a → b ≤ L / 2 →
+      (v b - v a) ^ 2 ≤ (b - a) * ∫ y in (0 : ℝ)..L, deriv v y ^ 2 := by
+    intro a b hab ha hb
+    have ftc : ∫ y in a..b, deriv v y = v b - v a :=
+      integral_eq_sub_of_hasDerivAt (fun y _ => (hv.differentiable one_ne_zero y).hasDerivAt)
+        (dc.intervalIntegrable _ _)
+    rw [← ftc, ← whole]
+    refine (sq_intervalIntegral_le dc hab).trans (mul_le_mul_of_nonneg_left ?_ (sub_nonneg.2 hab))
+    exact integral_mono_interval ha hab hb (ae_of_all _ fun _ => sq_nonneg _)
+      (c2.intervalIntegrable _ _)
+  obtain ⟨h1, h2⟩ := abs_le.1 hx
+  rcases le_total 0 x with h | h
+  · have := piece 0 x h (by linarith) h2
+    rw [h0, sub_zero, sub_zero] at this
+    exact this.trans_eq (by rw [abs_of_nonneg h])
+  · have := piece x 0 h h1 (by linarith)
+    rw [h0, zero_sub, neg_sq, zero_sub] at this
+    exact this.trans_eq (by rw [abs_of_nonpos h])
 
 end PhysicsMath.Mathematics

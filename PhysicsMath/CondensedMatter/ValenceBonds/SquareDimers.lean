@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.CondensedMatter.ToricCode.Torus
 public import PhysicsMath.CondensedMatter.ValenceBonds.RokhsarKivelson
 
 /-!
@@ -41,6 +42,7 @@ spins one half.
 namespace PhysicsMath.CondensedMatter.ValenceBonds
 
 open Matrix Finset
+open ToricCode (torusStep)
 
 variable {L₁ L₂ : ℕ} [NeZero L₁] [NeZero L₂]
 
@@ -49,12 +51,9 @@ variable (L₁ L₂) in
 `v + (0,1)`. -/
 abbrev Bond := (ZMod L₁ × ZMod L₂) × Fin 2
 
-/-- The step along the direction `j`. -/
-def step (j : Fin 2) : ZMod L₁ × ZMod L₂ := if j = 0 then (1, 0) else (0, 1)
-
 /-- The number of dimers of `C` at the site `w`. -/
 def dimerCount (C : Finset (Bond L₁ L₂)) (w : ZMod L₁ × ZMod L₂) : ℕ :=
-  ∑ e ∈ C, ((if e.1 = w then 1 else 0) + if e.1 + step e.2 = w then 1 else 0)
+  ∑ e ∈ C, ((if e.1 = w then 1 else 0) + if e.1 + torusStep e.2 = w then 1 else 0)
 
 variable (L₁ L₂) in
 /-- **A dimer covering**: a set of bonds with exactly one dimer at every site. -/
@@ -62,7 +61,7 @@ abbrev DimerCovering := {C : Finset (Bond L₁ L₂) // ∀ w, dimerCount C w = 
 
 /-- The two parallel bonds in the direction `j` of the square with the lower left corner `v`. -/
 def squarePair (v : ZMod L₁ × ZMod L₂) (j : Fin 2) : Finset (Bond L₁ L₂) :=
-  {(v, j), (v + step (j + 1), j)}
+  {(v, j), (v + torusStep (j + 1), j)}
 
 /-- The square at `v` carries two parallel dimers. -/
 def IsFlippable (v : ZMod L₁ × ZMod L₂) (C : DimerCovering L₁ L₂) : Prop :=
@@ -78,21 +77,22 @@ section Moves
 variable [Fact (1 < L₁)] [Fact (1 < L₂)]
 
 omit [NeZero L₁] [NeZero L₂] in
-private theorem step_ne_zero (j : Fin 2) : (step j : ZMod L₁ × ZMod L₂) ≠ 0 := by
-  rcases Fin.exists_fin_two.1 ⟨j, rfl⟩ with rfl | rfl <;> simp [step, Prod.ext_iff]
+private theorem step_ne_zero (j : Fin 2) : (torusStep j : ZMod L₁ × ZMod L₂) ≠ 0 := by
+  rcases Fin.exists_fin_two.1 ⟨j, rfl⟩ with rfl | rfl <;> simp [torusStep, Prod.ext_iff]
 
 omit [NeZero L₁] [NeZero L₂] in
 /-- A sum over a pair of parallel bonds. -/
 theorem sum_squarePair {A : Type*} [AddCommMonoid A] (v : ZMod L₁ × ZMod L₂) (j : Fin 2)
     (g : Bond L₁ L₂ → A) :
-    ∑ e ∈ squarePair v j, g e = g (v, j) + g (v + step (j + 1), j) :=
+    ∑ e ∈ squarePair v j, g e = g (v, j) + g (v + torusStep (j + 1), j) :=
   sum_pair fun h => step_ne_zero (j + 1) (left_eq_add.1 (Prod.ext_iff.1 h).1)
 
 omit [NeZero L₁] [NeZero L₂] in
 /-- Both pairs of a square cover its four corners. -/
 private theorem dimerCount_squarePair (v w : ZMod L₁ × ZMod L₂) (j : Fin 2) :
     dimerCount (squarePair v j) w = dimerCount (squarePair v 0) w := by
-  have e : v + step 1 + step 0 = v + step 0 + (step 1 : ZMod L₁ × ZMod L₂) := add_right_comm _ _ _
+  have e : v + torusStep 1 + torusStep 0 = v + torusStep 0 + (torusStep 1 : ZMod L₁ × ZMod L₂) :=
+    add_right_comm _ _ _
   rcases Fin.exists_fin_two.1 ⟨j, rfl⟩ with rfl | rfl
   · rfl
   simp only [dimerCount, sum_squarePair, zero_add, show (1 : Fin 2) + 1 = 0 from rfl, e]

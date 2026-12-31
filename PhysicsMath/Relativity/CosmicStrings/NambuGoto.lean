@@ -19,6 +19,9 @@ two conditions of the gauge hold at all times if they hold at one time.
 
 The space in which the string moves is any complete real inner product space.
 
+The action for any parameters of the surface and any metric, and the strings of string theory,
+are in `ClassicalFieldTheory/RelativisticStrings/`.
+
 ## Physical assumptions
 The action of Nambu and Goto is an input that describes the system: a string whose thickness is
 neglected, with the tension equal to the energy per length (see `Vortices/Stress.lean`). Gravity

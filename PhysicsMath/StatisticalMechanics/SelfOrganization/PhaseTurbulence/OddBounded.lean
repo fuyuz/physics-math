@@ -39,37 +39,6 @@ open Mathematics
 
 variable {u : ℝ → ℝ → ℝ} {L t : ℝ}
 
-/-- An odd periodic function is small near `0`: `v(x)² ≤ |x| ∫ v'²` for `|x| ≤ L/2`. -/
-private theorem sq_le_abs_mul_integral {v : ℝ → ℝ} (hv : ContDiff ℝ 1 v)
-    (hp : Function.Periodic v L) (h0 : v 0 = 0) (hL : 0 < L) {x : ℝ} (hx : |x| ≤ L / 2) :
-    v x ^ 2 ≤ |x| * ∫ y in (0 : ℝ)..L, deriv v y ^ 2 := by
-  have dc : Continuous (deriv v) := hv.continuous_deriv le_rfl
-  have c2 : Continuous fun y => deriv v y ^ 2 := dc.pow 2
-  have per : Function.Periodic (fun y => deriv v y ^ 2) L := fun y => by
-    have := periodic_of_hasDerivAt (fun y => (hv.differentiable one_ne_zero y).hasDerivAt) hp y
-    simp only [this]
-  have whole : ∫ y in (-(L / 2))..(L / 2), deriv v y ^ 2 = ∫ y in (0 : ℝ)..L, deriv v y ^ 2 := by
-    have := per.intervalIntegral_add_eq (-(L / 2)) 0
-    rwa [show -(L / 2) + L = L / 2 by ring, zero_add] at this
-  have piece : ∀ a b : ℝ, a ≤ b → -(L / 2) ≤ a → b ≤ L / 2 →
-      (v b - v a) ^ 2 ≤ (b - a) * ∫ y in (0 : ℝ)..L, deriv v y ^ 2 := by
-    intro a b hab ha hb
-    have ftc : ∫ y in a..b, deriv v y = v b - v a :=
-      integral_eq_sub_of_hasDerivAt (fun y _ => (hv.differentiable one_ne_zero y).hasDerivAt)
-        (dc.intervalIntegrable _ _)
-    rw [← ftc, ← whole]
-    refine (sq_intervalIntegral_le dc hab).trans (mul_le_mul_of_nonneg_left ?_ (sub_nonneg.2 hab))
-    exact integral_mono_interval ha hab hb (ae_of_all _ fun _ => sq_nonneg _)
-      (c2.intervalIntegrable _ _)
-  obtain ⟨h1, h2⟩ := abs_le.1 hx
-  rcases le_total 0 x with h | h
-  · have := piece 0 x h (by linarith) h2
-    rw [h0, sub_zero, sub_zero] at this
-    exact this.trans_eq (by rw [abs_of_nonneg h])
-  · have := piece x 0 h h1 (by linarith)
-    rw [h0, zero_sub, neg_sq, zero_sub] at this
-    exact this.trans_eq (by rw [abs_of_nonpos h])
-
 /-- The **gauge**: a smooth periodic odd `φ` with `φ' = 4 - 2ψ`, where `ψ ≥ 0` has the integral
 `2L` over a period and is so narrow that `∫ψv² ≤ (∫v'²)/4` for odd periodic `v`. -/
 private theorem exists_gauge (hL : 0 < L) : ∃ φ ψ : ℝ → ℝ, ContDiff ℝ 2 φ ∧
@@ -110,7 +79,7 @@ private theorem exists_gauge (hL : 0 < L) : ∃ φ ψ : ℝ → ℝ, ContDiff �
       have hx' : |x| ≤ L / 2 := abs_le.2 hx
       rcases le_total δ |x| with h | h
       · rw [ψz x h hx', zero_mul, zero_mul]
-      · exact mul_le_mul_of_nonneg_left ((sq_le_abs_mul_integral hv vp v0 hL hx').trans
+      · exact mul_le_mul_of_nonneg_left ((sq_le_abs_mul_integral_sq_deriv hv vp v0 hL hx').trans
           (mul_le_mul_of_nonneg_right h X0)) (ψ0 x)
     have small : δ * (2 * L) ≤ 1 / 4 := by
       refine (mul_le_mul_of_nonneg_right (min_le_left _ _) (by positivity)).trans_eq ?_
