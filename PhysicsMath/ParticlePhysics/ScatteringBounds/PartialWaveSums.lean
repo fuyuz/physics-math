@@ -175,7 +175,7 @@ theorem totalCrossSection_eq_im_waveAmplitude (k : ℝ) {a : ℕ → ℂ}
   rw [totalCrossSection, e]
   ring
 
-/-- **The elastic cross section is the integral of `|f|²`** over the directions, `a` being the
+/-- **The elastic cross section is the integral of `|f|²`** over the directions, `e` being the
 direction of the incoming particle. -/
 theorem integral_sphere_waveAmplitude (k : ℝ) {a : ℕ → ℂ}
     (ha : Summable fun l : ℕ => (2 * (l : ℝ) + 1) * ‖a l‖) {e : Fin 3 → ℝ} (he : e ⬝ᵥ e = 1) :

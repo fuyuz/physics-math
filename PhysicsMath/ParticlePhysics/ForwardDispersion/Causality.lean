@@ -16,7 +16,7 @@ a field with a constant gradient `C`. The part of second order of `P(X)` is
 `½ (P'(X₀) (∂π)² + P''(X₀) (C·∂π)²)`, and the plane waves of the linear field equation travel
 with the squared speed `P'/(P' + C₀² P'')` for a background `(C₀, 0, 0, 0)` and
 `(P' - C₁² P'')/P'` along a background `(0, C₁, 0, 0)`. For `P = X + λX²` and a weak background
-both are less than one exactly for `λ > 0`: a negative `λ` allows signals faster than light.
+both are less than one exactly for `λ > 0`; for a negative `λ` these waves are faster than light.
 
 ## Physical assumptions
 The Lagrangian `P(X)` with `P` twice continuously differentiable, an input; the field equation of
