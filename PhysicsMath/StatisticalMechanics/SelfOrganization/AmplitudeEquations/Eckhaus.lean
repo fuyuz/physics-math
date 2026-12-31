@@ -1,6 +1,7 @@
 module
 
 public import Mathlib.Analysis.Calculus.Deriv.MeanValue
+public import PhysicsMath.Mathematics.PlanarLinearSystem
 public import PhysicsMath.StatisticalMechanics.SelfOrganization.AmplitudeEquations.Modes
 
 /-!
@@ -44,6 +45,8 @@ open scoped ComplexConjugate
 
 namespace PhysicsMath.StatisticalMechanics.SelfOrganization
 
+open Mathematics
+
 variable {q R k σ : ℝ}
 
 /-- `σ` is a **growth rate** of the wave number `k`: the linearized equations are solved by a
@@ -51,24 +54,6 @@ nonzero disturbance `u = α e^{σt} cos kx`, `v = β e^{σt} sin kx`. -/
 def IsEckhausRate (q R k σ : ℝ) : Prop :=
   ∃ α β : ℝ, (α ≠ 0 ∨ β ≠ 0) ∧ IsLinearizedGinzburgLandau 0 0 q R
     (disturbanceMode k (fun t => α * Real.exp (σ * t)) fun t => I * β * Real.exp (σ * t))
-
-private theorem exists_kernel_iff (m₁₁ m₁₂ m₂₂ : ℝ) :
-    (∃ α β : ℝ, (α ≠ 0 ∨ β ≠ 0) ∧ m₁₁ * α + m₁₂ * β = 0 ∧ m₁₂ * α + m₂₂ * β = 0)
-      ↔ m₁₁ * m₂₂ - m₁₂ ^ 2 = 0 := by
-  constructor
-  · rintro ⟨α, β, h0, h1, h2⟩
-    have ha : (m₁₁ * m₂₂ - m₁₂ ^ 2) * α = 0 := by linear_combination m₂₂ * h1 - m₁₂ * h2
-    have hb : (m₁₁ * m₂₂ - m₁₂ ^ 2) * β = 0 := by linear_combination m₁₁ * h2 - m₁₂ * h1
-    rcases h0 with h0 | h0
-    · exact (mul_eq_zero.1 ha).resolve_right h0
-    · exact (mul_eq_zero.1 hb).resolve_right h0
-  · intro h
-    by_cases h0 : m₁₁ = 0 ∧ m₁₂ = 0
-    · exact ⟨1, 0, Or.inl one_ne_zero, by simp [h0.1], by simp [h0.2]⟩
-    refine ⟨m₁₂, -m₁₁, ?_, by ring, by linear_combination -h⟩
-    by_contra h'
-    rw [not_or, not_not, not_not, neg_eq_zero] at h'
-    exact h0 ⟨h'.2, h'.1⟩
 
 /-- **The growth rates** of the wave number `k ≠ 0` are the roots of
 `σ² + 2(k² + R²)σ + k²(k² + 2R² - 4q²)`. -/
@@ -131,7 +116,7 @@ theorem isEckhausRate_iff (hk : k ≠ 0) :
         push_cast
         ring
   simp only [IsEckhausRate, mode]
-  rw [exists_kernel_iff]
+  rw [exists_ne_zero_two_iff]
   constructor <;> intro h <;> linear_combination h
 
 /-- **The growth rates are real**: every complex root of the quadratic equation is real. -/
