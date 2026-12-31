@@ -36,7 +36,8 @@ are the states with `D = 1` at every site is not proved here.
 The projection on the physical states of all sites and the parity of the fermions.
 
 ## References
-- A. Kitaev, *Anyons in an exactly solved model and beyond*, Ann. Phys. **321**, 2 (2006)
+- A. Kitaev, *Anyons in an exactly solved model and beyond*, Ann. Phys. **321**, 2 (2006),
+  doi 10.1016/j.aop.2005.10.005
 -/
 
 @[expose] public section
@@ -170,21 +171,21 @@ theorem spinMajorana_xyz (j : S) :
   rw [show Fin.castSucc (2 : Fin 3) = (2 : Fin 4) from rfl, key, hI, neg_smul, smul_neg,
     neg_neg]
 
-/-- On the states with `D = 1` the product of two of the `σ̃` is `i` times the third one. -/
-theorem spinMajorana_mul_of_gaugeD {j : S} {P : A} (hP : gaugeD m j * P = P)
-    (h2 : spinMajorana m 2 j * spinMajorana m 2 j = 1) :
-    spinMajorana m 0 j * spinMajorana m 1 j * P = I • (spinMajorana m 2 j * P) := by
-  have h : spinMajorana m 0 j * spinMajorana m 1 j
-      = I • (gaugeD m j * spinMajorana m 2 j) := by
-    rw [← smul_mul_assoc, ← spinMajorana_xyz hm, mul_assoc _ _ (spinMajorana m 2 j), h2, mul_one]
-  rw [h, ← (commute_spinMajorana_gaugeD hm 2 j j).eq, smul_mul_assoc, mul_assoc, hP]
-
 /-- `σ̃² = 1`. -/
 theorem spinMajorana_mul_self (γ : Fin 3) (j : S) :
     spinMajorana m γ j * spinMajorana m γ j = 1 := by
   have h : (j, γ.castSucc) ≠ (j, 3) := fun e =>
     Fin.castSucc_ne_last γ (Prod.ext_iff.1 e).2
   rw [spinMajorana, smul_mul_smul_comm, pair_mul_self hm h, I_mul_I, neg_smul, one_smul, neg_neg]
+
+/-- On the states with `D = 1` the product of two of the `σ̃` is `i` times the third one. -/
+theorem spinMajorana_mul_of_gaugeD {j : S} {P : A} (hP : gaugeD m j * P = P) :
+    spinMajorana m 0 j * spinMajorana m 1 j * P = I • (spinMajorana m 2 j * P) := by
+  have h : spinMajorana m 0 j * spinMajorana m 1 j
+      = I • (gaugeD m j * spinMajorana m 2 j) := by
+    rw [← smul_mul_assoc, ← spinMajorana_xyz hm, mul_assoc _ _ (spinMajorana m 2 j),
+      spinMajorana_mul_self hm, mul_one]
+  rw [h, ← (commute_spinMajorana_gaugeD hm 2 j j).eq, smul_mul_assoc, mul_assoc, hP]
 
 /-- Different `σ̃` of one site anticommute. -/
 theorem spinMajorana_anticommute {γ δ : Fin 3} (hγδ : γ ≠ δ) (j : S) :

@@ -14,7 +14,9 @@ is translation invariant. Its singular values are the numbers
 `|J_x e^{iq₁} + J_y e^{iq₂} + J_z|` for the wave numbers `q` of the torus. Hence the eigenvalues
 are exactly the numbers `∑_q ± |f(q)|`, and an excitation costs `2 |f(q)|`.
 
-The statements are about the quadratic operator on the whole space of the fermions.
+The statements are about the quadratic operator on the whole space of the fermions. “Without flux”
+is here a name for `u = 1` on all links; the relation of the `u` to the fluxes `W_v` of `Fluxes` is
+not proved.
 
 ## Physical assumptions
 Those of `Lattice`.
@@ -33,8 +35,10 @@ That the lowest energy is found without flux (Lieb's theorem), the projection on
 states and the parity of the fermions.
 
 ## References
-- A. Kitaev, *Anyons in an exactly solved model and beyond*, Ann. Phys. **321**, 2 (2006)
-- E. H. Lieb, *Flux phase of the half-filled band*, Phys. Rev. Lett. **73**, 2158 (1994)
+- A. Kitaev, *Anyons in an exactly solved model and beyond*, Ann. Phys. **321**, 2 (2006),
+  doi 10.1016/j.aop.2005.10.005
+- E. H. Lieb, *Flux phase of the half-filled band*, Phys. Rev. Lett. **73**, 2158 (1994),
+  doi 10.1103/PhysRevLett.73.2158
 -/
 
 @[expose] public section

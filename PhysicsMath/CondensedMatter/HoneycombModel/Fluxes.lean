@@ -40,8 +40,10 @@ Those of `Lattice`.
 The values of the fluxes in the ground state (Lieb's theorem), and the two loops around the torus.
 
 ## References
-- A. Kitaev, *Anyons in an exactly solved model and beyond*, Ann. Phys. **321**, 2 (2006)
-- E. H. Lieb, *Flux Phase of the Half-Filled Band*, Phys. Rev. Lett. **73**, 2158 (1994)
+- A. Kitaev, *Anyons in an exactly solved model and beyond*, Ann. Phys. **321**, 2 (2006),
+  doi 10.1016/j.aop.2005.10.005
+- E. H. Lieb, *Flux Phase of the Half-Filled Band*, Phys. Rev. Lett. **73**, 2158 (1994),
+  doi 10.1103/PhysRevLett.73.2158
 -/
 
 @[expose] public section

@@ -41,8 +41,9 @@ The values of the correlations of neighbouring spins, and which fluxes the lowes
 
 ## References
 - G. Baskaran, S. Mandal, R. Shankar, *Exact Results for Spin Dynamics and Fractionalization in
-  the Kitaev Model*, Phys. Rev. Lett. **98**, 247201 (2007)
-- A. Kitaev, *Anyons in an exactly solved model and beyond*, Ann. Phys. **321**, 2 (2006)
+  the Kitaev Model*, Phys. Rev. Lett. **98**, 247201 (2007), doi 10.1103/PhysRevLett.98.247201
+- A. Kitaev, *Anyons in an exactly solved model and beyond*, Ann. Phys. **321**, 2 (2006),
+  doi 10.1016/j.aop.2005.10.005
 -/
 
 @[expose] public section

@@ -36,7 +36,7 @@ there are no other ground states is proved in `MajumdarGhoshUniqueness`.
 
 ## References
 - C. K. Majumdar, D. K. Ghosh, *On next-nearest-neighbor interaction in linear chain. I*,
-  J. Math. Phys. **10**, 1388 (1969)
+  J. Math. Phys. **10**, 1388 (1969), doi 10.1063/1.1664978
 -/
 
 @[expose] public section

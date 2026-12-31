@@ -23,9 +23,9 @@ Those of `SquareDimers`.
 
 ## References
 - D. S. Rokhsar, S. A. Kivelson, *Superconductivity and the quantum hard-core dimer gas*,
-  Phys. Rev. Lett. **61**, 2376 (1988)
+  Phys. Rev. Lett. **61**, 2376 (1988), doi 10.1103/PhysRevLett.61.2376
 - C. L. Henley, *From classical to quantum dynamics at Rokhsar–Kivelson points*,
-  J. Phys.: Condens. Matter **16**, S891 (2004)
+  J. Phys.: Condens. Matter **16**, S891 (2004), doi 10.1088/0953-8984/16/11/045
 -/
 
 @[expose] public section

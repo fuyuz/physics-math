@@ -24,10 +24,10 @@ Those of `RokhsarKivelson`.
 
 ## References
 - C. L. Henley, *From classical to quantum dynamics at Rokhsar–Kivelson points*,
-  J. Phys.: Condens. Matter **16**, S891 (2004)
+  J. Phys.: Condens. Matter **16**, S891 (2004), doi 10.1088/0953-8984/16/11/045
 - C. Castelnovo, C. Chamon, C. Mudry, P. Pujol, *From quantum mechanics to classical statistical
   physics: Generalized Rokhsar–Kivelson Hamiltonians and the "Stochastic Matrix Form"
-  decomposition*, Ann. Phys. **318**, 316 (2005)
+  decomposition*, Ann. Phys. **318**, 316 (2005), doi 10.1016/j.aop.2005.01.006
 -/
 
 @[expose] public section

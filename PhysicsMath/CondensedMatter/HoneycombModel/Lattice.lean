@@ -33,7 +33,8 @@ sites and the parity of the fermions, braiding in a magnetic field, and whether 
 described by the model.
 
 ## References
-- A. Kitaev, *Anyons in an exactly solved model and beyond*, Ann. Phys. **321**, 2 (2006)
+- A. Kitaev, *Anyons in an exactly solved model and beyond*, Ann. Phys. **321**, 2 (2006),
+  doi 10.1016/j.aop.2005.10.005
 -/
 
 @[expose] public section

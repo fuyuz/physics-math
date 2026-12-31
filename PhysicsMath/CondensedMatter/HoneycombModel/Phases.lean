@@ -33,7 +33,8 @@ order of perturbation theory in the field, which is not derived here, and it def
 The derivation of the term of the magnetic field, the braiding of its excitations.
 
 ## References
-- A. Kitaev, *Anyons in an exactly solved model and beyond*, Ann. Phys. **321**, 2 (2006)
+- A. Kitaev, *Anyons in an exactly solved model and beyond*, Ann. Phys. **321**, 2 (2006),
+  doi 10.1016/j.aop.2005.10.005
 -/
 
 @[expose] public section
