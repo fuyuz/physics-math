@@ -332,7 +332,8 @@ theorem sum_norm_sq_partialDeriv_densityWave (Q : Fin 3 → ℝ) (x : Configurat
       · rw [dotProduct_single, mul_one]
       · rw [dotProduct_zero]
     rw [partialDeriv, hd.fderiv]
-    simp only [_root_.sum_apply, _root_.smul_apply, ContinuousLinearMap.comp_apply, Complex.ofRealCLM_apply, hs, smul_eq_mul]
+    simp only [_root_.sum_apply, _root_.smul_apply, ContinuousLinearMap.comp_apply,
+      Complex.ofRealCLM_apply, hs, smul_eq_mul]
     rw [Finset.sum_eq_single j']
     · rw [ite_eq_left rfl, mul_comm Complex.I]
     · intro j _ hj

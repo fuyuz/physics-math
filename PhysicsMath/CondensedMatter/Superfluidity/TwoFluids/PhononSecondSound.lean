@@ -1,6 +1,6 @@
 module
 
-public import PhysicsMath.CondensedMatter.Superfluidity.TwoFluids.Hydrodynamics
+public import PhysicsMath.CondensedMatter.Superfluidity.TwoFluids.Sounds
 public import PhysicsMath.CondensedMatter.Superfluidity.TwoFluids.NormalDensity
 
 /-!
@@ -116,7 +116,11 @@ theorem phononSecondSound_wave (hħ : 0 < ħ) (hc : 0 < c) (hT : 0 < T) {ρp : �
     positivity
   refine secondSound hρn.ne' (sqrt_pos.2 hsq).ne' ?_ hn hf Θ
   rw [show u ^ 2 = phononSecondSoundSq ħ c ρ T from sq_sqrt hsq.le]
-  change (ρ - ρn) / ρn * σ ^ 2 * T / cv * (cv / T) = _
+  rw [phononSecondSoundSq]
+  simp only [ρn, σ, cv] at hcv hρn ⊢
+  have := hρn.ne'
+  have := hT.ne'
+  have := (div_ne_zero_iff.1 hcv).1
   field_simp
 
 end PhysicsMath.CondensedMatter.Superfluidity

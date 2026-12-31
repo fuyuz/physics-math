@@ -162,7 +162,8 @@ private theorem pow_jumpAverage_single_nonneg (k : ℕ) (r : G) :
     split_ifs <;> norm_num
   | succ k ih =>
     rw [pow_succ', mul_apply_eq_comp]
-    simp only [jumpAverage, smul_apply, FunLike.coe_sum, Finset.sum_apply, siteShift_apply, smul_eq_mul]
+    simp only [jumpAverage, smul_apply, FunLike.coe_sum, Finset.sum_apply, siteShift_apply,
+      smul_eq_mul]
     exact mul_nonneg (inv_nonneg.2 (Nat.cast_nonneg _)) (Finset.sum_nonneg fun i _ => ih _)
 
 /-- The probabilities are not negative. -/
