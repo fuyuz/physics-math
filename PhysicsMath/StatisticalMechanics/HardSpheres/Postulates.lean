@@ -18,15 +18,15 @@ public import PhysicsMath.Mathematics.SphereThree
   such an accumulation is part of Alexander's theorem.
 - At a contact of **exactly two** spheres, which touch no other sphere, the momentum transferred
   to one is opposite to that transferred to the other (Newton's third law) and along the line of
-  the centres (the spheres are smooth), the kinetic energy of the pair is conserved, and the two
-  do not approach each other afterwards.
-- At every time the total momentum and the total kinetic energy are conserved. At the end `T` of
-  the interval, two spheres in contact do not approach each other; at earlier times this is a
-  theorem (`IsHardSphereMotion.leaves`), because the spheres move on for a while without
-  overlapping. At a contact of **three or more** spheres nothing
-  else is required: such a motion need not be unique. Several separate pairs may collide at the
-  same time. As long as all contacts are contacts of two, the conservation of the totals follows
-  from the other postulates; it is assumed for the contacts of three or more.
+  the centres (the spheres are smooth), and the kinetic energy of the pair is conserved.
+- At every time the total momentum and the total kinetic energy are conserved.
+- At the end `T` of the interval, two spheres in contact do not approach each other; at earlier
+  times this is a theorem (`IsHardSphereMotion.leaves`), because the spheres move on for a while
+  without overlapping.
+- At a contact of **three or more** spheres nothing else is required: such a motion need not be
+  unique. Several separate pairs may collide at the same time. As long as all contacts are contacts
+  of two, the conservation of the totals follows from the other postulates; it is assumed for the
+  contacts of three or more.
 
 That the centres move continuously is a theorem (`IsHardSphereMotion.continuousOn`), because they
 move on straight lines before and after every time. The law of the collision
