@@ -1,6 +1,6 @@
 module
 
-public import PhysicsMath.QuantumFieldTheory.ConformalSymmetry.Oscillators
+public import PhysicsMath.QuantumFieldTheory.ConformalSymmetry.OscillatorVirasoro
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.LinearAlgebra.SesquilinearForm.Basic
 

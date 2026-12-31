@@ -17,7 +17,7 @@ None. The form plays the role of the inner product of a quantum theory. That the
 with conformal symmetry form such a representation with a positive form (unitarity) is an
 assumption of the theorems that use positivity.
 
-The hypotheses of this file can be satisfied: `oscillatorRep` in `Oscillators.lean` has the central
+The hypotheses of this file can be satisfied: `oscillatorRep` in `OscillatorVirasoro.lean` has the central
 charge `1` for each oscillator, with `h = p²/2` for real momentum and a positive form
 (`OscillatorForm.lean`). That there are unitary representations for other values of `c` and `h`, as
 for the Ising model, is not shown.
