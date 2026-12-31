@@ -23,7 +23,7 @@ outcomes. No assumption beyond the postulates of quantum mechanics is made.
 - `IsBornDistribution.computational_apply`: in the computational basis it is `|ψ a|²`
 
 ## References
-- M. A. Nielsen, I. L. Chuang, *Quantum Computation and Quantum Information*, §4.5, §4.6
+- M. A. Nielsen, I. L. Chuang, *Quantum Computation and Quantum Information*
 -/
 
 @[expose] public section

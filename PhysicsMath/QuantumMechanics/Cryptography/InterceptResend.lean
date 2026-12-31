@@ -8,7 +8,7 @@ public import PhysicsMath.QuantumMechanics.Entanglement.SpinDirection
 In the key distribution of Bennett and Brassard the sender prepares one of the four states of spin
 up or down along `z` or `x`, chosen at random, and the receiver measures along the same axis in the
 runs that are kept. An eavesdropper who measures the spin along a direction `n` and sends on the
-state that she found produces an error with the probability `1/2 - (n_x² + n_z²)/4 ≥ 1/4`, in the
+state that was found produces an error with the probability `1/2 - (n_x² + n_z²)/4 ≥ 1/4`, in the
 mean over the two axes and the two bits.
 
 ## Physical assumptions
@@ -79,7 +79,7 @@ noncomputable def interceptError (n : EuclideanSpace ℝ (Fin 3)) (hn : ‖n‖ 
   ∑ e, ‖(spinMeasurement n hn).proj e ψ.vec‖ ^ 2
     * ‖(spinMeasurement m hm).proj (1 - c) (χ e).vec‖ ^ 2
 
-/-- The mean of `sign (1 - c)`. -/
+/-- The other bit has the opposite sign. -/
 private theorem sign_one_sub (c : Fin 2) : sign (1 - c) = -sign c := by
   fin_cases c <;> simp
 

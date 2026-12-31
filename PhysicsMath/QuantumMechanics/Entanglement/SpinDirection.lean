@@ -23,7 +23,7 @@ probabilities of the outcomes are given by the Born rule.
   `n·σ` is `e (m·n)`
 
 ## References
-- M. A. Nielsen, I. L. Chuang, *Quantum Computation and Quantum Information*, §2.1.3, §4.2
+- M. A. Nielsen, I. L. Chuang, *Quantum Computation and Quantum Information*
 -/
 
 @[expose] public section
