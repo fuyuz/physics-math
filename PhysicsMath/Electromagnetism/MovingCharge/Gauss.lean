@@ -39,12 +39,6 @@ namespace PhysicsMath.Electromagnetism.MovingCharge
 
 variable {r : ℝ → Space} {β q s ρ : ℝ} {n : Space}
 
-/-- The flux through a sphere around any point as an integral over the surface measure; the same
-as `Electrostatics.sphereFlux_eq_integral_sphereMeasure_center`. -/
-theorem sphereFlux_eq_integral_sphereMeasure_center (E : Space → Space) (c : Space) (R : ℝ) :
-    sphereFlux E c R = R ^ 2 * ∫ n, E (c + R • n) ⬝ᵥ n ∂sphereMeasure 3 :=
-  Electrostatics.sphereFlux_eq_integral_sphereMeasure_center E c R
-
 /-- The event at which the signal that leaves the charge at the time `s` in the direction `n` is
 at the distance `ρ`. -/
 def lightSphereEvent (r : ℝ → Space) (s ρ : ℝ) (n : Space) : FourVector :=
