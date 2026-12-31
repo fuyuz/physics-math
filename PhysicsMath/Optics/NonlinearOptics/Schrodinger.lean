@@ -169,27 +169,17 @@ theorem IsNLS.galilean {σ : ℝ} (hσ : σ ^ 2 = 1) {A : ℝ → ℝ → ℂ} (
 noncomputable def standingSoliton (η z t : ℝ) : ℂ :=
   ((η * (Real.cosh (η * t))⁻¹ : ℝ) : ℂ) * exp (I * (η ^ 2 * z / 2 : ℝ))
 
-private theorem hasDerivAt_sech_mul (η t : ℝ) :
-    HasDerivAt (fun t => η * (Real.cosh (η * t))⁻¹)
-      (-(η ^ 2 * Real.tanh (η * t) * (Real.cosh (η * t))⁻¹)) t := by
-  have u : HasDerivAt (fun t => η * t) η t := by simpa using (hasDerivAt_id t).const_mul η
-  refine (((hasDerivAt_inv_cosh _).comp t u).const_mul η).congr_deriv ?_
-  ring
-
 private theorem hasDerivAt_sech_mul' (η t : ℝ) :
     HasDerivAt (fun t => -(η ^ 2 * Real.tanh (η * t) * (Real.cosh (η * t))⁻¹))
       (η ^ 2 * (η * (Real.cosh (η * t))⁻¹) - 2 * (η * (Real.cosh (η * t))⁻¹) ^ 3) t := by
-  have u : HasDerivAt (fun t => η * t) η t := by simpa using (hasDerivAt_id t).const_mul η
-  have a := (hasDerivAt_tanh_one_sub_sq _).comp t u
-  have b := (hasDerivAt_inv_cosh _).comp t u
-  refine ((a.const_mul (η ^ 2)).mul b).neg.congr_deriv ?_
-  have c := (Real.cosh_pos (η * t)).ne'
-  have id : Real.tanh (η * t) ^ 2 = 1 - (Real.cosh (η * t))⁻¹ ^ 2 := by
-    rw [Real.tanh_eq_sinh_div_cosh]
-    field_simp
-    linear_combination -Real.cosh_sq_sub_sinh_sq (η * t)
-  simp only [Function.comp_apply]
-  linear_combination 2 * η ^ 3 * (Real.cosh (η * t))⁻¹ * id
+  simp only [sq η]
+  refine (hasDerivAt_deriv_mul_inv_cosh_mul η η t).congr_deriv ?_
+  ring
+
+private theorem hasDerivAt_sech_mul (η t : ℝ) :
+    HasDerivAt (fun t => η * (Real.cosh (η * t))⁻¹)
+      (-(η ^ 2 * Real.tanh (η * t) * (Real.cosh (η * t))⁻¹)) t := by
+  simpa only [sq] using hasDerivAt_mul_inv_cosh_mul η η t
 
 /-- **The standing soliton** solves the equation with `σ = 1`. -/
 theorem isNLS_standingSoliton (η : ℝ) : IsNLS 1 (standingSoliton η) := by

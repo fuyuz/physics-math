@@ -33,7 +33,8 @@ Pure analysis; no physical assumption is used.
 - `hasDerivAt_logCoshSqrt`, `analyticAt_logCoshSqrt`
 - `deriv_deriv_logCoshSqrt_neg`, `deriv_deriv_logCoshSqrt_zero`
 - the limits of `tanh`, `cosh` and `1 / cosh` at infinity
-- `hasDerivAt_inv_cosh`, `exists_sech_value_slope`, `lipschitzWith_tanh`, `tendsto_tanh_sub_div_cube`
+- `hasDerivAt_inv_cosh`, `hasDerivAt_mul_inv_cosh_mul`, `hasDerivAt_deriv_mul_inv_cosh_mul`
+- `exists_sech_value_slope`, `lipschitzWith_tanh`, `tendsto_tanh_sub_div_cube`
 -/
 
 @[expose] public section
@@ -73,6 +74,27 @@ theorem hasDerivAt_inv_cosh (x : ℝ) :
 
 theorem inv_cosh_sq (x : ℝ) : (cosh x)⁻¹ ^ 2 = 1 - Real.tanh x ^ 2 := by
   rw [one_sub_tanh_sq, one_div, inv_pow]
+
+/-- The derivative of the profile `a sech (κx)`. -/
+theorem hasDerivAt_mul_inv_cosh_mul (a κ x : ℝ) :
+    HasDerivAt (fun x => a * (cosh (κ * x))⁻¹)
+      (-(a * κ * Real.tanh (κ * x) * (cosh (κ * x))⁻¹)) x := by
+  have u : HasDerivAt (fun x => κ * x) κ x := by simpa using (hasDerivAt_id x).const_mul κ
+  refine (((hasDerivAt_inv_cosh _).comp x u).const_mul a).congr_deriv ?_
+  ring
+
+/-- The second derivative of the profile `a sech (κx)`. -/
+theorem hasDerivAt_deriv_mul_inv_cosh_mul (a κ x : ℝ) :
+    HasDerivAt (fun x => -(a * κ * Real.tanh (κ * x) * (cosh (κ * x))⁻¹))
+      (a * κ ^ 2 * (cosh (κ * x))⁻¹ * (1 - 2 * (cosh (κ * x))⁻¹ ^ 2)) x := by
+  have u : HasDerivAt (fun x => κ * x) κ x := by simpa using (hasDerivAt_id x).const_mul κ
+  have t := (hasDerivAt_tanh_one_sub_sq _).comp x u
+  have s := (hasDerivAt_inv_cosh _).comp x u
+  refine ((t.const_mul (a * κ)).mul s).neg.congr_deriv ?_
+  have h : Real.tanh (κ * x) ^ 2 = 1 - (cosh (κ * x))⁻¹ ^ 2 := by
+    rw [inv_cosh_sq, sub_sub_cancel]
+  simp only [Function.comp_apply]
+  linear_combination 2 * a * κ ^ 2 * (cosh (κ * x))⁻¹ * h
 
 /-- **A value and a slope of `η sech`**: if `0 < u ≤ η` and `w² = η²u² - u⁴`, then at some point
 `x` the profile `η sech x` has the value `u`, and `t ↦ η sech (ηt + x)` the slope `w` at `0`. -/
