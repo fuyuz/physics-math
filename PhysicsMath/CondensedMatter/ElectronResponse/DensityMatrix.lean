@@ -1,10 +1,11 @@
 module
 
-public import Mathlib.Analysis.Calculus.Deriv.Inverse
 public import Mathlib.Analysis.CStarAlgebra.Matrix
-public import Mathlib.Analysis.Normed.Algebra.MatrixExponential
+public import Mathlib.Analysis.Calculus.Deriv.Inverse
 public import Mathlib.Analysis.Matrix.PosDef
+public import Mathlib.Analysis.Normed.Algebra.MatrixExponential
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+public import PhysicsMath.Mathematics.ConjugationProduct
 public import PhysicsMath.Mathematics.OperatorExponential
 public import PhysicsMath.StatisticalMechanics.QuantumTransport.FreeFermions
 
@@ -109,13 +110,6 @@ private theorem eigenbasis_mul_conjTranspose (hh : h.IsHermitian) :
     eigenbasis hh * (eigenbasis hh)ᴴ = 1 :=
   Unitary.coe_mul_star_self _
 
-private theorem conj_mul_conj (hh : h.IsHermitian) (a b : Matrix m m ℂ) :
-    eigenbasis hh * a * (eigenbasis hh)ᴴ * (eigenbasis hh * b * (eigenbasis hh)ᴴ)
-      = eigenbasis hh * (a * b) * (eigenbasis hh)ᴴ := by
-  simp only [Matrix.mul_assoc]
-  rw [← Matrix.mul_assoc (eigenbasis hh)ᴴ (eigenbasis hh), conjTranspose_mul_eigenbasis,
-    Matrix.one_mul]
-
 private theorem conj_one (hh : h.IsHermitian) :
     eigenbasis hh * 1 * (eigenbasis hh)ᴴ = 1 := by
   rw [Matrix.mul_one, eigenbasis_mul_conjTranspose]
@@ -156,7 +150,8 @@ private theorem one_add_exp_mul (hh : h.IsHermitian) (β μ : ℝ) :
   simp only [one_smul, one_mul] at he
   rw [he]
   conv_lhs => arg 1; arg 1; rw [← conj_one hh]
-  rw [← Matrix.add_mul, ← Matrix.mul_add, conj_mul_conj, ← diagonal_one, diagonal_add,
+  rw [← Matrix.add_mul, ← Matrix.mul_add, conj_mul_conj (conjTranspose_mul_eigenbasis hh),
+    ← diagonal_one, diagonal_add,
     diagonal_mul_diagonal]
   have h1 : ∀ i, (1 + (Real.exp (β * (hh.eigenvalues i - μ)) : ℂ))
       * fermi (β * (hh.eigenvalues i - μ)) = 1 := fun i => by

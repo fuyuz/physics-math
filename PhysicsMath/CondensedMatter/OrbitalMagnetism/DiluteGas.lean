@@ -2,7 +2,6 @@ module
 
 public import Mathlib.Analysis.Calculus.LHopital
 public import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
-public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 public import Mathlib.Analysis.SpecificLimits.Basic
 public import PhysicsMath.Mathematics.HyperbolicBounds

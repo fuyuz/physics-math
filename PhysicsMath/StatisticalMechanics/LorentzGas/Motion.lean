@@ -30,6 +30,27 @@ namespace PhysicsMath.StatisticalMechanics.LorentzGas
 
 variable {ε T : ℝ} {C : Set Space3} {x v : ℝ → Space3} {t : ℝ} {w w' : Space3}
 
+/-- **After a contact the particle does not move towards the centre**: it moves on for a while
+without entering the ball. -/
+theorem IsBilliardMotion.leaves (h : IsBilliardMotion ε C T x v) :
+    ∀ t ∈ Ioc 0 T, ∀ c ∈ C, radiusSq (x t - c) = ε ^ 2 → 0 ≤ (x t - c) ⬝ᵥ v t := by
+  intro t ht c hcC hc
+  rcases ht.2.eq_or_lt with rfl | htT
+  · exact h.leaves_end ht.1 c hcC hc
+  refine dotProduct_nonneg_of_eventually_radiusSq_le ?_
+  have h1 : ∀ᶠ s in 𝓝[>] t, x s = x t + (s - t) • v t :=
+    ((h.free_after t ⟨ht.1.le, htT⟩).filter_mono (nhdsWithin_mono t Ioi_subset_Ici_self)).mono
+      fun s hs => hs.2
+  have h2 : ∀ᶠ s in 𝓝[>] t, s ∈ Icc 0 T :=
+    mem_of_superset (Ioo_mem_nhdsGT htT) fun s hs => ⟨(ht.1.trans hs.1).le, hs.2.le⟩
+  have hshift : Tendsto (fun τ : ℝ => t + τ) (𝓝[>] 0) (𝓝[>] t) := by
+    simp [Tendsto, map_add_left_nhdsGT]
+  filter_upwards [hshift.eventually (h1.and h2)] with τ hτ
+  have h3 := h.outside _ hτ.2 c hcC
+  rw [hτ.1, add_sub_cancel_left, ← hc] at h3
+  refine h3.trans_eq (congrArg radiusSq ?_)
+  abel
+
 /-- **The particle does not jump**: it moves on straight lines before and after every time. -/
 theorem IsBilliardMotion.continuousOn (h : IsBilliardMotion ε C T x v) :
     ContinuousOn x (Icc 0 T) :=
@@ -149,7 +170,8 @@ theorem IsBilliardMotion.shift (h : IsBilliardMotion ε C T x v) {s : ℝ} (hs :
   refine ⟨fun t ht => h.outside _ (hmaps ht),
     fun t ht => ?_, fun t ht => ?_, fun t ht w hw => h.velocity_of_no_contact _ (hIoc t ht) w
       (hin t w hw), fun t ht w hw => h.momentum_transfer _ (hIoc t ht) w (hin t w hw),
-    fun t ht w hw => h.energy _ (hIoc t ht) w (hin t w hw), fun t ht => h.leaves _ (hIoc t ht)⟩
+    fun t ht w hw => h.energy _ (hIoc t ht) w (hin t w hw),
+      fun hS => h.leaves _ (hIoc _ ⟨hS, le_rfl⟩)⟩
   · have ht' : s + t ∈ Ico 0 T := ⟨add_nonneg hs ht.1, by linarith [ht.2]⟩
     refine ((hge t).eventually (h.free_after _ ht')).mono fun r hr => ⟨hr.1, hr.2.trans ?_⟩
     congr 2
@@ -285,7 +307,7 @@ theorem IsBilliardMotion.reverse (h : IsBilliardMotion ε C T x v)
     · exact Or.inr ⟨h, by linarith [ht.1]⟩
   refine ⟨fun t ht => h.outside _ (hmaps ht),
     fun t ht => ?_, fun t ht => ⟨_, hin t ht⟩, fun t ht w hw hfree => ?_,
-    fun t ht w hw c hc hct hone => ?_, fun t ht w hw => ?_, fun t ht c hc hct => ?_⟩
+    fun t ht w hw c hc hct hone => ?_, fun t ht w hw => ?_, fun _ c hc hct => ?_⟩
   · have ht' : T - t ∈ Ioc 0 T := ⟨by linarith [ht.2], by linarith [ht.1]⟩
     obtain ⟨w, hw⟩ := h.free_before _ ht'
     have hev : ∀ᶠ r in 𝓝[≤] (T - t),
@@ -319,9 +341,7 @@ theorem IsBilliardMotion.reverse (h : IsBilliardMotion ε C T x v)
     rcases hcases t ht with hs | hs
     · rw [hs, hzero]
     · exact (h.energy _ hs _ (horig t ht hs.1)).symm
-  · rcases hcases t ht with hs | hs
-    · exact absurd (hs ▸ hct) (h0 c hc)
-    · rw [dotProduct_neg, neg_nonneg]
-      exact h.incoming_dotProduct_nonpos hs (horig t ht hs.1) hc hct
+  · -- at the end the reversed particle is where it started, where it touches nothing
+    exact absurd (by rwa [sub_self] at hct) (h0 c hc)
 
 end PhysicsMath.StatisticalMechanics.LorentzGas

@@ -1,6 +1,5 @@
 module
 
-public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 public import PhysicsMath.Mathematics.BetaMoments
 public import PhysicsMath.ParticlePhysics.VacuumPolarization.Tensor
 

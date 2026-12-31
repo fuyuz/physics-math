@@ -1,6 +1,5 @@
 module
 
-public import Mathlib.Analysis.Real.Pi.Bounds
 public import PhysicsMath.ParticlePhysics.VacuumPolarization.UehlingDensity
 public import PhysicsMath.QuantumMechanics.Hydrogen.ExcitedStates
 

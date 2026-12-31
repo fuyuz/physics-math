@@ -1,6 +1,5 @@
 module
 
-public import Mathlib.Analysis.Calculus.ParametricIntervalIntegral
 public import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
 public import PhysicsMath.ParticlePhysics.VacuumPolarization.Renormalized
 

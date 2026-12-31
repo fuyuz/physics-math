@@ -55,7 +55,8 @@ theorem twin_paradox {c : ℝ} (hc : 0 < c) {x y z : FourVector}
 
 /-- **The round trip**. The traveller leaves with velocity `w` along the first axis for the
 coordinate time `T` and returns with velocity `-w` for the time `T`. The twin at home ages `2T`,
-the traveller `2T √(1 - w²/c²)`. -/
+the traveller `2T √(1 - w²/c²)`. For `|w| > c` the first equation reads `0 = 0` and means
+nothing. -/
 theorem twin_paradox_round_trip {c T w : ℝ} (hc : 0 < c) (hT : 0 ≤ T) (x : FourVector) :
     let turn := x + T • ![c, w, 0, 0]
     let back := turn + T • ![c, -w, 0, 0]

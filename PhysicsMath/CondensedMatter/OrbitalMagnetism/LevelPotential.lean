@@ -1,8 +1,6 @@
 module
 
 public import Mathlib.Analysis.Calculus.LHopital
-public import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
-public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 public import PhysicsMath.Mathematics.FermiIntegrals
 public import PhysicsMath.Mathematics.MidpointRule
 

@@ -44,7 +44,7 @@ theorem properTime_at_rest (c : ℝ) {x y : FourVector} (h1 : x 1 = y 1) (h2 : x
   rw [properTime, h, Real.sqrt_sq (sub_nonneg.2 later)]
 
 /-- A clock moving with the constant velocity `(w₁, w₂, w₃)` for the coordinate time `T` shows the
-time `T √(1 - |w|²/c²)`. -/
+time `T √(1 - |w|²/c²)`. For `|w| > c` both sides are zero and mean nothing. -/
 theorem properTime_uniform {c T : ℝ} (hc : 0 < c) (hT : 0 ≤ T) (x : FourVector) (w₁ w₂ w₃ : ℝ) :
     properTime c x (x + T • ![c, w₁, w₂, w₃])
       = T * √(1 - (w₁ ^ 2 + w₂ ^ 2 + w₃ ^ 2) / c ^ 2) := by

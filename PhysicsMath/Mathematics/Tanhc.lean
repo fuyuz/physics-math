@@ -7,11 +7,12 @@ public import Mathlib.Analysis.Calculus.Deriv.Slope
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 public import Mathlib.Analysis.Calculus.LHopital
 public import Mathlib.Analysis.Calculus.MeanValue
-public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 public import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
+public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
+public import PhysicsMath.Mathematics.HyperbolicBounds
 
 /-!
 # The functions `tanh x / x` and `log (cosh √y)`
@@ -228,8 +229,8 @@ theorem tanh_le_self {x : ℝ} (hx : 0 ≤ x) : Real.tanh x ≤ x := by
 
 /-- `tanh x < x` for `x > 0`. -/
 theorem tanh_lt_self {x : ℝ} (hx : 0 < x) : Real.tanh x < x := by
-  rw [← mul_tanhc]
-  exact mul_lt_of_lt_one_right hx (tanhc_zero ▸ strictAntiOn_tanhc self_mem_Ici hx.le hx)
+  rw [Real.tanh_eq_sinh_div_cosh, div_lt_iff₀ (Real.cosh_pos x)]
+  exact sinh_lt_mul_cosh hx
 
 /-! ### `log (cosh √y)` -/
 

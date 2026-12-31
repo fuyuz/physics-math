@@ -74,9 +74,11 @@ theorem trace_quantumMetric_sub_curvature (hP : IsBand P) (k : ℝ × ℝ) :
       fun _ _ => rfl,
     ← Fin.sum_univ_two fun i => quantumMetric P k i i] at h
 
+omit [DecidableEq n] in
 /-- **`tr g ≥ |Ω|`.** -/
 theorem abs_quantumCurvature_le_trace (hP : IsBand P) (k : ℝ × ℝ) :
     |quantumCurvature P k| ≤ (quantumMetric P k).trace := by
+  classical
   have a := trace_quantumMetric_add_curvature hP k ▸ sq_nonneg _
   have b := trace_quantumMetric_sub_curvature hP k ▸ sq_nonneg _
   rw [abs_le]
@@ -111,9 +113,11 @@ theorem trace_quantumMetric_eq_abs_iff (hP : IsBand P) (k : ℝ × ℝ) :
     · rw [abs_of_nonneg (by linarith)]
       linarith
 
+omit [DecidableEq n] in
 /-- **Roy's inequality**: `Ω² ≤ 4 det g`. -/
 theorem sq_quantumCurvature_le_det (hP : IsBand P) (k : ℝ × ℝ) :
     quantumCurvature P k ^ 2 ≤ 4 * (quantumMetric P k).det := by
+  classical
   set x := frobeniusVec (bandTangent P 0 k)
   set y := frobeniusVec (bandTangent P 1 k)
   have self : ∀ z : EuclideanSpace ℂ (n × n), (⟪z, z⟫_ℂ).re = ‖z‖ ^ 2 := fun z =>
@@ -143,11 +147,13 @@ private theorem continuous_quantumMetric (hP : IsBand P) (i j : Fin 2) :
   exact (continuous_re.comp (continuous_finsetSum _ fun a _ =>
     continuous_finsetSum _ fun b _ => (h i a b).mul (h j b a))).div_const 2
 
+omit [DecidableEq n] in
 /-- **The integral of the metric is bounded below by the Chern number**:
 `2π |C| ≤ ∫∫ tr g` over the Brillouin zone. -/
 theorem two_pi_mul_norm_chernNumber_le (hP : IsBand P) :
     2 * π * ‖chernNumber P‖
       ≤ ∫ x in (0 : ℝ)..2 * π, ∫ y in (0 : ℝ)..2 * π, (quantumMetric P (x, y)).trace := by
+  classical
   have π0 : (0 : ℝ) ≤ 2 * π := by positivity
   have cont : Continuous fun k => (quantumMetric P k).trace := by
     simp only [Matrix.trace, Matrix.diag_apply]

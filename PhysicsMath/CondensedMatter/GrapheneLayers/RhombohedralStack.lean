@@ -127,8 +127,13 @@ theorem stackOperator_eq_zero_iff (hb : Function.Injective b) (hc : c ≠ 0) (ψ
 
 /-- **The states of energy zero of the stack are the solutions of `a^J A_0 = 0`.** -/
 theorem nonempty_ker_stackOperator_equiv (hb : Function.Injective b) (hc : c ≠ 0) (hγ : γ ≠ 0)
-    (hJ : 0 < J) :
+    (J : ℕ) :
     Nonempty (LinearMap.ker (stackOperator a b c γ J) ≃ₗ[ℂ] LinearMap.ker (a ^ J)) := by
+  rcases Nat.eq_zero_or_pos J with rfl | hJ
+  · have : Subsingleton (LinearMap.ker (a ^ 0)) := by
+      rw [pow_zero, Module.End.one_eq_id, LinearMap.ker_id]
+      infer_instance
+    exact ⟨LinearEquiv.ofSubsingleton _ _⟩
   set t : ℂ := -c / γ with ht
   have t0 : t ≠ 0 := div_ne_zero (neg_ne_zero.2 hc) hγ
   set f : V →ₗ[ℂ] (Fin J → V × V) :=
@@ -205,49 +210,14 @@ variable {p v γ} {L₁ L₂ θ₁ θ₂ : ℝ} {N : ℕ}
 theorem layerCoupling_ne_zero (hv : v ≠ 0) : (layerCoupling p v : ℂ) ≠ 0 :=
   ofReal_ne_zero.2 (mul_ne_zero hv (coupling_pos p).ne')
 
-/-- `a a† = a† a + 1` on the torus. -/
-theorem ladder_torus : torusLower p L₁ L₂ θ₁ θ₂ * torusRaise p L₁ L₂ θ₁ θ₂
-    = torusRaise p L₁ L₂ θ₁ θ₂ * torusLower p L₁ L₂ θ₁ θ₂ + 1 := by
-  refine LinearMap.ext fun w => ?_
-  rw [mul_apply_eq_comp, LinearMap.add_apply, mul_apply_eq_comp, one_apply_eq_self]
-  linear_combination (norm := module) torusLower_torusRaise p L₁ L₂ θ₁ θ₂ w
-
-/-- `a a† w = a† a w + w`. -/
-theorem lower_raise_apply (w : torusStates p L₁ L₂ θ₁ θ₂) :
-    torusLower p L₁ L₂ θ₁ θ₂ (torusRaise p L₁ L₂ θ₁ θ₂ w)
-      = torusRaise p L₁ L₂ θ₁ θ₂ (torusLower p L₁ L₂ θ₁ θ₂ w) + w :=
-  LinearMap.congr_fun ladder_torus w
-
-/-- `a†` kills no state. -/
-theorem torusRaise_injective (h₁ : 0 < L₁) (h₂ : 0 < L₂) :
-    Function.Injective (torusRaise p L₁ L₂ θ₁ θ₂) := by
-  refine (injective_iff_map_eq_zero _).2 fun w hw => ?_
-  by_contra h0
-  have h : torusRaise p L₁ L₂ θ₁ θ₂ (torusLower p L₁ L₂ θ₁ θ₂ w) = (-1 : ℂ) • w := by
-    have e := lower_raise_apply w
-    rw [hw, map_zero] at e
-    linear_combination (norm := module) -(1 : ℂ) • e
-  have := torus_number_nonneg h₁ h₂ (-1) w h0 h
-  norm_num at this
-
-/-- A torus of positive area is pierced by at least one flux quantum. -/
-theorem pos_of_flux (h₁ : 0 < L₁) (h₂ : 0 < L₂)
-    (hflux : L₁ * L₂ = 2 * π * N * p.magneticLength ^ 2) : 0 < N := by
-  refine Nat.pos_of_ne_zero fun h => ?_
-  rw [h, Nat.cast_zero, mul_zero, zero_mul] at hflux
-  exact (mul_pos h₁ h₂).ne' hflux
-
 /-- **The level of energy zero of `J` layers has `J N` states.** -/
 theorem finrank_ker_stackHamiltonian (h₁ : 0 < L₁) (h₂ : 0 < L₂)
     (hflux : L₁ * L₂ = 2 * π * N * p.magneticLength ^ 2) (hv : v ≠ 0) (hγ : γ ≠ 0) (J : ℕ) :
     finrank ℂ (LinearMap.ker (stackHamiltonian p v γ J L₁ L₂ θ₁ θ₂)) = J * N := by
-  rcases Nat.eq_zero_or_pos J with rfl | hJ
-  · rw [zero_mul]
-    exact finrank_zero_of_subsingleton
   obtain ⟨e⟩ := nonempty_ker_stackOperator_equiv (V := torusStates p L₁ L₂ θ₁ θ₂)
     (a := torusLower p L₁ L₂ θ₁ θ₂) (b := torusRaise p L₁ L₂ θ₁ θ₂)
     (c := (layerCoupling p v : ℂ)) (γ := (γ : ℂ)) (torusRaise_injective h₁ h₂)
-    (layerCoupling_ne_zero hv) (ofReal_ne_zero.2 hγ) hJ
+    (layerCoupling_ne_zero hv) (ofReal_ne_zero.2 hγ) J
   have low : finrank ℂ (LinearMap.ker (torusLower p L₁ L₂ θ₁ θ₂)) = N :=
     finrank_lowestLevel h₁ h₂ hflux
   have h := @finrank_ker_pow_of_ladder (torusStates p L₁ L₂ θ₁ θ₂) (Submodule.addCommGroup _)

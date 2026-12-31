@@ -85,6 +85,135 @@ private theorem eventually_free_after (y w : Space3) (t : ℝ) {S : Set ℝ} (hS
   refine ⟨h2.trans h4.symm, ?_⟩
   rw [h1, h3, h4, add_assoc, ← add_smul, add_sub_cancel]
 
+/-! #### A flight and a collision put in front of a motion -/
+
+section Prepend
+
+variable {s : ℝ} {X V X' V' : ℝ → Space3}
+
+/-- Up to the time `s` the particle arrives with the velocity of the straight flight. -/
+private theorem isIncomingVelocity_of_straight (hlt : ∀ t < s, X t = y + t • w ∧ V t = w)
+    (hXs : X s = y + s • w) {t : ℝ} (ht : t ≤ s) : IsIncomingVelocity X V t w := by
+  refine eventually_mem_nhdsWithin.mono fun r (hr : r < t) => ?_
+  have hXt : X t = y + t • w := by
+    rcases ht.eq_or_lt with rfl | h
+    exacts [hXs, (hlt t h).1]
+  refine ⟨(hlt r (hr.trans_le ht)).2, ?_⟩
+  rw [(hlt r (hr.trans_le ht)).1, hXt, add_assoc, ← add_smul, add_sub_cancel]
+
+/-- After the time `s` the particle arrives as in the motion that starts at `s`. -/
+private theorem isIncomingVelocity_of_shifted
+    (hge : ∀ t, s ≤ t → X t = X' (t - s) ∧ V t = V' (t - s)) {t : ℝ} (ht : s < t) {u : Space3}
+    (hu : IsIncomingVelocity X' V' (t - s) u) : IsIncomingVelocity X V t u := by
+  have hshift : Tendsto (fun r => r - s) (𝓝[<] t) (𝓝[<] (t - s)) :=
+    (continuous_sub_right s).continuousWithinAt.tendsto_nhdsWithin
+      fun r (hr : r < t) => sub_lt_sub_right hr s
+  have h1 : ∀ᶠ r in 𝓝[<] t, s < r := mem_of_superset (Ioo_mem_nhdsLT ht) fun r hr => hr.1
+  filter_upwards [hshift.eventually hu, h1] with r hr hsr
+  rw [(hge r hsr.le).2, (hge r hsr.le).1, (hge t ht.le).1]
+  refine ⟨hr.1, hr.2.trans ?_⟩
+  congr 2
+  ring
+
+/-- A straight flight of duration `s` that ends in a collision with one sphere, followed by a
+motion from the point of the collision with the reflected velocity, is a motion. -/
+private theorem isBilliardMotion_prepend {m : Space3} (hε : 0 < ε) (hs : 0 < s) (hsT : s < T)
+    (hm : m ⬝ᵥ m = 1) (hc₁ : y + s • w - ε • m ∈ C)
+    (hy : ∀ c ∈ C, ε ^ 2 ≤ radiusSq (y - c))
+    (hbefore : ∀ t ∈ Ioo 0 s, ∀ c ∈ C, ε ^ 2 < radiusSq (y + t • w - c))
+    (hat : ∀ c ∈ C, c ≠ y + s • w - ε • m → ε ^ 2 < radiusSq (y + s • w - c))
+    (hrec : IsBilliardMotion ε C (T - s) X' V') (hX0 : X' 0 = y + s • w)
+    (hV0 : V' 0 = reflect m w) (hlt : ∀ t < s, X t = y + t • w ∧ V t = w)
+    (hge : ∀ t, s ≤ t → X t = X' (t - s) ∧ V t = V' (t - s)) : IsBilliardMotion ε C T X V := by
+  set c₁ := y + s • w - ε • m with hc₁def
+  have hPc : y + s • w - c₁ = ε • m := by rw [hc₁def, sub_sub_cancel]
+  have hPc2 : radiusSq (y + s • w - c₁) = ε ^ 2 := by rw [hPc, radiusSq_smul_normal ε hm]
+  have hXs : X s = y + s • w := by rw [(hge s le_rfl).1, sub_self, hX0]
+  have hVs : V s = reflect m w := by rw [(hge s le_rfl).2, sub_self, hV0]
+  have hin1 : ∀ t ≤ s, IsIncomingVelocity X V t w := fun t ht =>
+    isIncomingVelocity_of_straight hlt hXs ht
+  have hex : ∀ t ∈ Ioc 0 T, s < t → ∃ u, IsIncomingVelocity X' V' (t - s) u ∧
+      IsIncomingVelocity X V t u := by
+    intro t ht hst
+    obtain ⟨u, hu⟩ := hrec.free_before (t - s) ⟨by linarith, by linarith [ht.2]⟩
+    exact ⟨u, hu, isIncomingVelocity_of_shifted hge hst hu⟩
+  have hmemT : ∀ t ∈ Ioc 0 T, s < t → t - s ∈ Ioc 0 (T - s) := fun t ht hst =>
+    ⟨by linarith, by linarith [ht.2]⟩
+  have hfreeflight : ∀ t ∈ Ioo 0 s, ∀ c ∈ C, radiusSq (X t - c) ≠ ε ^ 2 := fun t ht c hc => by
+    rw [(hlt t ht.2).1]
+    exact (hbefore t ht c hc).ne'
+  have honly : ∀ c ∈ C, radiusSq (X s - c) = ε ^ 2 → c = c₁ := fun c hc h => by
+    by_contra hne
+    rw [hXs] at h
+    exact (hat c hc hne).ne' h
+  refine ⟨fun t ht c hc => ?_, fun t ht => ?_, fun t ht => ?_,
+    fun t ht u hu hfree => ?_, fun t ht u hu c hc hct hone => ?_, fun t ht u hu => ?_,
+    fun hT c hc hct => ?_⟩
+  · rcases lt_or_ge t s with hts | hts
+    · rw [(hlt t hts).1]
+      rcases ht.1.eq_or_lt with h0' | h0'
+      · rw [← h0', zero_smul, add_zero]
+        exact hy c hc
+      · exact (hbefore t ⟨h0', hts⟩ c hc).le
+    · rw [(hge t hts).1]
+      exact hrec.outside _ ⟨by linarith, by linarith [ht.2]⟩ c hc
+  · rcases lt_or_ge t s with hts | hts
+    · refine eventually_free_after y w t (S := Ico t s) (Ico_mem_nhdsGE hts) fun r hr => ?_
+      refine hlt r ?_
+      rcases hr with rfl | hr
+      exacts [hts, hr.2]
+    · have ht' : t - s ∈ Ico 0 (T - s) := ⟨by linarith, by linarith [ht.2]⟩
+      have hshift : Tendsto (fun r => r - s) (𝓝[≥] t) (𝓝[≥] (t - s)) :=
+        (continuous_sub_right s).continuousWithinAt.tendsto_nhdsWithin
+          fun r (hr : t ≤ r) => sub_le_sub_right hr s
+      have h1 : ∀ᶠ r in 𝓝[≥] t, s ≤ r :=
+        eventually_mem_nhdsWithin.mono fun r (hr : t ≤ r) => hts.trans hr
+      filter_upwards [hshift.eventually (hrec.free_after _ ht'), h1] with r hr hsr
+      rw [(hge r hsr).2, (hge r hsr).1, (hge t hts).1, (hge t hts).2]
+      refine ⟨hr.1, hr.2.trans ?_⟩
+      congr 2
+      ring
+  · rcases le_or_gt t s with hts | hts
+    · exact ⟨w, hin1 t hts⟩
+    · obtain ⟨u, -, hu⟩ := hex t ht hts
+      exact ⟨u, hu⟩
+  · rcases lt_trichotomy t s with hts | rfl | hts
+    · rw [hu.unique (hin1 t hts.le)]
+      exact (hlt t hts).2
+    · exact absurd (hXs ▸ hPc2) (hfree c₁ hc₁)
+    · obtain ⟨u', hu', hu''⟩ := hex t ht hts
+      obtain rfl := hu.unique hu''
+      rw [(hge t hts.le).2]
+      refine hrec.velocity_of_no_contact _ (hmemT t ht hts) _ hu' fun c hc => ?_
+      rw [← (hge t hts.le).1]
+      exact hfree c hc
+  · rcases lt_trichotomy t s with hts | rfl | hts
+    · exact absurd hct (hfreeflight t ⟨ht.1, hts⟩ c hc)
+    · obtain rfl := honly c hc hct
+      rw [hu.unique (hin1 t le_rfl), hVs, hXs, hPc]
+      refine ⟨-(2 * (w ⬝ᵥ m)) / ε, ?_⟩
+      rw [reflect, smul_smul, div_mul_cancel₀ _ hε.ne', neg_smul, sub_sub_cancel_left]
+    · obtain ⟨u', hu', hu''⟩ := hex t ht hts
+      obtain rfl := hu.unique hu''
+      rw [(hge t hts.le).1] at hct
+      have hone' : ∀ c' ∈ C, radiusSq (X' (t - s) - c') = ε ^ 2 → c' = c := fun c' hc' h' =>
+        hone c' hc' (by rwa [(hge t hts.le).1])
+      rw [(hge t hts.le).2, (hge t hts.le).1]
+      exact hrec.momentum_transfer _ (hmemT t ht hts) _ hu' c hc hct hone'
+  · rcases lt_trichotomy t s with hts | rfl | hts
+    · rw [hu.unique (hin1 t hts.le), (hlt t hts).2]
+    · rw [hu.unique (hin1 t le_rfl), hVs, radiusSq_reflect hm]
+    · obtain ⟨u', hu', hu''⟩ := hex t ht hts
+      obtain rfl := hu.unique hu''
+      rw [(hge t hts.le).2]
+      exact hrec.energy _ (hmemT t ht hts) _ hu'
+  · have ht : T ∈ Ioc 0 T := ⟨hs.trans hsT, le_rfl⟩
+    rw [(hge T hsT.le).1] at hct ⊢
+    rw [(hge T hsT.le).2]
+    exact hrec.leaves _ (hmemT T ht hsT) c hc hct
+
+end Prepend
+
 /-- **Existence**: the path with clear collisions is a motion among the spheres. -/
 theorem IsClearPath.isBilliardMotion (hε : 0 < ε) (hT : 0 ≤ T)
     (h : IsClearPath ε C n p y w T) (hy : ∀ c ∈ C, ε ^ 2 ≤ radiusSq (y - c)) :
@@ -101,7 +230,7 @@ theorem IsClearPath.isBilliardMotion (hε : 0 < ε) (hT : 0 ≤ T)
       fun t ht c hc => (h t ht c hc).ne'
     refine ⟨fun t ht c hc => ?_, fun t _ => ?_, fun t _ => ⟨w, hline t⟩,
       fun t _ w' hw' _ => ?_, fun t ht w' _ c hc hct => ?_, fun t _ w' hw' => ?_,
-      fun t ht c hc hct => ?_⟩
+      fun hT c hc hct => ?_⟩
     · rcases ht.1.eq_or_lt with h0 | h0
       · simpa [pathState, ← h0] using hy c hc
       · exact (h t ⟨h0, ht.2⟩ c hc).le
@@ -112,148 +241,19 @@ theorem IsClearPath.isBilliardMotion (hε : 0 < ε) (hT : 0 ≤ T)
     · exact absurd hct (hstrict t ht c hc)
     · rw [hw'.unique (hline t)]
       rfl
-    · exact absurd hct (hstrict t ht c hc)
+    · exact absurd hct (hstrict T ⟨hT, le_rfl⟩ c hc)
   | succ n ih =>
-    obtain ⟨hs, hsT, hm, hwm, hc₁, hbefore, hat, htail⟩ := h
-    set s := (p 0).1 with hsdef
-    set m := (p 0).2 with hmdef
-    set P := y + s • w with hP
-    set w' := reflect m w with hw'
-    set c₁ := P - ε • m with hc₁def
-    have hPc : P - c₁ = ε • m := by rw [hc₁def, sub_sub_cancel]
-    have hPc2 : radiusSq (P - c₁) = ε ^ 2 := by rw [hPc, radiusSq_smul_normal ε hm]
-    have hPall : ∀ c ∈ C, ε ^ 2 ≤ radiusSq (P - c) := fun c hc => by
-      by_cases h : c = c₁
-      · rw [h, hPc2]
+    obtain ⟨hs, hsT, hm, -, hc₁, hbefore, hat, htail⟩ := h
+    have hPall : ∀ c ∈ C, ε ^ 2 ≤ radiusSq (y + (p 0).1 • w - c) := fun c hc => by
+      by_cases h : c = y + (p 0).1 • w - ε • (p 0).2
+      · rw [h, sub_sub_cancel, radiusSq_smul_normal ε hm]
       · exact (hat c hc h).le
-    have hrec := ih (T := T - s) (by linarith) htail hPall
     have h0 := pathState_zero_time htail
-    set X := fun t => (pathState (n + 1) p y w t).1 with hX
-    set V := fun t => (pathState (n + 1) p y w t).2 with hV
-    set X' := fun t => (pathState n (Fin.tail p) P w' t).1 with hX'
-    set V' := fun t => (pathState n (Fin.tail p) P w' t).2 with hV'
-    have hlt : ∀ t < s, X t = y + t • w ∧ V t = w := by
-      intro t ht
-      simp only [hX, hV, pathState, ← hsdef, ite_eq_left ht, and_self]
-    have hge : ∀ t, s ≤ t → X t = X' (t - s) ∧ V t = V' (t - s) := by
-      intro t ht
-      simp only [hX, hV, hX', hV', pathState, ← hsdef, ← hmdef, ite_eq_right (not_lt.2 ht), ← hP,
-        ← hw', and_self]
-    have hXs : X s = P := by
-      rw [(hge s le_rfl).1, sub_self]
-      exact congrArg Prod.fst h0
-    have hVs : V s = w' := by
-      rw [(hge s le_rfl).2, sub_self]
-      exact congrArg Prod.snd h0
-    have hXle : ∀ t ≤ s, X t = y + t • w := fun t ht => by
-      rcases ht.eq_or_lt with rfl | ht
-      · exact hXs
-      · exact (hlt t ht).1
-    have hshift : ∀ t : ℝ, Tendsto (fun r => r - s) (𝓝[<] t) (𝓝[<] (t - s)) := fun t =>
-      tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _
-        (((by fun_prop : Continuous fun r : ℝ => r - s).tendsto t).mono_left nhdsWithin_le_nhds)
-        (eventually_mem_nhdsWithin.mono fun r (hr : r < t) => show r - s < t - s by linarith)
-    have hshift' : ∀ t : ℝ, Tendsto (fun r => r - s) (𝓝[≥] t) (𝓝[≥] (t - s)) := fun t =>
-      tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _
-        (((by fun_prop : Continuous fun r : ℝ => r - s).tendsto t).mono_left nhdsWithin_le_nhds)
-        (eventually_mem_nhdsWithin.mono fun r (hr : t ≤ r) => show t - s ≤ r - s by linarith)
-    -- arriving velocities
-    have hin1 : ∀ t ≤ s, IsIncomingVelocity X V t w := by
-      intro t ht
-      refine eventually_mem_nhdsWithin.mono fun r (hr : r < t) => ?_
-      refine ⟨(hlt r (hr.trans_le ht)).2, ?_⟩
-      rw [(hlt r (hr.trans_le ht)).1, hXle t ht, add_assoc, ← add_smul, add_sub_cancel]
-    have hin2 : ∀ t, s < t → ∀ u, IsIncomingVelocity X' V' (t - s) u →
-        IsIncomingVelocity X V t u := by
-      intro t ht u hu
-      have h1 : ∀ᶠ r in 𝓝[<] t, s < r :=
-        mem_of_superset (Ioo_mem_nhdsLT ht) fun r hr => hr.1
-      filter_upwards [(hshift t).eventually hu, h1] with r hr hsr
-      rw [(hge r hsr.le).2, (hge r hsr.le).1, (hge t ht.le).1]
-      refine ⟨hr.1, hr.2.trans ?_⟩
-      congr 2
-      ring
-    have hex : ∀ t ∈ Ioc 0 T, s < t → ∃ u, IsIncomingVelocity X' V' (t - s) u ∧
-        IsIncomingVelocity X V t u := by
-      intro t ht hst
-      obtain ⟨u, hu⟩ := hrec.free_before (t - s) ⟨by linarith, by linarith [ht.2]⟩
-      exact ⟨u, hu, hin2 t hst u hu⟩
-    have hmemT : ∀ t ∈ Ioc 0 T, s < t → t - s ∈ Ioc 0 (T - s) := fun t ht hst =>
-      ⟨by linarith, by linarith [ht.2]⟩
-    have hfreeflight : ∀ t ∈ Ioo 0 s, ∀ c ∈ C, radiusSq (X t - c) ≠ ε ^ 2 := fun t ht c hc => by
-      rw [(hlt t ht.2).1]
-      exact (hbefore t ht c hc).ne'
-    have honly : ∀ c ∈ C, radiusSq (X s - c) = ε ^ 2 → c = c₁ := fun c hc h => by
-      by_contra hne
-      rw [hXs] at h
-      exact (hat c hc hne).ne' h
-    refine ⟨fun t ht c hc => ?_, fun t ht => ?_, fun t ht => ?_,
-      fun t ht u hu hfree => ?_, fun t ht u hu c hc hct hone => ?_, fun t ht u hu => ?_,
-      fun t ht c hc hct => ?_⟩
-    · rcases lt_or_ge t s with hts | hts
-      · rw [(hlt t hts).1]
-        rcases ht.1.eq_or_lt with h0' | h0'
-        · rw [← h0', zero_smul, add_zero]
-          exact hy c hc
-        · exact (hbefore t ⟨h0', hts⟩ c hc).le
-      · rw [(hge t hts).1]
-        exact hrec.outside _ ⟨by linarith, by linarith [ht.2]⟩ c hc
-    · rcases lt_or_ge t s with hts | hts
-      · refine eventually_free_after y w t (S := Ico t s) (Ico_mem_nhdsGE hts) fun r hr => ?_
-        refine hlt r ?_
-        rcases hr with rfl | hr
-        exacts [hts, hr.2]
-      · have ht' : t - s ∈ Ico 0 (T - s) := ⟨by linarith, by linarith [ht.2]⟩
-        have h1 : ∀ᶠ r in 𝓝[≥] t, s ≤ r :=
-          eventually_mem_nhdsWithin.mono fun r (hr : t ≤ r) => hts.trans hr
-        filter_upwards [(hshift' t).eventually (hrec.free_after _ ht'), h1] with r hr hsr
-        rw [(hge r hsr).2, (hge r hsr).1, (hge t hts).1, (hge t hts).2]
-        refine ⟨hr.1, hr.2.trans ?_⟩
-        congr 2
-        ring
-    · rcases le_or_gt t s with hts | hts
-      · exact ⟨w, hin1 t hts⟩
-      · obtain ⟨u, -, hu⟩ := hex t ht hts
-        exact ⟨u, hu⟩
-    · rcases lt_trichotomy t s with hts | rfl | hts
-      · rw [hu.unique (hin1 t hts.le)]
-        exact (hlt t hts).2
-      · exact absurd (hXs ▸ hPc2) (hfree c₁ hc₁)
-      · obtain ⟨u', hu', hu''⟩ := hex t ht hts
-        obtain rfl := hu.unique hu''
-        rw [(hge t hts.le).2]
-        refine hrec.velocity_of_no_contact _ (hmemT t ht hts) _ hu' fun c hc => ?_
-        rw [← (hge t hts.le).1]
-        exact hfree c hc
-    · rcases lt_trichotomy t s with hts | rfl | hts
-      · exact absurd hct (hfreeflight t ⟨ht.1, hts⟩ c hc)
-      · obtain rfl := honly c hc hct
-        rw [hu.unique (hin1 s le_rfl), hVs, hXs, hPc]
-        refine ⟨-(2 * (w ⬝ᵥ m)) / ε, ?_⟩
-        rw [hw', reflect, smul_smul, div_mul_cancel₀ _ hε.ne', neg_smul, sub_sub_cancel_left]
-      · obtain ⟨u', hu', hu''⟩ := hex t ht hts
-        obtain rfl := hu.unique hu''
-        rw [(hge t hts.le).1] at hct
-        have hone' : ∀ c' ∈ C, radiusSq (X' (t - s) - c') = ε ^ 2 → c' = c := fun c' hc' h' =>
-          hone c' hc' (by rwa [(hge t hts.le).1])
-        rw [(hge t hts.le).2, (hge t hts.le).1]
-        exact hrec.momentum_transfer _ (hmemT t ht hts) _ hu' c hc hct hone'
-    · rcases lt_trichotomy t s with hts | rfl | hts
-      · rw [hu.unique (hin1 t hts.le), (hlt t hts).2]
-      · rw [hu.unique (hin1 s le_rfl), hVs, hw', radiusSq_reflect hm]
-      · obtain ⟨u', hu', hu''⟩ := hex t ht hts
-        obtain rfl := hu.unique hu''
-        rw [(hge t hts.le).2]
-        exact hrec.energy _ (hmemT t ht hts) _ hu'
-    · rcases lt_trichotomy t s with hts | rfl | hts
-      · exact absurd hct (hfreeflight t ⟨ht.1, hts⟩ c hc)
-      · obtain rfl := honly c hc hct
-        rw [hXs, hVs, hPc, smul_dotProduct, dotProduct_comm, hw', reflect_dotProduct hm,
-          smul_eq_mul]
-        exact mul_nonneg hε.le (by linarith)
-      · rw [(hge t hts.le).1] at hct ⊢
-        rw [(hge t hts.le).2]
-        exact hrec.leaves _ (hmemT t ht hts) c hc hct
+    refine isBilliardMotion_prepend hε hs hsT hm hc₁ hy hbefore hat
+      (ih (T := T - (p 0).1) (sub_nonneg.2 hsT.le) htail hPall) (congrArg Prod.fst h0)
+      (congrArg Prod.snd h0) (fun t ht => ?_) fun t ht => ?_
+    · simp only [pathState, ite_eq_left ht, and_self]
+    · simp only [pathState, ite_eq_right (not_lt.2 ht), and_self]
 
 /-- Before the first contact the particle moves on a straight line. -/
 theorem IsBilliardMotion.free_flight {x v : ℝ → Space3} (h : IsBilliardMotion ε C T x v)

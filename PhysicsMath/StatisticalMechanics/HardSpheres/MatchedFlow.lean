@@ -232,7 +232,7 @@ theorem isHardSphereMotion_matchedFlow {T : ℝ} (hε : 0 < ε) (hG : IsMatching
         exact Bool.false_ne_true h
   refine ⟨fun t ht i j hij => ?_, fun t _ => ?_, fun t _ => ⟨_, hin t⟩,
     fun t ht w hw i hi => ?_, fun t ht w hw i j hc => ?_, fun t _ w hw i j hc => ?_,
-    fun t _ w hw => ?_, fun t _ w hw => ?_, fun t ht i j hc => ?_⟩
+    fun t _ w hw => ?_, fun t _ w hw => ?_, fun hT i j hc => ?_⟩
   · by_cases h : G i j = true
     · rw [(hsub t i j h).1, radiusSq_eq_dotProduct_self]
       exact billiard_dotProduct_self_ge hε (hA i j h) ht.1
@@ -274,8 +274,9 @@ theorem isHardSphereMotion_matchedFlow {T : ℝ} (hε : 0 < ε) (hG : IsMatching
       have h4 := pairIn_energy hε.ne' t (z i) (z j)
       simp only [hv, h1.1, h1.2, h2.1, h2.2]
       linarith
-  · have h := hpaired t (Ioc_subset_Icc_self ht) i j hc
-    have h1 := hsub t i j h
+  · have ht : T ∈ Ioc 0 T := ⟨hT, le_rfl⟩
+    have h := hpaired T (Ioc_subset_Icc_self ht) i j hc
+    have h1 := hsub T i j h
     rw [h1.1, h1.2]
     refine billiard_leaves hε (hA i j h) ht.1.le ?_
     rw [← h1.1, ← radiusSq_eq_dotProduct_self]

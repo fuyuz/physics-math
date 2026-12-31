@@ -195,38 +195,28 @@ private theorem norm_dirac_mulVec_zeroMode (r α : ℝ) (k : ℂ) (ψ : Fin 2 �
   rw [mul_pow, ← mul_pow]
   exact Complex.ofReal_injective (by push_cast; exact h)
 
-/-- **The two smallest energies of the first shell** are `±v* |k| + O(|k|²)`. There is a gap `δ`
-and, for `|k| ≤ δ/4`, two eigenvalues (numbers `i` and `j`) within `5|k|²/δ` of `v* |k|` and
-`-v* |k|`; all the others have a modulus of at least `δ/2`. -/
-theorem exists_firstShell_eigenvalues (r α : ℝ) :
-    ∃ δ > 0, ∀ k : ℂ, ‖k‖ ≤ δ / 4 →
-      let E := (isHermitian_firstShell r α k).eigenvalues
-      ∃ i j, i ≠ j ∧ |E i - shellVelocity r α * ‖k‖| ≤ 5 * ‖k‖ ^ 2 / δ
-        ∧ |E j + shellVelocity r α * ‖k‖| ≤ 5 * ‖k‖ ^ 2 / δ
-        ∧ ∀ l, l ≠ i → l ≠ j → δ / 2 ≤ |E l| := by
+/-- The trial states of first order. There is a gap `δ` of the Hamiltonian at `k = 0` above its
+zero modes and, for every `k`, a correction `w ψ` of the zero mode of `ψ`, of size `|k|/δ`, on which
+the Hamiltonian acts as `v* σ(k)` up to an error of size `|k|²/δ`. -/
+private theorem exists_trial_states (r α : ℝ) :
+    ∃ δ > 0,
+      (∀ x ∈ (LinearMap.ker (shellOperator r α 0))ᗮ, δ * ‖x‖ ≤ ‖shellOperator r α 0 x‖) ∧
+      ∀ k : ℂ, ∃ w : (Fin 2 → ℂ) →ₗ[ℂ] EuclideanSpace ℂ (Fin 4 × Fin 2), ∀ ψ,
+        ‖zeroMode r α ψ‖ ≤ ‖w ψ‖ ∧ ‖w ψ - zeroMode r α ψ‖ ≤ ‖k‖ / δ * ‖zeroMode r α ψ‖
+          ∧ ‖shellOperator r α k (w ψ)
+              - zeroMode r α ((shellVelocity r α : ℂ) • (diracMatrix k *ᵥ ψ))‖
+            ≤ ‖k‖ ^ 2 / δ * ‖zeroMode r α ψ‖ := by
   obtain ⟨δ, G, δ0, Gmem, Gspec, gap⟩ := exists_inverse_orthogonal_ker
     (isSymmetric_toEuclideanLin_iff.2 (isHermitian_firstShell r α 0))
   change ∀ y, G y ∈ (LinearMap.ker (shellOperator r α 0))ᗮ at Gmem
   change ∀ y ∈ (LinearMap.ker (shellOperator r α 0))ᗮ, shellOperator r α 0 (G y) = y
     ∧ δ * ‖G y‖ ≤ ‖y‖ at Gspec
   change ∀ x ∈ (LinearMap.ker (shellOperator r α 0))ᗮ, δ * ‖x‖ ≤ ‖shellOperator r α 0 x‖ at gap
-  refine ⟨δ, δ0, fun k hk => ?_⟩
-  intro E
+  refine ⟨δ, δ0, gap, fun k => ?_⟩
   set t := ‖k‖ with ht
   have t0 : 0 ≤ t := norm_nonneg _
   set v := shellVelocity r α with hv
-  set a := |v| * t with ha
-  have a0 : 0 ≤ a := mul_nonneg (abs_nonneg _) t0
-  have at_ : a ≤ t := mul_le_of_le_one_left t0 (abs_shellVelocity_le r α)
-  have td : t ^ 2 / δ ≤ t / 4 := by
-    rw [div_le_iff₀ δ0]
-    nlinarith
   set J := zeroMode r α with hJ
-  set b := (isHermitian_firstShell r α k).eigenvectorBasis with hb
-  have eig : ∀ i, shellOperator r α k (b i) = (E i : ℂ) • b i := fun i => by
-    refine PiLp.ext fun p => ?_
-    have h := congrFun ((isHermitian_firstShell r α k).mulVec_eigenvectorBasis i) p
-    exact h.trans (Complex.real_smul ..)
   have split : ∀ x, shellOperator r α k x = shellOperator r α 0 x + kinetic r α k x := fun x =>
     (add_sub_cancel _ _).symm
   -- the correction of first order
@@ -240,7 +230,7 @@ theorem exists_firstShell_eigenvalues (r α : ℝ) :
     rintro _ ⟨φ, rfl⟩
     rw [y_apply, inner_sub_right, inner_zeroMode_kinetic, sub_self]
   have orth : ∀ (ψ : Fin 2 → ℂ) (z), z ∈ (LinearMap.ker (shellOperator r α 0))ᗮ → ⟪J ψ, z⟫_ℂ = 0 :=
-    fun ψ z hz => (Submodule.mem_orthogonal _ _).1 hz _ 
+    fun ψ z hz => (Submodule.mem_orthogonal _ _).1 hz _
       (LinearMap.mem_ker.2 (shellOperator_zeroMode r α ψ))
   have pyth : ∀ (ψ : Fin 2 → ℂ) (z), z ∈ (LinearMap.ker (shellOperator r α 0))ᗮ →
       ‖J ψ + z‖ ^ 2 = ‖J ψ‖ ^ 2 + ‖z‖ ^ 2 := fun ψ z hz => by
@@ -261,21 +251,109 @@ theorem exists_firstShell_eigenvalues (r α : ℝ) :
     change ‖-(G (y ψ))‖ ≤ _
     rw [norm_neg, div_mul_eq_mul_div, le_div_iff₀' δ0]
     exact (Gspec _ (ymem ψ)).2.trans (ynorm ψ)
-  set w : (Fin 2 → ℂ) →ₗ[ℂ] EuclideanSpace ℂ (Fin 4 × Fin 2) := J + x with hw
-  have wnorm : ∀ ψ, ‖J ψ‖ ≤ ‖w ψ‖ := fun ψ => by
-    refine (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).1 ?_
-    change _ ≤ ‖J ψ + x ψ‖ ^ 2
-    rw [pyth ψ _ (xmem ψ)]
-    exact le_add_of_nonneg_right (sq_nonneg _)
-  have Tw : ∀ ψ, shellOperator r α k (w ψ)
+  have Tw : ∀ ψ, shellOperator r α k (J ψ + x ψ)
       = J ((v : ℂ) • (diracMatrix k *ᵥ ψ)) + kinetic r α k (x ψ) := fun ψ => by
-    change shellOperator r α k (J ψ + x ψ) = _
     rw [map_add, split, split, hJ, shellOperator_zeroMode, ← hJ, Ax, y_apply]
     abel
-  have bx : ∀ ψ, ‖kinetic r α k (x ψ)‖ ≤ t ^ 2 / δ * ‖J ψ‖ := fun ψ => by
-    rw [norm_kinetic, ← ht]
+  refine ⟨J + x, fun ψ => ⟨?_, ?_, ?_⟩⟩
+  · refine (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).1 ?_
+    rw [LinearMap.add_apply, pyth ψ _ (xmem ψ)]
+    exact le_add_of_nonneg_right (sq_nonneg _)
+  · rw [LinearMap.add_apply, add_sub_cancel_left]
+    exact xnorm ψ
+  · rw [LinearMap.add_apply, Tw, add_sub_cancel_left, norm_kinetic, ← ht]
     refine (mul_le_mul_of_nonneg_left (xnorm ψ) t0).trans_eq ?_
     ring
+
+/-- If exactly two numbers of a family are smaller than `ρ`, both at most `|c| + q`, and some are
+within `2q` of `c` and of `-c`, then two of them are within `5q` of `c` and `-c`. -/
+private theorem exists_pair_of_card_eq_two {ι : Type*} [Fintype ι] [DecidableEq ι] {E : ι → ℝ}
+    {c q ρ : ℝ} (q0 : 0 ≤ q) (hρ : |c| + 2 * q < ρ)
+    (card : (Finset.univ.filter fun i => |E i| < ρ).card = 2)
+    (small : ∀ i, |E i| < ρ → |E i| ≤ |c| + q) (near : ∃ l, |E l - c| ≤ 2 * q)
+    (near' : ∃ l, |E l + c| ≤ 2 * q) :
+    ∃ i j, i ≠ j ∧ |E i - c| ≤ 5 * q ∧ |E j + c| ≤ 5 * q
+      ∧ ∀ l, l ≠ i → l ≠ j → ρ ≤ |E l| := by
+  have mem : ∀ (d : ℝ) (l), |d| = |c| → |E l - d| ≤ 2 * q → |E l| < ρ := fun d l hd h => by
+    have h1 := abs_sub_abs_le_abs_sub (E l) d
+    linarith
+  have far : ∀ i j, i ≠ j → |E i| < ρ → |E j| < ρ → ∀ l, l ≠ i → l ≠ j → ρ ≤ |E l| := by
+    intro i j hij hi hj l li lj
+    by_contra h
+    have three : ({l, i, j} : Finset ι) ⊆ Finset.univ.filter fun i => |E i| < ρ := by
+      intro m hm
+      rw [Finset.mem_insert, Finset.mem_insert, Finset.mem_singleton] at hm
+      rw [Finset.mem_filter_univ]
+      rcases hm with rfl | rfl | rfl
+      exacts [not_le.1 h, hi, hj]
+    have := Finset.card_le_card three
+    rw [card, Finset.card_insert_of_notMem (by simp [li, lj]), Finset.card_pair hij] at this
+    omega
+  by_cases hcase : 2 * q < |c|
+  · -- the two numbers are distinct
+    obtain ⟨i, hi⟩ := near
+    obtain ⟨j, hj⟩ := near'
+    have hj' : |E j - -c| ≤ 2 * q := by rwa [sub_neg_eq_add]
+    have hij : i ≠ j := by
+      rintro rfl
+      have h : |2 * c| ≤ 2 * q + 2 * q := by
+        have e : 2 * c = (E i + c) - (E i - c) := by ring
+        rw [e]
+        exact (abs_sub _ _).trans (add_le_add hj hi)
+      rw [abs_mul, abs_two] at h
+      linarith
+    exact ⟨i, j, hij, hi.trans (by linarith), hj.trans (by linarith),
+      far i j hij (mem c i rfl hi) (mem (-c) j (abs_neg c) hj')⟩
+  · -- both small numbers are of second order
+    obtain ⟨i, j, hij, h⟩ := Finset.card_eq_two.1 card
+    have hi : |E i| < ρ :=
+      (Finset.mem_filter_univ i).1 (h ▸ Finset.mem_insert_self _ _)
+    have hj : |E j| < ρ := (Finset.mem_filter_univ j).1
+      (h ▸ Finset.mem_insert_of_mem (Finset.mem_singleton_self _))
+    have bound : ∀ (l) (d : ℝ), |E l| < ρ → |d| = |c| → |E l - d| ≤ 5 * q :=
+      fun l d hl hd => by
+        refine (abs_sub _ _).trans ?_
+        have := small l hl
+        rw [hd]
+        linarith [not_lt.1 hcase]
+    refine ⟨i, j, hij, bound i _ hi rfl, ?_, far i j hij hi hj⟩
+    rw [← sub_neg_eq_add]
+    exact bound j _ hj (abs_neg c)
+
+/-- **The two smallest energies of the first shell** are `±v* |k| + O(|k|²)`. There is a gap `δ`
+and, for `|k| ≤ δ/4`, two eigenvalues (numbers `i` and `j`) within `5|k|²/δ` of `v* |k|` and
+`-v* |k|`; all the others have a modulus of at least `δ/2`. -/
+theorem exists_firstShell_eigenvalues (r α : ℝ) :
+    ∃ δ > 0, ∀ k : ℂ, ‖k‖ ≤ δ / 4 →
+      let E := (isHermitian_firstShell r α k).eigenvalues
+      ∃ i j, i ≠ j ∧ |E i - shellVelocity r α * ‖k‖| ≤ 5 * ‖k‖ ^ 2 / δ
+        ∧ |E j + shellVelocity r α * ‖k‖| ≤ 5 * ‖k‖ ^ 2 / δ
+        ∧ ∀ l, l ≠ i → l ≠ j → δ / 2 ≤ |E l| := by
+  obtain ⟨δ, δ0, gap, trial⟩ := exists_trial_states r α
+  refine ⟨δ, δ0, fun k hk => ?_⟩
+  intro E
+  obtain ⟨w, hw⟩ := trial k
+  set t := ‖k‖ with ht
+  have t0 : 0 ≤ t := norm_nonneg _
+  set v := shellVelocity r α with hv
+  set a := |v * t| with ha
+  have a0 : 0 ≤ a := abs_nonneg _
+  have av : a = |v| * t := by rw [ha, abs_mul, abs_of_nonneg t0]
+  have at_ : a ≤ t := av ▸ mul_le_of_le_one_left t0 (abs_shellVelocity_le r α)
+  have q0 : 0 ≤ t ^ 2 / δ := by positivity
+  have td : t ^ 2 / δ ≤ t / 4 := by
+    rw [div_le_iff₀ δ0]
+    nlinarith
+  set J := zeroMode r α with hJ
+  set b := (isHermitian_firstShell r α k).eigenvectorBasis with hb
+  have eig : ∀ i, shellOperator r α k (b i) = (E i : ℂ) • b i := fun i => by
+    refine PiLp.ext fun p => ?_
+    have h := congrFun ((isHermitian_firstShell r α k).mulVec_eigenvectorBasis i) p
+    exact h.trans (Complex.real_smul ..)
+  have inj : ∀ ψ, w ψ = 0 → ψ = 0 := fun ψ h => by
+    have := (hw ψ).1
+    rw [h, norm_zero] at this
+    exact zeroMode_injective r α ((norm_le_zero_iff.1 this).trans (map_zero _).symm)
   -- an upper bound of the number of small eigenvalues
   have upper : (Finset.univ.filter fun i => |E i| < δ / 2).card ≤ 2 := by
     have h := card_eigenvalue_lt_le_finrank (μ := E) (b := b) eig
@@ -285,136 +363,68 @@ theorem exists_firstShell_eigenvalues (r α : ℝ) :
         have h2 : ‖shellOperator r α 0 z‖ ≤ ‖shellOperator r α k z‖ + t * ‖z‖ := by
           rw [ht, ← norm_kinetic r α k z]
           refine le_trans (le_of_eq ?_) (norm_sub_le _ _)
-          rw [split, add_sub_cancel_right]
+          rw [kinetic, LinearMap.sub_apply, sub_sub_cancel]
         have h3 : t * ‖z‖ ≤ δ / 4 * ‖z‖ := mul_le_mul_of_nonneg_right hk (norm_nonneg _)
         nlinarith [mul_nonneg δ0.le (norm_nonneg z)]
     rwa [ker_shellOperator_zero, LinearMap.finrank_range_of_inj (zeroMode_injective r α),
       finrank_fin_fun] at h
   -- a lower bound from the two trial states
-  set ε := a + t ^ 2 / δ with hε
-  have ε0 : 0 ≤ ε := add_nonneg a0 (by positivity)
-  have lower : 2 ≤ (Finset.univ.filter fun i => |E i| ≤ ε).card := by
-    have inj : Function.Injective w := by
-      refine (injective_iff_map_eq_zero w).2 fun ψ h => ?_
-      have := wnorm ψ
-      rw [h, norm_zero] at this
-      exact zeroMode_injective r α ((norm_le_zero_iff.1 this).trans (map_zero _).symm)
+  have ε0 : 0 ≤ a + t ^ 2 / δ := add_nonneg a0 q0
+  have lower : 2 ≤ (Finset.univ.filter fun i => |E i| ≤ a + t ^ 2 / δ).card := by
     have h := finrank_le_card_eigenvalue_le (μ := E) (b := b) eig (LinearMap.range w) ε0
       fun z hz => by
         obtain ⟨ψ, rfl⟩ := hz
-        rw [Tw]
-        refine (norm_add_le _ _).trans ?_
         have n : ‖J ((v : ℂ) • (diracMatrix k *ᵥ ψ))‖ = a * ‖J ψ‖ := by
           rw [map_smul, norm_smul, hJ, norm_dirac_mulVec_zeroMode, norm_real, Real.norm_eq_abs,
-            ha, mul_assoc]
+            av, mul_assoc]
+        refine (norm_le_norm_add_norm_sub' _ (J ((v : ℂ) • (diracMatrix k *ᵥ ψ)))).trans ?_
         rw [n]
-        refine (add_le_add le_rfl (bx ψ)).trans ?_
+        refine (add_le_add le_rfl (hw ψ).2.2).trans ?_
         rw [← add_mul]
-        exact mul_le_mul_of_nonneg_left (wnorm ψ) ε0
-    rwa [LinearMap.finrank_range_of_inj inj, finrank_fin_fun] at h
-  have εδ : ε < δ / 2 := by linarith
-  have sub : (Finset.univ.filter fun i => |E i| ≤ ε)
+        exact mul_le_mul_of_nonneg_left (hw ψ).1 ε0
+    rwa [LinearMap.finrank_range_of_inj ((injective_iff_map_eq_zero w).2 inj),
+      finrank_fin_fun] at h
+  have εδ : a + t ^ 2 / δ < δ / 2 := by linarith
+  have sub : (Finset.univ.filter fun i => |E i| ≤ a + t ^ 2 / δ)
       ⊆ Finset.univ.filter fun i => |E i| < δ / 2 := fun i hi => by
     rw [Finset.mem_filter_univ] at hi ⊢
     exact hi.trans_lt εδ
   have same := Finset.eq_of_subset_of_card_le sub (upper.trans lower)
   have card : (Finset.univ.filter fun i => |E i| < δ / 2).card = 2 :=
     le_antisymm upper (lower.trans (Finset.card_le_card sub))
-  have small : ∀ i, |E i| < δ / 2 → |E i| ≤ ε := fun i hi => by
-    have : i ∈ Finset.univ.filter fun i => |E i| ≤ ε := by
-      rw [same, Finset.mem_filter_univ]
-      exact hi
-    rwa [Finset.mem_filter_univ] at this
+  have small : ∀ i, |E i| < δ / 2 → |E i| ≤ a + t ^ 2 / δ := fun i hi => by
+    rw [← Finset.mem_filter_univ (p := fun i => |E i| ≤ a + t ^ 2 / δ), same,
+      Finset.mem_filter_univ]
+    exact hi
   -- near each of `±v* t` there is an eigenvalue
-  have near : ∀ s : ℝ, s ^ 2 = t ^ 2 → ∃ l, |E l - v * s| ≤ 2 * t ^ 2 / δ := by
+  have near : ∀ s : ℝ, s ^ 2 = t ^ 2 → ∃ l, |E l - v * s| ≤ 2 * (t ^ 2 / δ) := by
     intro s hs
     obtain ⟨ψ, ψ0, hψ⟩ := exists_dirac_eigenvector k hs
-    have w0 : w ψ ≠ 0 := fun h => by
-      have := wnorm ψ
-      rw [h, norm_zero] at this
-      exact ψ0 (zeroMode_injective r α ((norm_le_zero_iff.1 this).trans (map_zero _).symm))
     have st : |s| = t := by
       rw [← abs_of_nonneg t0]
       exact (sq_eq_sq_iff_abs_eq_abs _ _).1 hs
-    refine exists_abs_eigenvalue_sub_le (μ := E) (b := b) eig w0 (by positivity) ?_
+    refine exists_abs_eigenvalue_sub_le (μ := E) (b := b) eig (mt (inj ψ) ψ0) (by positivity) ?_
     have res : shellOperator r α k (w ψ) - ((v * s : ℝ) : ℂ) • w ψ
-        = kinetic r α k (x ψ) - ((v * s : ℝ) : ℂ) • x ψ := by
+        = (shellOperator r α k (w ψ) - J ((v : ℂ) • (diracMatrix k *ᵥ ψ)))
+          - ((v * s : ℝ) : ℂ) • (w ψ - J ψ) := by
       have e : J ((v : ℂ) • (diracMatrix k *ᵥ ψ)) = ((v * s : ℝ) : ℂ) • J ψ := by
         rw [hψ, smul_smul, map_smul, ofReal_mul]
-      rw [Tw, e]
-      change _ - ((v * s : ℝ) : ℂ) • (J ψ + x ψ) = _
+      rw [e]
       module
     rw [res]
     refine (norm_sub_le _ _).trans ?_
-    rw [norm_smul, norm_real, Real.norm_eq_abs, abs_mul, st, ← ha]
-    have h1 : a * ‖x ψ‖ ≤ t ^ 2 / δ * ‖J ψ‖ := by
-      refine (mul_le_mul at_ (xnorm ψ) (norm_nonneg _) t0).trans_eq ?_
+    rw [norm_smul, norm_real, Real.norm_eq_abs, abs_mul, st, ← av]
+    have h1 : a * ‖w ψ - J ψ‖ ≤ t ^ 2 / δ * ‖J ψ‖ := by
+      refine (mul_le_mul at_ (hw ψ).2.1 (norm_nonneg _) t0).trans_eq ?_
       ring
-    refine (add_le_add (bx ψ) h1).trans ?_
-    refine le_trans (le_of_eq (by ring : _ = 2 * t ^ 2 / δ * ‖J ψ‖)) ?_
-    exact mul_le_mul_of_nonneg_left (wnorm ψ) (by positivity)
-  have mem : ∀ (s : ℝ) (l), s ^ 2 = t ^ 2 → |E l - v * s| ≤ 2 * t ^ 2 / δ →
-      |E l| < δ / 2 := fun s l hs h => by
-    have st : |v * s| = a := by
-      rw [abs_mul, ha, ← abs_of_nonneg t0, (sq_eq_sq_iff_abs_eq_abs _ _).1 hs]
-    have h1 := abs_sub_abs_le_abs_sub (E l) (v * s)
-    have h2 : 2 * t ^ 2 / δ = 2 * (t ^ 2 / δ) := by ring
-    linarith
-  have far : ∀ i j, i ≠ j → |E i| < δ / 2 → |E j| < δ / 2 → ∀ l, l ≠ i → l ≠ j →
-      δ / 2 ≤ |E l| := by
-    intro i j hij hi hj l li lj
-    by_contra h
-    have three : ({l, i, j} : Finset (Fin 4 × Fin 2))
-        ⊆ Finset.univ.filter fun i => |E i| < δ / 2 := by
-      intro m hm
-      rw [Finset.mem_insert, Finset.mem_insert, Finset.mem_singleton] at hm
-      rw [Finset.mem_filter_univ]
-      rcases hm with rfl | rfl | rfl
-      exacts [not_le.1 h, hi, hj]
-    have := Finset.card_le_card three
-    rw [card, Finset.card_insert_of_notMem (by simp [li, lj]), Finset.card_pair hij] at this
-    omega
-  have five : 5 * t ^ 2 / δ = 5 * (t ^ 2 / δ) := by ring
-  have two : 2 * t ^ 2 / δ = 2 * (t ^ 2 / δ) := by ring
-  have q0 : 0 ≤ t ^ 2 / δ := by positivity
-  by_cases hcase : 2 * t ^ 2 / δ < a
-  · -- the two eigenvalues are distinct
-    obtain ⟨i, hi⟩ := near t rfl
-    obtain ⟨j, hj⟩ := near (-t) (neg_sq t)
-    rw [mul_neg, sub_neg_eq_add] at hj
-    have hij : i ≠ j := by
-      rintro rfl
-      have h : |2 * (v * t)| ≤ 2 * t ^ 2 / δ + 2 * t ^ 2 / δ := by
-        have e : 2 * (v * t) = (E i + v * t) - (E i - v * t) := by ring
-        rw [e]
-        exact (abs_sub _ _).trans (add_le_add hj hi)
-      rw [abs_mul, abs_two, abs_mul, abs_of_nonneg t0, ← ha] at h
-      linarith
-    refine ⟨i, j, hij, hi.trans (by linarith), hj.trans (by linarith),
-      far i j hij (mem t i rfl hi) (mem (-t) j (neg_sq t) ?_)⟩
-    rwa [mul_neg, sub_neg_eq_add]
-  · -- both small eigenvalues are of second order
-    obtain ⟨i, j, hij, h⟩ := Finset.card_eq_two.1 card
-    have hi : |E i| < δ / 2 := by
-      have : i ∈ Finset.univ.filter fun i => |E i| < δ / 2 := by
-        rw [h]
-        exact Finset.mem_insert_self _ _
-      rwa [Finset.mem_filter_univ] at this
-    have hj : |E j| < δ / 2 := by
-      have : j ∈ Finset.univ.filter fun i => |E i| < δ / 2 := by
-        rw [h]
-        exact Finset.mem_insert_of_mem (Finset.mem_singleton_self _)
-      rwa [Finset.mem_filter_univ] at this
-    have vt : |v * t| = a := by rw [abs_mul, abs_of_nonneg t0]
-    have bound : ∀ (l) (s : ℝ), |E l| < δ / 2 → |s| = a → |E l - s| ≤ 5 * t ^ 2 / δ :=
-      fun l s hl hs => by
-        refine (abs_sub _ _).trans ?_
-        have := small l hl
-        rw [hs]
-        linarith [not_lt.1 hcase]
-    refine ⟨i, j, hij, bound i _ hi vt, ?_, far i j hij hi hj⟩
-    rw [← sub_neg_eq_add]
-    exact bound j _ hj (by rw [abs_neg, vt])
+    refine (add_le_add (hw ψ).2.2 h1).trans ?_
+    rw [← add_mul, ← two_mul]
+    exact mul_le_mul_of_nonneg_left (hw ψ).1 (by positivity)
+  have near' : ∃ l, |E l + v * t| ≤ 2 * (t ^ 2 / δ) := by
+    obtain ⟨l, hl⟩ := near (-t) (neg_sq t)
+    exact ⟨l, by rwa [mul_neg, sub_neg_eq_add] at hl⟩
+  rw [mul_div_assoc]
+  exact exists_pair_of_card_eq_two q0 (by linarith) card small (near t rfl) near'
 
 /-! ### The magic angle -/
 

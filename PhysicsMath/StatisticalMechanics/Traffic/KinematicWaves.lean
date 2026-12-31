@@ -32,7 +32,6 @@ speed of the cars is a function of the local density, here Greenshields' linear 
 - `deriv_flow_lt_speed`: information never overtakes the cars
 - `integralBalance_queueEnd`, `laxCondition_queueEnd`: the end of the queue
 - `integralBalance_greenDensity`, `flow_greenDensity_zero`, `flow_le`: the green light
-- `integralBalance_of_primitive`: a density with a primitive satisfies the balance
 
 ## Not covered
 The solution for general initial data.
@@ -93,42 +92,6 @@ theorem laxCondition_queueEnd (hv : 0 < v) (hρm : ρm ≠ 0) (h : r₀ < 1) :
     ring
   rw [LaxCondition, hd, hd, div_self hρm, mul_div_cancel_right₀ _ hρm]
   constructor <;> nlinarith [mul_pos hv (sub_pos.2 h)]
-
-/-! ### Densities with a primitive -/
-
-/-- A density satisfies the balance if it is the derivative in `x` of a function `P` whose
-derivative in `t` is minus the flow, both up to countably many points. -/
-theorem integralBalance_of_primitive {j : ℝ → ℝ} {u P : ℝ → ℝ → ℝ} {C D : ℝ}
-    (hj : Measurable j) (hu : Measurable ↿u) (hC : ∀ t x, ‖u t x‖ ≤ C)
-    (hD : ∀ t x, ‖j (u t x)‖ ≤ D) (hPx : ∀ t, 0 ≤ t → Continuous (P t))
-    (hPt : ∀ x, ContinuousOn (fun t => P t x) (Ici 0))
-    (hdx : ∀ t, 0 ≤ t → ∃ s : Set ℝ, s.Countable ∧ ∀ x ∉ s, HasDerivAt (P t) (u t x) x)
-    (hdt : ∀ x, ∃ s : Set ℝ, s.Countable ∧ ∀ t, 0 < t → t ∉ s →
-      HasDerivAt (fun t => P t x) (-j (u t x)) t) :
-    IntegralBalance j u := by
-  have hux : ∀ t a b, IntervalIntegrable (u t) volume a b := fun t =>
-    intervalIntegrable_of_bounded (hu.comp measurable_prodMk_left) (hC t)
-  have hjt : ∀ x a b, IntervalIntegrable (fun t => j (u t x)) volume a b := fun x =>
-    intervalIntegrable_of_bounded (hj.comp (hu.comp measurable_prodMk_right)) fun t => hD t x
-  refine ⟨fun t _ => hux t, fun x t₁ t₂ _ _ => hjt x t₁ t₂, fun a b t₁ t₂ hab ht₁ ht => ?_⟩
-  have space : ∀ t, 0 ≤ t → ∫ x in a..b, u t x = P t b - P t a := by
-    intro t ht
-    obtain ⟨s, hs, h⟩ := hdx t ht
-    exact MeasureTheory.integral_eq_of_hasDerivAt_off_countable_of_le (P t) (u t) hab.le hs
-      (hPx t ht).continuousOn (fun x hx => h x hx.2) (hux t a b)
-  have time : ∀ x, ∫ t in t₁..t₂, -j (u t x) = P t₂ x - P t₁ x := by
-    intro x
-    obtain ⟨s, hs, h⟩ := hdt x
-    exact MeasureTheory.integral_eq_of_hasDerivAt_off_countable_of_le (fun t => P t x)
-      (fun t => -j (u t x)) ht.le hs
-      ((hPt x).mono fun t htm => mem_Ici.2 (ht₁.trans htm.1))
-      (fun t htm => h t (ht₁.trans_lt htm.1.1) htm.2) (hjt x t₁ t₂).neg
-  have hb := time b
-  have ha := time a
-  rw [intervalIntegral.integral_neg] at ha hb
-  rw [space t₂ (ht₁.trans ht.le), space t₁ ht₁, intervalIntegral.integral_sub (hjt a _ _)
-    (hjt b _ _)]
-  linarith
 
 /-! ### The green light -/
 

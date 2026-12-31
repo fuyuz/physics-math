@@ -2,9 +2,11 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.Ring.Parity
+public import Mathlib.Algebra.Ring.Periodic
 public import Mathlib.Combinatorics.SimpleGraph.Acyclic
 public import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 public import Mathlib.Combinatorics.SimpleGraph.Trails
+public import Mathlib.Data.Fin.VecNotation
 public import Mathlib.Data.Int.Interval
 public import Mathlib.Data.Int.Order.Units
 
@@ -20,11 +22,13 @@ closed dual path around the origin, and there are at most `n 4ⁿ` such paths of
 This is the combinatorial part of the Peierls argument. No physical assumption is used.
 
 ## Main definitions
+- `boundaryBonds S`: the bonds with exactly one end in `S`
 - `IsEvenBondSet`: every plaquette has an even number of sides in the set
 - `insideSign`: the function that changes sign exactly across the bonds of an even set
 - `contours`: the bond sets traced by dual paths of `n` steps that start near the origin
 
 ## Main results
+- `insideSign_boundaryBonds`: the bonds that leave a set are even, with the sign of the set
 - `insideSign_mul_insideSign`: `insideSign C` changes sign exactly across `C`
 - `insideSign_eq_one_of_outside`: it is `1` outside a box that contains `C`
 - `exists_contour`: an even set around the origin contains a closed dual path around the origin
@@ -531,5 +535,86 @@ theorem exists_contour {B : Finset Edge} (hB : IsEvenBondSet B) (h0 : insideSign
   rw [crossedBonds, mem_preimage, List.mem_toFinset, hδ, hcast, ← hb1v, hle, hrot.mem_iff,
     ← List.mem_toFinset, ← himg, mem_image]
   exact ⟨fun ⟨a', ha', h⟩ => dualEdge_injective h ▸ ha', fun ha => ⟨a, ha, rfl⟩⟩
+
+/-! ### The bonds that leave a set -/
+
+/-- The bonds with exactly one end in `S`. -/
+def boundaryBonds (S : Finset Point) : Finset Edge :=
+  (univ.biUnion fun i => S.image (fun x => (x, i)) ∪ S.image (fun x => (x - e i, i))).filter
+    fun b => ¬(b.1 ∈ S ↔ b.1 + e b.2 ∈ S)
+
+theorem mem_boundaryBonds {S : Finset Point} {b : Edge} :
+    b ∈ boundaryBonds S ↔ ¬(b.1 ∈ S ↔ b.1 + e b.2 ∈ S) := by
+  rw [boundaryBonds, mem_filter, and_iff_right_iff_imp]
+  intro h
+  refine mem_biUnion.2 ⟨b.2, mem_univ _, mem_union.2 ?_⟩
+  by_cases h1 : b.1 ∈ S
+  · exact Or.inl (mem_image.2 ⟨b.1, h1, rfl⟩)
+  have h2 : b.1 + e b.2 ∈ S := by_contra fun h2 => h (iff_of_false h1 h2)
+  exact Or.inr (mem_image.2 ⟨_, h2, by simp⟩)
+
+/-- The sign that is `-1` on `S`. -/
+def setSign (S : Finset Point) (x : Point) : ℤˣ := if x ∈ S then -1 else 1
+
+theorem bondSign_boundaryBonds (S : Finset Point) (b : Edge) :
+    bondSign (boundaryBonds S) b = setSign S b.1 * setSign S (b.1 + e b.2) := by
+  unfold bondSign setSign
+  simp only [mem_boundaryBonds]
+  by_cases h1 : b.1 ∈ S <;> by_cases h2 : b.1 + e b.2 ∈ S <;> simp [h1, h2]
+
+/-- The bonds that leave a set form an even set. -/
+theorem isEvenBondSet_boundaryBonds (S : Finset Point) :
+    IsEvenBondSet (boundaryBonds S) := fun q => by
+  have hcomm : q + e 0 + e 1 = q + e 1 + e 0 := add_right_comm _ _ _
+  rw [prod_plaquette]
+  simp only [bondSign_boundaryBonds, hcomm]
+  generalize setSign S q = a
+  generalize setSign S (q + e 0) = b
+  generalize setSign S (q + e 1) = c
+  generalize setSign S (q + e 1 + e 0) = f
+  rcases Int.units_eq_one_or a with rfl | rfl <;>
+  rcases Int.units_eq_one_or b with rfl | rfl <;>
+  rcases Int.units_eq_one_or c with rfl | rfl <;>
+  rcases Int.units_eq_one_or f with rfl | rfl <;> decide
+
+/-- The function that changes sign across the boundary of `S` is the sign of `S`. -/
+theorem insideSign_boundaryBonds (S : Finset Point) (x : Point) :
+    insideSign (boundaryBonds S) x = setSign S x := by
+  have heven := isEvenBondSet_boundaryBonds S
+  set f : Point → ℤˣ := fun y => insideSign (boundaryBonds S) y * setSign S y with hf
+  have hstep : ∀ i, Function.Periodic f (e i) := fun i y => by
+    have h := insideSign_mul_insideSign heven (y, i)
+    rw [bondSign_boundaryBonds] at h
+    simp only [hf]
+    revert h
+    generalize insideSign (boundaryBonds S) y = a
+    generalize insideSign (boundaryBonds S) (y + e i) = b
+    generalize setSign S y = c
+    generalize setSign S (y + e i) = d
+    rcases Int.units_eq_one_or a with rfl | rfl <;>
+    rcases Int.units_eq_one_or b with rfl | rfl <;>
+    rcases Int.units_eq_one_or c with rfl | rfl <;>
+    rcases Int.units_eq_one_or d with rfl | rfl <;> decide
+  -- far away both signs are `1`
+  obtain ⟨M, hM⟩ := exists_bound (boundaryBonds S ∪ S.image fun x => (x, 0))
+  set z : Point := ![(M : ℤ) + 1, 0] with hz
+  have hfar : ¬∀ i, |z i| ≤ (M : ℤ) := fun h => by
+    have := (le_abs_self _).trans (h 0)
+    simp [hz] at this
+  have hfz : f z = 1 := by
+    have h1 : insideSign (boundaryBonds S) z = 1 := insideSign_eq_one_of_outside heven (N := M)
+      (fun b hb => Or.inl (hM _ (mem_union_left _ hb))) hfar
+    have h2 : setSign S z = 1 :=
+      ite_eq_right fun h => hfar (hM (z, 0) (mem_union_right _ (mem_image_of_mem _ h)))
+    simp only [hf, h1, h2, mul_one]
+  have constant : ∀ y : Point, f y = f 0 := fun y => by
+    have hy : y = 0 + y 0 • e 0 + y 1 • e 1 := by
+      funext k
+      fin_cases k <;> simp
+    conv_lhs => rw [hy]
+    rw [(hstep 1).zsmul (y 1), (hstep 0).zsmul (y 0)]
+  have h := (constant x).trans ((constant z).symm.trans hfz)
+  simp only [hf] at h
+  exact (mul_eq_one_iff_eq_inv.1 h).trans (Int.units_inv_eq_self _)
 
 end PhysicsMath.Mathematics.PlanarContours

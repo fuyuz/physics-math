@@ -199,8 +199,13 @@ theorem IsCuckerSmale.bounded_iff (h : IsCuckerSmale K ψ x v) (hK : 0 < K) (hψ
     linarith
 
 /-- For `β > 1/2` the integral of the weight of Cucker and Smale is bounded. -/
-theorem integral_communicationWeight_le {β : ℝ} (hβ : 1 / 2 < β) {R : ℝ} (hR : 0 ≤ R) :
+theorem integral_communicationWeight_le {β : ℝ} (hβ : 1 / 2 < β) (R : ℝ) :
     ∫ s in (0 : ℝ)..R, communicationWeight β s ≤ 2 ^ β / (2 * β - 1) := by
+  rcases le_total R 0 with hR | hR
+  · rw [intervalIntegral.integral_symm]
+    exact (neg_nonpos.2 (intervalIntegral.integral_nonneg hR fun s _ =>
+      (communicationWeight_pos β s).le)).trans
+      (div_nonneg (rpow_nonneg zero_le_two _) (by linarith))
   have hβ0 : 0 ≤ β := by linarith
   have hle : ∀ s ∈ Icc 0 R, communicationWeight β s ≤ 2 ^ β * (1 + s) ^ (-(2 * β)) := by
     intro s hs
@@ -250,13 +255,7 @@ theorem exists_flock_unbounded (hK : 0 < K) {β : ℝ} (hβ : 1 / 2 < β) :
     rw [hb]
     rintro ⟨R, hR⟩
     simp only [hx, hv, sub_self, Matrix.cons_val_one, Matrix.cons_val_zero, sub_zero] at hR
-    have hle : ∫ s in (0 : ℝ)..R, communicationWeight β s ≤ 2 ^ β / (2 * β - 1) := by
-      rcases le_total 0 R with h0 | h0
-      · exact integral_communicationWeight_le hβ h0
-      · rw [intervalIntegral.integral_symm]
-        refine (neg_nonpos.2 (intervalIntegral.integral_nonneg h0 fun s _ =>
-          (communicationWeight_pos β s).le)).trans (div_nonneg (rpow_nonneg zero_le_two _)
-            (by linarith))
+    have hle := integral_communicationWeight_le hβ R
     have := mul_le_mul_of_nonneg_left hle hK.le
     linarith
   simp only [not_exists, not_forall, not_le, exists_prop] at hn
