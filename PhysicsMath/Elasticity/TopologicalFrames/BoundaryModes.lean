@@ -8,7 +8,7 @@ public import PhysicsMath.Mathematics.ShiftRecurrence
 
 A chain with one degree of freedom per cell and bars of finite range changes the length of the bar
 `n` by `(C u) n = ∑ j ≤ m, c j u (n + j)`. On the half line `n ≥ 0` its zero modes that decay away
-from the end are the solutions of `C u = 0` that tend to zero. If `c 0 ≠ 0`, `c m ≠ 0` and the
+from the end are the solutions of `C u = 0` that tend to zero. If the
 symbol `C(z) = ∑ c j zʲ` has no zero on the unit circle, they form a space whose dimension is the
 number of zeros of `C(z)` in the open unit disc, counted with multiplicity, and this is the winding
 number of `k ↦ C (e^{ik})` (Kane and Lubensky).
