@@ -101,6 +101,7 @@ private theorem hasDerivAt_channelFlow (η h x : ℝ) :
   simp only [id_eq]
   ring
 
+/-- `x(h - x)/2η` solves Stokes' equation `η u'' = -1` between the walls. -/
 theorem isWallFlow_channelFlow (hη : η ≠ 0) (h : ℝ) :
     IsWallFlow η h (fun _ => -1) (channelFlow η h) (fun x => (h - 2 * x) / (2 * η)) where
   continuousOn := (continuous_iff_continuousAt.2 fun x =>
@@ -112,6 +113,7 @@ theorem isWallFlow_channelFlow (hη : η ≠ 0) (h : ℝ) :
   wall_zero := by rw [channelFlow, zero_mul, zero_div]
   wall_h := by rw [channelFlow, sub_self, mul_zero, zero_div]
 
+/-- It is the only flow with this force. -/
 theorem IsWallFlow.eqOn_channelFlow (hu : IsWallFlow η h (fun _ => -1) u u') (hη : η ≠ 0) :
     EqOn u (channelFlow η h) (Icc 0 h) :=
   hu.eqOn (isWallFlow_channelFlow hη h)

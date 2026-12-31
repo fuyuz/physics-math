@@ -60,8 +60,10 @@ variable {i₀ α η A lam : ℝ}
 noncomputable def butlerVolmer (i₀ α η : ℝ) : ℝ :=
   i₀ * (exp ((1 - α) * η) - exp (-(α * η)))
 
+/-- There is no current without overpotential. -/
 theorem butlerVolmer_zero (i₀ α : ℝ) : butlerVolmer i₀ α 0 = 0 := by simp [butlerVolmer]
 
+/-- The current grows with the overpotential. -/
 theorem strictMono_butlerVolmer (hi : 0 < i₀) (h0 : 0 < α) (h1 : α < 1) :
     StrictMono (butlerVolmer i₀ α) := fun a b h => by
   refine mul_lt_mul_of_pos_left (sub_lt_sub (exp_lt_exp.2 ?_) (exp_lt_exp.2 ?_)) hi
@@ -215,6 +217,7 @@ private theorem hasDerivAt_reductionRate (A : ℝ) (hlam : 0 < lam) (η : ℝ) :
   rw [e]
   exact h.2.const_mul A
 
+/-- The rate is positive. -/
 theorem reductionRate_pos (hA : 0 < A) (hlam : 0 < lam) (η : ℝ) : 0 < reductionRate A lam η := by
   rw [reductionRate_eq_shift]
   refine mul_pos hA (integral_pos_of_integrable_nonneg_ne_zero (x := 0) ?_

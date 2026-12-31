@@ -26,7 +26,7 @@ The equations describe a system; they are not postulates of this file.
 - `laplacian_smoluchowskiDensity`: the stationary density is harmonic in `ℝ³`
 - `isRadialProfile_smoluchowskiDensity`, `IsRadialProfile.smoluchowski`: **the rate `4πDac₀`**,
   existence and uniqueness
-- `IsRadialProfile.collins_kimball`: **the resistances add**
+- `IsRadialProfile.collins_kimball`, `isRadialProfile_collinsKimball`: **the resistances add**
 - `hasDerivAt_transientDensity_time`: the equation of diffusion in `ℝ³`
 - `transientDensity_surface`, `tendsto_transientDensity_initial`,
   `tendsto_transientDensity_far`: the conditions
@@ -131,6 +131,37 @@ theorem IsRadialProfile.collins_kimball
   field_simp
   ring
 
+/-- **Existence for Collins and Kimball**: `c = c₀(1 - A a/r)` with `A = k_a/(k_a + 4πDa)` is
+stationary and meets the boundary condition `k = k_a c(a)`. -/
+theorem isRadialProfile_collinsKimball (ha : 0 < a) (h : ka + 4 * π * D * a ≠ 0) (c₀ : ℝ) :
+    ∃ c c' : ℝ → ℝ, IsRadialProfile D a c₀ (4 * π * D * a * ka * c₀ / (ka + 4 * π * D * a))
+        (fun _ => 0) (fun _ => 0) c c'
+      ∧ 4 * π * D * a * ka * c₀ / (ka + 4 * π * D * a) = ka * c a := by
+  set A := ka / (ka + 4 * π * D * a) with hA
+  have hpos := isRadialProfile_smoluchowskiDensity ha D (A * c₀)
+  have e : 4 * π * D * a * (A * c₀) = 4 * π * D * a * ka * c₀ / (ka + 4 * π * D * a) := by
+    rw [hA]
+    ring
+  refine ⟨fun r => smoluchowskiDensity a (A * c₀) r + (1 - A) * c₀,
+    fun r => A * c₀ * a / r ^ 2, ?_, ?_⟩
+  · exact
+      { continuousOn_potential := continuousOn_const
+        continuousOn_density := hpos.continuousOn_density.add continuousOn_const
+        hasDerivAt_potential := hpos.hasDerivAt_potential
+        hasDerivAt_density := fun r hr => (hpos.hasDerivAt_density r hr).add_const _
+        flux := fun r hr => by
+          have := hpos.flux r hr
+          simp only [mul_zero, add_zero] at this ⊢
+          rw [this, e]
+        potential_far := tendsto_const_nhds
+        far := by
+          have := hpos.far.add_const ((1 - A) * c₀)
+          rwa [show A * c₀ + (1 - A) * c₀ = c₀ by ring] at this }
+  · simp only [smoluchowskiDensity, div_self ha.ne', sub_self, mul_zero, zero_add]
+    rw [hA]
+    field_simp
+    ring
+
 /-! ### The approach to the stationary state -/
 
 /-- **The density after the start** `c = c₀` outside the absorbing ball:
@@ -151,6 +182,7 @@ private theorem hasDerivAt_erf_radius (D a t r : ℝ) :
   simp only [id_eq]
   ring
 
+/-- The radial derivative of the density. -/
 theorem hasDerivAt_transientDensity_space (D a c₀ t : ℝ) (hr : r ≠ 0) :
     HasDerivAt (transientDensity D a c₀ t) (transientDensityDeriv D a c₀ t r) r := by
   refine (((((hasDerivAt_const r a).div (hasDerivAt_id r) hr).mul
@@ -182,21 +214,6 @@ private theorem hasDerivAt_transientDensityDeriv (D a c₀ t : ℝ) (hr : r ≠ 
   · field_simp
     ring
 
-private theorem hasDerivAt_argument (hD : 0 < D) (ht : 0 < t) (a r : ℝ) :
-    HasDerivAt (fun t => (r - a) / √(4 * D * t))
-      (-((r - a) / √(4 * D * t)) / (2 * t)) t := by
-  have h4 : 0 < 4 * D * t := by positivity
-  have hs : √(4 * D * t) ≠ 0 := (sqrt_pos.2 h4).ne'
-  have h := (hasDerivAt_const t (r - a)).div
-    (((hasDerivAt_id t).const_mul (4 * D)).sqrt h4.ne') hs
-  refine h.congr_deriv ?_
-  have e : √(4 * D * t) ^ 2 = 4 * D * t := sq_sqrt h4.le
-  have := ht.ne'
-  simp only [id_eq]
-  field_simp
-  rw [e]
-  ring
-
 /-- **The density obeys the equation of diffusion** `∂_t c = D Δc` in `ℝ³`. -/
 theorem hasDerivAt_transientDensity_time (hD : 0 < D) (ht : 0 < t) (hx : x ≠ 0) (a c₀ : ℝ) :
     HasDerivAt (fun τ => transientDensity D a c₀ τ (radius x))
@@ -206,7 +223,7 @@ theorem hasDerivAt_transientDensity_time (hD : 0 < D) (ht : 0 < t) (hx : x ≠ 0
     (by filter_upwards [isOpen_ne.mem_nhds hr] with s hs
           using hasDerivAt_transientDensity_space D a c₀ t hs)
     (hasDerivAt_transientDensityDeriv D a c₀ t hr)]
-  refine ((((((hasDerivAt_erf _).comp t (hasDerivAt_argument hD ht a (radius x))).const_sub
+  refine ((((((hasDerivAt_erf _).comp t (hasDerivAt_div_sqrt_time hD ht (radius x - a))).const_sub
     1).const_mul (a / radius x)).const_sub 1).const_mul c₀).congr_deriv ?_
   have h4 : 0 < 4 * D * t := by positivity
   have e : √(4 * D * t) ^ 2 = 4 * D * t := sq_sqrt h4.le
@@ -233,17 +250,10 @@ theorem transientDensity_surface (ha : a ≠ 0) (D c₀ t : ℝ) :
 /-- At early times the density outside the ball is `c₀`. -/
 theorem tendsto_transientDensity_initial (hD : 0 < D) (hr : a < r) (c₀ : ℝ) :
     Tendsto (fun t => transientDensity D a c₀ t r) (𝓝[>] 0) (𝓝 c₀) := by
-  have h0 : Tendsto (fun t => √(4 * D * t)) (𝓝[>] 0) (𝓝[>] 0) := by
-    refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
-    · have : Continuous fun t => √(4 * D * t) := by fun_prop
-      simpa using (this.tendsto 0).mono_left nhdsWithin_le_nhds
-    · filter_upwards [self_mem_nhdsWithin] with t ht
-      exact sqrt_pos.2 (mul_pos (mul_pos four_pos hD) ht)
-  have h1 : Tendsto (fun t => (r - a) / √(4 * D * t)) (𝓝[>] 0) atTop :=
-    (tendsto_inv_nhdsGT_zero.comp h0).const_mul_atTop (sub_pos.2 hr)
   have h2 : Tendsto (fun t => transientDensity D a c₀ t r) (𝓝[>] 0)
       (𝓝 (c₀ * (1 - a / r * (1 - 1)))) :=
-    (((tendsto_erf_atTop.comp h1).const_sub 1 |>.const_mul (a / r)).const_sub 1).const_mul c₀
+    (((tendsto_erf_div_sqrt_time hD (sub_pos.2 hr)).const_sub 1 |>.const_mul
+      (a / r)).const_sub 1).const_mul c₀
   rwa [sub_self, mul_zero, sub_zero, mul_one] at h2
 
 /-- Far away the density is `c₀`. -/

@@ -30,7 +30,7 @@ The equations describe a system; they are not postulates of this file.
 - `marcus_rates`: **Marcus's rates of both directions**
 - `marcusRate_eq_exp_mul_neg`: detailed balance
 - `strictMonoOn_marcusRate`, `strictAntiOn_marcusRate`: **the inverted region**
-- `marcus_crossing`, `hasDerivAt_marcusBarrier`
+- `marcus_crossing`, `gapFreeEnergy_crossing_sub_min`, `hasDerivAt_marcusBarrier`
 - `marcus_cross_relation`: **the cross relation**
 
 ## Not covered
@@ -107,7 +107,7 @@ theorem goldenRuleRate_gaussian_reverse (hlam : 0 < lam) (hT : 0 < T)
 /-- **Marcus's theory**: for a system with two states whose gap is Gaussian in the first one, the
 gap has densities in both states, and the golden rule gives Marcus's rates, with the
 reorganization energy from the fluctuations of the gap. -/
-theorem marcus_rates [NeZero μ] (hT : 0 < T) (hX : Measurable X)
+theorem marcus_rates (hT : 0 < T) (hX : Measurable X)
     (hR : Integrable (fun ω => exp (-H ω / T)) μ)
     (hP : Integrable (fun ω => exp (-(H ω + X ω) / T)) μ) {m : ℝ} (hv : v ≠ 0)
     (hg : (canonicalLaw μ T H).map X = gaussianReal m v)
@@ -188,6 +188,16 @@ theorem marcus_crossing (hlam : lam ≠ 0) (ΔF : ℝ) :
   · rw [marcusBarrier]
     field_simp
     ring
+
+/-- **The barrier is a free energy**: for the Gaussian gap with the mean `ΔF + λ` and the variance
+`2λT`, the free energy of the initial state at the gap zero, where the curves cross, exceeds its
+minimum by the barrier. -/
+theorem gapFreeEnergy_crossing_sub_min {F : ℝ} (hlam : 0 < lam) (hT : 0 < T)
+    (hv : (v : ℝ) = 2 * lam * T) (ΔF : ℝ) :
+    gapFreeEnergy F T (gaussianPDFReal (ΔF + lam) v) 0
+        - gapFreeEnergy F T (gaussianPDFReal (ΔF + lam) v) (ΔF + lam) = marcusBarrier lam ΔF := by
+  rw [gapFreeEnergy_gaussian hlam hT hv, gapFreeEnergy_gaussian hlam hT hv, marcusBarrier]
+  ring
 
 /-- **The slope of the barrier** is `(1 + ΔF/λ)/2`. -/
 theorem hasDerivAt_marcusBarrier (hlam : lam ≠ 0) (ΔF : ℝ) :

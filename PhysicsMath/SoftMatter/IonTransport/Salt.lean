@@ -100,18 +100,22 @@ theorem neutralSalt_density (hD : Dp + Dm ≠ 0) (hDp : Dp ≠ 0) (hDm : Dm ≠ 
   linear_combination e
 
 /-- **The salt obeys the equation of diffusion** `∂_t c = D ∂_x² c`, with the common diffusion
-constant of the two ions: at the time `t`, with no current at any place and with the conservation
-of the positive ions at `x`. -/
+constant of the two ions. Here `u t x` is the density, at the time `t` there is no current at any
+place, and the positive ions are conserved at `x`. -/
 theorem neutralSalt_diffusion {u : ℝ → ℝ → ℝ} {ux φx : ℝ → ℝ} {uxx ut : ℝ} (hD : Dp + Dm ≠ 0)
-    (hxx : HasDerivAt ux uxx x)
+    (hx : ∀ y, HasDerivAt (u t) (ux y) y) (hxx : HasDerivAt ux uxx x)
+    (ht : HasDerivAt (fun τ => u τ x) ut t)
     (hcur : ∀ y, ionFlux Dp 1 (u t y) (ux y) (φx y) = ionFlux Dm (-1) (u t y) (ux y) (φx y))
     (hcons : HasDerivAt (fun y => ionFlux Dp 1 (u t y) (ux y) (φx y)) (-ut) x) :
-    ut = ambipolarDiffusion Dp Dm * uxx := by
+    HasDerivAt (fun τ => u τ x) (ambipolarDiffusion Dp Dm * deriv (deriv (u t)) x) t := by
   have e : (fun y => ionFlux Dp 1 (u t y) (ux y) (φx y))
       = fun y => -ambipolarDiffusion Dp Dm * ux y :=
     funext fun y => neutralSalt_flux hD rfl (hcur y).symm
   rw [e] at hcons
-  have := hcons.unique (hxx.const_mul (-ambipolarDiffusion Dp Dm))
-  linear_combination -this
+  have h := hcons.unique (hxx.const_mul (-ambipolarDiffusion Dp Dm))
+  have e' : deriv (u t) = ux := funext fun y => (hx y).deriv
+  refine ht.congr_deriv ?_
+  rw [e', hxx.deriv]
+  linear_combination -h
 
 end PhysicsMath.SoftMatter.IonTransport

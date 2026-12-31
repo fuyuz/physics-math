@@ -60,25 +60,13 @@ noncomputable def cottrellProfile (D c₀ t x : ℝ) : ℝ := c₀ * erf (x / �
 theorem cottrellProfile_surface (D c₀ t : ℝ) : cottrellProfile D c₀ t 0 = 0 := by
   rw [cottrellProfile, zero_div, erf_zero, mul_zero]
 
+/-- The gradient of Cottrell's profile. -/
 theorem hasDerivAt_cottrellProfile_space (D c₀ t x : ℝ) :
     HasDerivAt (cottrellProfile D c₀ t)
       (c₀ * (2 / √π * exp (-(x / √(4 * D * t)) ^ 2) / √(4 * D * t))) x := by
   refine (((hasDerivAt_erf _).comp x ((hasDerivAt_id x).div_const (√(4 * D * t)))).const_mul
     c₀).congr_deriv ?_
   simp only [id_eq]
-  ring
-
-private theorem hasDerivAt_argument (hD : 0 < D) (ht : 0 < t) (x : ℝ) :
-    HasDerivAt (fun t => x / √(4 * D * t)) (-(x / √(4 * D * t)) / (2 * t)) t := by
-  have h4 : 0 < 4 * D * t := by positivity
-  have hs : √(4 * D * t) ≠ 0 := (sqrt_pos.2 h4).ne'
-  refine ((hasDerivAt_const t x).div (((hasDerivAt_id t).const_mul (4 * D)).sqrt h4.ne')
-    hs).congr_deriv ?_
-  have e : √(4 * D * t) ^ 2 = 4 * D * t := sq_sqrt h4.le
-  have := ht.ne'
-  simp only [id_eq]
-  field_simp
-  rw [e]
   ring
 
 /-- **The profile obeys the equation of diffusion** `∂_t c = D ∂_x² c`: the derivative in time is
@@ -91,7 +79,7 @@ theorem hasDerivAt_cottrellProfile_time (hD : 0 < D) (ht : 0 < t) (c₀ x : ℝ)
   have e : √(4 * D * t) ^ 2 = 4 * D * t := sq_sqrt h4.le
   have hd := ((((((hasDerivAt_id x).div_const (√(4 * D * t))).pow 2).neg.exp).const_mul
     (2 / √π)).div_const (√(4 * D * t))).const_mul c₀
-  refine ⟨_, hd, (((hasDerivAt_erf _).comp t (hasDerivAt_argument hD ht x)).const_mul
+  refine ⟨_, hd, (((hasDerivAt_erf _).comp t (hasDerivAt_div_sqrt_time hD ht x)).const_mul
     c₀).congr_deriv ?_⟩
   simp only [Pi.neg_apply, Pi.pow_apply, id_eq]
   generalize exp (-(x / √(4 * D * t)) ^ 2) = E
@@ -108,16 +96,8 @@ theorem hasDerivAt_cottrellProfile_time (hD : 0 < D) (ht : 0 < t) (c₀ x : ℝ)
 /-- At early times the concentration in front of the electrode is `c₀`. -/
 theorem tendsto_cottrellProfile_initial (hD : 0 < D) (hx : 0 < x) (c₀ : ℝ) :
     Tendsto (fun t => cottrellProfile D c₀ t x) (𝓝[>] 0) (𝓝 c₀) := by
-  have h0 : Tendsto (fun t => √(4 * D * t)) (𝓝[>] 0) (𝓝[>] 0) := by
-    refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
-    · have : Continuous fun t => √(4 * D * t) := by fun_prop
-      simpa using (this.tendsto 0).mono_left nhdsWithin_le_nhds
-    · filter_upwards [self_mem_nhdsWithin] with t ht
-      exact sqrt_pos.2 (mul_pos (mul_pos four_pos hD) ht)
-  have h1 : Tendsto (fun t => x / √(4 * D * t)) (𝓝[>] 0) atTop :=
-    (tendsto_inv_nhdsGT_zero.comp h0).const_mul_atTop hx
-  have h2 := (tendsto_erf_atTop.comp h1).const_mul c₀
-  rwa [mul_one] at h2
+  have h := (tendsto_erf_div_sqrt_time hD hx).const_mul c₀
+  rwa [mul_one] at h
 
 /-- **Cottrell's law**: the flux `D ∂_x c` into the electrode is `c₀ √(D/(πt))`. -/
 theorem hasDerivAt_cottrellProfile_surface (hD : 0 < D) (ht : 0 < t) (c₀ : ℝ) :
@@ -165,6 +145,7 @@ theorem hasDerivAt_oscillation {u'' : ℂ} (h : D * u'' = Complex.I * ω * u x) 
 /-- The decay constant `√(ω/2D) (1 + i)` of the oscillation, a square root of `iω/D`. -/
 noncomputable def warburgWaveNumber (D ω : ℝ) : ℂ := √(ω / (2 * D)) * (1 + Complex.I)
 
+/-- `k² = iω/D`. -/
 theorem sq_warburgWaveNumber (hD : 0 < D) (hω : 0 ≤ ω) :
     warburgWaveNumber D ω ^ 2 = Complex.I * ω / D := by
   have h : ((√(ω / (2 * D)) : ℝ) : ℂ) ^ 2 = ω / (2 * D) := by

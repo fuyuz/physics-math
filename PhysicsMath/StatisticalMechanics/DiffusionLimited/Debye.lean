@@ -63,6 +63,7 @@ structure IsRadialProfile (D a c₀ k : ℝ) (U U' c c' : ℝ → ℝ) : Prop wh
 /-- The weight `e^{U(r)} / r²`. -/
 noncomputable def sinkWeight (U : ℝ → ℝ) (r : ℝ) : ℝ := exp (U r) / r ^ 2
 
+/-- The weight is continuous outside the sphere. -/
 theorem continuousOn_sinkWeight (ha : 0 < a) (hU : ContinuousOn U (Ici a)) :
     ContinuousOn (sinkWeight U) (Ici a) :=
   hU.rexp.div (continuousOn_id.pow 2) fun _ hx => pow_ne_zero 2 (ha.trans_le hx).ne'
@@ -82,6 +83,7 @@ theorem integrableOn_sinkWeight (ha : 0 < a) (hU : ContinuousOn U (Ici a))
     ⟨Ioi 1, Ioi_mem_atTop 1, integrableOn_Ioi_rpow_of_lt (by norm_num) one_pos⟩
   exact h.mono_set Ioi_subset_Ici_self
 
+/-- The integral of the weight is positive. -/
 theorem integral_sinkWeight_pos (ha : 0 < a) (hU : ContinuousOn U (Ici a))
     (h0 : Tendsto U atTop (𝓝 0)) : 0 < ∫ r in Ioi a, sinkWeight U r := by
   have hpos : ∀ r ∈ Ioi a, 0 < sinkWeight U r := fun r hr =>
@@ -157,6 +159,7 @@ theorem IsRadialProfile.rate_eq_of_absorbing (h : IsRadialProfile D a c₀ k U U
 noncomputable def debyeProfile (a c₀ : ℝ) (U : ℝ → ℝ) (r : ℝ) : ℝ :=
   c₀ * exp (-U r) * (∫ s in a..r, sinkWeight U s) / ∫ s in Ioi a, sinkWeight U s
 
+/-- The density vanishes at the surface. -/
 theorem debyeProfile_self (a c₀ : ℝ) (U : ℝ → ℝ) : debyeProfile a c₀ U a = 0 := by
   rw [debyeProfile, integral_same, mul_zero, zero_div]
 

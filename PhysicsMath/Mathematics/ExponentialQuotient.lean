@@ -36,6 +36,7 @@ private theorem integral_exp_neg_mul_pos (u : ℝ) : 0 < ∫ s in (0 : ℝ)..1, 
   intervalIntegral_pos_of_pos (Continuous.intervalIntegrable (by fun_prop) _ _)
     (fun _ => exp_pos _) one_pos
 
+/-- `g` is positive. -/
 theorem expQuotient_pos (u : ℝ) : 0 < expQuotient u := inv_pos.2 (integral_exp_neg_mul_pos u)
 
 /-- `∫_0^1 e^{-us} ds = 1 / g(u)`. -/
@@ -43,9 +44,11 @@ theorem integral_exp_neg_mul (u : ℝ) :
     ∫ s in (0 : ℝ)..1, exp (-(u * s)) = (expQuotient u)⁻¹ :=
   (inv_inv _).symm
 
+/-- `g(0) = 1`. -/
 theorem expQuotient_zero : expQuotient 0 = 1 := by
   simp [expQuotient]
 
+/-- `g(u) = u / (1 - e^{-u})` for `u ≠ 0`. -/
 theorem expQuotient_of_ne {u : ℝ} (hu : u ≠ 0) : expQuotient u = u / (1 - exp (-u)) := by
   have h : ∫ s in (0 : ℝ)..1, exp (-(u * s)) = (1 - exp (-u)) / u := by
     have hd : ∀ s ∈ Set.uIcc (0 : ℝ) 1,
@@ -58,11 +61,13 @@ theorem expQuotient_of_ne {u : ℝ} (hu : u ≠ 0) : expQuotient u = u / (1 - ex
     ring
   rw [expQuotient, h, inv_div]
 
+/-- `g` is continuous. -/
 theorem continuous_expQuotient : Continuous expQuotient := by
   have h : Continuous fun u : ℝ => ∫ s in (0 : ℝ)..1, exp (-(u * s)) :=
     continuous_parametric_intervalIntegral_of_continuous' (by fun_prop) 0 1
   exact h.inv₀ fun u => (integral_exp_neg_mul_pos u).ne'
 
+/-- `g` is strictly increasing. -/
 theorem strictMono_expQuotient : StrictMono expQuotient := fun u v h => by
   refine inv_strictAnti₀ (integral_exp_neg_mul_pos v) ?_
   refine integral_lt_integral_of_continuousOn_of_le_of_exists_lt one_pos

@@ -168,6 +168,7 @@ theorem donnanPressure_eq_osmotic (hc : 0 < cs) (T ρ : ℝ) :
 private theorem two_mul_le_sqrt (cs ρ : ℝ) : 2 * cs ≤ √(ρ ^ 2 + 4 * cs ^ 2) :=
   le_sqrt_of_sq_le (by nlinarith [sq_nonneg ρ])
 
+/-- The pressure is not negative. -/
 theorem donnanPressure_nonneg (hT : 0 ≤ T) (cs ρ : ℝ) : 0 ≤ donnanPressure T cs ρ :=
   mul_nonneg hT (sub_nonneg.2 (two_mul_le_sqrt cs ρ))
 

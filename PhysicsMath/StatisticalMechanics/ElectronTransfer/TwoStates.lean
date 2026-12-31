@@ -164,16 +164,23 @@ theorem gapFreeEnergy_sub_gapFreeEnergy (hT : T ≠ 0) {FR FP : ℝ} {p : ℝ �
 /-- **The reorganization energy** `λ = s²/2T` from the variance `s²` of the gap. -/
 noncomputable def reorganizationEnergy (v : ℝ≥0) (T : ℝ) : ℝ := v / (2 * T)
 
+/-- A system whose gap has a Gaussian distribution has a nonzero phase space measure. -/
+private theorem neZero_of_gaussian (hg : (canonicalLaw μ T H).map X = gaussianReal m v) :
+    NeZero μ := ⟨fun h => by
+  rw [h, canonicalLaw, tilted_zero_measure, Measure.map_zero] at hg
+  exact IsProbabilityMeasure.ne_zero (gaussianReal m v) hg.symm⟩
+
 /-- **A gap that is Gaussian in one state is Gaussian in the other one**, with the same variance
 `s²` and the mean lowered by `s²/T`; and the mean in the first state is `ΔF + λ`, hence that in
 the second one is `ΔF - λ`. -/
-theorem gaussian_gap [NeZero μ] (hT : T ≠ 0) (hX : Measurable X)
+theorem gaussian_gap (hT : T ≠ 0) (hX : Measurable X)
     (hR : Integrable (fun ω => exp (-H ω / T)) μ)
     (hP : Integrable (fun ω => exp (-(H ω + X ω) / T)) μ)
     (hg : (canonicalLaw μ T H).map X = gaussianReal m v)
     (hΔ : ΔF = configFreeEnergy μ T (H + X) - configFreeEnergy μ T H) :
     m = ΔF + reorganizationEnergy v T
       ∧ (canonicalLaw μ T (H + X)).map X = gaussianReal (ΔF - reorganizationEnergy v T) v := by
+  have := neZero_of_gaussian hg
   have hmgf : ∫ x, exp (-T⁻¹ * x) ∂gaussianReal m v
       = exp (m * -T⁻¹ + v * (-T⁻¹) ^ 2 / 2) := congrFun mgf_id_gaussianReal _
   have h1 : ∫ x, exp (-T⁻¹ * x) ∂gaussianReal m v = exp (-ΔF / T) := by

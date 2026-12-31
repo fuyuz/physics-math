@@ -130,6 +130,7 @@ theorem IsIonProfile.flux_eq_zero_iff_nernst (h : IsIonProfile D z J L φ φ' c 
 noncomputable def ionProfile (D z J c₀ : ℝ) (φ : ℝ → ℝ) (x : ℝ) : ℝ :=
   (c₀ * exp (z * φ 0) - J / D * ∫ s in (0 : ℝ)..x, exp (z * φ s)) * exp (-(z * φ x))
 
+/-- The profile has the density `c₀` at `x = 0`. -/
 @[simp]
 theorem ionProfile_zero (D z J c₀ : ℝ) (φ : ℝ → ℝ) : ionProfile D z J c₀ φ 0 = c₀ := by
   rw [ionProfile, integral_same, mul_zero, sub_zero, mul_assoc, ← exp_add, add_neg_cancel,
