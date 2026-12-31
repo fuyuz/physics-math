@@ -105,7 +105,8 @@ theorem sum_unitResponse {k : ℝ} (hk : k ≠ 0) (u : β → ι → E)
   have forces : ∀ t, F.forces (T t) = F.forces t := by
     intro t
     conv_rhs => rw [pi_eq_sum_univ' t]
-    simp only [hT, LinearMap.sum_apply, LinearMap.smulRight_apply, LinearMap.proj_apply, map_sum, map_smul]
+    simp only [hT, LinearMap.sum_apply, LinearMap.smulRight_apply, LinearMap.proj_apply,
+      map_sum, map_smul]
     refine Finset.sum_congr rfl fun b _ => ?_
     rw [← map_smul, hu b]
   have proj : LinearMap.IsProj (LinearMap.range F.compat) T := by

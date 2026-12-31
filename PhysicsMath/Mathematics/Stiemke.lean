@@ -43,7 +43,8 @@ theorem stiemke (W : Submodule ℝ (β → ℝ)) :
       have h1 := (hsub hs).2
       simp [h0] at h1
     obtain ⟨φ, u, v, hu, huv, hv⟩ := geometric_hahn_banach_closed_compact W.convex
-      W.isClosed_of_finiteDimensional (convex_convexHull ℝ (Set.range fun b : β => (Pi.single b 1 : β → ℝ)))
+      W.isClosed_of_finiteDimensional
+      (convex_convexHull ℝ (Set.range fun b : β => (Pi.single b 1 : β → ℝ)))
       ((Set.finite_range _).isCompact_convexHull (𝕜 := ℝ)) disj
     have hu0 : 0 < u := by simpa using hu 0 W.zero_mem
     have hW : ∀ w ∈ W, φ w = 0 := by

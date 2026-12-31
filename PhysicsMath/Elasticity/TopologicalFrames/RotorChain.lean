@@ -33,6 +33,7 @@ inputs that describe the system.
 ## Main results
 - `norm_rotorEnd_sub_sq`: the lengths of the bars
 - `hasDerivAt_length_rotorChain`: their change to first order
+- `forall_deriv_length_eq_zero_iff`: the zero modes are those of the chain of `Chain.lean`
 - `forall_length_eq_iff`: the equation of the configurations without energy
 - `exists_soliton`: **the soliton without energy**
 
@@ -115,6 +116,28 @@ theorem hasDerivAt_length_rotorChain (ha : a ≠ 0) (r θ₀ : ℝ) (δθ : ℤ 
   field_simp
   push_cast
   ring
+
+/-- **The zero modes of the finite chain** of `N` bars: to first order all bars keep their length
+exactly if `δθ` is a zero mode of the chain with `q₁ = a + 2r sin θ₀` and `q₂ = a - 2r sin θ₀`. -/
+theorem forall_deriv_length_eq_zero_iff (ha : a ≠ 0) (hr : r ≠ 0) (hc : Real.cos θ₀ ≠ 0)
+    (δθ : ℤ → ℝ) (N : ℕ) :
+    (∀ n : Fin N, deriv (fun s : ℝ => ‖rotorEnd a r (fun m => θ₀ + s * δθ m) ((n : ℤ) + 1)
+        - rotorEnd a r (fun m => θ₀ + s * δθ m) n‖) 0 = 0) ↔
+      (fun i : Fin (N + 1) => δθ (i : ℕ)) ∈ LinearMap.ker
+        (chainMap (a + 2 * r * Real.sin θ₀) (a - 2 * r * Real.sin θ₀) N) := by
+  rw [LinearMap.mem_ker, funext_iff]
+  refine forall_congr' fun n => ?_
+  have hL := restLength_pos ha r θ₀
+  rw [(hasDerivAt_length_rotorChain ha r θ₀ δθ n).deriv, mul_eq_zero,
+    or_iff_right (div_ne_zero (mul_ne_zero hr hc) hL.ne'), Pi.zero_apply]
+  have e : chainMap (a + 2 * r * Real.sin θ₀) (a - 2 * r * Real.sin θ₀) N
+        (fun i : Fin (N + 1) => δθ (i : ℕ)) n
+      = -((a - 2 * r * Real.sin θ₀) * δθ ((n : ℤ) + 1)
+          - (a + 2 * r * Real.sin θ₀) * δθ n) := by
+    change (a + 2 * r * Real.sin θ₀) * δθ (n.castSucc : ℕ)
+      - (a - 2 * r * Real.sin θ₀) * δθ (n.succ : ℕ) = _
+    rw [Fin.val_castSucc, Fin.val_succ, Nat.cast_add_one, neg_sub]
+  rw [e, neg_eq_zero]
 
 /-- **All bars keep their length** exactly if neighbouring angles satisfy
 `a (sin θ' - sin θ) = r (cos 2θ₀ - cos (θ + θ'))`. -/
@@ -231,16 +254,17 @@ private theorem exists_orbit (hr : 0 < r) (h₂ : θ₀ < π / 2) (h : 2 * r * R
   · rwa [← h5] at lim
   · exact absurd h1 (bond_self_pos hr h₂ ⟨h5, h4⟩).ne'
 
-/-- **The soliton without energy**: for `0 < θ₀ < π/2` and `2 r sin θ₀ < a` there is for every
+/-- **The soliton without energy**: for `θ₀ < π/2` and `2 r sin θ₀ < a` there is for every
 angle `x` between `-θ₀` and `θ₀` a configuration of the infinite chain with all bars at their rest
 length, in which the rotor `0` has the angle `x`, the angles decrease strictly, and they tend to
 `θ₀` on the left and to `-θ₀` on the right. -/
-theorem exists_soliton (hr : 0 < r) (h₁ : 0 < θ₀) (h₂ : θ₀ < π / 2)
+theorem exists_soliton (hr : 0 < r) (h₂ : θ₀ < π / 2)
     (h : 2 * r * Real.sin θ₀ < a) {x : ℝ} (hx : x ∈ Ioo (-θ₀) θ₀) :
     ∃ θ : ℤ → ℝ, θ 0 = x
       ∧ (∀ n, ‖rotorEnd a r θ (n + 1) - rotorEnd a r θ n‖ = restLength a r θ₀)
       ∧ StrictAnti θ ∧ (∀ n, θ n ∈ Ioo (-θ₀) θ₀)
       ∧ Tendsto θ atBot (𝓝 θ₀) ∧ Tendsto θ atTop (𝓝 (-θ₀)) := by
+  have h₁ : 0 < θ₀ := by linarith [hx.1, hx.2]
   have ha : 0 < a := lt_of_le_of_lt (mul_nonneg (by positivity)
     (Real.sin_nonneg_of_nonneg_of_le_pi h₁.le (by linarith [Real.pi_pos]))) h
   have hx' : -x ∈ Ioo (-θ₀) θ₀ := ⟨neg_lt_neg hx.2, neg_lt.1 hx.1⟩

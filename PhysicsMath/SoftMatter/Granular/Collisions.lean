@@ -195,8 +195,8 @@ noncomputable def bouncingBall {g e v₀ : ℝ} (hg : 0 < g) (he : 0 ≤ e) (hv 
 /-- **Haff's law**: the granular temperature of a freely cooling gas with `T' = -c T^{3/2}` and
 `T(0) = T₀ > 0` is `T₀ / (1 + t/τ)²` with `τ = 2 / (c √T₀)`, and nothing else. -/
 theorem haff_law {c T₀ : ℝ} (hc : 0 < c) (hT₀ : 0 < T₀) {T : ℝ → ℝ} (h0 : T 0 = T₀)
-    (hT : ∀ t, 0 ≤ t → HasDerivWithinAt T (-c * T t ^ (3 / 2 : ℝ)) (Ici t) t)
-    (hcont : ContinuousOn T (Ici 0)) {t : ℝ} (ht : 0 ≤ t) :
+    (hT : ∀ t, 0 ≤ t → HasDerivWithinAt T (-c * T t ^ (3 / 2 : ℝ)) (Ici 0) t)
+    {t : ℝ} (ht : 0 ≤ t) :
     T t = T₀ / (1 + t / (2 / (c * √T₀))) ^ 2 := by
   set τ := 2 / (c * √T₀) with hτ
   have hτ0 : 0 < τ := div_pos two_pos (mul_pos hc (Real.sqrt_pos.2 hT₀))
@@ -223,7 +223,8 @@ theorem haff_law {c T₀ : ℝ} (hc : 0 < c) (hT₀ : 0 < T₀) {T : ℝ → ℝ
     have e : -c * (T₀ * √T₀ / (1 + s / τ) ^ 3) = -(c * √T₀) * T₀ / (1 + s / τ) ^ 3 := by ring
     rw [e, hcτ]
     field_simp
-  have hTc : ContinuousOn T (Icc 0 t) := hcont.mono Icc_subset_Ici_self
+  have hTc : ContinuousOn T (Icc 0 t) := fun s hs =>
+    (hT s hs.1).continuousWithinAt.mono Icc_subset_Ici_self
   have hSc : ContinuousOn S (Icc 0 t) := fun s hs =>
     (hSd s hs.1).continuousAt.continuousWithinAt
   obtain ⟨M, hM⟩ := isCompact_Icc.exists_bound_of_continuousOn (hTc.prodMk hSc)
@@ -236,7 +237,8 @@ theorem haff_law {c T₀ : ℝ} (hc : 0 < c) (hT₀ : 0 < T₀) {T : ℝ → ℝ
     rw [Prod.norm_def, max_le_iff, Real.norm_eq_abs, Real.norm_eq_abs, abs_le, abs_le] at h
     exact h
   have := ODE_solution_unique_of_mem_Icc_right (v := fun _ x => -c * x ^ (3 / 2 : ℝ))
-    (s := fun _ => Icc (-M) M) (K := K) (fun _ _ => hK) hTc (fun s hs => hT s hs.1)
+    (s := fun _ => Icc (-M) M) (K := K) (fun _ _ => hK) hTc
+    (fun s hs => (hT s hs.1).mono (Ici_subset_Ici.2 hs.1))
     (fun s hs => (bound s hs).1) hSc (fun s hs => (hSd s hs.1).hasDerivWithinAt)
     (fun s hs => (bound s hs).2) (by rw [h0, hS]; simp)
   exact this (right_mem_Icc.2 ht)
