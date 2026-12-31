@@ -134,7 +134,9 @@ private theorem partialDeriv_ofReal_productFunction {f g h : ℝ → ℝ} (hf : 
   have hψd := Complex.ofRealCLM.hasFDerivAt.comp x (((hd f hf 0).mul (hd g hg 1)).mul (hd h hh 2))
   have he : (fun y => (productFunction f g h y : ℂ))
       = Complex.ofRealCLM ∘ ((fun y : Space => f (y 0))
-        * (fun y => g (y 1)) * fun y => h (y 2)) := rfl
+        * (fun y => g (y 1)) * fun y => h (y 2)) := by
+    funext y
+    simp only [productFunction, Function.comp_apply, Pi.mul_apply, Complex.ofRealCLM_apply]
   rw [partialDeriv, he, hψd.fderiv]
   fin_cases i <;> simp [productFunction, mul_comm]
 
