@@ -16,8 +16,8 @@ continuous variable, `d(sin φ)/dT = (π/qV)(γ/γ₀ - 1)`. From rest the energ
 arbitrarily close to it are reached. For small voltages `2T₀ ≈ 4√(qVm/π)`, `22 MeV` for protons
 with `100 kV`.
 
-The bound is a supremum: at exactly `γ₀ = 1 + T₀/m` with `sin φ = 1` at the start the motion
-creeps towards `T₀` without passing it.
+Whether the bound itself is reached is not decided here: for `γ₀ = 1 + T₀/m`, `T = T₀` with
+`sin φ = -1` is a state of rest of the two equations.
 
 ## Physical assumptions
 - Input: the continuous approximation of the gain and the slip per turn, a uniform magnetic

@@ -12,9 +12,9 @@ energy `u_i = U_i/E` by radiation, which multiplies the two momenta across by `1
 the energy deviation by `1 - 2u_i`, the radiated power going like the square of the energy. The
 determinant of one turn is `∏ (1-u_i)²(1-2u_i)` whatever the coupling between the directions. If
 the eigenvalues are three pairs `e^{-a_j ± iμ_j}`, the sum of the damping rates `2 ∑ a_j` is
-`-ln` of that product: about `4 ∑ u_i`. The sum of the damping can not be changed, only shared
-out. For the vertical oscillation alone the determinant is `∏ (1-u_i)`, and its amplitude is
-damped by about `u/2` per turn.
+`-ln` of that product: about `4 ∑ u_i`. The sum of the damping cannot be changed, only shared
+out. For the vertical oscillation alone, with the loss `u` at one place of the turn, the determinant
+is `1 - u`, and the amplitude is damped by about `u/2` per turn.
 
 The determinant of a step is `(1-u)²(1-2u)`, which is `1 - 4u` only to first order in `u`.
 

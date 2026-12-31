@@ -69,16 +69,31 @@ structure IsWeakFocusingMagnet (B₀ R n : ℝ) (br bz : ℝ → ℝ → ℝ) : 
   /-- `∇ × B = 0` at the circle: `∂B_r/∂z = ∂B_z/∂r`. -/
   curl_free : deriv (fun z => br R z) 0 = deriv (fun r => bz r 0) R
 
-/-- The magnets exist: e.g. the field index `0`, a uniform field. -/
-theorem isWeakFocusingMagnet_uniform (B₀ : ℝ) {R : ℝ} (hR : 0 < R) :
-    IsWeakFocusingMagnet B₀ R 0 (fun _ _ => 0) (fun _ _ => B₀) where
+private theorem hasDerivAt_profile (B₀ n : ℝ) {R : ℝ} (hR : 0 < R) :
+    HasDerivAt (fun r : ℝ => B₀ * (r / R) ^ (-n)) (-(n * B₀ / R)) R := by
+  have h := (((hasDerivAt_id' R).div_const R).rpow_const (p := -n)
+    (Or.inl (div_ne_zero hR.ne' hR.ne'))).const_mul B₀
+  refine h.congr_deriv ?_
+  rw [div_self hR.ne', one_rpow]
+  ring
+
+/-- **The magnets exist for every field index `n`**: `B_z = B₀ (r/R)^{-n}` everywhere and
+`B_r = -(nB₀/R) z`. Its divergence vanishes in the middle plane; away from it the field of a real
+magnet has corrections, which the linear theory does not see. -/
+theorem isWeakFocusingMagnet_powerLaw (B₀ n : ℝ) {R : ℝ} (hR : 0 < R) :
+    IsWeakFocusingMagnet B₀ R n (fun _ z => -(n * B₀ / R) * z)
+      (fun r _ => B₀ * (r / R) ^ (-n)) where
   radius_pos := hR
-  br_odd _ _ := by simp
+  br_odd _ _ := by ring
   bz_even _ _ := rfl
-  profile _ _ := by simp
-  br_differentiable := differentiableAt_const _
-  bz_differentiable := differentiableAt_const _
-  curl_free := by simp
+  profile _ _ := rfl
+  br_differentiable := differentiableAt_snd.const_mul _
+  bz_differentiable := DifferentiableAt.comp (g := fun r : ℝ => B₀ * (r / R) ^ (-n))
+    (f := Prod.fst) (R, (0 : ℝ)) (hasDerivAt_profile B₀ n hR).differentiableAt
+    differentiableAt_fst
+  curl_free := by
+    rw [(hasDerivAt_profile B₀ n hR).deriv]
+    simp
 
 variable {q m B₀ R n V k : ℝ} {br bz : ℝ → ℝ → ℝ} {x v : ℝ → Space}
 

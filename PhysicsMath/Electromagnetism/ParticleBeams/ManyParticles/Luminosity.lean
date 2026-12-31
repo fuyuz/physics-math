@@ -24,7 +24,7 @@ Units with `c = 1`.
 - `bunchDensity`, `luminosity`
 
 ## Main results
-- `luminosity_eq`, `luminosity_equal_widths`, `luminosity_offset`, `scan_area_div_height`
+- `luminosity_eq`, `luminosity_equal_widths`, `scan_area_div_height`
 
 ## References
 - S. van der Meer, *Stochastic cooling and the accumulation of antiprotons*, Rev. Mod. Phys.
