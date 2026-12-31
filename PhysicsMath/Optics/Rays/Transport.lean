@@ -39,10 +39,6 @@ variable {d : ℕ} {A : (Fin d → ℝ) → ℂ} {S : (Fin d → ℝ) → ℝ} {
 noncomputable def transport (S : (Fin d → ℝ) → ℝ) (A : (Fin d → ℝ) → ℂ) (x : Fin d → ℝ) : ℂ :=
   2 * ∑ i, ((partialDeriv i S x : ℝ) : ℂ) * partialDeriv i A x + A x * ((vecLaplacian S x : ℝ) : ℂ)
 
-private theorem partialDeriv_ofReal {f : (Fin d → ℝ) → ℝ} (hf : DifferentiableAt ℝ f x)
-    (i : Fin d) : partialDeriv i (fun y => ((f y : ℝ) : ℂ)) x = ((partialDeriv i f x : ℝ) : ℂ) :=
-  partialDeriv_clm_comp ofRealCLM hf i
-
 private theorem partialDeriv_phaseFactor (k : ℝ) (hS : DifferentiableAt ℝ S x) (i : Fin d) :
     partialDeriv i (fun y => exp (I * k * S y)) x
       = exp (I * k * S x) * (I * k * ((partialDeriv i S x : ℝ) : ℂ)) := by

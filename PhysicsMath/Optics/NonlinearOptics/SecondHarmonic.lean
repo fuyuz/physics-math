@@ -5,6 +5,7 @@ public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Sinc
 public import PhysicsMath.Mathematics.AutonomousUniqueness
 public import PhysicsMath.Mathematics.ConstantOfDerivZero
+public import PhysicsMath.Mathematics.NormSqDeriv
 public import PhysicsMath.Mathematics.Tanhc
 
 /-!
@@ -64,17 +65,6 @@ structure IsSecondHarmonic (κ Δ : ℝ) (A₁ A₂ : ℝ → ℂ) : Prop where
   harmonic : ∀ z, HasDerivAt A₂ (Complex.I * κ * A₁ z ^ 2 * mismatchPhase Δ z) z
 
 variable {κ Δ : ℝ} {A₁ A₂ : ℝ → ℂ}
-
-/-- The derivative of `|f|²` is `2 Re (f̄ f')`. -/
-theorem hasDerivAt_normSq_comp {f : ℝ → ℂ} {f' : ℂ} {z : ℝ} (hf : HasDerivAt f f' z) :
-    HasDerivAt (fun z => normSq (f z)) (2 * (conj (f z) * f').re) z := by
-  have hre := reCLM.hasFDerivAt.comp_hasDerivAt z hf
-  have him := imCLM.hasFDerivAt.comp_hasDerivAt z hf
-  have h := (hre.mul hre).add (him.mul him)
-  refine (h.congr_of_eventuallyEq (Eventually.of_forall fun y => by
-    simp [normSq_apply])).congr_deriv ?_
-  simp only [reCLM_apply, imCLM_apply, Function.comp_apply, mul_re, conj_re, conj_im]
-  ring
 
 /-- **Conservation of energy**: `|A₁|² + |A₂|²` is constant. -/
 theorem IsSecondHarmonic.energy_eq (h : IsSecondHarmonic κ Δ A₁ A₂) (z w : ℝ) :

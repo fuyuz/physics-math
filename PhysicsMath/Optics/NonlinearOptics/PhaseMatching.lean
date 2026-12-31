@@ -66,15 +66,14 @@ theorem exists_phaseMatching_iff (hm : 0 < m) (ho : 0 < o) (he : 0 < e) :
   constructor
   · rintro ⟨θ, hθ⟩
     exact ⟨1 - sin θ ^ 2, sin θ ^ 2, sub_nonneg.2 (sin_sq_le_one θ), sq_nonneg _,
-      sub_add_cancel _ _, by rw [← hθ, h]; rfl⟩
+      sub_add_cancel _ _, by simp only [smul_eq_mul, ← hθ, h]⟩
   · rintro ⟨a, b, ha, hb, hab, hc⟩
     have hb1 : b ≤ 1 := by linarith
     have hs : sin (arcsin √b) = √b :=
       sin_arcsin (le_trans (by norm_num) (sqrt_nonneg _))
         (sqrt_le_one.2 hb1)
     refine ⟨arcsin √b, ?_⟩
-    rw [h, hs, sq_sqrt hb, ← hc, show a = 1 - b by linarith]
-    rfl
+    rw [h, hs, sq_sqrt hb, ← hc, show a = 1 - b by linarith, smul_eq_mul, smul_eq_mul]
 
 /-- **The matched waves**: at a matching angle the extraordinary wave of frequency `2ω` has the
 index `m` of the ordinary wave of frequency `ω`, so that its wave vector is twice that of the

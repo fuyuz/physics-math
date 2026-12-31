@@ -161,13 +161,12 @@ theorem isRayOn_sechRay {n₀ α : ℝ} (hα : α ≠ 0) (U c : ℝ) :
     hd' hc (fun z _ => hN (f z)) (fun z _ => ?_) (fun z _ => ?_)
   · have := (hC0 z).ne'
     rw [len]
-    change n₀ / C z / (√(1 + U ^ 2) / C z) = n₀ / √(1 + U ^ 2)
+    rw [show cosh (α * f z) = C z by rw [hC]]
     field_simp
   · have := (hC0 z).ne'
     have hs : √(1 + U ^ 2) ^ 2 = 1 + U ^ 2 := sq_sqrt (by positivity)
     rw [len]
-    change n₀ / √(1 + U ^ 2) * -(α * sinh (α * f z) * (1 + U ^ 2) / C z ^ 3)
-      = √(1 + U ^ 2) / C z * (-(n₀ * α * sinh (α * f z)) / C z ^ 2)
+    rw [show cosh (α * f z) = C z by rw [hC]]
     field_simp
     rw [hs]
 
