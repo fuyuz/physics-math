@@ -14,7 +14,7 @@ Their Laplacian and the integrals of exponentials that depend on the radius only
 physical assumption is used.
 
 ## Main results
-- `laplacian_pow_mul_exp_norm`: `Δ (z^m e^{-β|z|}) = (β² - (2m+1) β/|z|) z^m e^{-β|z|}`
+- `laplacian_powExpNorm`: `Δ (z^m e^{-β|z|}) = (β² - (2m+1) β/|z|) z^m e^{-β|z|}`
 - `integrable_norm_pow_mul_exp_norm`
 - `integral_exp_neg_mul_norm`, `integral_exp_neg_mul_norm_div`
 -/
