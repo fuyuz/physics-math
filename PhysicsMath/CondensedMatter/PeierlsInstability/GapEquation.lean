@@ -129,9 +129,9 @@ variable {κ b x δ : ℝ}
 
 /-- **The equation of the distortion**: at a minimum of the energy per site
 `κ = (1/π) ∫_0^π 2 sin² k / √(x² cos² k + δ² sin² k) dk`. -/
-theorem gap_equation (hκ : 0 < κ) (h : IsLongMinimizer κ b x δ) :
+theorem gap_equation (h : IsLongMinimizer κ b x δ) :
     κ = (∫ k in (0 : ℝ)..π, 2 * Real.sin k ^ 2 / bandEnergy x δ k) / π := by
-  have hδ := ne_zero_of_isLongMinimizer hκ h
+  have hδ := ne_zero_of_isLongMinimizer h
   have hd : HasDerivAt (fun d => longEnergy κ b x d)
       (κ * δ - 2 * δ * (∫ k in (0 : ℝ)..π, Real.sin k ^ 2 / bandEnergy x δ k) / π) δ := by
     have h1 := (((hasDerivAt_pow 2 δ).const_add ((x - b) ^ 2)).const_mul (κ / 2)).sub
@@ -305,7 +305,7 @@ private theorem integral_le_log {X D : ℝ} (hD : 0 < D) (hDX : D ≤ X / 2) :
 /-- **The distortion of a stiff lattice is exponentially small**: `|δ| ≤ 2x e^{-κx/6}`. -/
 theorem abs_le_exp_of_isLongMinimizer (hκ : 0 < κ) (hb : 0 < b) (h : IsLongMinimizer κ b x δ) :
     |δ| ≤ 2 * x * Real.exp (-(κ * x / 6)) := by
-  have hδ := ne_zero_of_isLongMinimizer hκ h
+  have hδ := ne_zero_of_isLongMinimizer h
   obtain ⟨hbx, hδx⟩ := le_and_abs_le_of_isLongMinimizer hκ hb h
   have hx : 0 < x := hb.trans_le hbx
   have hD : 0 < |δ| := abs_pos.2 hδ
@@ -317,7 +317,7 @@ theorem abs_le_exp_of_isLongMinimizer (hκ : 0 < κ) (hb : 0 < b) (h : IsLongMin
       exact integral_congr fun k _ => by
         simp only [bandEnergy, sq_abs, mul_div_assoc]
     rw [← e]
-    exact (eq_div_iff Real.pi_ne_zero).1 (gap_equation hκ h)
+    exact (eq_div_iff Real.pi_ne_zero).1 (gap_equation h)
   have hexp : 0 < Real.exp (κ * x / 6) := Real.exp_pos _
   rw [Real.exp_neg, ← div_eq_mul_inv, le_div_iff₀ hexp]
   rcases le_or_gt |δ| (x / 2) with hsmall | hlarge

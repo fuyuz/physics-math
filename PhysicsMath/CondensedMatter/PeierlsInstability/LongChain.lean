@@ -16,8 +16,8 @@ The energy per site of the chain `x + (-1)^i δ` of `KennedyLieb.lean` tends to
 with an error of at most `4π (|x| + |δ|)/N`. A distortion `δ` gains at least
 `(δ²/(4π|x|)) log(|x|/|δ|)` of electronic energy and costs `κ δ²/2` of elastic energy. The
 logarithm wins for small `δ`, **whatever the stiffness `κ`**: the undistorted chain is never a
-minimum, and the hoppings of the ground state of every long ring alternate with an amplitude that
-is bounded from below: the metal becomes an insulator.
+minimum, and the hoppings of the ground state of every long ring of even length alternate with an
+amplitude that is bounded from below (for `κ, b > 0`): the metal becomes an insulator.
 
 ## Physical assumptions
 Those of `PeierlsInstability/Ring.lean`; `κ, b > 0`.
@@ -294,9 +294,7 @@ theorem bandMean_zero_left (δ : ℝ) : bandMean 0 δ = 4 * |δ| / π := by
 
 variable {κ b : ℝ}
 
-/-- **The undistorted chain is unstable for every stiffness `κ`**: a small enough distortion
-lowers the energy per site. -/
-theorem eventually_longEnergy_lt (hκ : 0 < κ) (b x : ℝ) :
+private theorem eventually_longEnergy_lt_of_pos (hκ : 0 < κ) (b x : ℝ) :
     ∀ᶠ δ in 𝓝[≠] 0, longEnergy κ b x δ < longEnergy κ b x 0 := by
   have hdiff : ∀ δ, longEnergy κ b x δ - longEnergy κ b x 0
       = κ / 2 * δ ^ 2 - (bandMean x δ - bandMean x 0) := fun δ => by
@@ -333,6 +331,16 @@ theorem eventually_longEnergy_lt (hκ : 0 < κ) (b x : ℝ) :
       rw [e]
       exact mul_lt_mul_of_pos_left hlog (by positivity)
     exact sub_neg.1 (hdiff δ ▸ sub_neg.2 (h2.trans_le hgain))
+
+/-- **The undistorted chain is unstable for every stiffness `κ`**: a small enough distortion
+lowers the energy per site. -/
+theorem eventually_longEnergy_lt (κ b x : ℝ) :
+    ∀ᶠ δ in 𝓝[≠] 0, longEnergy κ b x δ < longEnergy κ b x 0 := by
+  refine (eventually_longEnergy_lt_of_pos (lt_max_of_lt_right one_pos : 0 < max κ 1) b x).mono
+    fun δ h => ?_
+  have hk := mul_le_mul_of_nonneg_right (le_max_left κ 1) (sq_nonneg δ)
+  simp only [longEnergy] at h ⊢
+  linarith
 
 /-! ### Minimizers -/
 
@@ -399,10 +407,10 @@ theorem exists_isLongMinimizer (hκ : 0 < κ) (hb : 0 ≤ b) : ∃ x δ, IsLongM
   exact ⟨p.1, p.2, fun x δ => hp (x, δ)⟩
 
 /-- **Every minimizer is distorted.** -/
-theorem ne_zero_of_isLongMinimizer (hκ : 0 < κ) {x δ : ℝ} (h : IsLongMinimizer κ b x δ) :
+theorem ne_zero_of_isLongMinimizer {x δ : ℝ} (h : IsLongMinimizer κ b x δ) :
     δ ≠ 0 := by
   rintro rfl
-  obtain ⟨d, hd⟩ := (eventually_longEnergy_lt hκ b x).exists
+  obtain ⟨d, hd⟩ := (eventually_longEnergy_lt κ b x).exists
   exact (h x d).not_gt hd
 
 /-- Without distortion the energy stays above the minimum by a positive amount. -/
@@ -428,7 +436,7 @@ private theorem exists_gap (hκ : 0 < κ) (hb : 0 ≤ b) {x δ : ℝ} (h : IsLon
     rw [abs_zero, max_eq_left (abs_nonneg _)] at h3
     exact hy (mem_closedBall_zero_iff.2 h3))
   have hlt : longEnergy κ b x δ < longEnergy κ b x0 0 := by
-    obtain ⟨d, hd⟩ := (eventually_longEnergy_lt hκ b x0).exists
+    obtain ⟨d, hd⟩ := (eventually_longEnergy_lt κ b x0).exists
     exact (h x0 d).trans_lt hd
   refine ⟨longEnergy κ b x0 0 - longEnergy κ b x δ, sub_pos.2 hlt, fun x' => ?_⟩
   rw [add_sub_cancel]
