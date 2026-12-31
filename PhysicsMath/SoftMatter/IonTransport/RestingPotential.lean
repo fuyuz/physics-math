@@ -81,7 +81,7 @@ private theorem monotone_mul_expQuotient (w : ℝ) :
 private theorem term_eq (P z c₀ c₁ V : ℝ) :
     z * goldmanFlux P z V c₀ c₁
       = P * c₀ * (z * expQuotient (z * V)) + P * c₁ * (-z * expQuotient (-z * V)) := by
-  rw [goldmanFlux, neg_mul]
+  simp only [goldmanFlux, neg_mul]
   ring
 
 private theorem monotone_term {P c₀ c₁ : ℝ} (hP : 0 ≤ P) (h0 : 0 ≤ c₀) (h1 : 0 ≤ c₁) (z : ℝ) :
