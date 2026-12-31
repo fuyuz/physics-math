@@ -4,6 +4,7 @@ public import PhysicsMath.Mathematics.LegendrePolynomials
 public import PhysicsMath.Mathematics.SphereMoments
 public import PhysicsMath.Mathematics.SphereZonal
 public import PhysicsMath.QuantumMechanics.PotentialScattering.EffectiveRange
+public import PhysicsMath.Mathematics.LegendreSeries
 
 /-!
 # Sums of partial waves, and two identical particles
@@ -76,48 +77,13 @@ private theorem norm_sq_partialWaveCoeff (δ : ℕ → ℝ) (l : ℕ) :
 private theorem integral_normSq_amplitude (k : ℝ) (δ : ℕ → ℝ) (L : ℕ) :
     ∫ x in (-1 : ℝ)..1, ‖partialWaveAmplitude k δ L x‖ ^ 2
       = 2 / k ^ 2 * ∑ l ∈ Finset.range L, (2 * l + 1) * Real.sin (δ l) ^ 2 := by
-  set P : ℕ → ℝ → ℝ := fun l x => (legendrePoly l).eval x with hP
-  set c := partialWaveCoeff δ with hc
-  have hPc : ∀ l, Continuous (P l) := fun l => Polynomial.continuous _
-  apply ofReal_injective
-  have e : ∀ x, ((‖partialWaveAmplitude k δ L x‖ ^ 2 : ℝ) : ℂ)
-      = ((1 / k ^ 2 : ℝ) : ℂ) * ∑ l ∈ Finset.range L, ∑ m ∈ Finset.range L,
-          c l * conj (c m) * ((P l x * P m x : ℝ) : ℂ) := by
-    intro x
-    rw [ofReal_pow, ← mul_conj', partialWaveAmplitude, map_mul, map_sum, conj_ofReal,
-      mul_mul_mul_comm, Finset.sum_mul_sum]
-    congr 1
-    · push_cast
-      ring
-    refine Finset.sum_congr rfl fun l _ => Finset.sum_congr rfl fun m _ => ?_
-    rw [map_mul, conj_ofReal, ofReal_mul]
-    ring
-  have hi : ∀ l m, IntervalIntegrable
-      (fun x => c l * conj (c m) * ((P l x * P m x : ℝ) : ℂ)) volume (-1) 1 := fun l m =>
-    (continuous_const.mul
-      (continuous_ofReal.comp ((hPc l).mul (hPc m)))).intervalIntegrable _ _
-  have term : ∀ l m, ∫ x in (-1 : ℝ)..1, c l * conj (c m) * ((P l x * P m x : ℝ) : ℂ)
-      = c l * conj (c m) * ((if l = m then (2 : ℝ) / (2 * l + 1) else 0 : ℝ) : ℂ) := by
-    intro l m
-    rw [intervalIntegral.integral_const_mul, intervalIntegral.integral_ofReal,
-      integral_legendrePoly_mul]
-  rw [← intervalIntegral.integral_ofReal]
-  simp only [e]
-  rw [intervalIntegral.integral_const_mul, intervalIntegral.integral_finsetSum fun l _ => by
-    simpa only [Finset.sum_fn] using IntervalIntegrable.sum (Finset.range L) fun m _ => hi l m]
-  have inner_sum : ∀ l ∈ Finset.range L,
-      ∫ x in (-1 : ℝ)..1, ∑ m ∈ Finset.range L, c l * conj (c m) * ((P l x * P m x : ℝ) : ℂ)
-        = ((2 * ((2 * l + 1) * Real.sin (δ l) ^ 2) : ℝ) : ℂ) := by
-    intro l hl
-    rw [intervalIntegral.integral_finsetSum fun m _ => hi l m]
-    simp only [term, apply_ite ((↑) : ℝ → ℂ), ofReal_zero, mul_ite, mul_zero, Finset.sum_ite_eq,
-      ite_eq_left hl]
-    rw [mul_conj', ← ofReal_pow, hc, norm_sq_partialWaveCoeff, ← ofReal_mul]
-    congr 1
-    field_simp
-  rw [Finset.sum_congr rfl inner_sum, ← ofReal_sum, ← ofReal_mul, ← Finset.mul_sum]
-  congr 1
-  ring
+  simp only [partialWaveAmplitude, norm_mul, mul_pow, Complex.norm_real, Real.norm_eq_abs, sq_abs]
+  rw [intervalIntegral.integral_const_mul, integral_normSq_sum_legendrePoly, Finset.mul_sum,
+    Finset.mul_sum]
+  refine Finset.sum_congr rfl fun l _ => ?_
+  have : (2 * l + 1 : ℝ) ≠ 0 := by positivity
+  rw [norm_sq_partialWaveCoeff]
+  field_simp
 
 /-- **The total cross section** of the partial waves: `σ = (4π/k²) ∑ (2l + 1) sin² δ_l`. -/
 theorem integral_sphere_partialWaveAmplitude (k : ℝ) (δ : ℕ → ℝ) (L : ℕ) {a : Fin 3 → ℝ}
