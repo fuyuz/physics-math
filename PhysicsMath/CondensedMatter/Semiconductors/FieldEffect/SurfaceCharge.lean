@@ -31,7 +31,8 @@ potential grows only logarithmically with the charge.
 
 ## Main results
 - `IsSurfacePotential.eq_of_bounded`, `exists_isSurfacePotential`: **one bounded solution**
-- `IsSurfacePotential.deriv_surface`: the field at the surface, `u'(0) = -Q_s(u_s)`
+- `IsSurfacePotential.deriv_surface`, `IsSurfacePotential.sq_deriv_surface`: the field at the
+  surface, `u'(0) = -Q_s(u_s)` and `½u'(0)² = a G(u_s, u_b)`
 - `monotone_surfaceCharge`, `le_gateVoltage_sub_of_surfaceCharge`
 - `surface_electrons_eq_bulk_holes_iff`
 - `tendsto_surfaceCharge_div_exp`, `tendsto_surfacePotential_sub_log`: **strong inversion**
@@ -180,6 +181,20 @@ theorem IsSurfacePotential.deriv_surface (ha : 0 < a) (h : IsSurfacePotential a 
   have d2 := (sol.hasDeriv 0 zero).congr
     (fun x hx => h.eq_of_bounded ha.le sol hM hM' hx) (h.eq_of_bounded ha.le sol hM hM' le_rfl)
   rw [(uniqueDiffOn_Ici 0 0 zero).eq_deriv _ d1 d2, first 0 zero, sol.surface]
+
+/-- **The first integral at the surface**: `½u'(0)² = a G(u_s, u_b)`. -/
+theorem IsSurfacePotential.sq_deriv_surface (ha : 0 < a) (h : IsSurfacePotential a ub us u u')
+    {M : ℝ} (hM : ∀ x ∈ Ici (0 : ℝ), |u x| ≤ M) :
+    u' 0 ^ 2 / 2 = a * junctionEnergy ub us := by
+  have G : 0 ≤ junctionEnergy ub us := by
+    rcases eq_or_ne us ub with rfl | hne
+    · rw [junctionEnergy_self]
+    · exact (junctionEnergy_pos hne).le
+  have sq : surfaceCharge a ub us ^ 2 = 2 * a * junctionEnergy ub us := by
+    unfold surfaceCharge
+    split_ifs <;> (try rw [neg_sq]) <;> exact sq_sqrt (mul_nonneg (by positivity) G)
+  rw [h.deriv_surface ha hM, neg_sq, sq]
+  ring
 
 /-- `G` grows away from `u_b`. -/
 private theorem monotoneOn_junctionEnergy (ub : ℝ) : MonotoneOn (junctionEnergy ub) (Ici ub) := by

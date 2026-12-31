@@ -13,6 +13,7 @@ It is the integral of the Fermi function, `∫₀^∞ f(x + u) du = ln(1 + e^{-x
 physical assumption is used.
 
 ## Main results
+- `abs_fermiLog_sub_max_le`: its distance from `max(-x, 0)`
 - `integral_fermi_add`, `integral_fermi_plane`: the integral of `f` over a half line and over a
   plane
 - `fermiLogTail_le`, `le_fermiLogTail`: `e^{-a} - e^{-2a}/4 ≤ ∫ₐ^∞ ln(1 + e^{-x}) ≤ e^{-a}`
@@ -68,6 +69,24 @@ theorem integrableOn_fermiLog (a : ℝ) : IntegrableOn fermiLog (Ioi a) :=
     (ae_of_all _ fun x => by
       rw [norm_of_nonneg (fermiLog_pos x).le]
       exact fermiLog_le_exp_neg x)
+
+/-- `ln(1 + e^{-x})` differs from `max(-x, 0)` by at most `ln 2`. -/
+theorem abs_fermiLog_sub_max_le (x : ℝ) : |fermiLog x - max (-x) 0| ≤ log 2 := by
+  have pos : ∀ y : ℝ, 0 ≤ y → fermiLog y ≤ log 2 := fun y hy => by
+    refine log_le_log (add_pos one_pos (exp_pos _)) ?_
+    linarith [exp_le_one_iff.2 (neg_nonpos.2 hy)]
+  have flip : fermiLog x = fermiLog (-x) - x := by
+    have h : 1 + exp (-x) = exp (-x) * (1 + exp x) := by
+      rw [mul_add, ← exp_add, neg_add_cancel, exp_zero, mul_one, add_comm]
+    rw [fermiLog, fermiLog, neg_neg, h,
+      log_mul (exp_pos _).ne' (add_pos one_pos (exp_pos _)).ne', log_exp]
+    ring
+  rcases le_total 0 x with hx | hx
+  · rw [max_eq_right (neg_nonpos.2 hx), sub_zero, abs_of_pos (fermiLog_pos x)]
+    exact pos x hx
+  · rw [max_eq_left (neg_nonneg.2 hx), flip, sub_neg_eq_add, sub_add_cancel,
+      abs_of_pos (fermiLog_pos _)]
+    exact pos _ (neg_nonneg.2 hx)
 
 /-- `∫₀^∞ f(x + u) du = ln(1 + e^{-x})`. -/
 theorem integral_fermi_add (x : ℝ) : ∫ u in Ioi (0 : ℝ), fermi (x + u) = fermiLog x := by

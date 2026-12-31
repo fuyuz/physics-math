@@ -98,27 +98,10 @@ theorem tendsto_supply_zero_temperature (x : ℝ) :
     Tendsto (fun T => T * fermiLog (x / T)) (𝓝[>] 0) (𝓝 (max (-x) 0)) := by
   have bound : ∀ T, 0 < T → |T * fermiLog (x / T) - max (-x) 0| ≤ T * log 2 := by
     intro T hT
-    have key : ∀ y : ℝ, |fermiLog y - max (-y) 0| ≤ log 2 := by
-      have pos : ∀ y : ℝ, 0 ≤ y → fermiLog y ≤ log 2 := fun y hy => by
-        refine log_le_log (add_pos one_pos (exp_pos _)) ?_
-        linarith [exp_le_one_iff.2 (neg_nonpos.2 hy)]
-      have flip : ∀ y : ℝ, fermiLog y = fermiLog (-y) - y := fun y => by
-        have h : 1 + exp (-y) = exp (-y) * (1 + exp y) := by
-          rw [mul_add, ← exp_add, neg_add_cancel, exp_zero, mul_one, add_comm]
-        rw [fermiLog, fermiLog, neg_neg, h,
-          log_mul (exp_pos _).ne' (add_pos one_pos (exp_pos _)).ne', log_exp]
-        ring
-      intro y
-      rcases le_total 0 y with hy | hy
-      · rw [max_eq_right (neg_nonpos.2 hy), sub_zero, abs_of_pos (fermiLog_pos y)]
-        exact pos y hy
-      · rw [max_eq_left (neg_nonneg.2 hy), flip, sub_neg_eq_add, sub_add_cancel,
-          abs_of_pos (fermiLog_pos _)]
-        exact pos _ (neg_nonneg.2 hy)
     have scale : max (-x) 0 = T * max (-(x / T)) 0 := by
       rw [mul_max_of_nonneg _ _ hT.le, mul_zero, mul_neg, mul_div_cancel₀ _ hT.ne']
     rw [scale, ← mul_sub, abs_mul, abs_of_pos hT]
-    exact mul_le_mul_of_nonneg_left (key _) hT.le
+    exact mul_le_mul_of_nonneg_left (abs_fermiLog_sub_max_le _) hT.le
   have zero : Tendsto (fun T : ℝ => T * log 2) (𝓝[>] 0) (𝓝 0) := by
     have := (continuous_id.mul (continuous_const (y := log 2))).tendsto (0 : ℝ)
     simp only [Pi.mul_apply, id_eq, zero_mul] at this

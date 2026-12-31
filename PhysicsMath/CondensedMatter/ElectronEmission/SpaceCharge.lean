@@ -34,6 +34,7 @@ field vanishes at the cathode, and then `V = V_d (x/d)^{4/3}`. `V^{3/2}` is writ
 - `IsSpaceChargeSolution.le_limit`: **no solution has a larger current**
 - `IsSpaceChargeSolution.eq_childVoltage`: without field at the cathode
 - `isSpaceChargeSolution_childVoltage`: the solution exists
+- `exists_isSpaceChargeFlow`
 - `IsSpaceChargeFlow.current_le`, `IsSpaceChargeFlow.current_eq`: **the law of Child and
   Langmuir**
 - `childCoefficient_si`: the coefficient is `2.33` to `2.34 · 10⁻⁶ A/V^{3/2}`
@@ -380,6 +381,50 @@ theorem IsSpaceChargeFlow.current_eq (h : IsSpaceChargeFlow e m ε0 j d Vd V V' 
   refine (current_eq_coefficient he hm hε.ne' j).trans ?_
   rw [value, childCoefficient]
   ring
+
+/-- **The flow exists**: with the potential of Child and Langmuir and the limiting current. -/
+theorem exists_isSpaceChargeFlow (he : 0 < e) (hm : 0 < m) (hε : 0 < ε0) (hd : 0 < d)
+    (hVd : 0 < Vd) :
+    ∃ V V' v ρ, IsSpaceChargeFlow e m ε0 (childCoefficient e m ε0 * (Vd * √Vd) / d ^ 2) d Vd
+      V V' v ρ := by
+  set j := childCoefficient e m ε0 * (Vd * √Vd) / d ^ 2 with hj
+  have sol := isSpaceChargeSolution_childVoltage hd hVd
+  have K : j / ε0 * √(m / (2 * e)) = 4 * (Vd * √Vd) / (9 * d ^ 2) := by
+    have one : √(2 * e / m) * √(m / (2 * e)) = 1 := by
+      rw [← sqrt_mul (by positivity), show 2 * e / m * (m / (2 * e)) = 1 by field_simp,
+        sqrt_one]
+    rw [hj, childCoefficient]
+    field_simp
+    linear_combination one
+  set v := fun x => √(2 * e * childVoltage d Vd x / m) with hv
+  have v0 : ∀ x ∈ Ioo 0 d, 0 < v x := fun x hx => by
+    have := sol.pos x hx
+    exact sqrt_pos.2 (by positivity)
+  refine ⟨_, _, v, fun x => j / v x,
+    { continuousOn := sol.continuousOn
+      continuousOn_deriv := sol.continuousOn_deriv
+      hasDerivAt := sol.hasDerivAt
+      poisson := fun x hx => ?_
+      velocity_pos := v0
+      energy := fun x hx => ?_
+      current := fun x hx => div_mul_cancel₀ _ (v0 x hx).ne'
+      cathode := sol.cathode
+      anode := sol.anode }⟩
+  · refine (sol.hasDerivAt_deriv x hx).congr_deriv ?_
+    have V0 := sol.pos x hx
+    have speed : v x = √(childVoltage d Vd x) / √(m / (2 * e)) := by
+      rw [← sqrt_div V0.le, hv]
+      dsimp only
+      congr 1
+      field_simp
+    have s : 0 < √(m / (2 * e)) := sqrt_pos.2 (by positivity)
+    have sV := sqrt_pos.2 V0
+    rw [← K, speed]
+    field_simp
+  · have V0 := sol.pos x hx
+    simp only [hv]
+    rw [sq_sqrt (by positivity)]
+    field_simp
 
 /-- **The coefficient for electrons in SI units** is `2.33` to `2.34 · 10⁻⁶ A/V^{3/2}`. -/
 theorem childCoefficient_si :

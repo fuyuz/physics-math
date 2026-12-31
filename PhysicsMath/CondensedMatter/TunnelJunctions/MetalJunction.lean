@@ -143,8 +143,11 @@ theorem tendsto_tunnelCurrent (g e V : ℝ) (hm : Measurable N) (hM : ∀ E, |N 
 
 /-- **Tunnelling spectroscopy**: at `T = 0` the conductance is `dI/dV = g e N(eV)`. -/
 theorem hasDerivAt_tunnelCurrentZero (g e : ℝ) (hN : ∀ a b, IntervalIntegrable N volume a b)
-    (hm : StronglyMeasurableAtFilter N (𝓝 (e * V))) (hc : ContinuousAt N (e * V)) :
+    (hc : ContinuousAt N (e * V)) :
     HasDerivAt (tunnelCurrentZero g e N) (g * e * N (e * V)) V := by
+  have hm : StronglyMeasurableAtFilter N (𝓝 (e * V)) :=
+    ⟨Ioc (e * V - 1) (e * V + 1), Ioc_mem_nhds (by linarith) (by linarith),
+      (hN _ _).1.aestronglyMeasurable⟩
   have h := (intervalIntegral.integral_hasDerivAt_right (hN 0 (e * V)) hm hc).comp V
     ((hasDerivAt_id V).const_mul e)
   exact (h.const_mul g).congr_deriv (by ring)
