@@ -177,8 +177,10 @@ private theorem magnetoresistance_gap [Nonempty ι] (hσ : ∀ i, 0 < σ i) (μ 
   linear_combination (∑ i, weight σ μ B i) * total
 
 /-- **The magnetoresistance is never negative**: `ρ_xx(B) ≥ ρ_xx(0)`. -/
-theorem resistivityXX_zero_le [Nonempty ι] (hσ : ∀ i, 0 < σ i) (μ : ι → ℝ) (B : ℝ) :
+theorem resistivityXX_zero_le (hσ : ∀ i, 0 < σ i) (μ : ι → ℝ) (B : ℝ) :
     resistivityXX σ μ 0 ≤ resistivityXX σ μ B := by
+  cases isEmpty_or_nonempty ι
+  · simp [resistivityXX, planeConductivity]
   rw [← sub_nonneg, magnetoresistance_gap hσ]
   have S : 0 < ∑ i, σ i := sum_pos (fun i _ => hσ i) univ_nonempty
   refine div_nonneg (mul_nonneg (by positivity) (sum_nonneg fun i _ => sum_nonneg fun j _ => ?_))
@@ -187,8 +189,10 @@ theorem resistivityXX_zero_le [Nonempty ι] (hσ : ∀ i, 0 < σ i) (μ : ι →
 
 /-- In a field `B ≠ 0` there is **no magnetoresistance exactly if all mobilities are equal**; in
 particular one kind of carriers has none. -/
-theorem resistivityXX_eq_zero_field_iff [Nonempty ι] (hσ : ∀ i, 0 < σ i) (hB : B ≠ 0) :
+theorem resistivityXX_eq_zero_field_iff (hσ : ∀ i, 0 < σ i) (hB : B ≠ 0) :
     resistivityXX σ μ B = resistivityXX σ μ 0 ↔ ∀ i j, μ i = μ j := by
+  cases isEmpty_or_nonempty ι
+  · simp [resistivityXX, planeConductivity]
   have P : 0 < ∑ i, weight σ μ B i := sum_pos (fun i _ => weight_pos hσ i) univ_nonempty
   have S : 0 < ∑ i, σ i := sum_pos (fun i _ => hσ i) univ_nonempty
   have den : (∑ i, σ i) * ((∑ i, weight σ μ B i) ^ 2
@@ -208,15 +212,14 @@ private theorem tendsto_weight (i : ι) : Tendsto (fun B => weight σ μ B i) (�
   simpa [weight] using c.tendsto
 
 /-- **The Hall coefficient at small fields**: `ρ_xy/B → Σσᵢμᵢ/(Σσᵢ)²`. -/
-theorem tendsto_hall_coefficient_small_field [Nonempty ι] (hσ : ∀ i, 0 < σ i) (μ : ι → ℝ) :
+theorem tendsto_hall_coefficient_small_field (hS : ∑ i, σ i ≠ 0) (μ : ι → ℝ) :
     Tendsto (fun B => resistivityXY σ μ B / B) (𝓝[≠] 0)
       (𝓝 ((∑ i, σ i * μ i) / (∑ i, σ i) ^ 2)) := by
-  have S : 0 < ∑ i, σ i := sum_pos (fun i _ => hσ i) univ_nonempty
   have P := tendsto_finsetSum univ fun i _ => tendsto_weight (σ := σ) (μ := μ) i
   have M := tendsto_finsetSum univ fun i _ => (tendsto_weight (σ := σ) (μ := μ) i).mul_const (μ i)
   have den := (P.pow 2).add ((tendsto_id.mul M).pow 2)
   rw [zero_mul, zero_pow two_ne_zero, add_zero] at den
-  have h := (M.div den (pow_ne_zero 2 S.ne')).mono_left (nhdsWithin_le_nhds (s := {0}ᶜ))
+  have h := (M.div den (pow_ne_zero 2 hS)).mono_left (nhdsWithin_le_nhds (s := {0}ᶜ))
   refine h.congr' (eventually_mem_nhdsWithin.mono fun B (hB : B ≠ 0) => ?_)
   simp only [Pi.div_apply, id_eq]
   rw [(resistivity_eq σ μ B).2]
@@ -224,22 +227,20 @@ theorem tendsto_hall_coefficient_small_field [Nonempty ι] (hσ : ∀ i, 0 < σ 
 
 /-- **Electrons and holes**: with densities `n`, `p` and mobilities `μ_e, μ_h > 0` the Hall
 coefficient at small fields is `(pμ_h² - nμ_e²)/(e (pμ_h + nμ_e)²)`. -/
-theorem hall_coefficient_two_species {e n p μe μh : ℝ} (he : 0 < e) (hn : 0 < n) (hp : 0 < p)
+theorem hall_coefficient_two_species {e n p μe μh : ℝ} (he : e ≠ 0) (hn : 0 < n) (hp : 0 < p)
     (hμe : 0 < μe) (hμh : 0 < μh) :
     Tendsto (fun B => resistivityXY ![n * e * μe, p * e * μh] ![-μe, μh] B / B) (𝓝[≠] 0)
       (𝓝 ((p * μh ^ 2 - n * μe ^ 2) / (e * (p * μh + n * μe) ^ 2))) := by
-  have hσ : ∀ i, 0 < (![n * e * μe, p * e * μh] : Fin 2 → ℝ) i := by
-    intro i
-    fin_cases i
-    · exact mul_pos (mul_pos hn he) hμe
-    · exact mul_pos (mul_pos hp he) hμh
-  have h := tendsto_hall_coefficient_small_field hσ ![-μe, μh]
+  have h1 : 0 < p * μh + n * μe := add_pos (mul_pos hp hμh) (mul_pos hn hμe)
+  have h2 : n * e * μe + p * e * μh ≠ 0 := by
+    rw [show n * e * μe + p * e * μh = e * (p * μh + n * μe) by ring]
+    exact mul_ne_zero he h1.ne'
+  have hS : ∑ i, (![n * e * μe, p * e * μh] : Fin 2 → ℝ) i ≠ 0 := by
+    simpa [Fin.sum_univ_two] using h2
+  have h := tendsto_hall_coefficient_small_field hS ![-μe, μh]
   have value : (∑ i, (![n * e * μe, p * e * μh] : Fin 2 → ℝ) i * (![-μe, μh] : Fin 2 → ℝ) i)
         / (∑ i, (![n * e * μe, p * e * μh] : Fin 2 → ℝ) i) ^ 2
       = (p * μh ^ 2 - n * μe ^ 2) / (e * (p * μh + n * μe) ^ 2) := by
-    have h1 : 0 < p * μh + n * μe := add_pos (mul_pos hp hμh) (mul_pos hn hμe)
-    have h2 : 0 < n * e * μe + p * e * μh :=
-      add_pos (mul_pos (mul_pos hn he) hμe) (mul_pos (mul_pos hp he) hμh)
     simp only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one]
     field_simp
     ring
@@ -319,9 +320,11 @@ theorem tendsto_resistivity_strong_field (hμ : ∀ i, μ i ≠ 0) (hQ : ∑ i, 
 
 /-- **Compensated metals**: if `Q = 0` (as many holes as electrons) then
 `ρ_xx/B² → 1/Σ(σᵢ/μᵢ²)`: the resistance grows without limit. -/
-theorem tendsto_resistivityXX_compensated [Nonempty ι] (hσ : ∀ i, 0 < σ i) (hμ : ∀ i, μ i ≠ 0)
+theorem tendsto_resistivityXX_compensated (hσ : ∀ i, 0 < σ i) (hμ : ∀ i, μ i ≠ 0)
     (hQ : ∑ i, σ i / μ i = 0) :
     Tendsto (fun B => resistivityXX σ μ B / B ^ 2) atTop (𝓝 (∑ i, σ i / μ i ^ 2)⁻¹) := by
+  cases isEmpty_or_nonempty ι
+  · simp [resistivityXX, planeConductivity]
   have R := tendsto_finsetSum univ fun i _ => tendsto_sq_mul_weight (σ := σ) hμ i
   have pos : 0 < ∑ i, σ i / μ i ^ 2 :=
     sum_pos (fun i _ => div_pos (hσ i) (by have := hμ i; positivity)) univ_nonempty

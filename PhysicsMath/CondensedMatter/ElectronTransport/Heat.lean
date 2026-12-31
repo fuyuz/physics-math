@@ -66,7 +66,7 @@ def SolvesLinearizedBoltzmann {X : Type*} [NormedAddCommGroup X] [NormedSpace �
 omit [MeasurableSpace X] in
 /-- **The deviation from local equilibrium**:
 `g = -τ (-f_F') v (eE + ∂ₓμ + (ε - μ) ∂ₓT/T)`. -/
-theorem solvesLinearizedBoltzmann_iff (hħ : ħ ≠ 0) (hτ : ∀ E, 0 < τ E)
+theorem solvesLinearizedBoltzmann_iff (hħ : ħ ≠ 0) (hτ : ∀ E, τ E ≠ 0)
     (hμ : HasDerivAt μ μ' 0) (hT : HasDerivAt T T' 0) (hT0 : 0 < T 0)
     (hε : ∀ k, HasLineDerivAt ℝ ε (ħ * v k) k ex) :
     SolvesLinearizedBoltzmann e ħ ex ε v τ μ T E g ↔
@@ -104,7 +104,7 @@ theorem solvesLinearizedBoltzmann_iff (hħ : ħ ≠ 0) (hτ : ∀ E, 0 < τ E)
           * (e * E + μ' + (ε k - μ 0) * T' / T 0) := by
       field_simp
       ring
-    rw [left, eq_div_iff (hτ (ε k)).ne']
+    rw [left, eq_div_iff (hτ (ε k))]
     constructor <;> intro h <;> linear_combination h
   rw [funext_iff]
   constructor
@@ -257,7 +257,7 @@ theorem charge_current_eq (hħ : ħ ≠ 0) (he : e ≠ 0) (hτ : ∀ E, 0 < τ E
     currentDensity (-e) m v g
       = electricConductivity e Sig (μ 0) (T 0) * (E + μ' / e)
         + e * transportIntegral Sig (μ 0) (T 0) 1 / T 0 * T' := by
-  have sol := (solvesLinearizedBoltzmann_iff hħ hτ hμ hT hT0 hε).1 hg
+  have sol := (solvesLinearizedBoltzmann_iff hħ (fun E => (hτ E).ne') hμ hT hT0 hε).1 hg
   have mo := (moment_deviation h hgr (μ₀ := μ 0) hT0 (e * E + μ') (T' / T 0) 0).2
   simp only [pow_zero, one_mul, zero_add] at mo
   have e1 : (fun k => g k • v k) = fun k => v k * (-τ (ε k)
@@ -279,7 +279,7 @@ theorem heat_current_eq (hħ : ħ ≠ 0) (he : e ≠ 0) (hτ : ∀ E, 0 < τ E)
     heatCurrent m ε v (μ 0) g
       = -(e * transportIntegral Sig (μ 0) (T 0) 1) * (E + μ' / e)
         - transportIntegral Sig (μ 0) (T 0) 2 / T 0 * T' := by
-  have sol := (solvesLinearizedBoltzmann_iff hħ hτ hμ hT hT0 hε).1 hg
+  have sol := (solvesLinearizedBoltzmann_iff hħ (fun E => (hτ E).ne') hμ hT hT0 hε).1 hg
   have mo := (moment_deviation h hgr (μ₀ := μ 0) hT0 (e * E + μ') (T' / T 0) 1).2
   simp only [pow_one, Nat.reduceAdd] at mo
   have e1 : (fun k => (ε k - μ 0) * (v k * g k)) = fun k => (ε k - μ 0) * (v k * (-τ (ε k)
