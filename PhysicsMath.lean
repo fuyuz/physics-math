@@ -455,6 +455,7 @@ public import PhysicsMath.CondensedMatter.QuantumHall.Operators
 public import PhysicsMath.CondensedMatter.QuantumHall.Spectrum
 public import PhysicsMath.CondensedMatter.QuantumHall.Torus
 public import PhysicsMath.CondensedMatter.QuantumHall.TorusLevels
+public import PhysicsMath.CondensedMatter.QuantumHall.TorusNumber
 public import PhysicsMath.CondensedMatter.QuantumPhaseTransitions.Chain
 public import PhysicsMath.CondensedMatter.QuantumPhaseTransitions.Criticality
 public import PhysicsMath.CondensedMatter.QuantumPhaseTransitions.Disorder
@@ -912,6 +913,7 @@ public import PhysicsMath.Mathematics.Antiderivative
 public import PhysicsMath.Mathematics.AntidiagonalSums
 public import PhysicsMath.Mathematics.AntiperiodicCharacters
 public import PhysicsMath.Mathematics.AntisymmetricSquare
+public import PhysicsMath.Mathematics.AntisymmetricSum
 public import PhysicsMath.Mathematics.Antiunitary
 public import PhysicsMath.Mathematics.ApproximateEigenvector
 public import PhysicsMath.Mathematics.ArccosExpansion
@@ -994,6 +996,7 @@ public import PhysicsMath.Mathematics.ConcavePositive
 public import PhysicsMath.Mathematics.ConeEnergy
 public import PhysicsMath.Mathematics.ConjugateLinearDeterminant
 public import PhysicsMath.Mathematics.ConjugationFlow
+public import PhysicsMath.Mathematics.ConjugationProduct
 public import PhysicsMath.Mathematics.ConstantCoefficient
 public import PhysicsMath.Mathematics.ConstantOfDerivZero
 public import PhysicsMath.Mathematics.ConstantOnClosedInterval
