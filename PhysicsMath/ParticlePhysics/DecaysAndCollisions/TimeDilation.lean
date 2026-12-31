@@ -52,6 +52,68 @@ private theorem minkowski_pair (m₁ m₂ : ℝ) (p q : Momentum) :
   rw [minkowski_fourMomentum, norm_add_sq_real]
   linear_combination (-(1 / 2) : ℝ) * h₁ - (1 / 2 : ℝ) * h₂
 
+/-- Above the threshold `√λ(s)/s` lies between `0` and `1`. -/
+private theorem sqrt_twoShellKallen_div_mem_Icc {m₁ m₂ s : ℝ} (h₁ : 0 ≤ m₁) (h₂ : 0 ≤ m₂)
+    (h1 : (m₁ + m₂) ^ 2 < s) : √(twoShellKallen m₁ m₂ s) / s ∈ Icc (0 : ℝ) 1 := by
+  have hs0 : 0 < s := (sq_nonneg _).trans_lt h1
+  have h2 : (m₁ - m₂) ^ 2 ≤ (m₁ + m₂) ^ 2 := by nlinarith [mul_nonneg h₁ h₂]
+  refine ⟨div_nonneg (sqrt_nonneg _) hs0.le, (div_le_one hs0).2 ((sqrt_le_left hs0.le).2 ?_)⟩
+  rw [twoShellKallen_eq, sq s]
+  exact mul_le_mul (sub_le_self _ (sq_nonneg _)) (sub_le_self _ (sq_nonneg _))
+    (sub_nonneg.2 (h2.trans h1.le)) hs0.le
+
+/-- The integral over the two-particle states with total energy at most `E`, for a density that is
+a function `g` of the total energy divided by `4 E₁ E₂`, as an integral over that energy. -/
+private theorem lintegral_two_shells_energy_le {m₁ m₂ : ℝ} (h₁ : 0 ≤ m₁) (h₂ : 0 ≤ m₂)
+    (P : Momentum) {g : ℝ → ℝ} {total density : Momentum → ℝ} (hgc : Continuous g)
+    (hgt : ∀ p, 0 ≤ g (particleEnergy m₁ p + particleEnergy m₂ (P - p)))
+    (hdens : ∀ p, density p = (4 * particleEnergy m₁ p * particleEnergy m₂ (P - p))⁻¹
+      * g (particleEnergy m₁ p + particleEnergy m₂ (P - p))) (E : ℝ)
+    (hkint : IntegrableOn (fun T => √(twoShellKallen m₁ m₂ (T ^ 2 - ‖P‖ ^ 2))
+      / (T ^ 2 - ‖P‖ ^ 2) * g T) (Ioc (√(‖P‖ ^ 2 + (m₁ + m₂) ^ 2)) E))
+    (hk0 : ∀ T ∈ Ioc (√(‖P‖ ^ 2 + (m₁ + m₂) ^ 2)) E,
+      0 ≤ √(twoShellKallen m₁ m₂ (T ^ 2 - ‖P‖ ^ 2)) / (T ^ 2 - ‖P‖ ^ 2) * g T)
+    (htot : total = fun p => particleEnergy m₁ p + particleEnergy m₂ (P - p)) :
+    ∫⁻ p in {p | total p ≤ E}, ENNReal.ofReal (density p)
+      = ENNReal.ofReal (π / 2 * ∫ T in Ioc (√(‖P‖ ^ 2 + (m₁ + m₂) ^ 2)) E,
+        √(twoShellKallen m₁ m₂ (T ^ 2 - ‖P‖ ^ 2)) / (T ^ 2 - ‖P‖ ^ 2) * g T) := by
+  set T₀ := √(‖P‖ ^ 2 + (m₁ + m₂) ^ 2) with hT₀
+  have htm : Measurable total := by
+    simp only [htot, particleEnergy]
+    fun_prop
+  set G : ℝ → ℝ≥0∞ := (Iic E).indicator fun T => ENNReal.ofReal (g T) with hG
+  have hGm : Measurable G := hgc.measurable.ennreal_ofReal.indicator measurableSet_Iic
+  have h1 : ∫⁻ p in {p | total p ≤ E}, ENNReal.ofReal (density p)
+      = ∫⁻ p : Momentum, ENNReal.ofReal
+        (4 * shellEnergy m₁ ‖p‖ * shellEnergy m₂ ‖P - p‖)⁻¹
+        * G (shellEnergy m₁ ‖p‖ + shellEnergy m₂ ‖P - p‖) := by
+    rw [← lintegral_indicator (measurableSet_le htm measurable_const)]
+    refine lintegral_congr fun p => ?_
+    change _ = ENNReal.ofReal (4 * particleEnergy m₁ p * particleEnergy m₂ (P - p))⁻¹
+      * G (particleEnergy m₁ p + particleEnergy m₂ (P - p))
+    simp only [hG, htot, indicator_apply, mem_ofPred_eq, mem_Iic]
+    split_ifs
+    · rw [hdens, ENNReal.ofReal_mul' (hgt p)]
+    · rw [mul_zero]
+  have h2 : ∀ T ∈ Ioi T₀, ENNReal.ofReal (√(twoShellKallen m₁ m₂ (T ^ 2 - ‖P‖ ^ 2))
+        / (T ^ 2 - ‖P‖ ^ 2)) * G T
+      = (Iic E).indicator (fun T => ENNReal.ofReal
+        (√(twoShellKallen m₁ m₂ (T ^ 2 - ‖P‖ ^ 2)) / (T ^ 2 - ‖P‖ ^ 2) * g T)) T := by
+    intro T hT
+    have h0T : 0 < T := (sqrt_nonneg _).trans_lt hT
+    have hs : (m₁ + m₂) ^ 2 < T ^ 2 - ‖P‖ ^ 2 := by
+      have := (sqrt_lt' h0T).1 hT
+      linarith
+    simp only [hG, indicator_apply]
+    split_ifs
+    · rw [← ENNReal.ofReal_mul (sqrt_twoShellKallen_div_mem_Icc h₁ h₂ hs).1]
+    · rw [mul_zero]
+  rw [h1, lintegral_two_shells h₁ h₂ P hGm, setLIntegral_congr_fun measurableSet_Ioi h2,
+    setLIntegral_indicator measurableSet_Iic, inter_comm, Ioi_inter_Iic,
+    ← ofReal_integral_eq_lintegral_ofReal hkint, ← ENNReal.ofReal_mul (by positivity)]
+  filter_upwards [ae_restrict_mem measurableSet_Ioc] with T hT
+  exact hk0 T hT
+
 /-- **The rate of a moving particle** with an invariant amplitude: with `h(p₁·p₂)` the squared
 amplitude, `Γ = h((M² - m₁² - m₂²)/2) √λ(M², m₁², m₂²) / (16 π M² E_P)`. -/
 theorem isMovingDecayRate₂_invariant_iff {M m₁ m₂ Γ : ℝ} (h₁ : 0 ≤ m₁) (h₂ : 0 ≤ m₂)
@@ -81,16 +143,8 @@ theorem isMovingDecayRate₂_invariant_iff {M m₁ m₂ Γ : ℝ} (h₁ : 0 ≤ 
     refine h0 _ (div_nonneg ?_ two_pos.le)
     nlinarith [hs T hT, mul_nonneg h₁ h₂]
   have hfac : ∀ T, T₀ < T →
-      √(twoShellKallen m₁ m₂ (T ^ 2 - a ^ 2)) / (T ^ 2 - a ^ 2) ∈ Icc (0 : ℝ) 1 := by
-    intro T hT
-    have h1 := hs T hT
-    set s := T ^ 2 - a ^ 2
-    have hs0 : 0 < s := (sq_nonneg _).trans_lt h1
-    have h2 : (m₁ - m₂) ^ 2 ≤ (m₁ + m₂) ^ 2 := by nlinarith [mul_nonneg h₁ h₂]
-    refine ⟨div_nonneg (sqrt_nonneg _) hs0.le, (div_le_one hs0).2 ((sqrt_le_left hs0.le).2 ?_)⟩
-    rw [twoShellKallen_eq, sq s]
-    exact mul_le_mul (sub_le_self _ (sq_nonneg _)) (sub_le_self _ (sq_nonneg _))
-      (sub_nonneg.2 (h2.trans h1.le)) hs0.le
+      √(twoShellKallen m₁ m₂ (T ^ 2 - a ^ 2)) / (T ^ 2 - a ^ 2) ∈ Icc (0 : ℝ) 1 := fun T hT =>
+    sqrt_twoShellKallen_div_mem_Icc h₁ h₂ (hs T hT)
   have hk0 : ∀ T, T₀ < T → 0 ≤ k T := fun T hT => mul_nonneg (hfac T hT).1 (hg0 T hT)
   have hkint : ∀ E, IntegrableOn k (Ioc T₀ E) := by
     intro E
@@ -136,35 +190,9 @@ theorem isMovingDecayRate₂_invariant_iff {M m₁ m₂ Γ : ℝ} (h₁ : 0 ≤ 
     unfold particleEnergy
     fun_prop
   have hlin : ∀ E, ∫⁻ p in {p | total p ≤ E}, ENNReal.ofReal (density p)
-      = ENNReal.ofReal (π / 2 * ∫ T in Ioc T₀ E, k T) := by
-    intro E
-    set G : ℝ → ℝ≥0∞ := (Iic E).indicator fun T => ENNReal.ofReal (g T) with hG
-    have hGm : Measurable G := hgc.measurable.ennreal_ofReal.indicator measurableSet_Iic
-    have h1 : ∫⁻ p in {p | total p ≤ E}, ENNReal.ofReal (density p)
-        = ∫⁻ p : Momentum, ENNReal.ofReal
-          (4 * shellEnergy m₁ ‖p‖ * shellEnergy m₂ ‖P - p‖)⁻¹
-          * G (shellEnergy m₁ ‖p‖ + shellEnergy m₂ ‖P - p‖) := by
-      rw [← lintegral_indicator (measurableSet_le htm measurable_const)]
-      refine lintegral_congr fun p => ?_
-      change _ = ENNReal.ofReal (4 * particleEnergy m₁ p * particleEnergy m₂ (P - p))⁻¹
-        * G (total p)
-      simp only [hG, indicator_apply, mem_ofPred_eq, mem_Iic]
-      split_ifs
-      · rw [hdens, ENNReal.ofReal_mul' (hgt p)]
-      · rw [mul_zero]
-    have h2 : ∀ T ∈ Ioi T₀, ENNReal.ofReal (√(twoShellKallen m₁ m₂ (T ^ 2 - a ^ 2))
-          / (T ^ 2 - a ^ 2)) * G T
-        = (Iic E).indicator (fun T => ENNReal.ofReal (k T)) T := by
-      intro T hT
-      simp only [hG, indicator_apply]
-      split_ifs
-      · rw [← ENNReal.ofReal_mul (hfac T hT).1]
-      · rw [mul_zero]
-    rw [h1, lintegral_two_shells h₁ h₂ P hGm, setLIntegral_congr_fun measurableSet_Ioi h2,
-      setLIntegral_indicator measurableSet_Iic, inter_comm, Ioi_inter_Iic,
-      ← ofReal_integral_eq_lintegral_ofReal (hkint E), ← ENNReal.ofReal_mul (by positivity)]
-    filter_upwards [ae_restrict_mem measurableSet_Ioc] with T hT
-    exact hk0 T hT.1
+      = ENNReal.ofReal (π / 2 * ∫ T in Ioc T₀ E, k T) := fun E =>
+    lintegral_two_shells_energy_le h₁ h₂ P hgc hgt hdens E (hkint E)
+      (fun T hT => hk0 T hT.1) htot
   have hIk : ∀ E, 0 ≤ π / 2 * ∫ T in Ioc T₀ E, k T := fun E => by
     refine mul_nonneg (by positivity) (integral_nonneg_of_ae ?_)
     filter_upwards [ae_restrict_mem measurableSet_Ioc] with T hT

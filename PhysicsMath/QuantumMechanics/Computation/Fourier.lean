@@ -17,12 +17,12 @@ suffice to apply it.
 None: the transform is one of the unitary operators that quantum mechanics allows.
 
 ## Main definitions
-- `fourierUnitary N`
+- `registerFourier N`
 
 ## Main results
-- `fourierUnitary_apply_eq_invDFT`: relation with Mathlib's `ZMod.invDFT`
-- `fourierUnitary_symm_apply`: the inverse transform
-- `fourierUnitary_single_prod`: for `N = 2ⁿ` the image of `|k⟩` is the product of the states
+- `registerFourier_apply_eq_invDFT`: relation with Mathlib's `ZMod.invDFT`
+- `registerFourier_symm_apply`: the inverse transform
+- `registerFourier_single_prod`: for `N = 2ⁿ` the image of `|k⟩` is the product of the states
   `(|0⟩ + e^(2πik2ʲ/N) |1⟩)/√2` of the qubits `j`
 
 ## Not covered
@@ -77,38 +77,38 @@ theorem orthonormal_fourierVec : Orthonormal ℂ (fourierVec N) := by
   · rw [ite_eq_right (sub_ne_zero.mpr (Ne.symm hk)), ite_eq_right hk, Nat.cast_zero, mul_zero]
 
 /-- **The quantum Fourier transform** on `ℂᴺ`. -/
-noncomputable def fourierUnitary : EuclideanSpace ℂ (ZMod N) ≃ₗᵢ[ℂ] EuclideanSpace ℂ (ZMod N) :=
+noncomputable def registerFourier : EuclideanSpace ℂ (ZMod N) ≃ₗᵢ[ℂ] EuclideanSpace ℂ (ZMod N) :=
   unitaryOfOrthonormal (fourierVec N) (orthonormal_fourierVec N)
 
 /-- `F |k⟩ = N^(-1/2) ∑ y, e^(2πiky/N) |y⟩`. -/
-theorem fourierUnitary_single (k : ZMod N) :
-    fourierUnitary N (EuclideanSpace.single k 1) = fourierVec N k :=
+theorem registerFourier_single (k : ZMod N) :
+    registerFourier N (EuclideanSpace.single k 1) = fourierVec N k :=
   unitaryOfOrthonormal_single _ _
 
 /-- The components of `F ψ`. -/
-theorem fourierUnitary_apply (ψ : EuclideanSpace ℂ (ZMod N)) (y : ZMod N) :
-    fourierUnitary N ψ y = ∑ k, ψ k * ((((√N)⁻¹ : ℝ) : ℂ) * ZMod.stdAddChar (k * y)) := by
-  rw [fourierUnitary, unitaryOfOrthonormal_apply_apply]
+theorem registerFourier_apply (ψ : EuclideanSpace ℂ (ZMod N)) (y : ZMod N) :
+    registerFourier N ψ y = ∑ k, ψ k * ((((√N)⁻¹ : ℝ) : ℂ) * ZMod.stdAddChar (k * y)) := by
+  rw [registerFourier, unitaryOfOrthonormal_apply_apply]
   rfl
 
 /-- The inverse transform. -/
-theorem fourierUnitary_symm_apply (ψ : EuclideanSpace ℂ (ZMod N)) (y : ZMod N) :
-    (fourierUnitary N).symm ψ y
+theorem registerFourier_symm_apply (ψ : EuclideanSpace ℂ (ZMod N)) (y : ZMod N) :
+    (registerFourier N).symm ψ y
       = (((√N)⁻¹ : ℝ) : ℂ) * ∑ k, ZMod.stdAddChar (-(y * k)) * ψ k := by
-  rw [fourierUnitary, unitaryOfOrthonormal_symm_apply, PiLp.inner_apply, Finset.mul_sum]
+  rw [registerFourier, unitaryOfOrthonormal_symm_apply, PiLp.inner_apply, Finset.mul_sum]
   refine Finset.sum_congr rfl fun k _ => ?_
   rw [fourierVec, RCLike.inner_apply, map_mul, Complex.conj_ofReal, ← AddChar.map_neg_eq_conj]
   ring
 
 /-- `F` is `√N` times the inverse discrete Fourier transform of Mathlib. -/
-theorem fourierUnitary_apply_eq_invDFT (ψ : EuclideanSpace ℂ (ZMod N)) (y : ZMod N) :
-    fourierUnitary N ψ y = ((√N : ℝ) : ℂ) * 𝓕⁻ (ψ : ZMod N → ℂ) y := by
+theorem registerFourier_apply_eq_invDFT (ψ : EuclideanSpace ℂ (ZMod N)) (y : ZMod N) :
+    registerFourier N ψ y = ((√N : ℝ) : ℂ) * 𝓕⁻ (ψ : ZMod N → ℂ) y := by
   have hs : ((√N : ℝ) : ℂ) * (N : ℂ)⁻¹ = (((√N)⁻¹ : ℝ) : ℂ) := by
     have hN : (N : ℝ) ≠ 0 := by exact_mod_cast NeZero.ne N
     have h : √N * (N : ℝ)⁻¹ = (√N)⁻¹ := by
       rw [← div_eq_mul_inv, Real.sqrt_div_self]
     rw [← h, Complex.ofReal_mul, Complex.ofReal_inv, Complex.ofReal_natCast]
-  rw [fourierUnitary_apply, ZMod.invDFT_apply, smul_eq_mul, ← mul_assoc, hs, Finset.mul_sum]
+  rw [registerFourier_apply, ZMod.invDFT_apply, smul_eq_mul, ← mul_assoc, hs, Finset.mul_sum]
   refine Finset.sum_congr rfl fun k _ => ?_
   rw [smul_eq_mul]
   ring
@@ -141,8 +141,8 @@ theorem fourierQubit_apply (n : ℕ) (k : ZMod (2 ^ n)) (j : Fin n) (b : Fin 2) 
 /-- **The image of a basis state is a product state**: in terms of the binary digits `b j` of
 `y = ∑ j, b j 2ʲ`, the component of `F |k⟩` is the product of the components of the qubit
 states. -/
-theorem fourierUnitary_single_prod (n : ℕ) (k : ZMod (2 ^ n)) (b : Fin n → Fin 2) :
-    fourierUnitary (2 ^ n) (EuclideanSpace.single k 1)
+theorem registerFourier_single_prod (n : ℕ) (k : ZMod (2 ^ n)) (b : Fin n → Fin 2) :
+    registerFourier (2 ^ n) (EuclideanSpace.single k 1)
         ((finFunctionFinEquiv b : ℕ) : ZMod (2 ^ n))
       = ∏ j, (fourierQubit n k j).vec (b j) := by
   have hs : (((√(2 ^ n : ℕ))⁻¹ : ℝ) : ℂ) = ∏ _j : Fin n, (((√2)⁻¹ : ℝ) : ℂ) := by
@@ -158,7 +158,7 @@ theorem fourierUnitary_single_prod (n : ℕ) (k : ZMod (2 ^ n)) (b : Fin n → F
       ZMod.stdAddChar (∑ j, f j) = ∏ j, ZMod.stdAddChar (f j) := fun f =>
     map_prod (ZMod.stdAddChar (N := 2 ^ n)).toMonoidHom (fun j => Multiplicative.ofAdd (f j))
       Finset.univ
-  rw [fourierUnitary_single]
+  rw [registerFourier_single]
   change (((√(2 ^ n : ℕ))⁻¹ : ℝ) : ℂ) * ZMod.stdAddChar _ = _
   rw [hs, hsum, hprod, ← Finset.prod_mul_distrib]
   rfl

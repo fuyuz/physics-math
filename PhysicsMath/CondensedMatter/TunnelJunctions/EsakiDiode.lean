@@ -74,12 +74,12 @@ theorem esakiCurrent_eq (g ζn ζp : ℝ) (hV : 0 ≤ e * V) :
     setIntegral_esakiDensity, overlap]
 
 /-- **Beyond `eV = ζ_n + ζ_p` no current flows**: the bands do not overlap. -/
-theorem esakiCurrent_eq_zero (g : ℝ) (hn : 0 ≤ ζn) (hp : 0 ≤ ζp) (hV : ζn + ζp ≤ e * V) :
+theorem esakiCurrent_eq_zero (g : ℝ) (hV : ζn + ζp ≤ e * V) :
     esakiCurrent g e ζn ζp V = 0 := by
-  have h : min (e * V) (min ζn (min ζp (ζn + ζp - e * V))) ≤ 0 :=
-    (min_le_right _ _).trans ((min_le_right _ _).trans
-      ((min_le_right _ _).trans (sub_nonpos.2 hV)))
-  rw [esakiCurrent_eq g ζn ζp ((add_nonneg hn hp).trans hV), max_eq_left h, mul_zero]
+  have h : ζp ≤ e * V - ζn := le_sub_iff_add_le'.2 hV
+  rw [esakiCurrent, tunnelCurrentZero, intervalIntegral.intervalIntegral_eq_integral_uIoc, uIoc,
+    setIntegral_esakiDensity, max_eq_right, smul_zero, mul_zero]
+  exact sub_nonpos.2 ((min_le_right _ _).trans (h.trans (le_max_right _ _)))
 
 /-- **In the reverse direction** the current is that of a resistance, `g eV`. -/
 theorem esakiCurrent_reverse (g : ℝ) (hn : 0 ≤ ζn) (hp : 0 ≤ ζp) (hV : e * V ≤ 0) :
@@ -89,17 +89,18 @@ theorem esakiCurrent_reverse (g : ℝ) (hn : 0 ≤ ζn) (hp : 0 ≤ ζp) (hV : e
     max_eq_left (sub_nonneg.2 hV), zero_sub, neg_neg]
 
 /-- **The falling branch**: `I = g (ζ_n + ζ_p - eV)` for `max(ζ_n, ζ_p) ≤ eV ≤ ζ_n + ζ_p`. -/
-theorem esakiCurrent_falling (g : ℝ) (hn : 0 ≤ ζn) (h1 : ζn ≤ e * V)
+theorem esakiCurrent_falling (g : ℝ) (h1 : ζn ≤ e * V)
     (h2 : ζp ≤ e * V) (h3 : e * V ≤ ζn + ζp) :
     esakiCurrent g e ζn ζp V = g * (ζn + ζp - e * V) := by
   have m : min (e * V) (min ζn (min ζp (ζn + ζp - e * V))) = ζn + ζp - e * V := by
     rw [min_eq_right (show ζn + ζp - e * V ≤ ζp by linarith),
       min_eq_right (show ζn + ζp - e * V ≤ ζn by linarith),
       min_eq_right (show ζn + ζp - e * V ≤ e * V by linarith)]
+  have hn : 0 ≤ ζn := by linarith
   rw [esakiCurrent_eq g ζn ζp (hn.trans h1), m, max_eq_right (sub_nonneg.2 h3)]
 
 /-- **The differential conductance is negative** there: `dI/dV = -g e`. -/
-theorem hasDerivAt_esakiCurrent (g : ℝ) (hn : 0 ≤ ζn) (h1 : ζn < e * V)
+theorem hasDerivAt_esakiCurrent (g : ℝ) (h1 : ζn < e * V)
     (h2 : ζp < e * V) (h3 : e * V < ζn + ζp) :
     HasDerivAt (esakiCurrent g e ζn ζp) (-(g * e)) V := by
   have line : HasDerivAt (fun V => g * (ζn + ζp - e * V)) (-(g * e)) V :=
@@ -109,6 +110,6 @@ theorem hasDerivAt_esakiCurrent (g : ℝ) (hn : 0 ≤ ζn) (h1 : ζn < e * V)
   filter_upwards [(isOpen_lt continuous_const c).mem_nhds h1,
     (isOpen_lt continuous_const c).mem_nhds h2, (isOpen_lt c continuous_const).mem_nhds h3]
     with W a b d
-  exact esakiCurrent_falling g hn (le_of_lt a) (le_of_lt b) (le_of_lt d)
+  exact esakiCurrent_falling g (le_of_lt a) (le_of_lt b) (le_of_lt d)
 
 end PhysicsMath.CondensedMatter.TunnelJunctions

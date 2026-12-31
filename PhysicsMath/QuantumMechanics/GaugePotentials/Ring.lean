@@ -382,9 +382,11 @@ theorem integral_velocity_ringWave (m R ħ α : ℝ) (n : ℤ) :
 
 /-- **The persistent current**: `−dE_n/dΦ` is the charge times the velocity `ħ(n − α)/(mR)` of the
 level (`integral_velocity_ringWave`) over the length `2πR` of the ring. -/
-theorem hasDerivAt_ringLevel_flux (hħ : ħ ≠ 0) (q Φ : ℝ) (n : ℤ) :
+theorem hasDerivAt_ringLevel_flux (q Φ : ℝ) (n : ℤ) :
     HasDerivAt (fun Φ => ringLevel m R ħ (q * Φ / (2 * π * ħ)) n)
       (-(q * (ħ * (n - q * Φ / (2 * π * ħ)) / (m * R)) / (2 * π * R))) Φ := by
+  rcases eq_or_ne ħ 0 with rfl | hħ
+  · simpa [ringLevel] using hasDerivAt_const Φ (0 : ℝ)
   have h := ((((((hasDerivAt_id Φ).const_mul q).div_const (2 * π * ħ)).const_sub (n : ℝ)).pow
     2).const_mul ((2 * m * R ^ 2)⁻¹ * ħ ^ 2))
   simp only [id_eq, mul_one] at h

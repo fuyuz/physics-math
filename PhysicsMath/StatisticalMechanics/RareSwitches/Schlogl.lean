@@ -234,10 +234,6 @@ private theorem bistable_admissible :
     AdmissibleRates (schloglUp 6 1 6 1) (schloglDown 1 11) 4 :=
   admissibleRates_schlogl (by norm_num) one_pos (by norm_num) (by norm_num) 4
 
-private theorem bistable_continuous : ContinuousOn (schloglDown 1 11) (Icc 0 4) := by
-  unfold schloglDown
-  fun_prop
-
 private theorem bistable_le {t : ℝ} (h : 0 ≤ -((t - 1) * (t - 2) * (t - 3))) :
     schloglDown 1 11 t ≤ schloglUp 6 1 6 1 t := by
   rw [← sub_nonneg, schlogl_bistable_drift]
@@ -259,17 +255,16 @@ theorem schlogl_bistable_switching :
       quasiPotential (schloglUp 6 1 6 1) (schloglDown 1 11) 1
         < quasiPotential (schloglUp 6 1 6 1) (schloglDown 1 11) 2 := by
   have h := bistable_admissible
-  have hc := bistable_continuous
-  refine ⟨?_, quasiPotential_barrier_pos h hc zero_le_one one_lt_two (by norm_num)
+  refine ⟨?_, quasiPotential_barrier_pos h zero_le_one one_lt_two (by norm_num)
     fun t ht => bistable_lt ht⟩
   have h1 : AntitoneOn (quasiPotential (schloglUp 6 1 6 1) (schloglDown 1 11)) (Icc 0 1) := by
-    refine antitoneOn_quasiPotential h hc le_rfl (by norm_num) fun t ht => bistable_le ?_
+    refine antitoneOn_quasiPotential h le_rfl (by norm_num) fun t ht => bistable_le ?_
     refine neg_nonneg.2 (mul_nonpos_of_nonneg_of_nonpos
       (mul_nonneg_of_nonpos_of_nonpos ?_ ?_) ?_) <;> linarith [ht.2]
   have h2 : MonotoneOn (quasiPotential (schloglUp 6 1 6 1) (schloglDown 1 11)) (Icc 1 2) :=
-    monotoneOn_quasiPotential h hc zero_le_one (by norm_num) fun t ht => (bistable_lt ht).le
+    monotoneOn_quasiPotential h zero_le_one (by norm_num) fun t ht => (bistable_lt ht).le
   have h3 : AntitoneOn (quasiPotential (schloglUp 6 1 6 1) (schloglDown 1 11)) (Icc 2 3) := by
-    refine antitoneOn_quasiPotential h hc zero_le_two (by norm_num) fun t ht => bistable_le ?_
+    refine antitoneOn_quasiPotential h zero_le_two (by norm_num) fun t ht => bistable_le ?_
     refine neg_nonneg.2 (mul_nonpos_of_nonneg_of_nonpos (mul_nonneg ?_ ?_) ?_) <;>
       linarith [ht.1, ht.2]
   rw [← largestRise_bistable zero_le_one one_le_two (by norm_num : (2 : ℝ) ≤ 3) h1 h2 h3]
@@ -281,7 +276,7 @@ theorem schlogl_bistable_diffusion_barrier_lt :
         - diffusionPotential (schloglUp 6 1 6 1) (schloglDown 1 11) 1
       < quasiPotential (schloglUp 6 1 6 1) (schloglDown 1 11) 2
         - quasiPotential (schloglUp 6 1 6 1) (schloglDown 1 11) 1 :=
-  (diffusion_barrier_lt bistable_admissible bistable_continuous one_pos one_lt_two (by norm_num)
+  (diffusion_barrier_lt bistable_admissible one_pos one_lt_two (by norm_num)
     fun _ ht => bistable_lt ht).2
 
 end PhysicsMath.StatisticalMechanics.RareSwitches

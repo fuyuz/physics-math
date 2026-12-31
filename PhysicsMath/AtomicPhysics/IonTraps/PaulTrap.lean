@@ -165,7 +165,7 @@ theorem eventually_paul_stable (hV : Continuous V) (hT : 0 < T) (per : Function.
     have hp : Function.Periodic (fun t => -(ε * V t)) T := fun t => by
       simp only [per t]
     obtain ⟨-, -, -, -, -, -, -, -, bounded⟩ :=
-      exists_bloch_basis (continuous_paulDrive hV ε) hp hT.ne' h
+      exists_bloch_basis (continuous_paulDrive hV ε) hp h
     exact bounded
   have neg : Tendsto (fun ε : ℝ => -ε) (𝓝[≠] 0) (𝓝[≠] 0) := by
     refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
@@ -191,7 +191,7 @@ theorem tendsto_secular_frequency (hV : Continuous V) (hT : 0 < T)
     have hp : Function.Periodic (fun t => -(ε * V t)) T := fun t => by
       simp only [per t]
     obtain ⟨θ, hθ, hcos, x, hx, shift, independent, -⟩ :=
-      exists_bloch_basis (continuous_paulDrive hV ε) hp hT.ne' h
+      exists_bloch_basis (continuous_paulDrive hV ε) hp h
     have e : arccos (paulDiscriminant hV T ε / 2) = θ := by
       rw [paulDiscriminant, ← hcos, mul_div_cancel_left₀ _ (two_ne_zero' ℝ),
         arccos_cos hθ.1.le hθ.2.le]

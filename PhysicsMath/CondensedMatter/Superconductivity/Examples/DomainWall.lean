@@ -2,6 +2,7 @@ module
 
 public import PhysicsMath.CondensedMatter.Superconductivity.CriticalField
 public import PhysicsMath.CondensedMatter.Superconductivity.OneDimensional
+public import PhysicsMath.Mathematics.Tanhc
 
 /-!
 # Example: the order parameter recovers over the coherence length
@@ -54,13 +55,8 @@ theorem isStationary_domainWall (hα : M.α < 0) : IsStationary M (domainWall M)
     funext x
     simp only [domainWall, hf, hk, ← ha, ← div_eq_mul_inv]
   have hsmooth : ContDiff ℝ 2 (domainWall M) := by
-    have htanh : ContDiff ℝ 2 Real.tanh := by
-      have he : Real.tanh = fun t => Real.sinh t / Real.cosh t :=
-        funext Real.tanh_eq_sinh_div_cosh
-      rw [he]
-      exact Real.contDiff_sinh.div Real.contDiff_cosh fun t => (Real.cosh_pos t).ne'
     have h : ContDiff ℝ 2 fun x : Space => f (x 0) :=
-      contDiff_const.mul (htanh.comp
+      contDiff_const.mul (contDiff_tanh.comp
         ((ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 3 => ℝ) 0).contDiff.mul
           contDiff_const))
     rw [hψ]

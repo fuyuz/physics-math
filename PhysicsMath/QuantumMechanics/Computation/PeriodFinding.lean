@@ -1,6 +1,7 @@
 module
 
 public import PhysicsMath.Mathematics.FractionSeparation
+public import PhysicsMath.Mathematics.ZModCharacters
 public import PhysicsMath.QuantumMechanics.Computation.Fourier
 
 /-!
@@ -82,15 +83,15 @@ noncomputable def periodStart : State (EuclideanSpace ℂ (ZMod N × β)) :=
 
 /-- The state after calling `f` and transforming the first register. -/
 noncomputable def periodState (f : ZMod N → β) : State (EuclideanSpace ℂ (ZMod N × β)) :=
-  ⟨unitaryOnFirst (fourierUnitary N) (callOracle f (periodStart N β).vec), by
+  ⟨unitaryOnFirst (registerFourier N) (callOracle f (periodStart N β).vec), by
     rw [LinearIsometryEquiv.norm_map, LinearIsometryEquiv.norm_map, State.norm_vec]⟩
 
 /-- The amplitude of `(y, b)` is the sum of the phases over the arguments with `f a = b`. -/
 theorem periodState_apply (f : ZMod N → β) (y : ZMod N) (b : β) :
     (periodState f).vec (y, b)
       = (N : ℂ)⁻¹ * ∑ a, if f a = b then ZMod.stdAddChar (a * y) else 0 := by
-  change unitaryOnFirst (fourierUnitary N) _ (y, b) = _
-  rw [unitaryOnFirst_apply, fourierUnitary_apply, Finset.mul_sum]
+  change unitaryOnFirst (registerFourier N) _ (y, b) = _
+  rw [unitaryOnFirst_apply, registerFourier_apply, Finset.mul_sum]
   refine Finset.sum_congr rfl fun a _ => ?_
   change (if b - f a = 0 then (((√N)⁻¹ : ℝ) : ℂ) else 0) * _ = _
   by_cases h : f a = b
@@ -120,55 +121,6 @@ theorem sum_norm_sq_periodState (f : ZMod N → β) (y : ZMod N) :
   rw [Finset.sum_comm, ← Equiv.sum_comp (Equiv.addLeft a)]
   refine Finset.sum_congr rfl fun d _ => ?_
   simp [add_sub_cancel_left]
-
-/-- The kernel of the reduction `ZMod N → ZMod r` has `N/r` elements. -/
-private theorem card_ker_castHom (hr : r ∣ N) :
-    Nat.card (ZMod.castHom hr (ZMod r)).toAddMonoidHom.ker = N / r := by
-  have hr0 : r ≠ 0 := fun h => NeZero.ne N (Nat.eq_zero_of_zero_dvd (h ▸ hr))
-  have : NeZero r := ⟨hr0⟩
-  set g := (ZMod.castHom hr (ZMod r)).toAddMonoidHom with hg
-  have h := g.ker.card_mul_index
-  rw [AddSubgroup.index_ker,
-    AddMonoidHom.range_eq_top_of_surjective g (ZMod.castHom_surjective hr),
-    AddSubgroup.card_top, Nat.card_zmod, Nat.card_zmod] at h
-  exact (Nat.div_eq_of_eq_mul_left (Nat.pos_of_ne_zero hr0) h.symm).symm
-
-/-- The character `d ↦ e^(2πidy/N)` is trivial on the multiples of `r` exactly if `r y = 0`. -/
-private theorem forall_stdAddChar_eq_one_iff (hr : r ∣ N) (y : ZMod N) :
-    (∀ d : ZMod N, ZMod.castHom hr (ZMod r) d = 0 → ZMod.stdAddChar (d * y) = 1)
-      ↔ (r : ZMod N) * y = 0 := by
-  have : NeZero r := ⟨fun h => NeZero.ne N (Nat.eq_zero_of_zero_dvd (h ▸ hr))⟩
-  constructor
-  · intro h
-    refine ZMod.injective_stdAddChar ?_
-    rw [h r (by rw [map_natCast, ZMod.natCast_self]), AddChar.map_zero_eq_one]
-  · intro h d hd
-    have hdvd : r ∣ d.val := by
-      rwa [← ZMod.natCast_eq_zero_iff, ← map_natCast (ZMod.castHom hr (ZMod r)),
-        ZMod.natCast_zmod_val]
-    obtain ⟨c, hc⟩ := hdvd
-    have hd' : d = r * c := by rw [← ZMod.natCast_zmod_val d, hc, Nat.cast_mul]
-    rw [hd', mul_right_comm, h, zero_mul, AddChar.map_zero_eq_one]
-
-/-- The sum of the characters over the multiples of `r`. -/
-private theorem sum_stdAddChar_castHom (hr : r ∣ N) (y : ZMod N) :
-    (∑ d, if ZMod.castHom hr (ZMod r) d = 0 then ZMod.stdAddChar (d * y) else 0)
-      = if (r : ZMod N) * y = 0 then ((N / r : ℕ) : ℂ) else 0 := by
-  classical
-  set K := (ZMod.castHom hr (ZMod r)).toAddMonoidHom.ker with hK
-  set χ : AddChar K ℂ := ZMod.stdAddChar.compAddMonoidHom
-    ((AddMonoidHom.mulRight y).comp K.subtype) with hχ
-  have h0 : χ = 0 ↔ (r : ZMod N) * y = 0 := by
-    rw [← forall_stdAddChar_eq_one_iff hr y, AddChar.eq_zero_iff]
-    exact ⟨fun h d hd => h ⟨d, hd⟩, fun h d => h d.1 d.2⟩
-  have hsum : (∑ d, if ZMod.castHom hr (ZMod r) d = 0 then ZMod.stdAddChar (d * y) else 0)
-      = ∑ d : K, χ d := by
-    rw [← Finset.sum_filter]
-    exact Finset.sum_subtype _
-      (fun d => Finset.mem_filter.trans (and_iff_right (Finset.mem_univ d))) _
-  have hc : Nat.card K = N / r := card_ker_castHom hr
-  rw [hsum, AddChar.sum_eq_ite, ← Nat.card_eq_fintype_card, hc]
-  exact if_congr h0 rfl rfl
 
 /-- **Period finding**: if `f a = f b` exactly for `a ≡ b mod r`, the measurement of the first
 register gives the outcome `y` with the probability `1/r` if `r y = 0`, and never otherwise. -/

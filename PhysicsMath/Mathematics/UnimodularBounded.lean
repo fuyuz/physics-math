@@ -40,32 +40,14 @@ private theorem sub_mul_sub_eq_zero (hd : M.det = 1) {a b : ℂ} (hs : a + b = M
 `|l| > 1`. -/
 theorem exists_eigenvalues_of_two_lt {T : ℝ} (hT : M.trace = T) (h2 : 2 < |T|) :
     ∃ l : ℝ, 1 < |l| ∧ (l : ℂ) + (l : ℂ)⁻¹ = M.trace := by
-  have hsq : 0 ≤ T ^ 2 - 4 := by
-    have : (2 : ℝ) ^ 2 < |T| ^ 2 := by
-      exact pow_lt_pow_left₀ h2 (by norm_num) two_ne_zero
-    rw [sq_abs] at this
-    linarith
-  have key : ∀ l : ℝ, l ^ 2 - T * l + 1 = 0 → l ≠ 0 ∧ (l : ℂ) + (l : ℂ)⁻¹ = M.trace := by
-    intro l hl
-    have hl0 : l ≠ 0 := by
-      rintro rfl
-      norm_num at hl
-    have : l + l⁻¹ = T := by
-      field_simp
-      linear_combination hl
-    refine ⟨hl0, ?_⟩
-    rw [hT, ← this, ofReal_add, ofReal_inv]
-  have hs := Real.sq_sqrt hsq
-  have hs0 := Real.sqrt_nonneg (T ^ 2 - 4)
-  rcases le_or_gt 0 T with h | h
-  · refine ⟨(T + √(T ^ 2 - 4)) / 2, ?_, (key _ (by linear_combination hs / 4)).2⟩
-    rw [abs_of_nonneg h] at h2
-    rw [abs_of_nonneg (by positivity)]
-    linarith
-  · refine ⟨(T - √(T ^ 2 - 4)) / 2, ?_, (key _ (by linear_combination hs / 4)).2⟩
-    rw [abs_of_neg h] at h2
-    rw [abs_of_nonpos (by linarith)]
-    linarith
+  obtain ⟨l, hl, hroot⟩ := exists_root_one_lt_abs h2
+  have hl0 : l ≠ 0 := by
+    rintro rfl
+    norm_num at hl
+  have : l + l⁻¹ = T := by
+    field_simp
+    linear_combination hroot
+  exact ⟨l, hl, by rw [hT, ← this, ofReal_add, ofReal_inv]⟩
 
 /-- The powers of a unimodular matrix with eigenvalues `a ≠ b`. -/
 theorem sub_smul_pow_eq (hd : M.det = 1) {a b : ℂ} (hs : a + b = M.trace) (hp : a * b = 1)

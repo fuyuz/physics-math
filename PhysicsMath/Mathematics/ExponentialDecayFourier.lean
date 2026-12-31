@@ -122,7 +122,8 @@ theorem exists_exp_bound_of_mul_le_sq {g : ℝ → ℝ} (hg : ∀ x, 0 ≤ g x) 
   refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr ?_) (by positivity)
   nlinarith [mul_le_mul_of_nonneg_left (abs_sub_abs_le_abs_sub x a) hc0.le]
 
-private theorem integrable_exp_neg_mul_abs {b : ℝ} (hb : 0 < b) :
+/-- `e^{-b|x|}` is integrable for `b > 0`. -/
+theorem integrable_exp_neg_mul_abs {b : ℝ} (hb : 0 < b) :
     Integrable fun x : ℝ => Real.exp (-b * |x|) := by
   refine (integrable_exp_neg_abs_half.comp_mul_left' (mul_pos two_pos hb).ne').congr
     (ae_of_all _ fun x => ?_)

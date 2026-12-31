@@ -146,6 +146,71 @@ theorem inverseSquareForm_nonneg (hc : c ≤ 1 / 4) (h : IsTestFunction 0 g) :
   refine add_nonneg (integral_nonneg fun x => sq_nonneg _) (mul_nonneg (by linarith) ?_)
   exact integral_nonneg fun x => div_nonneg (sq_nonneg _) (sq_nonneg _)
 
+/-- The form of `√x w(ln x)` after the change of variables `x = eᵗ`. -/
+private theorem inverseSquareForm_sqrt_mul_comp_log (c : ℝ) {w v : ℝ → ℝ}
+    (hw : ∀ t, HasDerivAt w (v t) t) :
+    inverseSquareForm c (fun x => if 0 < x then √x * w (log x) else 0)
+      = ∫ t, ((w t / 2 + v t) ^ 2 - c * w t ^ 2) := by
+  set g : ℝ → ℝ := fun x => if 0 < x then √x * w (log x) else 0 with hg
+  have hgd : ∀ t, deriv g (exp t) = (w t / 2 + v t) / √(exp t) := fun t => by
+    have hx := exp_pos t
+    have h1 := (hasDerivAt_sqrt hx.ne').mul ((hw (log (exp t))).comp (exp t)
+      (hasDerivAt_log hx.ne'))
+    have e : g =ᶠ[𝓝 (exp t)] fun x => √x * w (log x) := by
+      filter_upwards [Ioi_mem_nhds hx] with y hy
+      exact ite_eq_left hy
+    rw [e.deriv_eq]
+    refine h1.deriv.trans ?_
+    simp only [Function.comp_apply, log_exp]
+    have h2 : √(exp t) ^ 2 = exp t := sq_sqrt hx.le
+    have h3 := (sqrt_pos.2 hx).ne'
+    field_simp
+    rw [h2]
+    ring
+  have h := integral_image_eq_integral_abs_deriv_smul (s := univ) (f := exp) (f' := exp)
+    MeasurableSet.univ (fun x _ => (hasDerivAt_exp x).hasDerivWithinAt) exp_injective.injOn
+    (fun x => deriv g x ^ 2 - c * g x ^ 2 / x ^ 2)
+  rw [image_univ, range_exp, setIntegral_univ] at h
+  rw [inverseSquareForm, h]
+  congr 1
+  funext t
+  have hx := exp_pos t
+  have h2 : √(exp t) ^ 2 = exp t := sq_sqrt hx.le
+  have hgt : g (exp t) = √(exp t) * w t := by
+    simp only [hg, ite_eq_left hx, log_exp]
+  rw [abs_of_pos hx, smul_eq_mul, hgd, hgt, div_pow, mul_pow, h2]
+  field_simp
+
+/-- For compactly supported `w` the cross term `w w'` of `(w/2 + w')²` integrates to zero. -/
+private theorem integral_sq_half_add_deriv (c : ℝ) {w v : ℝ → ℝ} (hw : ∀ t, HasDerivAt w (v t) t)
+    (hv : Continuous v) (hws : HasCompactSupport w) (hvs : HasCompactSupport v) :
+    ∫ t, ((w t / 2 + v t) ^ 2 - c * w t ^ 2)
+      = (∫ t, v t ^ 2) - (c - 1 / 4) * ∫ t, w t ^ 2 := by
+  have hwc : Continuous w := continuous_iff_continuousAt.2 fun t => (hw t).continuousAt
+  have i1 : Integrable fun t => v t ^ 2 :=
+    (hv.pow 2).integrable_of_hasCompactSupport
+      (hvs.comp_left (g := fun y : ℝ => y ^ 2) (zero_pow two_ne_zero))
+  have i2 : Integrable fun t => w t ^ 2 :=
+    (hwc.pow 2).integrable_of_hasCompactSupport
+      (hws.comp_left (g := fun y : ℝ => y ^ 2) (zero_pow two_ne_zero))
+  have i3 : Integrable fun t => w t * v t :=
+    (hwc.mul hv).integrable_of_hasCompactSupport hvs.mul_left
+  have hcross : ∫ t, w t * v t = 0 := by
+    have h := integral_mul_deriv_eq_deriv_mul_of_integrable (u := w) (v := w) (u' := v) (v' := v)
+      (fun t _ => hw t) (fun t _ => hw t) i3
+      (i3.congr (Eventually.of_forall fun t => mul_comm _ _))
+      ((hwc.mul hwc).integrable_of_hasCompactSupport hws.mul_left)
+    have e : ∫ t, v t * w t = ∫ t, w t * v t :=
+      integral_congr_ae (Eventually.of_forall fun t => mul_comm _ _)
+    rw [e] at h
+    linarith
+  have e : ∀ t, (w t / 2 + v t) ^ 2 - c * w t ^ 2 = v t ^ 2 + w t * v t - (c - 1 / 4) * w t ^ 2 :=
+    fun t => by ring
+  have j1 : Integrable fun t => v t ^ 2 + w t * v t := i1.add i3
+  have j2 : Integrable fun t => (c - 1 / 4) * w t ^ 2 := i2.const_mul _
+  simp only [e]
+  rw [integral_sub j1 j2, integral_add i1 i3, integral_const_mul, hcross, add_zero]
+
 /-- There is a test function on which the form is negative. -/
 private theorem exists_test_neg (hc : 1 / 4 < c) :
     ∃ g : ℝ → ℝ, ∃ a b : ℝ, 0 < a ∧ a < b ∧ IsTestFunction 0 g ∧ tsupport g ⊆ Icc a b ∧
@@ -218,39 +283,9 @@ private theorem exists_test_neg (hc : 1 / 4 < c) :
     ⟨hsmooth, isCompact_Icc.of_isClosed_subset (isClosed_tsupport _) htsupp,
       htsupp.trans fun x hx => ha0.trans_le hx.1⟩
   refine ⟨g, a, b, ha0, hab, htest, htsupp, ?_⟩
-  -- the change of variables `x = eᵗ`
-  have hgd : ∀ t, deriv g (exp t)
-      = (w t / 2 + deriv φ (t / L) / L) / √(exp t) := fun t => by
-    have hx := exp_pos t
-    have h1 := (hasDerivAt_sqrt hx.ne').mul ((hwd (log (exp t))).comp (exp t)
-      (hasDerivAt_log hx.ne'))
-    have e : g =ᶠ[𝓝 (exp t)] fun x => √x * w (log x) := by
-      filter_upwards [Ioi_mem_nhds hx] with y hy
-      exact ite_eq_left hy
-    rw [e.deriv_eq]
-    refine h1.deriv.trans ?_
-    simp only [Function.comp_apply, log_exp]
-    have h2 : √(exp t) ^ 2 = exp t := sq_sqrt hx.le
-    have h3 := (sqrt_pos.2 hx).ne'
-    have h4 := hL0.ne'
-    field_simp
-    rw [h2]
-    ring
   have hsubst : inverseSquareForm c g
-      = ∫ t, ((w t / 2 + deriv φ (t / L) / L) ^ 2 - c * w t ^ 2) := by
-    have h := integral_image_eq_integral_abs_deriv_smul (s := univ) (f := exp) (f' := exp)
-      MeasurableSet.univ (fun x _ => (hasDerivAt_exp x).hasDerivWithinAt) exp_injective.injOn
-      (fun x => deriv g x ^ 2 - c * g x ^ 2 / x ^ 2)
-    rw [image_univ, range_exp, setIntegral_univ] at h
-    rw [inverseSquareForm, h]
-    congr 1
-    funext t
-    have hx := exp_pos t
-    have h2 : √(exp t) ^ 2 = exp t := sq_sqrt hx.le
-    have hgt : g (exp t) = √(exp t) * w t := by
-      simp only [hg, ite_eq_left hx, log_exp]
-    rw [abs_of_pos hx, smul_eq_mul, hgd, hgt, div_pow, mul_pow, h2]
-    field_simp
+      = ∫ t, ((w t / 2 + deriv φ (t / L) / L) ^ 2 - c * w t ^ 2) :=
+    inverseSquareForm_sqrt_mul_comp_log c hwd
   -- the cross term is a total derivative
   have hdφ : Continuous (deriv φ) := (φ.contDiff (n := (⊤ : ℕ∞))).continuous_deriv (by norm_num)
   have hwc : Continuous w := hws.continuous
@@ -263,23 +298,6 @@ private theorem exists_test_neg (hc : 1 / 4 < c) :
     have e : v = deriv w := funext fun t => (hwd t).deriv.symm
     rw [e]
     exact hwsupp.deriv
-  have i1 : Integrable fun t => v t ^ 2 :=
-    (hvc.pow 2).integrable_of_hasCompactSupport
-      (hvsupp.comp_left (g := fun y : ℝ => y ^ 2) (zero_pow two_ne_zero))
-  have i2 : Integrable fun t => w t ^ 2 :=
-    (hwc.pow 2).integrable_of_hasCompactSupport
-      (hwsupp.comp_left (g := fun y : ℝ => y ^ 2) (zero_pow two_ne_zero))
-  have i3 : Integrable fun t => w t * v t :=
-    (hwc.mul hvc).integrable_of_hasCompactSupport hvsupp.mul_left
-  have hcross : ∫ t, w t * v t = 0 := by
-    have h := integral_mul_deriv_eq_deriv_mul_of_integrable (u := w) (v := w) (u' := v) (v' := v)
-      (fun t _ => hwd t) (fun t _ => hwd t) i3
-      (i3.congr (Eventually.of_forall fun t => mul_comm _ _))
-      ((hwc.mul hwc).integrable_of_hasCompactSupport hwsupp.mul_left)
-    have e : ∫ t, v t * w t = ∫ t, w t * v t :=
-      integral_congr_ae (Eventually.of_forall fun t => mul_comm _ _)
-    rw [e] at h
-    linarith
   have hI' : ∫ t, v t ^ 2 = I / L := by
     have e : (fun t => v t ^ 2) = fun t => (deriv φ (t / L)) ^ 2 / L ^ 2 :=
       funext fun t => div_pow _ _ _
@@ -290,15 +308,10 @@ private theorem exists_test_neg (hc : 1 / 4 < c) :
     have h := Measure.integral_comp_div (fun t => (φ t) ^ 2) L
     rw [abs_of_pos hL0, smul_eq_mul, ← hJ] at h
     exact h
-  have e : ∀ t, (w t / 2 + v t) ^ 2 - c * w t ^ 2 = v t ^ 2 + w t * v t - (c - 1 / 4) * w t ^ 2 :=
-    fun t => by ring
-  have j1 : Integrable fun t => v t ^ 2 + w t * v t := i1.add i3
-  have j2 : Integrable fun t => (c - 1 / 4) * w t ^ 2 := i2.const_mul _
   have hval : inverseSquareForm c g = I / L - (c - 1 / 4) * (L * J) := by
     rw [hsubst]
     change ∫ t, ((w t / 2 + v t) ^ 2 - c * w t ^ 2) = _
-    simp only [e]
-    rw [integral_sub j1 j2, integral_add i1 i3, integral_const_mul, hI', hcross, hJ', add_zero]
+    rw [integral_sq_half_add_deriv c hwd hvc hwsupp hvsupp, hI', hJ']
   rw [hval, sub_neg, div_lt_iff₀ hL0]
   linarith
 

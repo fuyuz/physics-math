@@ -372,6 +372,70 @@ private theorem cubic_of_turning {E L : ℝ} (hrs : rs ≠ 0) (hL : L ≠ 0) (hu
   refine ⟨hinv, hEn, fun u => ?_⟩
   linear_combination hEn - rs * u * hinvL + L ^ 2 * u ^ 2 * hrs3
 
+/-- A geodesic between two turning radii `1/u₁ > 1/u₂` that it attains, with the third root
+`u₃` of the cubic of the radial equation: `u₂ < u₃`. -/
+private theorem IsEquatorialGeodesic.lt_thirdRoot_of_extrema
+    (h : IsEquatorialGeodesic rs hrs 1 x s) {la lb u₁ u₂ u₃ L : ℝ} (ha : la ∈ s) (hb : lb ∈ s)
+    (hrs0 : 0 < rs) (hu1 : 0 < u₁) (hu12 : u₁ < u₂) (hu1def : u₁ = (x la 1)⁻¹)
+    (hu2def : u₂ = (x lb 1)⁻¹) (hpb : deriv x lb 1 = 0) (hnc : ¬∀ l ∈ s, deriv x l 1 = 0)
+    (hL : L = BlackHoles.angularMomentum x la) (hL0 : L ≠ 0)
+    (hinv : (L ^ 2)⁻¹ = u₁ * u₂ + (u₁ + u₂) * u₃)
+    (hrs3 : rs * u₃ = 1 - rs * (u₁ + u₂))
+    (hcubic : ∀ l ∈ s, deriv x l 1 ^ 2
+      = L ^ 2 * (rs * (((x l 1)⁻¹ - u₁) * ((x l 1)⁻¹ - u₂) * ((x l 1)⁻¹ - u₃)))) :
+    u₂ < u₃ := by
+  have hL2 : 0 < L ^ 2 := by positivity
+  -- the third root is not below `u₂`
+  have hu23 : u₂ ≤ u₃ := by
+    by_contra hc
+    obtain ⟨u, hu3, hu2⟩ := exists_between (max_lt hu12 (not_le.1 hc))
+    have hu1' : u₁ < u := (le_max_left _ _).trans_lt hu3
+    have hu3' : u₃ < u := (le_max_right _ _).trans_lt hu3
+    have hu0 : 0 < u := hu1.trans hu1'
+    have hmem : u⁻¹ ∈ uIcc (x la 1) (x lb 1) := by
+      have h3 : x lb 1 ≤ u⁻¹ := by
+        rw [← inv_inv (x lb 1), ← hu2def]
+        exact inv_anti₀ hu0 hu2.le
+      have h4 : u⁻¹ ≤ x la 1 := by
+        rw [← inv_inv (x la 1), ← hu1def]
+        exact inv_anti₀ hu1 hu1'.le
+      exact Icc_subset_uIcc' ⟨h3, h4⟩
+    have hsub : uIcc la lb ⊆ s := h.isPreconnected.ordConnected.uIcc_subset ha hb
+    obtain ⟨l, hl, hle⟩ := intermediate_value_uIcc (f := fun l => x l 1)
+      (fun l hl => (h.hasDerivAt_radius (hsub hl)).continuousAt.continuousWithinAt) hmem
+    have h5 := hcubic l (hsub hl)
+    rw [show x l 1 = u⁻¹ from hle, inv_inv] at h5
+    have h6 : (u - u₁) * (u - u₂) * (u - u₃) < 0 :=
+      mul_neg_of_neg_of_pos (mul_neg_of_pos_of_neg (sub_pos.2 hu1') (sub_neg.2 hu2))
+        (sub_pos.2 hu3')
+    have h7 := mul_neg_of_pos_of_neg hL2 (mul_neg_of_pos_of_neg hrs0 h6)
+    exact absurd (sq_nonneg (deriv x l 1)) (not_le.2 (h5 ▸ h7))
+  -- and it is not equal to `u₂`: then the smallest radius would be an unstable circle
+  refine lt_of_le_of_ne hu23 fun heq => hnc fun l hl => ?_
+  have hLb : BlackHoles.angularMomentum x lb = L := by
+    rw [hL]
+    exact h.angularMomentum_const hb ha
+  have hacc : radialAcceleration rs 1 (BlackHoles.angularMomentum x lb) (x lb 1) = 0 := by
+    have e : x lb 1 = u₂⁻¹ := by rw [hu2def, inv_inv]
+    have hu20 : u₂ ≠ 0 := (hu1.trans hu12).ne'
+    have hkey : u₂ - 3 / 2 * rs * u₂ ^ 2 - rs / 2 * (L ^ 2)⁻¹ = 0 := by
+      rw [hinv, ← heq]
+      have h3 : rs * u₂ = 1 - rs * (u₁ + u₂) := by
+        have h4 := hrs3
+        rwa [← heq] at h4
+      linear_combination (-u₂) * h3
+    have e2 : radialAcceleration rs 1 L u₂⁻¹
+        = u₂ ^ 2 * L ^ 2 * (u₂ - 3 / 2 * rs * u₂ ^ 2 - rs / 2 * (L ^ 2)⁻¹) := by
+      rw [radialAcceleration]
+      field_simp
+      ring
+    rw [hLb, e, e2, hkey, mul_zero]
+  have hconst := h.radius_const_of_equilibrium hb hpb hacc
+  have heq' : (fun l => x l 1) =ᶠ[𝓝 l] fun _ => x lb 1 :=
+    Filter.eventuallyEq_of_mem (h.isOpen.mem_nhds hl) hconst
+  exact (h.hasDerivAt_radius hl).unique
+    ((hasDerivAt_const l (x lb 1)).congr_of_eventuallyEq heq')
+
 /-- **Every timelike orbit with two turning radii is one of the bound orbits**: let the radius of
 an equatorial geodesic of a body have a largest value `r(λ_a)` and a smallest value `r(λ_b)`, which
 differ. Then `u₁ = 1/r(λ_a)`, `u₂ = 1/r(λ_b)` are data of a bound orbit, and the geodesic is a copy
@@ -440,55 +504,8 @@ theorem IsEquatorialGeodesic.exists_eqOn_boundOrbit (h : IsEquatorialGeodesic rs
   have hcubic : ∀ l ∈ s, deriv x l 1 ^ 2
       = L ^ 2 * (rs * (((x l 1)⁻¹ - u₁) * ((x l 1)⁻¹ - u₂) * ((x l 1)⁻¹ - u₃))) := fun l hl => by
     rw [hrad l hl, hcub]
-  -- the third root is not below `u₂`
-  have hu23 : u₂ ≤ u₃ := by
-    by_contra hc
-    obtain ⟨u, hu3, hu2⟩ := exists_between (max_lt hu12 (not_le.1 hc))
-    have hu1' : u₁ < u := (le_max_left _ _).trans_lt hu3
-    have hu3' : u₃ < u := (le_max_right _ _).trans_lt hu3
-    have hu0 : 0 < u := hu1.trans hu1'
-    have hmem : u⁻¹ ∈ uIcc (x la 1) (x lb 1) := by
-      have h3 : x lb 1 ≤ u⁻¹ := by
-        rw [← inv_inv (x lb 1), ← hu2def]
-        exact inv_anti₀ hu0 hu2.le
-      have h4 : u⁻¹ ≤ x la 1 := by
-        rw [← inv_inv (x la 1), ← hu1def]
-        exact inv_anti₀ hu1 hu1'.le
-      exact Icc_subset_uIcc' ⟨h3, h4⟩
-    have hsub : uIcc la lb ⊆ s := h.isPreconnected.ordConnected.uIcc_subset ha hb
-    obtain ⟨l, hl, hle⟩ := intermediate_value_uIcc (f := fun l => x l 1)
-      (fun l hl => (h.hasDerivAt_radius (hsub hl)).continuousAt.continuousWithinAt) hmem
-    have h5 := hcubic l (hsub hl)
-    rw [show x l 1 = u⁻¹ from hle, inv_inv] at h5
-    have h6 : (u - u₁) * (u - u₂) * (u - u₃) < 0 :=
-      mul_neg_of_neg_of_pos (mul_neg_of_pos_of_neg (sub_pos.2 hu1') (sub_neg.2 hu2))
-        (sub_pos.2 hu3')
-    have h7 := mul_neg_of_pos_of_neg hL2 (mul_neg_of_pos_of_neg hrs0 h6)
-    exact absurd (sq_nonneg (deriv x l 1)) (not_le.2 (h5 ▸ h7))
-  -- and it is not equal to `u₂`: then the smallest radius would be an unstable circle
-  have hu23' : u₂ < u₃ := by
-    refine lt_of_le_of_ne hu23 fun heq => hnc fun l hl => ?_
-    have hLb : BlackHoles.angularMomentum x lb = L := h.angularMomentum_const hb ha
-    have hacc : radialAcceleration rs 1 (BlackHoles.angularMomentum x lb) (x lb 1) = 0 := by
-      have e : x lb 1 = u₂⁻¹ := by rw [hu2def, inv_inv]
-      have hu20 : u₂ ≠ 0 := (hu1.trans hu12).ne'
-      have hkey : u₂ - 3 / 2 * rs * u₂ ^ 2 - rs / 2 * (L ^ 2)⁻¹ = 0 := by
-        rw [hinv, ← heq]
-        have h3 : rs * u₂ = 1 - rs * (u₁ + u₂) := by
-          have h4 := hrs3
-          rwa [← heq] at h4
-        linear_combination (-u₂) * h3
-      have e2 : radialAcceleration rs 1 L u₂⁻¹
-          = u₂ ^ 2 * L ^ 2 * (u₂ - 3 / 2 * rs * u₂ ^ 2 - rs / 2 * (L ^ 2)⁻¹) := by
-        rw [radialAcceleration]
-        field_simp
-        ring
-      rw [hLb, e, e2, hkey, mul_zero]
-    have hconst := h.radius_const_of_equilibrium hb hpb hacc
-    have heq' : (fun l => x l 1) =ᶠ[𝓝 l] fun _ => x lb 1 :=
-      Filter.eventuallyEq_of_mem (h.isOpen.mem_nhds hl) hconst
-    exact (h.hasDerivAt_radius hl).unique
-      ((hasDerivAt_const l (x lb 1)).congr_of_eventuallyEq heq')
+  have hu23' : u₂ < u₃ :=
+    h.lt_thirdRoot_of_extrema ha hb hrs0 hu1 hu12 hu1def hu2def hpb hnc hL hL0 hinv hrs3 hcubic
   have hdata : IsBoundData rs u₁ u₂ := by
     refine ⟨hrs0, hu1, hu12, ?_⟩
     have := mul_lt_mul_of_pos_left hu23' hrs0

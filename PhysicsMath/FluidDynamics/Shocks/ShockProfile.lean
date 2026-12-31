@@ -53,11 +53,7 @@ noncomputable def shockProfile (ν c A t x : ℝ) : ℝ :=
   c - A * tanh (A * (x - c * t) / (2 * ν))
 
 theorem contDiff_shockProfile {n : ℕ∞ω} : ContDiff ℝ n ↿(shockProfile ν c A) := by
-  have htanh : ContDiff ℝ n tanh := by
-    have : tanh = fun s => sinh s / cosh s := funext tanh_eq_sinh_div_cosh
-    rw [this]
-    exact contDiff_sinh.div contDiff_cosh fun s => (cosh_pos s).ne'
-  exact contDiff_const.sub (contDiff_const.mul (htanh.comp
+  exact contDiff_const.sub (contDiff_const.mul (contDiff_tanh.comp
     ((contDiff_const.mul (contDiff_snd.sub (contDiff_const.mul contDiff_fst))).div_const _)))
 
 /-- The argument of the hyperbolic tangent. -/

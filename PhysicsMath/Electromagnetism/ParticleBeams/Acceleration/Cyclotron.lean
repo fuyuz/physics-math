@@ -236,6 +236,44 @@ theorem exists_isCyclotronSweep (qV m γ₀ T₁ φ₁ : ℝ) :
   · have h := (ContinuousLinearMap.snd ℝ ℝ ℝ).hasFDerivAt.comp_hasDerivAt N (hd N)
     simpa [hb, Function.comp_def] using h
 
+private theorem IsCyclotronSweep.continuous_energy (h : IsCyclotronSweep qV m γ₀ T φ) :
+    Continuous T :=
+  continuous_iff_continuousAt.2 fun N => (h.hasDerivAt_energy N).continuousAt
+
+private theorem IsCyclotronSweep.continuous_phase (h : IsCyclotronSweep qV m γ₀ T φ) :
+    Continuous φ :=
+  continuous_iff_continuousAt.2 fun N => (h.hasDerivAt_phase N).continuousAt
+
+/-- The energy grows while the particle crosses the gap at an accelerating phase. -/
+private theorem IsCyclotronSweep.strictMonoOn_energy (h : IsCyclotronSweep qV m γ₀ T φ)
+    (hq : 0 < qV) (M : ℝ) (hM : ∀ x ∈ Ioo 0 M, 0 < cos (φ x)) : StrictMonoOn T (Icc 0 M) :=
+  strictMonoOn_of_hasDerivWithinAt_pos (convex_Icc 0 M) h.continuous_energy.continuousOn
+    (fun x _ => (h.hasDerivAt_energy x).hasDerivWithinAt)
+    fun x hx => by
+      rw [interior_Icc] at hx
+      exact mul_pos (mul_pos two_pos hq) (hM x hx)
+
+/-- A sweep that starts at rest at the phase `π/2`, with the frequency above that of the particle
+at rest, moves into the accelerating phases at once. -/
+private theorem IsCyclotronSweep.exists_cos_phase_pos_start (h : IsCyclotronSweep qV m γ₀ T φ)
+    (hγ : 1 < γ₀) (h0 : T 0 = 0) (hφ : φ 0 = π / 2) :
+    ∃ δ, 0 < δ ∧ ∀ x ∈ Ioc 0 δ, 0 < cos (φ x) := by
+  have hγ0 : 0 < γ₀ := by linarith
+  have hd : HasDerivAt (fun N => cos (φ N)) (-(2 * π * (1 / γ₀ - 1))) 0 := by
+    refine (h.hasDerivAt_phase 0).cos.congr_deriv ?_
+    rw [hφ, sin_pi_div_two, h0, zero_div, add_zero]
+    ring
+  have hpos : 0 < -(2 * π * (1 / γ₀ - 1)) := by
+    have : 1 / γ₀ < 1 := (div_lt_one hγ0).2 hγ
+    have := mul_neg_of_pos_of_neg two_pi_pos (sub_neg.2 this)
+    linarith
+  have hev := hd.tendsto_slope_zero_right.eventually (lt_mem_nhds hpos)
+  obtain ⟨u, hu, hsub⟩ := mem_nhdsGT_iff_exists_Ioc_subset.1 hev
+  refine ⟨u, hu, fun x hx => ?_⟩
+  have h1 := hsub hx
+  simp only [mem_ofPred_eq, zero_add, smul_eq_mul, hφ, cos_pi_div_two, sub_zero] at h1
+  exact pos_of_mul_pos_right h1 (inv_nonneg.2 hx.1.le)
+
 /-- If the energy stays below `2m(γ₀ - 1) - η`, the particle never loses the accelerating
 phase. -/
 private theorem IsCyclotronSweep.cos_phase_pos (h : IsCyclotronSweep qV m γ₀ T φ) (hq : 0 < qV)
@@ -248,33 +286,10 @@ private theorem IsCyclotronSweep.cos_phase_pos (h : IsCyclotronSweep qV m γ₀ 
   have hK0 : 0 < K := by positivity
   have hsin : ∀ N, sin (φ N) = 1 + K * (T N ^ 2 - 2 * T N * a) := fun N => by
     rw [h.sin_phase_of_rest hq.ne' hm.ne' hγ0.ne' h0, hφ, sin_pi_div_two]
-  have hTc : Continuous T := continuous_iff_continuousAt.2 fun N =>
-    (h.hasDerivAt_energy N).continuousAt
-  have hφc : Continuous φ := continuous_iff_continuousAt.2 fun N =>
-    (h.hasDerivAt_phase N).continuousAt
-  have hcc : Continuous fun N => cos (φ N) := continuous_cos.comp hφc
-  have mono : ∀ M, (∀ x ∈ Ioo 0 M, 0 < cos (φ x)) → StrictMonoOn T (Icc 0 M) := fun M hM =>
-    strictMonoOn_of_hasDerivWithinAt_pos (convex_Icc 0 M) hTc.continuousOn
-      (fun x _ => (h.hasDerivAt_energy x).hasDerivWithinAt)
-      fun x hx => by
-        rw [interior_Icc] at hx
-        exact mul_pos (mul_pos two_pos hq) (hM x hx)
+  have hcc : Continuous fun N => cos (φ N) := continuous_cos.comp h.continuous_phase
+  have mono := h.strictMonoOn_energy hq
   -- at the start the phase falls below `π/2`
-  obtain ⟨δ, hδ0, hδ⟩ : ∃ δ, 0 < δ ∧ ∀ x ∈ Ioc 0 δ, 0 < cos (φ x) := by
-    have hd : HasDerivAt (fun N => cos (φ N)) (-(2 * π * (1 / γ₀ - 1))) 0 := by
-      refine (h.hasDerivAt_phase 0).cos.congr_deriv ?_
-      rw [hφ, sin_pi_div_two, h0, zero_div, add_zero]
-      ring
-    have hpos : 0 < -(2 * π * (1 / γ₀ - 1)) := by
-      have : 1 / γ₀ < 1 := (div_lt_one hγ0).2 hγ
-      have := mul_neg_of_pos_of_neg two_pi_pos (sub_neg.2 this)
-      linarith
-    have hev := hd.tendsto_slope_zero_right.eventually (lt_mem_nhds hpos)
-    obtain ⟨u, hu, hsub⟩ := mem_nhdsGT_iff_exists_Ioc_subset.1 hev
-    refine ⟨u, hu, fun x hx => ?_⟩
-    have h1 := hsub hx
-    simp only [mem_ofPred_eq, zero_add, smul_eq_mul, hφ, cos_pi_div_two, sub_zero] at h1
-    exact pos_of_mul_pos_right h1 (inv_nonneg.2 hx.1.le)
+  obtain ⟨δ, hδ0, hδ⟩ := h.exists_cos_phase_pos_start hγ h0 hφ
   have hTδ : 0 < T δ := by
     have := mono δ (fun x hx => hδ x ⟨hx.1, hx.2.le⟩) (left_mem_Icc.2 hδ0.le)
       (right_mem_Icc.2 hδ0.le) hδ0
@@ -333,17 +348,8 @@ private theorem IsCyclotronSweep.exists_gt (h : IsCyclotronSweep qV m γ₀ T φ
     rw [h.sin_phase_of_rest hq.ne' hm.ne' hγ0.ne' h0, hφ, sin_pi_div_two]
   by_contra hc
   push Not at hc
-  have hTc : Continuous T := continuous_iff_continuousAt.2 fun N =>
-    (h.hasDerivAt_energy N).continuousAt
-  have hφc : Continuous φ := continuous_iff_continuousAt.2 fun N =>
-    (h.hasDerivAt_phase N).continuousAt
-  have hcc : Continuous fun N => cos (φ N) := continuous_cos.comp hφc
-  have mono : ∀ M, (∀ x ∈ Ioo 0 M, 0 < cos (φ x)) → StrictMonoOn T (Icc 0 M) := fun M hM =>
-    strictMonoOn_of_hasDerivWithinAt_pos (convex_Icc 0 M) hTc.continuousOn
-      (fun x _ => (h.hasDerivAt_energy x).hasDerivWithinAt)
-      fun x hx => by
-        rw [interior_Icc] at hx
-        exact mul_pos (mul_pos two_pos hq) (hM x hx)
+  have hTc := h.continuous_energy
+  have mono := h.strictMonoOn_energy hq
   have hcos := h.cos_phase_pos hq hm hγ h0 hφ hsub hη hc
   -- then the gain per turn is bounded below
   have hT1 : 0 < T 1 := by

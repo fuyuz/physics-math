@@ -99,32 +99,8 @@ theorem exists_unbounded_of_two_lt_abs_trace (hd : ω₀ ^ 2 < d ^ 2) (hs : 0 < 
     (ht : 2 < |(periodMatrix ω₀ d s).trace|) :
     ∃ x v, IsShakenPendulumMotion ω₀ d s x v ∧ ∀ C, ∃ t, 0 ≤ t ∧ C < |x t| := by
   set P := periodMatrix ω₀ d s with hP
-  set T := P.trace with hT
-  -- a real eigenvalue of modulus larger than one
-  obtain ⟨lam, hroot, hlam⟩ : ∃ lam : ℝ, lam ^ 2 - T * lam + 1 = 0 ∧ 1 < |lam| := by
-    have hD : 0 ≤ T ^ 2 - 4 := by
-      have := sq_abs T
-      nlinarith
-    have hr := sq_sqrt hD
-    have hr0 := sqrt_nonneg (T ^ 2 - 4)
-    rcases le_total 0 T with h0 | h0
-    · rw [abs_of_nonneg h0] at ht
-      refine ⟨(T + √(T ^ 2 - 4)) / 2, by linear_combination hr / 4, ?_⟩
-      exact lt_of_lt_of_le (by linarith) (le_abs_self _)
-    · rw [abs_of_nonpos h0] at ht
-      refine ⟨(T - √(T ^ 2 - 4)) / 2, by linear_combination hr / 4, ?_⟩
-      exact lt_of_lt_of_le (by linarith) (neg_le_abs _)
-  have hsing : (P - lam • 1).det = 0 := by
-    have hdet : P.det = 1 := det_periodMatrix hd s
-    rw [det_fin_two] at hdet
-    rw [hT, trace_fin_two] at hroot
-    rw [det_fin_two]
-    simp only [Matrix.sub_apply, Matrix.smul_apply, one_apply_eq, smul_eq_mul, mul_one,
-      one_apply_ne (show (0 : Fin 2) ≠ 1 by decide), one_apply_ne (show (1 : Fin 2) ≠ 0 by decide),
-      mul_zero, sub_zero]
-    linear_combination hroot + hdet
-  obtain ⟨y, hy, hPy⟩ := exists_mulVec_eq_zero_iff.2 hsing
-  rw [sub_mulVec, smul_mulVec, one_mulVec, sub_eq_zero] at hPy
+  obtain ⟨lam, hlam, y, hy, hPy⟩ :=
+    Mathematics.exists_mulVec_eq_smul_of_two_lt_abs_trace (det_periodMatrix hd s) ht
   obtain ⟨x, v, h, hx0, hv0⟩ := exists_isShakenPendulumMotion hd hs y
   have hstate : ∀ n : ℕ, ![x (2 * n * s), v (2 * n * s)] = lam ^ n • y := by
     intro n

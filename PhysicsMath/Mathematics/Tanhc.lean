@@ -60,6 +60,11 @@ theorem one_sub_tanh_sq (x : ℝ) : 1 - Real.tanh x ^ 2 = 1 / cosh x ^ 2 := by
   field_simp
   exact cosh_sq_sub_sinh_sq x
 
+theorem contDiff_tanh {n : WithTop ℕ∞} : ContDiff ℝ n Real.tanh := by
+  have he : Real.tanh = fun y => sinh y / cosh y := funext Real.tanh_eq_sinh_div_cosh
+  rw [he]
+  exact contDiff_sinh.div contDiff_cosh fun y => (cosh_pos y).ne'
+
 /-- The derivative of `tanh` in terms of `tanh`. -/
 theorem hasDerivAt_tanh_one_sub_sq (x : ℝ) : HasDerivAt Real.tanh (1 - Real.tanh x ^ 2) x :=
   (hasDerivAt_tanh x).congr_deriv (one_sub_tanh_sq x).symm
