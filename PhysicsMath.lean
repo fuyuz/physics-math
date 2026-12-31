@@ -1422,6 +1422,7 @@ public import PhysicsMath.Mathematics.NeumannHeatDecay
 public import PhysicsMath.Mathematics.NewtonPotential
 public import PhysicsMath.Mathematics.NewtonPotentialGradient
 public import PhysicsMath.Mathematics.NoiseChain
+public import PhysicsMath.Mathematics.NormDerivative
 public import PhysicsMath.Mathematics.NormSqDeriv
 public import PhysicsMath.Mathematics.OctetMaps
 public import PhysicsMath.Mathematics.OctetTensors
