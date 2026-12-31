@@ -1,13 +1,16 @@
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Complex.Arg
+public import Mathlib.LinearAlgebra.Matrix.DotProduct
+public import Mathlib.LinearAlgebra.Matrix.Nondegenerate
 public import PhysicsMath.Mathematics.OrthonormalFrame
 
 /-!
 # A frame that diagonalizes a symmetric form on a plane
 
 For a symmetric `3 × 3` matrix `η` and a unit vector `s` there is an orthonormal pair orthogonal
-to `s` on which the form of `η` has no mixed term.
+to `s` on which the form of `η` has no mixed term. A complex vector that is orthogonal to the
+rows of a real matrix vanishes, if the rows are nonzero and orthogonal to each other.
 -/
 
 @[expose] public section
@@ -87,5 +90,26 @@ theorem exists_diagonalizing_frame {η : Matrix (Fin 3) (Fin 3) ℝ} (hη : η.I
     funext i
     simp only [add_dotProduct, smul_dotProduct, smul_eq_mul, Pi.add_apply, Pi.smul_apply]
     linear_combination (-((f 0 ⬝ᵥ v) * f 0 i + (f 1 ⬝ᵥ v) * f 1 i)) * hCS
+
+/-- **Orthogonality to a full orthogonal family**: a complex vector that is orthogonal to the rows of
+a real square matrix vanishes, if the rows are nonzero and orthogonal to each other. -/
+theorem eq_zero_of_mulVec_eq_zero_of_pairwise_orthogonal {n : Type*} [Fintype n] [DecidableEq n]
+    (M : Matrix n n ℝ) (h : Pairwise fun i j => M i ⬝ᵥ M j = 0) (h0 : ∀ i, M i ≠ 0) {z : n → ℂ}
+    (hz : M.map ofReal *ᵥ z = 0) : z = 0 := by
+  have hMM : M * Mᵀ = diagonal fun i => M i ⬝ᵥ M i := by
+    ext i j
+    rcases eq_or_ne i j with rfl | hij
+    · rw [diagonal_apply_eq]
+      rfl
+    · rw [diagonal_apply_ne _ hij]
+      exact h hij
+  have hM : M.det ≠ 0 := by
+    intro hd
+    have e := congrArg det hMM
+    rw [det_mul, hd, zero_mul, det_diagonal] at e
+    exact Finset.prod_ne_zero_iff.2 (fun i _ => mt dotProduct_self_eq_zero.1 (h0 i)) e.symm
+  refine Matrix.eq_zero_of_mulVec_eq_zero ?_ hz
+  rw [show (M.map ofReal).det = (M.det : ℂ) from (RingHom.map_det ofRealHom M).symm]
+  exact ofReal_ne_zero.2 hM
 
 end PhysicsMath.Mathematics

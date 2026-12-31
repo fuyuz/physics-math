@@ -95,6 +95,13 @@ theorem IsCrystalWave.dotProduct_displacement {n : ℝ} {e : Fin 3 → ℂ} (h :
   rw [← h, dotProduct_smul, dotProduct_sub, dotProduct_smul, complexVector_dotProduct s s, hs,
     ofReal_one, smul_eq_mul (complexVector s ⬝ᵥ e), mul_one, sub_self, smul_zero]
 
+/-- On a displacement orthogonal to the direction, the field of a wave acts with the factor `n²`. -/
+private theorem IsCrystalWave.dotProduct_displacement_eq {n : ℝ} {e a : Fin 3 → ℂ}
+    (h : IsCrystalWave ε s n e) (ha : complexVector s ⬝ᵥ a = 0) :
+    a ⬝ᵥ displacement ε e = (n : ℂ) ^ 2 * (a ⬝ᵥ e) := by
+  rw [← h, dotProduct_smul, dotProduct_sub, dotProduct_smul, dotProduct_comm a (complexVector s),
+    ha, smul_zero, sub_zero, smul_eq_mul]
+
 /-- **There are no other values of `n²`**: given two waves with indices `n₁, n₂` whose
 displacements are orthogonal and do not vanish, every wave in the same direction with a nonzero
 field has `n² = n₁²` or `n² = n₂²`. -/
@@ -105,106 +112,61 @@ theorem sq_eq_of_isCrystalWave (hε : ε.PosDef) (hs : s ⬝ᵥ s = 1) {n n₁ n
     (he : e ≠ 0) : n ^ 2 = n₁ ^ 2 ∨ n ^ 2 = n₂ ^ 2 := by
   have hsymm : ε.IsSymm := by
     simpa [Matrix.IsHermitian, Matrix.IsSymm] using hε.isHermitian
-  set σ := complexVector s with hσ
   -- the symmetry of `ε`, for complex amplitudes
   have sym : ∀ a b : Fin 3 → ℂ,
       a ⬝ᵥ displacement ε b = displacement ε a ⬝ᵥ b := by
     intro a b
     rw [displacement, displacement, dotProduct_mulVec, ← mulVec_transpose, ← transpose_map,
       hsymm.eq]
-  have inj : ∀ a : Fin 3 → ℂ, displacement ε a = 0 → a = 0 := by
-    intro a ha
+  have inj : displacement ε e ≠ 0 := by
     have hdet : (ε.map ofReal).det ≠ 0 := by
-      have hd : ε.det ≠ 0 := hε.det_pos.ne'
-      have : (ε.map ofReal).det = ((ε.det : ℝ) : ℂ) :=
-        (RingHom.map_det ofRealHom ε).symm
-      rw [this]
-      exact ofReal_ne_zero.2 hd
-    exact eq_zero_of_mulVec_eq_zero hdet ha
-  -- `n² ⟨f, e - (s·e)s⟩ = ⟨f, εe⟩` and the same for the wave `f`
-  have pair : ∀ (m : ℝ) (f : Fin 3 → ℝ), IsCrystalWave ε s m (complexVector f) →
-      ((n : ℂ) ^ 2 - (m : ℂ) ^ 2) *
-        (displacement ε (complexVector f) ⬝ᵥ displacement ε e) = 0 := by
-    intro m f hf
-    have a := h.dotProduct_displacement hs
-    have b := hf.dotProduct_displacement hs
-    have c : (n : ℂ) ^ 2 * (displacement ε (complexVector f) ⬝ᵥ e
-          - (σ ⬝ᵥ e) * (σ ⬝ᵥ displacement ε (complexVector f)))
-        = displacement ε (complexVector f) ⬝ᵥ displacement ε e := by
-      conv_rhs => rw [← h]
-      rw [dotProduct_smul, dotProduct_sub, dotProduct_smul,
-        dotProduct_comm (displacement ε (complexVector f)) σ]
-      simp only [smul_eq_mul, hσ]
-    have d : (m : ℂ) ^ 2 * (displacement ε e ⬝ᵥ complexVector f
-          - (σ ⬝ᵥ complexVector f) * (σ ⬝ᵥ displacement ε e))
-        = displacement ε e ⬝ᵥ displacement ε (complexVector f) := by
-      conv_rhs => rw [← hf]
-      rw [dotProduct_smul, dotProduct_sub, dotProduct_smul,
-        dotProduct_comm (displacement ε e) σ]
-      simp only [smul_eq_mul, hσ]
-    rw [b, mul_zero, sub_zero] at c
-    rw [a, mul_zero, sub_zero] at d
+      rw [show (ε.map ofReal).det = (ε.det : ℂ) from (RingHom.map_det ofRealHom ε).symm]
+      exact ofReal_ne_zero.2 hε.det_pos.ne'
+    exact fun ha => he (eq_zero_of_mulVec_eq_zero hdet ha)
+  -- a wave with another index has a displacement orthogonal to that of `e`
+  have zero : ∀ (m : ℝ) (f : Fin 3 → ℝ), IsCrystalWave ε s m (complexVector f) → n ^ 2 ≠ m ^ 2 →
+      complexVector (ε *ᵥ f) ⬝ᵥ displacement ε e = 0 := by
+    intro m f hf hm
+    have c := h.dotProduct_displacement_eq (hf.dotProduct_displacement hs)
+    have d := hf.dotProduct_displacement_eq (h.dotProduct_displacement hs)
     have s1 : displacement ε (complexVector f) ⬝ᵥ e
         = displacement ε e ⬝ᵥ complexVector f := by
       rw [← sym, dotProduct_comm]
     rw [s1] at c
     rw [dotProduct_comm (displacement ε e) (displacement ε _)] at d
-    linear_combination (m : ℂ) ^ 2 * c - (n : ℂ) ^ 2 * d
+    rw [← displacement_complexVector]
+    have hm' : (n : ℂ) ^ 2 - (m : ℂ) ^ 2 ≠ 0 := sub_ne_zero.2 (by exact_mod_cast hm)
+    refine (mul_eq_zero.1 (?_ : ((n : ℂ) ^ 2 - (m : ℂ) ^ 2) * _ = 0)).resolve_left hm'
+    linear_combination (n : ℂ) ^ 2 * d - (m : ℂ) ^ 2 * c
   by_contra hne
   rw [not_or] at hne
-  have zero : ∀ (m : ℝ) (f : Fin 3 → ℝ), IsCrystalWave ε s m (complexVector f) → n ^ 2 ≠ m ^ 2 →
-      complexVector (ε *ᵥ f) ⬝ᵥ displacement ε e = 0 := by
-    intro m f hf hm
-    have h0 := pair m f hf
-    rw [displacement_complexVector] at h0
-    refine (mul_eq_zero.1 h0).resolve_left (sub_ne_zero.2 ?_)
-    exact_mod_cast hm
-  have z1 := zero n₁ e₁ h₁ hne.1
-  have z2 := zero n₂ e₂ h₂ hne.2
-  have zs : σ ⬝ᵥ displacement ε e = 0 := h.dotProduct_displacement hs
-  -- the two displacements and `s` span the space
-  have hdet : (Matrix.of ![complexVector (ε *ᵥ e₁), complexVector (ε *ᵥ e₂), σ]).det ≠ 0 := by
-    have o1 : (ε *ᵥ e₁) ⬝ᵥ s = 0 := by
-      have h := h₁.dotProduct_displacement hs
-      rw [displacement_complexVector, complexVector_dotProduct] at h
-      rw [dotProduct_comm]
-      exact_mod_cast h
-    have o2 : (ε *ᵥ e₂) ⬝ᵥ s = 0 := by
-      have h := h₂.dotProduct_displacement hs
-      rw [displacement_complexVector, complexVector_dotProduct] at h
-      rw [dotProduct_comm]
-      exact_mod_cast h
-    set M : Matrix (Fin 3) (Fin 3) ℝ := Matrix.of ![ε *ᵥ e₁, ε *ᵥ e₂, s] with hM
-    have hMM : M * Mᵀ = diagonal ![(ε *ᵥ e₁) ⬝ᵥ (ε *ᵥ e₁), (ε *ᵥ e₂) ⬝ᵥ (ε *ᵥ e₂), 1] := by
-      ext i j
-      have row : ∀ k, M k = ![ε *ᵥ e₁, ε *ᵥ e₂, s] k := fun _ => rfl
-      have col : (fun l => Mᵀ l j) = M j := rfl
-      rw [mul_apply', col, row, row]
-      fin_cases i <;> fin_cases j <;>
-        simp [h12, o1, o2, hs, dotProduct_comm (ε *ᵥ e₂) (ε *ᵥ e₁),
+  have orth : ∀ (m : ℝ) (f : Fin 3 → ℝ), IsCrystalWave ε s m (complexVector f) →
+      (ε *ᵥ f) ⬝ᵥ s = 0 := by
+    intro m f hf
+    have a := hf.dotProduct_displacement hs
+    rw [displacement_complexVector, complexVector_dotProduct] at a
+    rw [dotProduct_comm]
+    exact_mod_cast a
+  -- the two displacements and `s` are a full orthogonal family
+  set M : Matrix (Fin 3) (Fin 3) ℝ := Matrix.of ![ε *ᵥ e₁, ε *ᵥ e₂, s] with hM
+  have row : ∀ k, M k = ![ε *ᵥ e₁, ε *ᵥ e₂, s] k := fun _ => rfl
+  refine inj (eq_zero_of_mulVec_eq_zero_of_pairwise_orthogonal M ?_ (fun i => ?_)
+    (funext fun i => ?_))
+  · intro i j hij
+    have o₁ := orth n₁ e₁ h₁
+    have o₂ := orth n₂ e₂ h₂
+    simp only [row]
+    fin_cases i <;> fin_cases j <;> first
+      | exact absurd rfl hij
+      | simp [h12, o₁, o₂, dotProduct_comm (ε *ᵥ e₂) (ε *ᵥ e₁),
           dotProduct_comm s (ε *ᵥ e₁), dotProduct_comm s (ε *ᵥ e₂)]
-    have hM0 : M.det ≠ 0 := by
-      intro h0
-      have := congrArg det hMM
-      rw [det_mul, h0, zero_mul, det_diagonal, Fin.prod_univ_three] at this
-      simp only [cons_val_zero, cons_val_one, cons_val_two, tail_cons, head_cons, mul_one]
-        at this
-      rcases mul_eq_zero.1 this.symm with h | h
-      · exact ne₁ (dotProduct_self_eq_zero.1 h)
-      · exact ne₂ (dotProduct_self_eq_zero.1 h)
-    have : (Matrix.of ![complexVector (ε *ᵥ e₁), complexVector (ε *ᵥ e₂), σ])
-        = M.map ofReal := by
-      ext i j
-      fin_cases i <;> simp [hM, hσ, complexVector]
-    rw [this, show (M.map ofReal).det = ((M.det : ℝ) : ℂ) from (RingHom.map_det ofRealHom M).symm]
-    exact ofReal_ne_zero.2 hM0
-  have h0 : displacement ε e = 0 := by
-    refine eq_zero_of_mulVec_eq_zero hdet ?_
-    funext i
+  · have hs0 : s ≠ 0 := by
+      rintro rfl
+      simp at hs
+    rw [row]
     fin_cases i
-    · exact z1
-    · exact z2
-    · exact zs
-  exact he (inj e h0)
+    exacts [ne₁, ne₂, hs0]
+  · fin_cases i
+    exacts [zero n₁ e₁ h₁ hne.1, zero n₂ e₂ h₂ hne.2, h.dotProduct_displacement hs]
 
 end PhysicsMath.Optics.Crystals

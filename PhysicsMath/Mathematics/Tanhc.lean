@@ -7,6 +7,7 @@ public import Mathlib.Analysis.Calculus.Deriv.Slope
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 public import Mathlib.Analysis.Calculus.LHopital
 public import Mathlib.Analysis.Calculus.MeanValue
+public import Mathlib.Analysis.SpecialFunctions.Arcosh
 public import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
 public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
@@ -32,7 +33,7 @@ Pure analysis; no physical assumption is used.
 - `hasDerivAt_logCoshSqrt`, `analyticAt_logCoshSqrt`
 - `deriv_deriv_logCoshSqrt_neg`, `deriv_deriv_logCoshSqrt_zero`
 - the limits of `tanh`, `cosh` and `1 / cosh` at infinity
-- `hasDerivAt_inv_cosh`, `lipschitzWith_tanh`, `tendsto_tanh_sub_div_cube`
+- `hasDerivAt_inv_cosh`, `exists_sech_value_slope`, `lipschitzWith_tanh`, `tendsto_tanh_sub_div_cube`
 -/
 
 @[expose] public section
@@ -72,6 +73,33 @@ theorem hasDerivAt_inv_cosh (x : ℝ) :
 
 theorem inv_cosh_sq (x : ℝ) : (cosh x)⁻¹ ^ 2 = 1 - Real.tanh x ^ 2 := by
   rw [one_sub_tanh_sq, one_div, inv_pow]
+
+/-- **A value and a slope of `η sech`**: if `0 < u ≤ η` and `w² = η²u² - u⁴`, then at some point
+`x` the profile `η sech x` has the value `u`, and `t ↦ η sech (ηt + x)` the slope `w` at `0`. -/
+theorem exists_sech_value_slope {η u w : ℝ} (hu : 0 < u) (huη : u ≤ η)
+    (hw : w ^ 2 = η ^ 2 * u ^ 2 - u ^ 4) :
+    ∃ x, η * (cosh x)⁻¹ = u ∧ -(η ^ 2 * Real.tanh x * (cosh x)⁻¹) = w := by
+  have hη : 0 < η := hu.trans_le huη
+  set a := Real.arcosh (η / u) with ha
+  have h1 : 1 ≤ η / u := (one_le_div hu).2 huη
+  have ca : cosh a = η / u := Real.cosh_arcosh h1
+  have ta : 0 ≤ Real.tanh a := by
+    rw [tanh_eq_sinh_div_cosh]
+    exact div_nonneg (sinh_nonneg_iff.2 (Real.arcosh_nonneg h1)) (cosh_pos _).le
+  have val : η * (cosh a)⁻¹ = u := by
+    rw [ca]
+    field_simp
+  have slope : η ^ 2 * Real.tanh a * (cosh a)⁻¹ = |w| := by
+    have n : 0 ≤ η ^ 2 * Real.tanh a * (cosh a)⁻¹ :=
+      mul_nonneg (mul_nonneg (sq_nonneg _) ta) (inv_nonneg.2 (cosh_pos _).le)
+    rw [← abs_of_nonneg n, ← sq_eq_sq_iff_abs_eq_abs, hw, ← val]
+    have t2 : Real.tanh a ^ 2 = 1 - (cosh a)⁻¹ ^ 2 := by rw [inv_cosh_sq, sub_sub_cancel]
+    rw [mul_pow, mul_pow, t2]
+    ring
+  rcases le_total 0 w with h | h
+  · refine ⟨-a, by rw [cosh_neg, val], ?_⟩
+    rw [Real.tanh_neg, cosh_neg, mul_neg, neg_mul, neg_neg, slope, abs_of_nonneg h]
+  · exact ⟨a, val, by rw [slope, abs_of_nonpos h, neg_neg]⟩
 
 /-- The derivative of `tanh` as the square of `1 / cosh`. -/
 theorem hasDerivAt_tanh_inv_cosh_sq (x : ℝ) : HasDerivAt Real.tanh ((cosh x)⁻¹ ^ 2) x :=
