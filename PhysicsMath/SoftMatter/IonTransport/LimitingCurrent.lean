@@ -17,8 +17,7 @@ equilibrium with the solution the voltage `V` gives `J/J_lim = tanh(V/4)`.
 The equations describe a system; they are not postulates of this file.
 - **Nernst and Planck** for each ion, stationary, in one dimension, potentials in units of
   `k_B T / e`.
-- **Electroneutrality** `c₊ = c₋ = c` (an **approximation**), so that the salt is the same
-  everywhere it is measured; no convection.
+- **Electroneutrality** `c₊ = c₋ = c` (an **approximation**); no convection.
 - **The electrodes exchange only the positive ions**: `J₋ = 0`.
 - **The electrodes are in equilibrium** with the solution next to them (Nernst): the potential of
   an electrode differs from that of the solution by `ln c` up to a constant.

@@ -29,7 +29,7 @@ The equations describe a system; they are not postulates of this file.
 - `goldenRuleRate_detailed_balance`: detailed balance for every distribution of the gap
 - `marcus_rates`: **Marcus's rates of both directions**
 - `marcusRate_eq_exp_mul_neg`: detailed balance
-- `strictMonoOn_marcusRate`, `strictAntiOn_marcusRate`: **the inverted region**
+- `strictMonoOn_marcusRate`, `strictAntiOn_marcusRate`: **the inverted** and the normal region
 - `marcus_crossing`, `gapFreeEnergy_crossing_sub_min`, `hasDerivAt_marcusBarrier`
 - `marcus_cross_relation`: **the cross relation**
 
@@ -156,8 +156,8 @@ private theorem marcus_prefactor_pos (hh : 0 < hbar) (hJ : J ≠ 0) (hlam : 0 < 
   have := sq_pos_of_ne_zero hJ
   positivity
 
-/-- **The normal region**: below `ΔF = -λ` the rate grows with the free energy of the
-reaction. -/
+/-- **The inverted region** `ΔF ≤ -λ`: the rate grows with `ΔF`, so a reaction that is more
+exergonic is slower. -/
 theorem strictMonoOn_marcusRate (hh : 0 < hbar) (hJ : J ≠ 0) (hlam : 0 < lam) (hT : 0 < T) :
     StrictMonoOn (marcusRate hbar J lam T) (Iic (-lam)) := fun a _ b hb h => by
   rw [mem_Iic] at hb
@@ -165,8 +165,8 @@ theorem strictMonoOn_marcusRate (hh : 0 < hbar) (hJ : J ≠ 0) (hlam : 0 < lam) 
   refine div_lt_div_of_pos_right (neg_lt_neg ?_) (by positivity)
   nlinarith [mul_pos (sub_pos.2 h) (show 0 < -(2 * lam + a + b) by linarith)]
 
-/-- **The inverted region**: above `ΔF = -λ` the rate falls as `ΔF` grows; so the rate has its
-maximum at `ΔF = -λ`, and for more exergonic reactions it is again smaller. -/
+/-- **The normal region** `ΔF ≥ -λ`: the rate falls as `ΔF` grows, so a reaction that is more
+exergonic is faster. With `strictMonoOn_marcusRate` the rate has its maximum at `ΔF = -λ`. -/
 theorem strictAntiOn_marcusRate (hh : 0 < hbar) (hJ : J ≠ 0) (hlam : 0 < lam) (hT : 0 < T) :
     StrictAntiOn (marcusRate hbar J lam T) (Ici (-lam)) := fun a ha b _ h => by
   rw [mem_Ici] at ha

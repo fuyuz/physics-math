@@ -26,7 +26,8 @@ The equations describe a system; they are not postulates of this file.
 - `IsEscapeProbability.eq_integral_div`, `isEscapeProbability_integral_div`: the solution
 - `integral_div_eq_exp_mul_debyeProfile`: it is the density of `Debye.lean` times `e^U`
 - `IsEscapeProbability.coulomb`, `tendsto_coulomb_escape`: **Onsager's `e^{-r_c/r}`**
-- `onsagerRadius_water`, `onsagerRadius_organic`: `0.72 nm` in water, `19 nm` for `ε = 3 ε₀`
+- `onsagerRadius_water`, `onsagerRadius_organic`: about `0.7 nm` in water, `19 nm` for
+  `ε = 3 ε₀`
 
 ## Not covered
 The time dependence, an external field (Onsager's field effect).
