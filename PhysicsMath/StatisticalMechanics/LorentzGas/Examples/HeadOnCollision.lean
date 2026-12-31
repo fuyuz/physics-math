@@ -37,8 +37,7 @@ theorem headOn_isClearPath :
     ext i
     fin_cases i <;> simp
     norm_num
-  refine ⟨one_pos, one_lt_two, ?_, ?_, hc, ?_, fun c hcC hne => absurd ?_ hne, ?_⟩
-  · simp [headOn, dotProduct, Fin.sum_univ_three]
+  refine ⟨one_pos, one_lt_two, ?_, hc, ?_, fun c hcC hne => absurd ?_ hne, ?_⟩
   · simp [headOn, dotProduct, Fin.sum_univ_three]
   · rintro t ⟨-, ht⟩ c rfl
     simp only [headOn] at ht

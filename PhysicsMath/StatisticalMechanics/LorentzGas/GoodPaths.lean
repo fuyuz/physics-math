@@ -123,7 +123,7 @@ theorem IsGoodPath.isClearPath_of_departs (hε : 0 < ε) {p : Collisions n}
       cases n with
       | zero => exact fun t ht => hline t ht.1
       | succ k => exact ⟨fun t ht => hline t ht.1, hlater⟩
-    refine ⟨hs.1, hs.2, hm, hwm, hc₁, fun t ht c hc => ?_, fun c hc hne => ?_, ?_⟩
+    refine ⟨hs.1, hs.2, hm, hc₁, fun t ht c hc => ?_, fun c hc hne => ?_, ?_⟩
     · by_cases h : c = c₁
       · rw [h]
         exact hbefore t ht
@@ -216,20 +216,20 @@ theorem isClearPath_unique (hε : 0 < ε) {C : Set Space3} {n' : ℕ} {p : Colli
     cases n' with
     | zero => exact congrArg _ (Subsingleton.elim _ _)
     | succ n' =>
-      obtain ⟨hs, hsT, hm, -, hc, -⟩ := h'
+      obtain ⟨hs, hsT, hm, hc, -⟩ := h'
       have := h _ ⟨hs, hsT.le⟩ _ hc
       rw [sub_sub_cancel, radiusSq_smul_normal ε hm] at this
       exact absurd this (lt_irrefl _)
   | succ n ih =>
     cases n' with
     | zero =>
-      obtain ⟨hs, hsT, hm, -, hc, -⟩ := h
+      obtain ⟨hs, hsT, hm, hc, -⟩ := h
       have := h' _ ⟨hs, hsT.le⟩ _ hc
       rw [sub_sub_cancel, radiusSq_smul_normal ε hm] at this
       exact absurd this (lt_irrefl _)
     | succ n' =>
-      obtain ⟨hs, hsT, hm, -, hc, hb, hat, htail⟩ := h
-      obtain ⟨hs', hsT', hm', -, hc', hb', hat', htail'⟩ := h'
+      obtain ⟨hs, hsT, hm, hc, hb, hat, htail⟩ := h
+      obtain ⟨hs', hsT', hm', hc', hb', hat', htail'⟩ := h'
       have hstop : (p 0).1 = (p' 0).1 := by
         rcases lt_trichotomy (p 0).1 (p' 0).1 with hlt | heq | hlt
         · have := hb' _ ⟨hs, hlt⟩ _ hc
