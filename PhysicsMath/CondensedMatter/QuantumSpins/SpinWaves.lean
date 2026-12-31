@@ -204,10 +204,21 @@ theorem magnon_ne_zero [NeZero n] (χ : AddChar (ZMod L) ℂ) : magnon n χ ≠ 
 
 /-- **Spin waves**: on the ring with `H = -J ∑ S_x · S_{x+1}` the one-magnon state with the phases
 `χ(x) = e^{ikx}` is an eigenstate, `2 J s (1 - cos k)` above the energy `-J L s²`. -/
-theorem heisenberg_mulVec_magnon [NeZero n] [Fact (1 < L)] (J : ℝ) (χ : AddChar (ZMod L) ℂ) :
+theorem heisenberg_mulVec_magnon [Fact (1 < L)] (J : ℝ) (χ : AddChar (ZMod L) ℂ) :
     heisenberg n (-ringCoupling (L := L) J) *ᵥ magnon n χ
       = ((ferromagnetEnergy n (ringCoupling (L := L) J) + 2 * J * (n / 2) * (1 - (χ 1).re) : ℝ) : ℂ)
         • magnon n χ := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · -- a spin `0` cannot be lowered, so the state vanishes
+    have h0 : magnon 0 χ = 0 := by
+      refine sum_eq_zero fun x _ => ?_
+      have hr : raiseMatrix 1 0 = 0 := by
+        ext i j
+        rw [raiseMatrix, ite_eq_right, Matrix.zero_apply]
+        omega
+      rw [ladderDown_eq, hr, conjTranspose_zero, map_zero, zero_mulVec, smul_zero]
+    rw [h0, mulVec_zero, smul_zero]
+  have : NeZero n := ⟨hn⟩
   set v : ZMod L → Config (fun _ : ZMod L => Fin (n + 1)) → ℂ := fun z => ket (lowered n z)
     with hv
   set ψ := ∑ z, χ z • v z with hψ

@@ -12,7 +12,8 @@ along the pattern, `m = L^{-d} ∑ σ_x ⟨S_x^z⟩`, obeys
 
   `m² ∑_k 1 / (|h m| + s (s + 1) M |k|²) ≤ β s (s + 1) L^d`,
 
-where `M` bounds the second moment `L^{-d} ∑_{x,y} |J_xy| |y - x|²` of the couplings. The sum over
+where `M` bounds the second moment `L^{-d} ∑_{x,y} |J_xy| |y - x|²` of the couplings (a term with
+a vanishing denominator, `k = 0` and `h m = 0`, counts as zero). The sum over
 the momenta `k` diverges as `h → 0` for `d ≤ 2`, which `NoLongRangeOrder` turns into bounds on
 `m`.
 

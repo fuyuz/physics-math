@@ -10,9 +10,9 @@ The theorem of Mermin and Wagner. In one and two dimensions the magnetization of
 model on the torus, along a uniform, staggered or any other field pattern `|σ_x| ≤ 1`, is bounded
 uniformly in the size `L` of the torus by a function of the field `h` that vanishes as `h → 0`:
 
-* `d = 1`: `|m|³ ≤ 16 π² β² M (s (s+1))³ |h|`, that is `|m| = O(|h|^{1/3})`;
+* `d = 1`: `|m|³ ≤ 16 π² β² M (s (s+1))³ |h|`, that is `|m| = O(|h|^{1/3})`, for `0 < |h| ≤ π² M (s+1)`;
 * `d = 2`: `m² ≤ 8π² β M (s (s+1))² / log (1 + 2π² M (s+1) / |h|)`, that is
-  `|m| = O(|log |h||^{-1/2})`.
+  `|m| = O(|log |h||^{-1/2})`, for `h ≠ 0` and `M > 0`.
 
 Here `M` bounds the second moment of the couplings, see `exchangeMoment`. So at every positive
 temperature there is neither spontaneous magnetization nor antiferromagnetic order.
@@ -63,7 +63,7 @@ private theorem injOn_natCast_half :
 /-- **Mermin–Wagner in one dimension**: `|m|³ ≤ 16 π² β² M (s (s+1))³ |h|`, uniformly in `L`,
 for `|h| ≤ π² M (s+1)`. -/
 theorem merminWagner_one {J : Site 1 L → Site 1 L → ℝ} {σ : Site 1 L → ℝ} (hβ : 0 ≤ β)
-    (hσ : ∀ x, |σ x| ≤ 1) (hM0 : 0 < M) (hM : exchangeMoment J ≤ M) (hh0 : h ≠ 0)
+    (hσ : ∀ x, |σ x| ≤ 1) (hM : exchangeMoment J ≤ M) (hh0 : h ≠ 0)
     (hh : |h| ≤ π ^ 2 * M * (n / 2 + 1)) :
     |magnetization n J h σ β| ^ 3
       ≤ 16 * π ^ 2 * β ^ 2 * M * (n / 2 * (n / 2 + 1)) ^ 3 * |h| := by
@@ -71,6 +71,9 @@ theorem merminWagner_one {J : Site 1 L → Site 1 L → ℝ} {σ : Site 1 L → 
   set s : ℝ := n / 2 with hs
   have hms : |m| ≤ s := abs_magnetization_le n J h σ β hσ
   have hs0 : 0 ≤ s := by positivity
+  have hM0 : 0 < M := by
+    have := (abs_pos.2 hh0).trans_le hh
+    exact pos_of_mul_pos_right (pos_of_mul_pos_left this (by positivity)) (sq_nonneg π)
   have hrhs : 0 ≤ 16 * π ^ 2 * β ^ 2 * M * (s * (s + 1)) ^ 3 * |h| := by
     have := hM0.le
     positivity
@@ -252,20 +255,21 @@ theorem merminWagner_two {J : Site 2 L → Site 2 L → ℝ} {σ : Site 2 L → 
 
 /-- **No magnetic order in one dimension**: the magnetization vanishes with the field, uniformly
 in the length of the ring. -/
-theorem merminWagner_one_tendsto (hβ : 0 ≤ β) (hM0 : 0 < M) {ε : ℝ} (hε : 0 < ε) :
+theorem merminWagner_one_tendsto (hβ : 0 ≤ β) {ε : ℝ} (hε : 0 < ε) :
     ∃ δ > 0, ∀ h : ℝ, h ≠ 0 → |h| < δ → ∀ (L : ℕ) [NeZero L] (J : Site 1 L → Site 1 L → ℝ)
       (σ : Site 1 L → ℝ), (∀ x, |σ x| ≤ 1) → exchangeMoment J ≤ M →
       |magnetization n J h σ β| < ε := by
-  set C := 16 * π ^ 2 * β ^ 2 * M * (n / 2 * (n / 2 + 1)) ^ 3 with hC
-  have hC0 : 0 ≤ C := by
-    have := hM0.le
-    positivity
-  refine ⟨min (π ^ 2 * M * (n / 2 + 1)) (ε ^ 3 / (C + 1)), lt_min ?_ ?_, ?_⟩
+  -- a bound of the moment may be replaced by a positive one
+  obtain ⟨M', hM0, hMM⟩ : ∃ M' : ℝ, 0 < M' ∧ M ≤ M' :=
+    ⟨max M 1, one_pos.trans_le (le_max_right _ _), le_max_left _ _⟩
+  set C := 16 * π ^ 2 * β ^ 2 * M' * (n / 2 * (n / 2 + 1)) ^ 3 with hC
+  have hC0 : 0 ≤ C := by positivity
+  refine ⟨min (π ^ 2 * M' * (n / 2 + 1)) (ε ^ 3 / (C + 1)), lt_min ?_ ?_, ?_⟩
   · have := pi_pos
     positivity
   · exact div_pos (pow_pos hε 3) (by linarith)
   intro h hh0 hh L _ J σ hσ hM
-  have h1 := merminWagner_one n hβ hσ hM0 hM hh0 (hh.le.trans (min_le_left _ _))
+  have h1 := merminWagner_one n hβ hσ (hM.trans hMM) hh0 (hh.le.trans (min_le_left _ _))
   have h2 : |h| * (C + 1) < ε ^ 3 :=
     (lt_div_iff₀ (by linarith)).1 (hh.trans_le (min_le_right _ _))
   refine lt_of_pow_lt_pow_left₀ 3 hε.le (h1.trans_lt ?_)
@@ -274,22 +278,22 @@ theorem merminWagner_one_tendsto (hβ : 0 ≤ β) (hM0 : 0 < M) {ε : ℝ} (hε 
 
 /-- **No magnetic order in two dimensions**: the magnetization vanishes with the field, uniformly
 in the size of the torus. -/
-theorem merminWagner_two_tendsto (hβ : 0 ≤ β) (hM0 : 0 < M) {ε : ℝ} (hε : 0 < ε) :
+theorem merminWagner_two_tendsto (hβ : 0 ≤ β) {ε : ℝ} (hε : 0 < ε) :
     ∃ δ > 0, ∀ h : ℝ, h ≠ 0 → |h| < δ → ∀ (L : ℕ) [NeZero L] (J : Site 2 L → Site 2 L → ℝ)
       (σ : Site 2 L → ℝ), (∀ x, |σ x| ≤ 1) → exchangeMoment J ≤ M →
       |magnetization n J h σ β| < ε := by
-  set C := 8 * π ^ 2 * β * M * (n / 2 * (n / 2 + 1)) ^ 2 with hC
-  set D := 2 * π ^ 2 * M * (n / 2 + 1) with hD
-  have hC0 : 0 ≤ C := by
-    have := hM0.le
-    positivity
+  obtain ⟨M', hM0, hMM⟩ : ∃ M' : ℝ, 0 < M' ∧ M ≤ M' :=
+    ⟨max M 1, one_pos.trans_le (le_max_right _ _), le_max_left _ _⟩
+  set C := 8 * π ^ 2 * β * M' * (n / 2 * (n / 2 + 1)) ^ 2 with hC
+  set D := 2 * π ^ 2 * M' * (n / 2 + 1) with hD
+  have hC0 : 0 ≤ C := by positivity
   have hD0 : 0 < D := by
     have := pi_pos
     positivity
   set E := exp (C / ε ^ 2 + 1) with hE
   refine ⟨D / E, div_pos hD0 (exp_pos _), ?_⟩
   intro h hh0 hh L _ J σ hσ hM
-  have h1 := merminWagner_two n hβ hσ hM0 hM hh0
+  have h1 := merminWagner_two n hβ hσ hM0 (hM.trans hMM) hh0
   rw [← hC, ← hD] at h1
   have h2 : E < 1 + D / |h| := by
     have h3 : E < D / |h| := by
