@@ -15,6 +15,8 @@ The oscillator of `HarmonicOscillator/Basic.lean`.
 ## Main results
 - `positionOp_eq_ladder`, `momentumOp_eq_ladder`
 - `norm_sq_positionOp_eigenfunction`, `norm_sq_momentumOp_eigenfunction`
+- `positionOp_eigenfunction`, `positionOp_positionOp_eigenfunction`
+- `norm_sq_positionOp_positionOp_eigenfunction`: `⟨x⁴⟩ = ℓ⁴ (6n² + 6n + 3)/4`
 - `variance_position_eigenfunction`, `variance_momentum_eigenfunction`
 - `uncertainty_eigenfunction`, `uncertainty_groundState`
 
@@ -105,6 +107,99 @@ theorem inner_loweringOp_raisingOp_eigenfunction (n : ℕ) :
     rw [loweringOp_eigenfunction_succ, raisingOp_eigenfunction, map_smul, map_smul,
       inner_smul_left, inner_smul_right,
       inner_eigenfunction_of_ne o (by omega : n ≠ n + 1 + 1), mul_zero, mul_zero]
+
+/-- `x φₙ = ℓ (√n φₙ₋₁ + √(n+1) φₙ₊₁)/√2`. -/
+theorem positionOp_eigenfunction (n : ℕ) :
+    positionOp (eigenfunction o n)
+      = ((o.length : ℂ) / Real.sqrt 2)
+        • ((Real.sqrt n : ℂ) • eigenfunction o (n - 1)
+          + (Real.sqrt (n + 1) : ℂ) • eigenfunction o (n + 1)) := by
+  rw [positionOp_eq_ladder o, raisingOp_eigenfunction]
+  cases n with
+  | zero => simp [loweringOp_eigenfunction_zero]
+  | succ n => rw [loweringOp_eigenfunction_succ, Nat.add_sub_cancel, Nat.cast_succ]
+
+/-- `x² φₙ = (ℓ²/2) (√(n(n-1)) φₙ₋₂ + (2n+1) φₙ + √((n+1)(n+2)) φₙ₊₂)`. -/
+theorem positionOp_positionOp_eigenfunction (n : ℕ) :
+    positionOp (positionOp (eigenfunction o n))
+      = ((o.length : ℂ) / Real.sqrt 2) ^ 2
+        • (((Real.sqrt n * Real.sqrt (n - 1 : ℕ) : ℝ) : ℂ) • eigenfunction o (n - 2)
+          + ((2 * n + 1 : ℝ) : ℂ) • eigenfunction o n
+          + ((Real.sqrt (n + 1) * Real.sqrt (n + 2) : ℝ) : ℂ) • eigenfunction o (n + 2)) := by
+  have hsq : ∀ k : ℕ, (Real.sqrt k : ℂ) ^ 2 = k := fun k => by
+    rw [← Complex.ofReal_pow, Real.sq_sqrt k.cast_nonneg, Complex.ofReal_natCast]
+  have h1 : (Real.sqrt (n + 1) : ℂ) ^ 2 = n + 1 := by exact_mod_cast hsq (n + 1)
+  have h2 : ((n : ℝ) + 1 + 1) = n + 2 := by ring
+  rw [positionOp_eigenfunction o n, map_smul, map_add, map_smul, map_smul,
+    positionOp_eigenfunction o (n + 1), Nat.add_sub_cancel, Nat.cast_succ, h2]
+  cases n with
+  | zero =>
+    norm_num only [Nat.cast_zero, zero_add, Nat.zero_sub, Real.sqrt_zero, Real.sqrt_one,
+      Complex.ofReal_zero, Complex.ofReal_one, Complex.ofReal_mul, zero_smul, one_smul, zero_mul,
+      mul_zero]
+    module
+  | succ k =>
+    have hk : (Real.sqrt (k + 1 : ℕ) : ℂ) ^ 2 = k + 1 := by exact_mod_cast hsq (k + 1)
+    rw [positionOp_eigenfunction o (k + 1 - 1), Nat.add_sub_cancel,
+      show k + 1 - 2 = k - 1 from rfl]
+    cases k with
+    | zero =>
+      have h2' : (Real.sqrt 2 : ℂ) ^ 2 = 2 := by exact_mod_cast hsq 2
+      norm_num only [Nat.cast_zero, Nat.cast_one, zero_add, Nat.zero_sub, Nat.sub_self,
+        Real.sqrt_zero, Real.sqrt_one, Complex.ofReal_zero, Complex.ofReal_one,
+        Complex.ofReal_mul, zero_smul, one_smul, mul_zero, one_mul]
+      match_scalars
+      · linear_combination ((o.length : ℂ) / Real.sqrt 2) ^ 2 * h2'
+      · ring
+    | succ j =>
+      push_cast at hk h1 ⊢
+      match_scalars
+      · ring
+      · linear_combination ((o.length : ℂ) / Real.sqrt 2) ^ 2 * (hk + h1)
+      · ring
+
+/-- The norm of a combination of three stationary states. -/
+private theorem norm_sq_combination {i j k : ℕ} {a b c : ℝ} (hij : a = 0 ∨ i ≠ j)
+    (hik : a = 0 ∨ i ≠ k) (hjk : j ≠ k) :
+    ‖toL2 ((a : ℂ) • eigenfunction o i + (b : ℂ) • eigenfunction o j
+      + (c : ℂ) • eigenfunction o k)‖ ^ 2 = a ^ 2 + b ^ 2 + c ^ 2 := by
+  have e : ∀ (u v : ℕ) (x y : ℝ), x = 0 ∨ u ≠ v →
+      ⟪(x : ℂ) • toL2 (eigenfunction o u), (y : ℂ) • toL2 (eigenfunction o v)⟫_ℂ = 0 := by
+    rintro u v x y (rfl | h)
+    · simp
+    · rw [inner_smul_left, inner_smul_right, inner_eigenfunction_of_ne o h, mul_zero, mul_zero]
+  simp only [map_add, map_smul]
+  rw [@norm_add_sq ℂ, @norm_add_sq ℂ, inner_add_left, e i j a b hij, e i k a c hik,
+    e j k b c (Or.inr hjk)]
+  simp only [norm_smul, norm_toL2_eigenfunction, Complex.norm_real, Real.norm_eq_abs, mul_one,
+    sq_abs]
+  simp
+
+/-- **The fourth moment** of the position: `⟨x⁴⟩ = ℓ⁴ (6n² + 6n + 3)/4` in `φₙ`. -/
+theorem norm_sq_positionOp_positionOp_eigenfunction (n : ℕ) :
+    ‖toL2 (positionOp (positionOp (eigenfunction o n)))‖ ^ 2
+      = o.length ^ 4 * (6 * n ^ 2 + 6 * n + 3) / 4 := by
+  have hl : ‖((o.length : ℂ) / Real.sqrt 2) ^ 2‖ ^ 2 = o.length ^ 4 / 4 := by
+    rw [norm_pow, norm_div, Complex.norm_real, Complex.norm_real, Real.norm_of_nonneg
+      o.length_pos.le, Real.norm_of_nonneg (Real.sqrt_nonneg _), div_pow,
+      Real.sq_sqrt zero_le_two]
+    ring
+  have h0 : 2 ≤ n ∨ Real.sqrt n * Real.sqrt (n - 1 : ℕ) = 0 := by
+    match n with
+    | 0 => simp
+    | 1 => simp
+    | k + 2 => exact Or.inl (Nat.le_add_left _ _)
+  have ha : (Real.sqrt n * Real.sqrt (n - 1 : ℕ)) ^ 2 = n * (n - 1) := by
+    rw [mul_pow, Real.sq_sqrt n.cast_nonneg, Real.sq_sqrt (Nat.cast_nonneg _)]
+    cases n with
+    | zero => simp
+    | succ k => rw [Nat.add_sub_cancel, Nat.cast_succ, add_sub_cancel_right]
+  have hc : (Real.sqrt (n + 1) * Real.sqrt (n + 2)) ^ 2 = (n + 1) * (n + 2) := by
+    rw [mul_pow, Real.sq_sqrt (by positivity), Real.sq_sqrt (by positivity)]
+  rw [positionOp_positionOp_eigenfunction, map_smul, norm_smul, mul_pow, hl,
+    norm_sq_combination o (h0.symm.imp_right fun h => by omega)
+      (h0.symm.imp_right fun h => by omega) (by omega), ha, hc]
+  ring
 
 /-- `⟨x²⟩ = (ħ/(mω)) (n + 1/2)` in `φₙ`. -/
 theorem norm_sq_positionOp_eigenfunction (n : ℕ) :
