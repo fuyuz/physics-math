@@ -19,6 +19,8 @@ field of the incoming ones at `z = L`.
 
 `Crystals/Oscillators.lean` derives `ε` and `g` from charges on springs in a magnetic field.
 
+Not covered: waves in other directions than the magnetization, and the reflection at the faces.
+
 ## Main results
 - `eq_circular_of_isGyroWave`: the waves along `z` are circular with `n² = ε ± g`
 - `maxwellD_gyro`, `linear_rotation`: the rotation of linearly polarized light

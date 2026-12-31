@@ -13,6 +13,8 @@ the linearized modes stay bounded, and there are dark solitons.
 ## Physical assumptions
 Those of `Schrodinger.lean`. Stability is that of the **linearized** equation.
 
+Not covered: the nonlinear stage of the instability, stability of the solitons.
+
 ## Main results
 - `nls_perturbation`: what the linearized equation neglects
 - `isLinearized_mode`, `growthRate_sq_le`: the instability for `σ = 1` and its largest rate

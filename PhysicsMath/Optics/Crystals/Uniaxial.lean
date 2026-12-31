@@ -15,6 +15,8 @@ with `tan θ_S = (ε_o/ε_e) tan θ` to the axis.
 ## Physical assumptions
 Those of `Crystals/Basic.lean` with `D = εE`, `ε = diag(ε_o, ε_o, ε_e)`.
 
+Not covered: refraction at the surface of the crystal.
+
 ## Main results
 - `fresnelPolynomial_uniaxial`: Fresnel's equation factorizes
 - `isCrystalWave_ordinary`, `isCrystalWave_extraordinary`: the two waves

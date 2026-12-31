@@ -15,6 +15,8 @@ of Poincaré.
 Those of `Optics/Interfaces/`: Maxwell's equations in a homogeneous, isotropic, transparent medium
 with `D = εE` and `B = μH`.
 
+Not covered: beams of finite width, other directions of propagation than `z`.
+
 ## Main results
 - `isWave_jones`, `normalFlux_jones`: every Jones vector is a wave, and `S₀` measures its flux
 - `stokes_dotProduct_self`: `|S| = S₀`

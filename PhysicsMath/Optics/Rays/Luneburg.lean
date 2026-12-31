@@ -18,6 +18,8 @@ inside of the lens is described. Outside `n = 1`, and since `n = 1` also on the 
 without refraction: its direction at the rim is that of the beam. The parameter is that with
 `|r'| = n`.
 
+Not covered: the ray outside the lens, and the images formed by waves.
+
 ## Main results
 - `isRayOn_luneburgRay`: the ellipses are rays
 - `luneburg_focus`: they stay in the ball and arrive at `d`

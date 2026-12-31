@@ -16,6 +16,8 @@ Those of `Crystals/Basic.lean` with `D = εE`, `ε = diag(ε₀, ε₁, ε₂)`,
 are plane waves; the intensity pattern behind a slab, which needs beams of finite width, is not
 treated.
 
+Not covered: conical diffraction of a beam of finite width, and external conical refraction.
+
 ## Main results
 - `isCrystalWave_opticAxis`: along an optic axis every direction of `D` is allowed
 - `ray_opticAxis`: the direction of the energy for a given `D`

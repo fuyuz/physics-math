@@ -14,6 +14,9 @@ Those of `Crystals/Uniaxial.lean`, with principal indices that depend on the fre
 `m = n_o(ω)` is the ordinary index at `ω`, and `o = n_o(2ω)`, `e = n_e(2ω)` are the principal
 indices at `2ω`.
 
+Not covered: walk-off between the two rays, matching with two different waves of frequency
+`ω`.
+
 ## Main results
 - `exists_phaseMatching_iff`: a matching angle exists exactly if `m` lies between `o` and `e`
 - `phaseMatching_iff_sin_sq`: the angle

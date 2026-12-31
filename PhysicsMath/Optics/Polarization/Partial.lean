@@ -18,6 +18,8 @@ matrix**, a positive semidefinite Hermitian matrix, is an input: the statistics 
 fluctuations is not modelled. An ideal polarizer for the state `χ` transmits the intensity
 `χ† J χ`.
 
+Not covered: the statistics of the fluctuating field and the relation to its time averages.
+
 ## Main results
 - `posSemidef_iff`: `J ≥ 0` exactly if `|S| ≤ S₀`
 - `existsUnique_decomposition`: unpolarized plus completely polarized light

@@ -16,6 +16,8 @@ that a pulse does not spread by the choice of different rays in this way. For th
 ## Physical assumptions
 Geometrical optics in an isotropic medium with the index `n`, as in `Rays/Basic.lean`.
 
+Not covered: the travel time of the rays, and the modes of the wave equation.
+
 ## Main results
 - `isRayOn_sechRay`: the rays of the profile `n₀ sech αx`
 - `sechRay_periodic`, `sechRay_focus`: common period and common focal points

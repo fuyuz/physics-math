@@ -19,6 +19,8 @@ fills the whole space, and `n` goes to zero far away, which no material does.
 The parameter `t` is the optical length, `n |r'| = 1`; by `IsRayOn.comp` every ray can be given
 this parameter.
 
+Not covered: the images formed by waves.
+
 ## Main results
 - `isRayOn_fishEyeRay`: the stereographic images of great circles are rays with `n |r'| = 1`
 - `fishEyeRay_add_pi`: after the optical length `π` they are at `-r/|r|²`

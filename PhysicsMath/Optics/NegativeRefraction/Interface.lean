@@ -16,6 +16,8 @@ Those of `NegativeRefraction/Basic.lean` in two half-spaces, with the continuity
 `E` and `H` at the plane `z = 0`. Losses and dispersion are left out; the choice of the transmitted
 wave that carries energy away from the plane replaces a treatment of how the wave was switched on.
 
+Not covered: losses, dispersion, evanescent waves at a single surface.
+
 ## Main results
 - `phase_matching_signed`: the transmitted wave has the frequency and the tangential wave vector
   of the incident one

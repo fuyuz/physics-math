@@ -17,6 +17,8 @@ Lorentz's model of matter is an input: independent charges bound by isotropic ha
 without damping and without the fields of each other, and `D = E + N q r`. The magnetic field of
 the wave is neglected in the force.
 
+Not covered: damping, several resonances, and the fields of the charges on each other.
+
 ## Main results
 - `solvesOscillator_iff`: the equation for the amplitude of a harmonic motion
 - `displacement_of_oscillators`: `D = εE + ig ẑ × E`, with `ω_c = qB/m`,

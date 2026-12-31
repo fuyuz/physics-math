@@ -16,6 +16,8 @@ The macroscopic Maxwell equations with `H = B`. The **response of the material**
 describes it: a polarization that depends locally and instantaneously on the field, hence without
 dispersion; for the exact wave `D = (ε + χ|E|²)E`, where `E` is the real field.
 
+Not covered: the stability of the wave, dispersion of the susceptibilities.
+
 ## Main results
 - `quadratic_eq_zero_of_inversion`: no term of second order with inversion symmetry
 - `cos_sq_eq`, `cos_cube_eq`: the second and the third harmonic

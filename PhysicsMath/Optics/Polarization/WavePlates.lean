@@ -16,6 +16,9 @@ Those of `Polarization/Stokes.lean`. The action of the elements is an input that
 matrix. Reflections at the surfaces, losses and the phase that is common to both components are
 left out.
 
+Not covered: the dependence of the retardation on frequency and on the angle of incidence, and
+reflection at the faces of the plates.
+
 ## Main results
 - `stokes_retarder`: a retarder turns the sphere of Poincaré by `δ` about the first axis
 - `halfWave_linearJones`: a half-wave plate at `α` turns linear polarization at `β` into `2α - β`

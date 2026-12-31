@@ -18,6 +18,8 @@ equation (`Schrodinger.lean`); near a collapse it ceases to describe light. The 
 assumed to be smooth and to decay, with all derivatives, faster than every power of the distance
 from the axis, uniformly for bounded `z` (`IsRapid`). Existence of solutions is not treated.
 
+Not covered: existence of solutions, and of a solution with `H < 0` for short times.
+
 ## Main results
 - `IsBeam.power_eq`, `IsBeam.momentum_eq`, `IsBeam.energy_eq`
 - `IsBeam.hasDerivAt_variance`, `IsBeam.hasDerivAt_variance_rate`

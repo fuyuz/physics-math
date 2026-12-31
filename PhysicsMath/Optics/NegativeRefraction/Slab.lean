@@ -19,6 +19,8 @@ One component with the transverse wave number `q` is treated, with `q² + β² =
 normal wave number, real for a propagating wave and `iκ` for a decaying one. Behind the slab there
 is only the wave that goes on in the direction `β`; this is the radiation condition.
 
+Not covered: a source and its field as a superposition of components.
+
 ## Main results
 - `slab_iff`: the conditions at both faces have exactly one solution, without reflection
 - `slab_image`: the field behind at `z = 2d - a` equals the incident field at `z = -a`

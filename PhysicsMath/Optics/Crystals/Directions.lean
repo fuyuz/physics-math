@@ -14,6 +14,8 @@ of the projection of `ε⁻¹` to the plane orthogonal to `s`, with the eigenval
 ## Physical assumptions
 Those of `Crystals/Basic.lean` with `D = εE`.
 
+Not covered: the direction of the rays in a general crystal and refraction at its surface.
+
 ## Main results
 - `exists_two_crystalWaves`: two values of `n²` (possibly equal) with orthogonal `D`
 - `sq_eq_of_isCrystalWave`: there are no other values

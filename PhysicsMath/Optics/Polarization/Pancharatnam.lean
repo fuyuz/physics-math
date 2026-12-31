@@ -18,6 +18,8 @@ spherical triangle.
 ## Physical assumptions
 Those of `Polarization/Stokes.lean`.
 
+Not covered: the relation to the solid angle of the triangle, and the phase along continuous paths.
+
 ## Main results
 - `bargmann_eq`: the product for amplitudes of any intensity
 - `bargmann_eq_of_unit`: the formula for unit amplitudes

@@ -18,6 +18,9 @@ Geometrical optics in an isotropic medium: the **ray equation** is an input that
 limit of short waves (`Rays/Eikonal.lean` relates it to the wave equation, `Rays/Fermat.lean` to
 the principle of stationary optical length). Dispersion, absorption and polarization are left out.
 
+Not covered: the derivation from Maxwell's equations, caustics, and reflection and refraction
+at jumps of the index.
+
 ## Main definitions
 - `IsRayOn`: the ray equation
 

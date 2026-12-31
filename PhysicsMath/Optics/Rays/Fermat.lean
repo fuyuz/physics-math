@@ -15,6 +15,8 @@ the statement follows from the equation of Euler and Lagrange.
 index `n` that is twice continuously differentiable on an open set. Stationary means that the
 first derivative under variations vanishes; it need not be a minimum.
 
+Not covered: whether a stationary path is a minimum.
+
 ## Main definitions
 - `opticalLagrangian`: its action is the optical length
 

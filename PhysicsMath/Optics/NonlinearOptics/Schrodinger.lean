@@ -21,6 +21,8 @@ the single term `∂_z² A` (`helmholtz_defect_nonlinear`). For pulses in a fibr
 along the fibre, `t` the time in the frame that moves with the group velocity, and `σ` the sign of
 the anomalous (`+1`) or normal (`-1`) dispersion.
 
+Not covered: existence and uniqueness for general initial data, several solitons.
+
 ## Main results
 - `helmholtz_defect_nonlinear`: what the paraxial equation neglects
 - `IsNLS.galilean`: a Galilean symmetry

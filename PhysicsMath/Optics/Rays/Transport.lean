@@ -17,6 +17,8 @@ divergence: the intensity follows the rays.
 A monochromatic scalar wave in a medium with the index `n`, `(Δ + k²n²)U = 0` (an input that
 describes the system; for light it neglects the coupling of the polarizations).
 
+Not covered: an asymptotic expansion in `1/k` that solves the wave equation up to a given order.
+
 ## Main results
 - `wave_operator_mul_phase`: the identity
 - `norm_wave_operator_of_eikonal_transport`: the error for solutions of both equations

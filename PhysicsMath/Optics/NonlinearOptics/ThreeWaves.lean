@@ -19,6 +19,8 @@ proportional to the number of photons per time and area: `a₁' = ig a₃ā₂ e
 `a₂' = ig a₃ā₁ e^{-iΔz}`, `a₃' = ig a₁a₂ e^{iΔz}`. For the amplifier the depletion of the pump
 is neglected: `a' = ig b̄ e^{iΔz}`, `b' = ig ā e^{iΔz}`, where `g` contains the pump.
 
+Not covered: the derivation of the equations; solutions with pump depletion.
+
 ## Main results
 - `IsThreeWave.manleyRowe`, `IsThreeWave.energy_eq`
 - `IsParametric.gain`: `|a|² = |a₀|²(1 + (g/G)² sinh² Gz)`, `G² = g² - Δ²/4 > 0`

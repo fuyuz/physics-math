@@ -15,6 +15,8 @@ in a transparent medium with `μ = 1`. The **response of the material** is an in
 it: here `D = εE` with a real symmetric positive definite matrix `ε`, the same at every place,
 without dispersion (or at one frequency), losses or spatial dispersion.
 
+Not covered: dispersion, absorption, magnetic anisotropy.
+
 ## Main definitions
 - `MaxwellD`: Maxwell's equations for `E, B, D` with `H = B`
 - `IsDisplacementWave`: the conditions on the amplitudes of a plane wave

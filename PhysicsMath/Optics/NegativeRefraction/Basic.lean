@@ -16,6 +16,8 @@ wave, which is an input. Materials with `ε, μ < 0` are dispersive and absorb; 
 For negative constants the equations hold for one frequency only, so only fields of one frequency
 have a meaning here.
 
+Not covered: dispersion, absorption, the energy density.
+
 ## Main definitions
 - `MaxwellSigned`, `IsSignedWave`, `meanFlux`
 

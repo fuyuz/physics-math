@@ -21,6 +21,9 @@ of second order are an input. They are an approximation of Maxwell's equations t
 second derivatives of the amplitudes, the backward waves and the other harmonics, and they are
 normalized so that `|A₁|² + |A₂|²` is proportional to the energy flux.
 
+Not covered: the derivation of the equations for the amplitudes; the case of
+depletion with `Δ ≠ 0`.
+
 ## Main results
 - `IsSecondHarmonic.energy_eq`: conservation of energy
 - `IsSecondHarmonic.hamiltonian_eq`: a second conserved quantity

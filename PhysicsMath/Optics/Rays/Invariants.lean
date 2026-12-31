@@ -13,6 +13,8 @@ medium with spherical symmetry it is Bouguer's invariant `n r sin φ`.
 ## Physical assumptions
 Geometrical optics in an isotropic medium with the index `n`, as in `Rays/Basic.lean`.
 
+Not covered: reflection at the turning point as a wave.
+
 ## Main results
 - `IsRayOn.inner_momentum_eq`: the conservation law for a symmetry `x ↦ Ax + b`
 - `IsRayOn.snell`, `IsRayOn.turningPoint_iff`: layered media

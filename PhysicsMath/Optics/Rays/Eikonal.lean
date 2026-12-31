@@ -15,6 +15,8 @@ with the same ends that stays where `S` is defined has a smaller optical length.
 Geometrical optics in an isotropic medium: the **eikonal equation** `|∇S| = n` is an input. It is
 the leading order of the wave equation for short waves (`Rays/Transport.lean`).
 
+Not covered: the existence of solutions of the eikonal equation, caustics.
+
 ## Main definitions
 - `IsEikonalOn`: the eikonal equation
 

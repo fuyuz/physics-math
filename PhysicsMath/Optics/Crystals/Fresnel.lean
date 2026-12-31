@@ -15,6 +15,8 @@ directions up to sign, the optic axes.
 ## Physical assumptions
 Those of `Crystals/Basic.lean` with `D = εE` and a diagonal `ε`.
 
+Not covered: refraction at a surface of the crystal.
+
 ## Main results
 - `exists_isCrystalWave_iff`: a nonzero wave exists exactly if Fresnel's equation holds
 - `fresnel_factorization`: the two roots and where they lie
