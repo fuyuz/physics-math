@@ -115,6 +115,10 @@ The goal is to start from as few physical assumptions as possible and to derive 
 | Relaxation of a gas to the local Maxwell distribution within a given time (Bhatnagar, Gross and Krook) | The same laws; to first order in that time, the Newtonian viscous stress with `μ = pτ` and Fourier's law |
 | Balance of mass, momentum and angular momentum, with a linear isotropic material | Euler's equation and the Navier–Stokes equations |
 | The Navier–Stokes equations of an incompressible fluid between two plates to which it sticks (inputs that describe the system), for every smooth solution | The long-time mean of the dissipation in the flow driven by a moving plate is at most `U³/(8√2 h)`, a bound without the viscosity, for `Re ≥ 8√2` (Doering and Constantin); disturbances of any size die out for `Re < 2√2 π² ≈ 27.9` (Serrin); without viscosity, a flow with a growing mode has an inflection point (Rayleigh, Fjørtoft) and its growth is bounded (Howard) |
+| The equations of slow flow around a ball at rest, without the inertia of the fluid (an approximation); the Navier–Stokes equations in a round tube and between two close plates | A flow around the ball that solves them, with the drag `6πμaU` (Stokes), the speed of a sinking ball, and the diffusion constant `T/6πμa` of a small Brownian ball; the flux `πGR⁴/8μ` through a tube (Hagen and Poiseuille); the mean flow `−(b²/12μ) ∇p` between the plates (Hele-Shaw) |
+| The equations for the moments of a dissolved substance in the flow between two plates; Darcy's law with a front between two fluids, linearized; the equation `∂_t u = ∂_x² (u^m)` of a gas in a porous medium (inputs that describe the system) | The substance spreads along the channel with the diffusivity `D (1 + (2/105) (Uh/D)²)` for large times (Taylor and Aris); the front is unstable exactly if the less viscous fluid pushes, with the wave that grows fastest (Saffman and Taylor); the solution of Barenblatt with its sharp front, as a weak solution |
+| A model of the cascade of energy in turbulence with one number for each scale (an input, not derived from the equations of a fluid) | Without friction, a stationary state with the exponent `1/3` of Kolmogorov, where the work of the force disappears into ever smaller scales, and its uniqueness among positive states that do not grow faster than exponentially; the balance of energy above Onsager's threshold `1/3`, which cannot be lowered if a force acts |
+| The induction equation of a moving conductor with resistance, for a given flow; the equation of the mean field with the effect α; the equations of Bullard's disc (inputs that describe the system) | In a periodic cell a flow that stretches too slowly is no dynamo, and the potential of a plane field dies out in every plane incompressible flow, so that no steady field is left; force-free waves that grow for `0 < k < α/η`; the disc has two steady currents, but no other motion with a current comes to rest there |
 | A fluid layer heated from below in the approximation of Boussinesq (an input that describes the system), for every smooth solution | Motions of any size die out below the Rayleigh number `27π⁴/4`, except for a uniform drift between free walls; the long-time mean of the heat transport is at most `(3√3/(16√2)) √Ra − ½` times that of conduction for `Ra ≥ 128/3`; the equations of Lorenz from three modes, with the one term that they neglect |
 | The equation of continuity and Euler's equation with an equation of state, for a family of small disturbances of a fluid at rest; for strings, pipes, resonators and walls the wave equation with idealized ends, for horns the equation of Webster (inputs that describe the system) | The equations of sound as the first order, with the speed `c² = dp/dρ` (Laplace's value for air, 343 m/s); the tones of strings and pipes, the motion of a plucked string; Helmholtz's resonator; reflection at a surface, the mass law of walls; the power of a ball that pulsates or oscillates; Doppler's effect and Mach's cone from signals of constant speed; the cutoff of an exponential horn |
 | The equations of continuity and Euler for a gas with `p = Kρ^γ` along one direction (an input that describes the system) | The invariants of Riemann; a simple wave with a falling part breaks, however weak it is, and not later than a time that follows from its slope |
@@ -399,10 +403,13 @@ PhysicsMath/
 │   ├── Ideal/                       Euler's equation, Bernoulli's and Kelvin's theorems, hydrostatics
 │   ├── Interfaces/                  water waves, Rayleigh–Taylor and Kelvin–Helmholtz instability
 │   ├── Layers/                      viscous flow between two walls
+│   ├── PorousMedia/                 Hele-Shaw's cell and Darcy's law, fingers of Saffman and Taylor, Barenblatt's solution
 │   ├── Rotating/                    rotating frame, geostrophic flow, Ekman's layer, waves, Eady's instability
 │   ├── ShearFlows/                  bounds on dissipation, stability of parallel flows
 │   ├── Shocks/                      conservation laws, Rankine–Hugoniot, Burgers' equation
+│   ├── SlowFlows/                   Stokes' law, sinking balls, flow through a tube, dispersion of Taylor and Aris
 │   ├── Sound/                       waves from Euler's equation, strings and pipes, resonators, walls, sources, bubbles
+│   ├── Turbulence/                  a model of the cascade of energy, Onsager's threshold in it
 │   └── Viscous/                     Navier–Stokes equations, viscous dissipation
 ├── GaugeTheory/
 │   ├── Instantons/                  self-dual fields, the bound of the action, the instanton, the vacuum angle
@@ -456,6 +463,7 @@ PhysicsMath/
 │   └── WeakBosons/                  decays of the W, Z and Higgs bosons and the top quark, the Z resonance, limits of unitarity
 ├── PlasmaPhysics/
 │   ├── ColdPlasma/                  plasma oscillations, light in a plasma, two-stream instability
+│   ├── Dynamos/                     induction with resistance, slow and plane flows without a dynamo, mean field, Bullard's disc
 │   ├── LandauDamping/               linearized Vlasov equation, phase mixing, damping, Penrose's criterion
 │   ├── Magnetohydrodynamics/        frozen-in field, helicity, Alfvén and magnetosonic waves
 │   └── Screening/                   Debye length, the screened potential
@@ -615,4 +623,4 @@ Planned fields are included. A directory is created when its first file is writt
 | `NuclearPhysics/` | Nuclear physics: single files, `BetaDecay/`, `ChainReactions/`, `DoubleBeta/`, `Fission/`, `Pairing/` |
 | `CondensedMatter/` | Condensed matter |
 | `SoftMatter/` | `LiquidCrystals/`, `Polymers/`, `PolymerDynamics/`, `Colloids/`, `Electrolytes/`, `LiquidSurfaces/`, `Jamming/`, `Granular/` |
-| `PlasmaPhysics/` | `Screening/`, `ColdPlasma/`, `LandauDamping/`, `Magnetohydrodynamics/` |
+| `PlasmaPhysics/` | `Screening/`, `ColdPlasma/`, `LandauDamping/`, `Magnetohydrodynamics/`, `Dynamos/` |

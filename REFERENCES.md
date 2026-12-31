@@ -1253,6 +1253,10 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | H. Alfvén, *Existence of electromagnetic-hydrodynamic waves*, [Nature 150, 405 (1942)](https://doi.org/10.1038/150405d0) | Magnetohydrodynamics: `PlasmaPhysics/Magnetohydrodynamics/` | bibliographic data only |
 | W. M. Elsasser, *The hydromagnetic equations*, [Phys. Rev. 79, 183 (1950)](https://doi.org/10.1103/PhysRev.79.183) | The symmetric form of the equations | bibliographic data only |
 | L. Woltjer, *A theorem on force-free magnetic fields*, [Proc. Natl. Acad. Sci. USA 44, 489 (1958)](https://doi.org/10.1073/pnas.44.6.489) | Helicity | bibliographic data only |
+| T. G. Cowling, *The Magnetic Field of Sunspots*, [Mon. Not. R. Astron. Soc. 94, 39 (1933)](https://doi.org/10.1093/mnras/94.1.39); Ya. B. Zeldovich, *The magnetic field in the two-dimensional motion of a conducting turbulent liquid*, Sov. Phys. JETP 4, 460 (1957) | `PlasmaPhysics/Dynamos/PlaneField.lean`, `PlaneFieldDecay.lean`; Cowling's theorem for axisymmetric fields is not covered | bibliographic data only |
+| G. Backus, *A class of self-sustaining dissipative spherical dynamos*, [Ann. Phys. 4, 372 (1958)](https://doi.org/10.1016/0003-4916%2858%2990054-X) | The bound for slow flows, here in a periodic cell: `PlasmaPhysics/Dynamos/EnergyBound.lean` | bibliographic data only |
+| M. Steenbeck, F. Krause, K.-H. Rädler, *Berechnung der mittleren Lorentz-Feldstärke v × B für ein elektrisch leitendes Medium in turbulenter, durch Coriolis-Kräfte beeinflußter Bewegung*, [Z. Naturforsch. A 21, 369 (1966)](https://doi.org/10.1515/zna-1966-0401) | `PlasmaPhysics/Dynamos/MeanField.lean` | bibliographic data only |
+| E. C. Bullard, *The stability of a homopolar dynamo*, [Math. Proc. Camb. Phil. Soc. 51, 744 (1955)](https://doi.org/10.1017/S0305004100030814) | `PlasmaPhysics/Dynamos/Bullard.lean` | bibliographic data only |
 
 ### Shocks and growing interfaces
 
@@ -1280,6 +1284,19 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | W. Thomson (Lord Kelvin), *Hydrokinetic solutions and observations*, [Philos. Mag. 42, 362 (1871)](https://doi.org/10.1080/14786447108640585) | Wind over water: `FluidDynamics/Interfaces/` | bibliographic data only |
 | G. I. Taylor, *The instability of liquid surfaces when accelerated in a direction perpendicular to their planes. I*, [Proc. R. Soc. Lond. A 201, 192 (1950)](https://doi.org/10.1098/rspa.1950.0052) | A heavy fluid above a light one | bibliographic data only |
 | B. Saltzman, *Finite Amplitude Free Convection as an Initial Value Problem—I*, [J. Atmos. Sci. 19, 329 (1962)](https://doi.org/10.1175/1520-0469%281962%29019%3C0329:FAFCAA%3E2.0.CO;2) | The modes from which Lorenz took three | bibliographic data only |
+
+### Slow flows, porous media and the cascade of energy
+
+| Source | Used for | Read |
+|---|---|---|
+| G. G. Stokes, *On the Effect of the Internal Friction of Fluids on the Motion of Pendulums*, Trans. Camb. Phil. Soc. 9, part II, 8 (1851) | `FluidDynamics/SlowFlows/StokesBall.lean`, `SettlingBall.lean` | bibliographic data only |
+| G. I. Taylor, *Dispersion of soluble matter in solvent flowing slowly through a tube*, [Proc. R. Soc. Lond. A 219, 186 (1953)](https://doi.org/10.1098/rspa.1953.0139); R. Aris, *On the dispersion of a solute in a fluid flowing through a tube*, [Proc. R. Soc. Lond. A 235, 67 (1956)](https://doi.org/10.1098/rspa.1956.0065) | `FluidDynamics/SlowFlows/ChannelMoments.lean`, `TaylorDispersion.lean`, for two plates | bibliographic data only |
+| H. S. Hele-Shaw, *Flow of Water*, [Nature 58, 520 (1898)](https://doi.org/10.1038/058520a0) | `FluidDynamics/PorousMedia/HeleShaw.lean` | bibliographic data only |
+| P. G. Saffman, G. I. Taylor, *The penetration of a fluid into a porous medium or Hele-Shaw cell containing a more viscous liquid*, [Proc. R. Soc. Lond. A 245, 312 (1958)](https://doi.org/10.1098/rspa.1958.0085) | `FluidDynamics/PorousMedia/SaffmanTaylor.lean` | bibliographic data only |
+| R. E. Pattle, *Diffusion from an instantaneous point source with a concentration-dependent coefficient*, [Q. J. Mech. Appl. Math. 12, 407 (1959)](https://doi.org/10.1093/qjmam/12.4.407) | `FluidDynamics/PorousMedia/Barenblatt.lean` | bibliographic data only |
+| A. N. Kolmogorov, *The local structure of turbulence in incompressible viscous fluid for very large Reynolds numbers* (1941), [Proc. R. Soc. Lond. A 434, 9 (1991)](https://doi.org/10.1098/rspa.1991.0075); N. H. Katz, N. Pavlović, *Finite time blow-up for a dyadic model of the Euler equations*, [Trans. Am. Math. Soc. 357, 695 (2005)](https://doi.org/10.1090/S0002-9947-04-03532-9) | `FluidDynamics/Turbulence/ShellModel.lean` | bibliographic data only |
+| A. Cheskidov, S. Friedlander, N. Pavlović, *Inviscid dyadic model of turbulence: The fixed point and Onsager's conjecture*, [J. Math. Phys. 48, 065503 (2007)](https://doi.org/10.1063/1.2395917) | `FluidDynamics/Turbulence/` | bibliographic data only |
+| L. Onsager, *Statistical hydrodynamics*, [Nuovo Cimento 6, 279 (1949)](https://doi.org/10.1007/BF02780991); P. Constantin, W. E, E. S. Titi, *Onsager's conjecture on the energy conservation for solutions of Euler's equation*, [Commun. Math. Phys. 165, 207 (1994)](https://doi.org/10.1007/BF02099744); P. Isett, *A proof of Onsager's conjecture*, [Ann. of Math. 188, 871 (2018)](https://doi.org/10.4007/annals.2018.188.3.4) | The threshold in `FluidDynamics/Turbulence/ShellOnsager.lean`; the theorems for the equations of Euler are not covered | bibliographic data only |
 
 ### Sound
 

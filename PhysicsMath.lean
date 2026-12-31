@@ -818,6 +818,9 @@ public import PhysicsMath.FluidDynamics.Interfaces.Disturbance
 public import PhysicsMath.FluidDynamics.Interfaces.Instabilities
 public import PhysicsMath.FluidDynamics.Interfaces.WaterWaves
 public import PhysicsMath.FluidDynamics.Layers.Flow
+public import PhysicsMath.FluidDynamics.PorousMedia.Barenblatt
+public import PhysicsMath.FluidDynamics.PorousMedia.HeleShaw
+public import PhysicsMath.FluidDynamics.PorousMedia.SaffmanTaylor
 public import PhysicsMath.FluidDynamics.Rotating.Adjustment
 public import PhysicsMath.FluidDynamics.Rotating.Balance
 public import PhysicsMath.FluidDynamics.Rotating.BarotropicInstability
@@ -851,6 +854,12 @@ public import PhysicsMath.FluidDynamics.Shocks.ConservationLaw
 public import PhysicsMath.FluidDynamics.Shocks.RankineHugoniot
 public import PhysicsMath.FluidDynamics.Shocks.ShockProfile
 public import PhysicsMath.FluidDynamics.Shocks.SmallViscosity
+public import PhysicsMath.FluidDynamics.SlowFlows.ChannelMoments
+public import PhysicsMath.FluidDynamics.SlowFlows.ChannelMomentsExample
+public import PhysicsMath.FluidDynamics.SlowFlows.PipeFlow
+public import PhysicsMath.FluidDynamics.SlowFlows.SettlingBall
+public import PhysicsMath.FluidDynamics.SlowFlows.StokesBall
+public import PhysicsMath.FluidDynamics.SlowFlows.TaylorDispersion
 public import PhysicsMath.FluidDynamics.Sound.Absorption.Kirchhoff
 public import PhysicsMath.FluidDynamics.Sound.Absorption.Viscous
 public import PhysicsMath.FluidDynamics.Sound.Acoustics
@@ -875,6 +884,8 @@ public import PhysicsMath.FluidDynamics.Sound.Strings.Plucked
 public import PhysicsMath.FluidDynamics.Sound.Strings.StandingWaves
 public import PhysicsMath.FluidDynamics.Sound.Walls.Interface
 public import PhysicsMath.FluidDynamics.Sound.Walls.Partitions
+public import PhysicsMath.FluidDynamics.Turbulence.ShellModel
+public import PhysicsMath.FluidDynamics.Turbulence.ShellOnsager
 public import PhysicsMath.FluidDynamics.Viscous.BalanceLaws
 public import PhysicsMath.FluidDynamics.Viscous.Energy
 public import PhysicsMath.FluidDynamics.Viscous.Examples.ShearFlow
@@ -1256,6 +1267,7 @@ public import PhysicsMath.Mathematics.InverseBranch
 public import PhysicsMath.Mathematics.InverseCubeIntegrals
 public import PhysicsMath.Mathematics.InverseDistanceExpansion
 public import PhysicsMath.Mathematics.InverseOnOpen
+public import PhysicsMath.Mathematics.InverseRadiusDerivatives
 public import PhysicsMath.Mathematics.InverseSqrtExpansion
 public import PhysicsMath.Mathematics.InverseSqrtIntegrals
 public import PhysicsMath.Mathematics.InverseSquareForm
@@ -1308,6 +1320,7 @@ public import PhysicsMath.Mathematics.LightConeFarField
 public import PhysicsMath.Mathematics.LineGraphMatrix
 public import PhysicsMath.Mathematics.LinearComparison
 public import PhysicsMath.Mathematics.LinearFormAverage
+public import PhysicsMath.Mathematics.LinearGrowth
 public import PhysicsMath.Mathematics.LinearODE
 public import PhysicsMath.Mathematics.LinearODENonvanishing
 public import PhysicsMath.Mathematics.LinearODEUnique
@@ -1355,6 +1368,7 @@ public import PhysicsMath.Mathematics.MountainPass
 public import PhysicsMath.Mathematics.MovingTwoBodyPhaseSpace
 public import PhysicsMath.Mathematics.MultiplicationOperator
 public import PhysicsMath.Mathematics.NegMulLog
+public import PhysicsMath.Mathematics.NeumannHeatDecay
 public import PhysicsMath.Mathematics.NewtonPotential
 public import PhysicsMath.Mathematics.NewtonPotentialGradient
 public import PhysicsMath.Mathematics.NoiseChain
@@ -1401,6 +1415,7 @@ public import PhysicsMath.Mathematics.PeriodicHeat
 public import PhysicsMath.Mathematics.PeriodicLinearEquation
 public import PhysicsMath.Mathematics.PeriodicModulatedMean
 public import PhysicsMath.Mathematics.PeriodicPhase
+public import PhysicsMath.Mathematics.PeriodicPoincare
 public import PhysicsMath.Mathematics.PeriodicSums
 public import PhysicsMath.Mathematics.PeriodicZeroSigns
 public import PhysicsMath.Mathematics.PermutationSumFour
@@ -1450,6 +1465,7 @@ public import PhysicsMath.Mathematics.PosSemidefMatrix
 public import PhysicsMath.Mathematics.PositiveCauchySchwarz
 public import PhysicsMath.Mathematics.PositiveInvariance
 public import PhysicsMath.Mathematics.PositiveOperators
+public import PhysicsMath.Mathematics.PositivePartRpow
 public import PhysicsMath.Mathematics.PositivePowers
 public import PhysicsMath.Mathematics.PositiveRecurrence
 public import PhysicsMath.Mathematics.PositiveSpectrum
@@ -1607,6 +1623,7 @@ public import PhysicsMath.Mathematics.SolidHarmonics
 public import PhysicsMath.Mathematics.Sommerfeld
 public import PhysicsMath.Mathematics.SortedRoots
 public import PhysicsMath.Mathematics.SpacetimeOperators
+public import PhysicsMath.Mathematics.SpatialCurlCurl
 public import PhysicsMath.Mathematics.SpecialUnitaryElements
 public import PhysicsMath.Mathematics.SpecialUnitaryThree
 public import PhysicsMath.Mathematics.SpectralGroup
@@ -2064,6 +2081,12 @@ public import PhysicsMath.ParticlePhysics.WeakBosons.ZResonance
 public import PhysicsMath.PlasmaPhysics.ColdPlasma.Basic
 public import PhysicsMath.PlasmaPhysics.ColdPlasma.TwoStream
 public import PhysicsMath.PlasmaPhysics.ColdPlasma.Waves
+public import PhysicsMath.PlasmaPhysics.Dynamos.Bullard
+public import PhysicsMath.PlasmaPhysics.Dynamos.EnergyBound
+public import PhysicsMath.PlasmaPhysics.Dynamos.Induction
+public import PhysicsMath.PlasmaPhysics.Dynamos.MeanField
+public import PhysicsMath.PlasmaPhysics.Dynamos.PlaneField
+public import PhysicsMath.PlasmaPhysics.Dynamos.PlaneFieldDecay
 public import PhysicsMath.PlasmaPhysics.LandauDamping.Basic
 public import PhysicsMath.PlasmaPhysics.LandauDamping.Lorentzian
 public import PhysicsMath.PlasmaPhysics.LandauDamping.Penrose
