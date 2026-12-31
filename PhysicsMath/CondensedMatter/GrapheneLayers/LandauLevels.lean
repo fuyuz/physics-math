@@ -88,6 +88,45 @@ private theorem exists_number_state (h₁ : 0 < L₁) (h₂ : 0 < L₂)
   rw [e, e'] at hu
   exact add_right_cancel (smul_right_injective _ hw hu)
 
+/-- A quadratic equation `α N² x + β N x + δ x = 0` for the number operator `N = a† a`, `x ≠ 0`,
+has a natural number as a root. -/
+private theorem exists_natCast_root (h₁ : 0 < L₁) (h₂ : 0 < L₂)
+    {x : torusStates p L₁ L₂ θ₁ θ₂} (x0 : x ≠ 0) {α β δ : ℂ} (hα : α ≠ 0)
+    (h : α • (torusRaise p L₁ L₂ θ₁ θ₂ * torusLower p L₁ L₂ θ₁ θ₂)
+          ((torusRaise p L₁ L₂ θ₁ θ₂ * torusLower p L₁ L₂ θ₁ θ₂) x)
+        + β • (torusRaise p L₁ L₂ θ₁ θ₂ * torusLower p L₁ L₂ θ₁ θ₂) x + δ • x = 0) :
+    ∃ n : ℕ, α * (n : ℂ) ^ 2 + β * n + δ = 0 := by
+  set M : Module.End ℂ (torusStates p L₁ L₂ θ₁ θ₂) :=
+    torusRaise p L₁ L₂ θ₁ θ₂ * torusLower p L₁ L₂ θ₁ θ₂ with hM
+  obtain ⟨s, hs⟩ := IsAlgClosed.exists_pow_nat_eq (β ^ 2 - 4 * α * δ) (n := 2) two_pos
+  set ν₁ : ℂ := (-β + s) / (2 * α) with hν₁
+  set ν₂ : ℂ := (-β - s) / (2 * α) with hν₂
+  have sum : α * (ν₁ + ν₂) = -β := by
+    rw [hν₁, hν₂]
+    field_simp
+    ring
+  have prod : α * (ν₁ * ν₂) = δ := by
+    rw [hν₁, hν₂]
+    field_simp
+    linear_combination (-1 : ℂ) * hs
+  have factor : M (M x + (-ν₂) • x) = ν₁ • (M x + (-ν₂) • x) := by
+    refine smul_right_injective _ hα ?_
+    change α • _ = α • _
+    rw [map_add, map_smul]
+    have s1 := congrArg (fun z => z • M x) sum
+    have s2 := congrArg (fun z => z • x) prod
+    linear_combination (norm := module) h - s1 + s2
+  obtain ⟨n, hn⟩ : ∃ n : ℕ, ν₁ = n ∨ ν₂ = n := by
+    by_cases h0 : M x + (-ν₂) • x = 0
+    · have h' : M x = ν₂ • x := by linear_combination (norm := module) h0
+      obtain ⟨n, hn⟩ := eq_natCast_of_number h₁ h₂ x0 h'
+      exact ⟨n, Or.inr hn⟩
+    · obtain ⟨n, hn⟩ := eq_natCast_of_number h₁ h₂ h0 factor
+      exact ⟨n, Or.inl hn⟩
+  have z : α * (((n : ℂ) - ν₁) * ((n : ℂ) - ν₂)) = 0 := by
+    rcases hn with h | h <;> rw [h] <;> ring
+  exact ⟨n, by linear_combination z + (n : ℂ) * sum - prod⟩
+
 /-! ### One layer -/
 
 /-- **The energies of one layer**: `E² = c² n`. -/
@@ -271,40 +310,8 @@ theorem exists_two_layer_eigenvector_iff (h₁ : 0 < L₁) (h₂ : 0 < L₂)
       rw [map_smul, map_add, map_smul, map_smul] at eM
       linear_combination (norm := module)
         c ^ 2 • eM - ((γ : ℂ) * E) • r2 - E ^ 2 • ey
-    obtain ⟨s, hs⟩ := IsAlgClosed.exists_pow_nat_eq (c ^ 4 + 4 * (γ : ℂ) ^ 2 * E ^ 2)
-      (n := 2) two_pos
-    set ν₁ : ℂ := (2 * E ^ 2 - c ^ 2 + s) / (2 * c ^ 2) with hν₁
-    set ν₂ : ℂ := (2 * E ^ 2 - c ^ 2 - s) / (2 * c ^ 2) with hν₂
-    have sum : c ^ 4 * (ν₁ + ν₂) = -(c ^ 2 * (c ^ 2 - 2 * E ^ 2)) := by
-      rw [hν₁, hν₂]
-      field_simp
-      ring
-    have prod : c ^ 4 * (ν₁ * ν₂) = E ^ 4 - E ^ 2 * c ^ 2 - (γ : ℂ) ^ 2 * E ^ 2 := by
-      rw [hν₁, hν₂]
-      field_simp
-      linear_combination (-1 : ℂ) * hs
-    have factor : M (M x + (-ν₂) • x) = ν₁ • (M x + (-ν₂) • x) := by
-      refine smul_right_injective _ (pow_ne_zero 4 c0) ?_
-      change c ^ 4 • _ = c ^ 4 • _
-      rw [map_add, map_smul]
-      have s1 := congrArg (fun z => z • M x) sum
-      have s2 := congrArg (fun z => z • x) prod
-      linear_combination (norm := module) quad - s1 + s2
-    have key : ∃ n : ℕ, ν₁ = n ∨ ν₂ = n := by
-      by_cases h : M x + (-ν₂) • x = 0
-      · have h' : M x = ν₂ • x := by linear_combination (norm := module) h
-        obtain ⟨n, hn⟩ := eq_natCast_of_number h₁ h₂ x0 h'
-        exact ⟨n, Or.inr hn⟩
-      · obtain ⟨n, hn⟩ := eq_natCast_of_number h₁ h₂ h factor
-        exact ⟨n, Or.inl hn⟩
-    obtain ⟨n, hn⟩ := key
-    refine ⟨n, ?_⟩
-    have root : c ^ 4 * (n : ℂ) ^ 2 + c ^ 2 * (c ^ 2 - 2 * E ^ 2) * n
-        + (E ^ 4 - E ^ 2 * c ^ 2 - (γ : ℂ) ^ 2 * E ^ 2) = 0 := by
-      have z : c ^ 4 * (((n : ℂ) - ν₁) * ((n : ℂ) - ν₂)) = 0 := by
-        rcases hn with h | h <;> rw [h] <;> ring
-      linear_combination z + (n : ℂ) * sum - prod
-    linear_combination root
+    obtain ⟨n, hn⟩ := exists_natCast_root h₁ h₂ x0 (pow_ne_zero 4 c0) quad
+    exact ⟨n, by linear_combination hn⟩
   · rintro ⟨n, hn⟩
     obtain ⟨u, u0, hu⟩ := exists_number_state (θ₁ := θ₁) (θ₂ := θ₂) h₁ h₂ hflux n
     rw [← ha, ← hb] at hu
