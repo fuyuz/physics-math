@@ -63,32 +63,32 @@ open scoped ComplexConjugate Topology Matrix
 namespace PhysicsMath.CondensedMatter.Superfluidity
 
 /-- The configurations of `N` particles in space. -/
-abbrev Configuration (N : ℕ) := Fin (N * 3) → ℝ
+abbrev BoxConfiguration (N : ℕ) := Fin (N * 3) → ℝ
 
-variable {N : ℕ} {ħ m L E₀ : ℝ} {V Φ : Configuration N → ℝ} {F Ψ : Configuration N → ℂ}
+variable {N : ℕ} {ħ m L E₀ : ℝ} {V Φ : BoxConfiguration N → ℝ} {F Ψ : BoxConfiguration N → ℂ}
   {Q : Fin 3 → ℝ}
 
 /-- The Laplacian `∑ᵢ ∂ᵢ²f` in all coordinates. -/
 noncomputable def configurationLaplacian {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    (f : Configuration N → E) (x : Configuration N) : E :=
+    (f : BoxConfiguration N → E) (x : BoxConfiguration N) : E :=
   ∑ i, partialDeriv i (partialDeriv i f) x
 
 /-- The Hamiltonian `-(ħ²/2m) Δ + V`. -/
-noncomputable def manyBodyHamiltonian (ħ m : ℝ) (V : Configuration N → ℝ)
-    (Ψ : Configuration N → ℂ) (x : Configuration N) : ℂ :=
+noncomputable def manyBodyHamiltonian (ħ m : ℝ) (V : BoxConfiguration N → ℝ)
+    (Ψ : BoxConfiguration N → ℂ) (x : BoxConfiguration N) : ℂ :=
   -(ħ ^ 2 / (2 * m) : ℝ) * configurationLaplacian Ψ x + V x * Ψ x
 
 /-- The quadratic form `⟨Ψ, (H - E₀)Ψ⟩` over the periodic box. -/
-noncomputable def excitationForm (ħ m L E₀ : ℝ) (V : Configuration N → ℝ)
-    (Ψ : Configuration N → ℂ) : ℂ :=
+noncomputable def excitationForm (ħ m L E₀ : ℝ) (V : BoxConfiguration N → ℝ)
+    (Ψ : BoxConfiguration N → ℂ) : ℂ :=
   ∫ x in periodBox (fun _ => L), conj (Ψ x) * (manyBodyHamiltonian ħ m V Ψ x - E₀ * Ψ x)
 
 /-- `⟨Ψ, Ψ⟩` over the periodic box. -/
-noncomputable def waveNormSq (L : ℝ) (Ψ : Configuration N → ℂ) : ℝ :=
+noncomputable def waveNormSq (L : ℝ) (Ψ : BoxConfiguration N → ℂ) : ℝ :=
   ∫ x in periodBox (fun _ => L), ‖Ψ x‖ ^ 2
 
 /-- `Φ` is a positive periodic solution of `HΦ = E₀Φ`. -/
-structure IsPositiveGroundState (ħ m L E₀ : ℝ) (V Φ : Configuration N → ℝ) : Prop where
+structure IsPositiveGroundState (ħ m L E₀ : ℝ) (V Φ : BoxConfiguration N → ℝ) : Prop where
   /-- `Φ` is twice continuously differentiable. -/
   contDiff : ContDiff ℝ 2 Φ
   /-- `Φ` is periodic with the period `L` in every coordinate. -/
@@ -101,7 +101,7 @@ structure IsPositiveGroundState (ħ m L E₀ : ℝ) (V Φ : Configuration N → 
 /-! ### The ground state transformation -/
 
 private theorem isBoxPeriodic_partialDeriv {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {f : Configuration N → E} (h : IsBoxPeriodic (fun _ => L) f) (i : Fin (N * 3)) :
+    {f : BoxConfiguration N → E} (h : IsBoxPeriodic (fun _ => L) f) (i : Fin (N * 3)) :
     IsBoxPeriodic (fun _ => L) (partialDeriv i f) :=
   fun j => periodic_partialDeriv (h j) i
 
@@ -110,25 +110,25 @@ private theorem contDiff_ofReal_comp (hΦ : ContDiff ℝ 2 Φ) :
   Complex.ofRealCLM.contDiff.comp hΦ
 
 private theorem partialDeriv_ofReal_comp (hΦ : Differentiable ℝ Φ) (i : Fin (N * 3))
-    (x : Configuration N) :
+    (x : BoxConfiguration N) :
     partialDeriv i (fun y => (Φ y : ℂ)) x = ((partialDeriv i Φ x : ℝ) : ℂ) :=
   partialDeriv_clm_comp Complex.ofRealCLM (hΦ x) i
 
-private theorem partialDeriv_mul' {f g : Configuration N → ℂ} {x : Configuration N}
+private theorem partialDeriv_mul' {f g : BoxConfiguration N → ℂ} {x : BoxConfiguration N}
     (hf : DifferentiableAt ℝ f x) (hg : DifferentiableAt ℝ g x) (i : Fin (N * 3)) :
     partialDeriv i (fun y => f y * g y) x
       = partialDeriv i f x * g x + f x * partialDeriv i g x := by
   simp only [partialDeriv, fderiv_fun_mul hf hg, _root_.add_apply, _root_.smul_apply, smul_eq_mul]
   ring
 
-private theorem partialDeriv_conj {f : Configuration N → ℂ} {x : Configuration N}
+private theorem partialDeriv_conj {f : BoxConfiguration N → ℂ} {x : BoxConfiguration N}
     (hf : DifferentiableAt ℝ f x) (i : Fin (N * 3)) :
     partialDeriv i (fun y => conj (f y)) x = conj (partialDeriv i f x) :=
   partialDeriv_clm_comp (Complex.conjCLE : ℂ →L[ℝ] ℂ) hf i
 
 /-- The Laplacian of a product. -/
-private theorem configurationLaplacian_mul {f g : Configuration N → ℂ} (hf : ContDiff ℝ 2 f)
-    (hg : ContDiff ℝ 2 g) (x : Configuration N) :
+private theorem configurationLaplacian_mul {f g : BoxConfiguration N → ℂ} (hf : ContDiff ℝ 2 f)
+    (hg : ContDiff ℝ 2 g) (x : BoxConfiguration N) :
     configurationLaplacian (fun y => f y * g y) x
       = configurationLaplacian f x * g x
         + 2 * ∑ i, partialDeriv i f x * partialDeriv i g x
@@ -154,13 +154,13 @@ theorem excitationForm_mul (hL : 0 < L) (h : IsPositiveGroundState ħ m L E₀ V
     excitationForm ħ m L E₀ V (fun x => F x * Φ x)
       = (ħ ^ 2 / (2 * m) * ∫ x in periodBox (fun _ => L),
           (∑ i, ‖partialDeriv i F x‖ ^ 2) * Φ x ^ 2 : ℝ) := by
-  set φ : Configuration N → ℂ := fun x => (Φ x : ℂ) with hφ
+  set φ : BoxConfiguration N → ℂ := fun x => (Φ x : ℂ) with hφ
   have hφ2 : ContDiff ℝ 2 φ := contDiff_ofReal_comp h.contDiff
   have hΦ1 : Differentiable ℝ Φ := h.contDiff.differentiable two_ne_zero
   have hF1 : Differentiable ℝ F := hF.differentiable two_ne_zero
   have hφ1 : Differentiable ℝ φ := hφ2.differentiable two_ne_zero
   have hFd : ∀ i, ContDiff ℝ 1 (partialDeriv i F) := fun i => contDiff_partialDeriv hF
-  set g : Fin (N * 3) → Configuration N → ℂ :=
+  set g : Fin (N * 3) → BoxConfiguration N → ℂ :=
     fun i x => conj (F x) * (φ x * φ x * partialDeriv i F x) with hg
   have hg1 : ∀ i, ContDiff ℝ 1 (g i) := fun i =>
     (Complex.conjCLE.contDiff.comp (hF.of_le one_le_two)).mul
@@ -226,7 +226,7 @@ theorem excitationForm_mul (hL : 0 < L) (h : IsPositiveGroundState ħ m L E₀ V
 theorem excitationForm_re_nonneg (hm : 0 ≤ m) (hL : 0 < L)
     (h : IsPositiveGroundState ħ m L E₀ V Φ) (hΨ : ContDiff ℝ 2 Ψ)
     (hΨp : IsBoxPeriodic (fun _ => L) Ψ) : 0 ≤ (excitationForm ħ m L E₀ V Ψ).re := by
-  set F : Configuration N → ℂ := fun x => Ψ x * ((Φ x)⁻¹ : ℝ) with hF
+  set F : BoxConfiguration N → ℂ := fun x => Ψ x * ((Φ x)⁻¹ : ℝ) with hF
   have hF2 : ContDiff ℝ 2 F :=
     hΨ.mul (Complex.ofRealCLM.contDiff.comp (h.contDiff.inv fun x => (h.pos x).ne'))
   have hFp : IsBoxPeriodic (fun _ => L) F := by
@@ -244,29 +244,29 @@ theorem excitationForm_re_nonneg (hm : 0 ≤ m) (hL : 0 < L)
 /-! ### Feynman's state -/
 
 /-- The position of the particle `j`. -/
-def particlePosition (x : Configuration N) (j : Fin N) : Fin 3 → ℝ :=
+def particlePosition (x : BoxConfiguration N) (j : Fin N) : Fin 3 → ℝ :=
   fun k => x (finProdFinEquiv (j, k))
 
 /-- All particles moved by the same vector `a`. -/
-def commonShift (N : ℕ) (a : Fin 3 → ℝ) : Configuration N :=
+def commonShift (N : ℕ) (a : Fin 3 → ℝ) : BoxConfiguration N :=
   fun i => a (finProdFinEquiv.symm i).2
 
 /-- **The density wave** `F = ∑_j e^{iQ·x_j}`. -/
-noncomputable def densityWave (Q : Fin 3 → ℝ) (x : Configuration N) : ℂ :=
+noncomputable def densityWave (Q : Fin 3 → ℝ) (x : BoxConfiguration N) : ℂ :=
   ∑ j, Complex.exp ((Q ⬝ᵥ particlePosition x j : ℝ) * Complex.I)
 
 /-- **The structure factor** `S(Q) = ⟨|∑_j e^{iQ·x_j}|²⟩/N` in the state `Φ`. -/
-noncomputable def structureFactor (L : ℝ) (Φ : Configuration N → ℝ) (Q : Fin 3 → ℝ) : ℝ :=
+noncomputable def structureFactor (L : ℝ) (Φ : BoxConfiguration N → ℝ) (Q : Fin 3 → ℝ) : ℝ :=
   (∫ x in periodBox (fun _ => L), ‖densityWave Q x‖ ^ 2 * Φ x ^ 2)
     / (N * ∫ x in periodBox (fun _ => L), Φ x ^ 2)
 
 /-- `Q` belongs to the dual lattice of the box: `Q_k L ∈ 2πℤ`. -/
 def IsBoxMomentum (L : ℝ) (Q : Fin 3 → ℝ) : Prop := ∀ k, ∃ n : ℤ, Q k * L = n * (2 * Real.pi)
 
-private noncomputable def phaseCLM (Q : Fin 3 → ℝ) (j : Fin N) : Configuration N →L[ℝ] ℝ :=
+private noncomputable def phaseCLM (Q : Fin 3 → ℝ) (j : Fin N) : BoxConfiguration N →L[ℝ] ℝ :=
   ∑ k, Q k • ContinuousLinearMap.proj (finProdFinEquiv (j, k))
 
-private theorem phaseCLM_apply (Q : Fin 3 → ℝ) (j : Fin N) (x : Configuration N) :
+private theorem phaseCLM_apply (Q : Fin 3 → ℝ) (j : Fin N) (x : BoxConfiguration N) :
     phaseCLM Q j x = Q ⬝ᵥ particlePosition x j := by
   simp only [phaseCLM, _root_.sum_apply, _root_.smul_apply, ContinuousLinearMap.proj_apply,
     smul_eq_mul]
@@ -306,7 +306,7 @@ theorem densityWave_periodic (hQ : IsBoxMomentum L Q) :
   · rw [dotProduct_zero, add_zero]
 
 /-- `|∇F|² = N Q²` for the density wave. -/
-theorem sum_norm_sq_partialDeriv_densityWave (Q : Fin 3 → ℝ) (x : Configuration N) :
+theorem sum_norm_sq_partialDeriv_densityWave (Q : Fin 3 → ℝ) (x : BoxConfiguration N) :
     ∑ i, ‖partialDeriv i (densityWave (N := N) Q) x‖ ^ 2 = N * (Q ⬝ᵥ Q) := by
   have h : ∀ (j' : Fin N) (k : Fin 3), partialDeriv (finProdFinEquiv (j', k)) (densityWave Q) x
       = Complex.exp ((phaseCLM Q j' x : ℝ) * Complex.I) * (Q k * Complex.I) := by
@@ -321,7 +321,7 @@ theorem sum_norm_sq_partialDeriv_densityWave (Q : Fin 3 → ℝ) (x : Configurat
     have hs : ∀ j, phaseCLM Q j (Pi.single (finProdFinEquiv (j', k)) (1 : ℝ))
         = if j = j' then Q k else 0 := by
       intro j
-      have e : particlePosition (Pi.single (finProdFinEquiv (j', k)) (1 : ℝ) : Configuration N) j
+      have e : particlePosition (Pi.single (finProdFinEquiv (j', k)) (1 : ℝ) : BoxConfiguration N) j
           = if j = j' then Pi.single k 1 else 0 := by
         funext k'
         simp only [particlePosition, Pi.single_apply, finProdFinEquiv.injective.eq_iff,
@@ -356,15 +356,15 @@ theorem excitationForm_densityWave (hL : 0 < L) (h : IsPositiveGroundState ħ m 
   congr 1
   ring
 
-private theorem integral_pos_of_periodBox (hL : 0 < L) {f : Configuration N → ℝ}
+private theorem integral_pos_of_periodBox (hL : 0 < L) {f : BoxConfiguration N → ℝ}
     (hf : Continuous f) (h0 : ∀ x, 0 ≤ f x) (h : f 0 ≠ 0) :
     0 < ∫ x in periodBox (fun _ => L), f x := by
   rw [setIntegral_pos_iff_support_of_nonneg_ae (ae_of_all _ h0) (integrableOn_periodBox hf)]
-  set U : Set (Configuration N) := support f ∩ univ.pi fun _ => Ioo 0 L with hU
+  set U : Set (BoxConfiguration N) := support f ∩ univ.pi fun _ => Ioo 0 L with hU
   have hUo : IsOpen U :=
     hf.isOpen_support.inter (isOpen_set_pi finite_univ fun _ _ => isOpen_Ioo)
   have hUne : U.Nonempty := by
-    have hcl : (0 : Configuration N) ∈ closure (univ.pi fun _ => Ioo 0 L) := by
+    have hcl : (0 : BoxConfiguration N) ∈ closure (univ.pi fun _ => Ioo 0 L) := by
       rw [closure_pi_set]
       intro i _
       rw [closure_Ioo hL.ne]
@@ -396,7 +396,7 @@ theorem waveNormSq_densityWave [NeZero N] (hL : 0 < L) (h : IsPositiveGroundStat
       (((contDiff_densityWave Q).continuous.norm.pow 2).mul (h.contDiff.continuous.pow 2))
       (fun _ => mul_nonneg (sq_nonneg _) (sq_nonneg _)) ?_
     have h0 : densityWave (N := N) Q 0 = N := by
-      have hp : ∀ j : Fin N, particlePosition (0 : Configuration N) j = 0 := fun _ => rfl
+      have hp : ∀ j : Fin N, particlePosition (0 : BoxConfiguration N) j = 0 := fun _ => rfl
       simp only [densityWave, hp, dotProduct_zero, Complex.ofReal_zero, zero_mul,
         Complex.exp_zero, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
         mul_one]
@@ -420,7 +420,7 @@ theorem feynman_energy [NeZero N] (hL : 0 < L) (h : IsPositiveGroundState ħ m L
 /-! ### Momentum and the variational principle -/
 
 /-- `Ψ` has the total momentum `ħQ`: moving all particles by `a` multiplies it by `e^{iQ·a}`. -/
-def HasTotalMomentum (Q : Fin 3 → ℝ) (Ψ : Configuration N → ℂ) : Prop :=
+def HasTotalMomentum (Q : Fin 3 → ℝ) (Ψ : BoxConfiguration N → ℂ) : Prop :=
   ∀ a x, Ψ (x + commonShift N a) = Complex.exp ((Q ⬝ᵥ a : ℝ) * Complex.I) * Ψ x
 
 /-- If the ground state does not change under common translations, Feynman's state has the total
@@ -446,13 +446,13 @@ theorem integral_densityWave_mul_sq (hL : 0 < L) (hΦp : IsBoxPeriodic (fun _ =>
     ∫ x in periodBox (fun _ => L), densityWave Q x * (Φ x : ℂ) ^ 2 = 0 := by
   obtain ⟨k, hk⟩ := Function.ne_iff.1 hQ0
   set a : Fin 3 → ℝ := Pi.single k (Real.pi / Q k) with ha
-  set f : Configuration N → ℂ := fun x => densityWave Q x * (Φ x : ℂ) ^ 2 with hf
+  set f : BoxConfiguration N → ℂ := fun x => densityWave Q x * (Φ x : ℂ) ^ 2 with hf
   have hfp : IsBoxPeriodic (fun _ => L) f := by
     intro i x
     simp only [hf, densityWave_periodic hQ i x, hΦp i x]
   have hshift : ∀ x, f (x + commonShift N a) = -f x := by
     intro x
-    have h := densityWave_hasTotalMomentum (Φ := fun _ : Configuration N => (1 : ℝ))
+    have h := densityWave_hasTotalMomentum (Φ := fun _ : BoxConfiguration N => (1 : ℝ))
       (fun _ _ => rfl) Q a x
     simp only [Complex.ofReal_one, mul_one] at h
     have e : Q ⬝ᵥ a = Real.pi := by
@@ -466,9 +466,9 @@ theorem integral_densityWave_mul_sq (hL : 0 < L) (hΦp : IsBoxPeriodic (fun _ =>
 /-- The **lowest energy** above `E₀` of the states of total momentum `ħQ`: the infimum of the
 Rayleigh quotient `⟨Ψ, (H - E₀)Ψ⟩/⟨Ψ, Ψ⟩` over twice differentiable periodic `Ψ` of that
 momentum. -/
-noncomputable def lowestExcitationEnergy (ħ m L E₀ : ℝ) (V : Configuration N → ℝ)
+noncomputable def lowestExcitationEnergy (ħ m L E₀ : ℝ) (V : BoxConfiguration N → ℝ)
     (Q : Fin 3 → ℝ) : ℝ :=
-  sInf {r | ∃ Ψ : Configuration N → ℂ, ContDiff ℝ 2 Ψ ∧ IsBoxPeriodic (fun _ => L) Ψ
+  sInf {r | ∃ Ψ : BoxConfiguration N → ℂ, ContDiff ℝ 2 Ψ ∧ IsBoxPeriodic (fun _ => L) Ψ
     ∧ HasTotalMomentum Q Ψ ∧ 0 < waveNormSq L Ψ
     ∧ r = (excitationForm ħ m L E₀ V Ψ).re / waveNormSq L Ψ}
 
