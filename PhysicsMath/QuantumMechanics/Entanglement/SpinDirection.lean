@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.PauliMatrices
 public import PhysicsMath.QuantumMechanics.Foundations.Examples.SpinHalf
 public import PhysicsMath.QuantumMechanics.MixedStates.Basic
 public import PhysicsMath.QuantumMechanics.Nonlocality.Dichotomic
@@ -32,31 +33,22 @@ open scoped InnerProductSpace ComplexConjugate
 
 namespace PhysicsMath.QuantumMechanics.Entanglement
 
-open Foundations Foundations.SpinHalf MixedStates Nonlocality Matrix
-
-/-- The three Pauli matrices. -/
-def pauliMat : Fin 3 → Matrix (Fin 2) (Fin 2) ℂ :=
-  ![!![0, 1; 1, 0], !![0, -Complex.I; Complex.I, 0], !![1, 0; 0, -1]]
+open Foundations Foundations.SpinHalf MixedStates Nonlocality Matrix Mathematics
 
 /-- The Pauli operators `σx`, `σy`, `σz` on `ℂ²`. -/
-noncomputable def pauliOp (i : Fin 3) : Spinor →L[ℂ] Spinor := op (pauliMat i)
+noncomputable def pauliOp (i : Fin 3) : Spinor →L[ℂ] Spinor := op (pauliSigma i)
 
 /-- The spin `n·σ` along the vector `n`, in units of `ħ/2`. -/
 noncomputable def spinOp (n : EuclideanSpace ℝ (Fin 3)) : Spinor →L[ℂ] Spinor :=
   ∑ i, (n i : ℂ) • pauliOp i
 
-/-- The Pauli matrices are Hermitian. -/
-theorem isHermitian_pauliMat (i : Fin 3) : (pauliMat i).IsHermitian := by
-  refine Matrix.IsHermitian.ext fun j k => ?_
-  fin_cases i <;> fin_cases j <;> fin_cases k <;> simp [pauliMat]
-
 /-- The Pauli operators are self-adjoint. -/
 theorem isSelfAdjoint_pauliOp (i : Fin 3) : IsSelfAdjoint (pauliOp i) :=
-  isSelfAdjoint_op (isHermitian_pauliMat i)
+  isSelfAdjoint_op (isHermitian_pauliSigma i)
 
 /-- The spin along `n` as the operator of a matrix. -/
 theorem spinOp_eq_op (n : EuclideanSpace ℝ (Fin 3)) :
-    spinOp n = op (∑ i, (n i : ℂ) • pauliMat i) := by
+    spinOp n = op (∑ i, (n i : ℂ) • pauliSigma i) := by
   rw [spinOp, op, map_sum]
   exact Finset.sum_congr rfl fun i _ => (map_smul _ _ _).symm
 
@@ -67,7 +59,7 @@ theorem isSelfAdjoint_spinOp (n : EuclideanSpace ℝ (Fin 3)) : IsSelfAdjoint (s
   simp only [Matrix.sum_apply, Matrix.smul_apply, star_sum, smul_eq_mul, star_mul',
     RCLike.star_def, Complex.conj_ofReal]
   refine Finset.sum_congr rfl fun i _ => ?_
-  rw [← RCLike.star_def, (isHermitian_pauliMat i).apply]
+  rw [← RCLike.star_def, (isHermitian_pauliSigma i).apply]
 
 /-- The trace of the operator of a matrix is the trace of the matrix. -/
 theorem tr_op_eq_trace (A : Matrix (Fin 2) (Fin 2) ℂ) : tr (op A) = A.trace := by
@@ -81,13 +73,13 @@ theorem tr_op_eq_trace (A : Matrix (Fin 2) (Fin 2) ℂ) : tr (op A) = A.trace :=
 /-- The Pauli operators have no trace. -/
 theorem tr_pauliOp (i : Fin 3) : tr (pauliOp i) = 0 := by
   rw [pauliOp, tr_op_eq_trace]
-  fin_cases i <;> simp [pauliMat, Matrix.trace_fin_two]
+  fin_cases i <;> simp [pauliSigma, Matrix.trace_fin_two]
 
 /-- `Tr (σᵢ σⱼ) = 2 δᵢⱼ`. -/
 theorem tr_pauliOp_mul (i j : Fin 3) : tr (pauliOp i * pauliOp j) = if i = j then 2 else 0 := by
   rw [pauliOp, pauliOp, ← map_mul, tr_op_eq_trace]
   fin_cases i <;> fin_cases j <;>
-    simp [pauliMat, Matrix.trace_fin_two, one_add_one_eq_two]
+    simp [pauliSigma, Matrix.trace_fin_two, one_add_one_eq_two]
 
 /-- The spin along `n` has no trace. -/
 theorem tr_spinOp (n : EuclideanSpace ℝ (Fin 3)) : tr (spinOp n) = 0 := by
@@ -113,7 +105,7 @@ theorem spinOp_mul_add_mul (a b : EuclideanSpace ℝ (Fin 3)) :
   simp only [Fin.sum_univ_three]
   ext j k
   fin_cases j <;> fin_cases k <;>
-    simp [pauliMat] <;> ring_nf <;> simp only [Complex.I_sq] <;> ring
+    simp [pauliSigma] <;> ring_nf <;> simp only [Complex.I_sq] <;> ring
 
 /-- For a unit vector `n` the spin along `n` squares to one. -/
 theorem spinOp_mul_self {n : EuclideanSpace ℝ (Fin 3)} (hn : ‖n‖ = 1) :

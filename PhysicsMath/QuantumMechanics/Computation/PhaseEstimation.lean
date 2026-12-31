@@ -64,7 +64,7 @@ noncomputable def phaseState (φ : ℝ) : State (EuclideanSpace ℂ (ZMod N)) :=
 
 /-- The state after the inverse Fourier transform. -/
 noncomputable def phaseEstimationState (φ : ℝ) : State (EuclideanSpace ℂ (ZMod N)) :=
-  ⟨(fourierUnitary N).symm (phaseState N φ).vec, by
+  ⟨(registerFourier N).symm (phaseState N φ).vec, by
     rw [LinearIsometryEquiv.norm_map, State.norm_vec]⟩
 
 /-- A sum over `ZMod N` of a function of the representative is a sum over `0, …, N - 1`. -/
@@ -78,8 +78,8 @@ theorem phaseEstimationState_apply (φ : ℝ) (y : ZMod N) :
     (phaseEstimationState N φ).vec y = (N : ℂ)⁻¹
       * ∑ j ∈ Finset.range N,
           Complex.exp (2 * π * Complex.I * ((j : ℝ) * (φ - y.val / N) : ℝ)) := by
-  change (fourierUnitary N).symm _ y = _
-  rw [fourierUnitary_symm_apply,
+  change (registerFourier N).symm _ y = _
+  rw [registerFourier_symm_apply,
     ← sum_zmod_val N fun j => Complex.exp (2 * π * Complex.I * ((j : ℝ) * (φ - y.val / N) : ℝ)),
     ← inv_sqrt_natCast_mul_self N, mul_assoc]
   congr 1

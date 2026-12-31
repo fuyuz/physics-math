@@ -47,6 +47,7 @@ open scoped InnerProductSpace TensorProduct ComplexOrder
 namespace PhysicsMath.QuantumMechanics.Entanglement
 
 open Foundations Foundations.SpinHalf Composite MixedStates MixedStates.DensityOperator Channels
+  Mathematics
   Nonlocality AngularMomentum.TwoSpins InnerProductSpace Matrix
 
 /-- `∑ i, σᵢ a ⊗ σᵢ b = 2 b ⊗ a - a ⊗ b`. -/
@@ -275,14 +276,14 @@ theorem transposeMap_op (A : Matrix (Fin 2) (Fin 2) ℂ) :
 
 /-- In the Bell state the partial transpose `σᵢᵀ ⊗ σᵢ` has the mean one for each axis. -/
 private theorem expectation_bell_transpose_pauli (i : Fin 3) :
-    (ofState bell).expectation (TensorProduct.mapL (op (pauliMat i)ᵀ) (pauliOp i)) = 1 := by
+    (ofState bell).expectation (TensorProduct.mapL (op (pauliSigma i)ᵀ) (pauliOp i)) = 1 := by
   have h2 := inv_sqrt_two_mul_self
   have he : ∀ A : Matrix (Fin 2) (Fin 2) ℂ, op A !₂[1, 0] = !₂[A 0 0, A 1 0]
       ∧ op A !₂[0, 1] = !₂[A 0 1, A 1 1] := fun A => by
     constructor <;> (rw [op_apply]; simp)
   rw [expectation_bell_mapL, pauliOp, (he _).1, (he _).2, (he _).1, (he _).2,
     inner_bellVec_tmul, inner_bellVec_tmul, ← mul_add, ← mul_assoc, h2]
-  fin_cases i <;> simp [pauliMat] <;> norm_num
+  fin_cases i <;> simp [pauliSigma] <;> norm_num
 
 /-- The partial transpose of Werner's state has the mean `(1 - 3p)/4 · 2` in `Φ⁺`. -/
 private theorem re_inner_partialTranspose_werner :
@@ -294,7 +295,7 @@ private theorem re_inner_partialTranspose_werner :
     change transposeMap _ (op 1) = op 1
     rw [transposeMap_op, Matrix.transpose_one]
   have hampl : ampl Spinor T (wernerState p h0 h1).op = (4⁻¹ : ℂ)
-      • (1 - (p : ℂ) • ∑ i, TensorProduct.mapL (op (pauliMat i)ᵀ) (pauliOp i)) := by
+      • (1 - (p : ℂ) • ∑ i, TensorProduct.mapL (op (pauliSigma i)ᵀ) (pauliOp i)) := by
     rw [wernerState_op, ← mapL_one_one, map_smul, map_sub, map_smul, map_sum,
       ampl_mapL, hone]
     simp only [ampl_mapL, pauliOp, hT, transposeMap_op, mapL_one_one]
