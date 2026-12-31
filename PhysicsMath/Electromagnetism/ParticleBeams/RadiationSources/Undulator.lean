@@ -1,38 +1,32 @@
 module
 
+public import Mathlib.Analysis.Calculus.Deriv.Inverse
 public import Mathlib.Analysis.Calculus.Deriv.MeanValue
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 public import PhysicsMath.Electromagnetism.ParticleBeams.RelativisticMotion
-public import PhysicsMath.Optics.Interference.Grating
 
 /-!
-# The undulator (Motz)
+# The motion of an electron in an undulator (Motz)
 
 An electron (charge `q = -e`) flies through the field `B = B₀ cos(k z) ŷ`. Its energy is constant,
 `γ v_x = K sin(kz)` with the strength `K = -qB₀/(mk)`, and it needs for every period `λ = 2π/k`
-of the magnet the same time `T`. Waves from successive periods add up in the direction `θ` for the
-wavelengths `(T - λ cos θ)/n`; `N` periods give the intensity `sin²(πNx)/sin²(πx)`, lines of the
-relative width `1/N`. For large `γ` and `θ = ϑ/γ`,
-`γ²(T - λ cos θ)/λ → (1 + K²/2 + ϑ²)/2`.
+of the magnet the same time `T`. The waves that it sends from successive periods are retarded by
+`T - λ n_z` in the direction `n`; `UndulatorSpectrum.lean` adds them up.
 
 ## Physical assumptions
 - Inputs that describe the system: the field of the magnet on the path (it solves Maxwell's
-  equations only approximately), no radiation reaction, and each period sends the same wave,
-  retarded in time and place.
+  equations only approximately) and no radiation reaction.
 
 Units with `c = 1`.
 
 ## Main definitions
-- `undulatorField`, `undulatorStrength`, `undulatorPeriodTime`
+- `undulatorField`, `undulatorStrength`, `undulatorPeriodTime`, `IsUndulatorPassage`
 
 ## Main results
+- `exists_isUndulatorPassage`
 - `IsUndulatorPassage.velocity_x`, `velocity_z`, `periodic`, `periodic_x`
-- `IsUndulatorPassage.retardation`, `undulator_maxima`, `undulator_intensity`, `undulator_zero`
-- `tendsto_undulator_wavelength`
-
-## Not covered
-The angular distribution of each harmonic, the radiated power.
+- `IsUndulatorPassage.retardation`
 
 ## References
 - H. Motz, *Applications of the radiation from fast electron beams*, J. Appl. Phys. **22**, 527
@@ -42,6 +36,7 @@ The angular distribution of each harmonic, the radiated power.
 @[expose] public section
 
 open Matrix Real Filter MeasureTheory Set PhysicsMath.Electromagnetism.Electrostatics
+  PhysicsMath.Electromagnetism.ChargesInFields
 open scoped Topology
 
 namespace PhysicsMath.Electromagnetism.ParticleBeams
@@ -90,6 +85,127 @@ structure IsUndulatorPassage (q m B₀ k γ : ℝ) (x v : ℝ → Space) : Prop 
   start_vx : v 0 0 = 0
   start_vy : v 0 1 = 0
   forward : 0 < v 0 2
+
+/-- The motion along the axis: `z' = v_z(z)`, the inverse of the time of flight. -/
+private theorem exists_axial_motion (hK : 1 + K ^ 2 < γ ^ 2) :
+    ∃ Z : ℝ → ℝ, Z 0 = 0 ∧ ∀ t, HasDerivAt Z (√(axialSpeedSq γ K k (Z t))) t := by
+  set f := fun z => (√(axialSpeedSq γ K k z))⁻¹ with hf
+  have hc : Continuous f := continuous_inv_axialSpeed hK
+  have hf1 : ∀ z, 1 ≤ f z := fun z => by
+    refine (one_le_inv₀ (sqrt_pos.2 (axialSpeedSq_pos hK z))).2 (sqrt_le_one.2 ?_)
+    exact sub_le_self _ (by positivity)
+  set F := fun z => ∫ y in (0 : ℝ)..z, f y with hF
+  have hd : ∀ z, HasDerivAt F (f z) z := fun z => (hc.integral_hasStrictDerivAt 0 z).hasDerivAt
+  have hFc : Continuous F := continuous_iff_continuousAt.2 fun z => (hd z).continuousAt
+  have hmono : StrictMono F :=
+    strictMono_of_hasDerivAt_pos hd fun z => one_pos.trans_le (hf1 z)
+  have hge : Monotone fun z => F z - z :=
+    monotone_of_hasDerivAt_nonneg (fun z => (hd z).sub (hasDerivAt_id' z))
+      fun z => sub_nonneg.2 (hf1 z)
+  have hF0 : F 0 = 0 := intervalIntegral.integral_same
+  have hsurj : Function.Surjective F := by
+    intro t
+    refine mem_range_of_exists_le_of_exists_ge hFc ⟨min t 0, ?_⟩ ⟨max t 0, ?_⟩
+    · have := hge (min_le_right t 0)
+      simp only [hF0, sub_zero] at this
+      exact (sub_nonpos.1 this).trans (min_le_left _ _)
+    · have := hge (le_max_right t 0)
+      simp only [hF0, sub_zero] at this
+      exact (le_max_left _ _).trans (sub_nonneg.1 this)
+  set e := hmono.orderIsoOfSurjective F hsurj with he
+  have hFe : ∀ t, F (e.symm t) = t := fun t => e.apply_symm_apply t
+  refine ⟨e.symm, hmono.injective ((hFe 0).trans hF0.symm), fun t => ?_⟩
+  refine (HasDerivAt.of_local_left_inverse e.symm.continuous.continuousAt (hd (e.symm t))
+    (one_pos.trans_le (hf1 _)).ne' (Eventually.of_forall hFe)).congr_deriv ?_
+  exact inv_inv _
+
+private theorem hasDerivAt_axialSpeed (hK : 1 + K ^ 2 < γ ^ 2) {Z : ℝ → ℝ} {t : ℝ}
+    (hZ : HasDerivAt Z (√(axialSpeedSq γ K k (Z t))) t) :
+    HasDerivAt (fun s => √(axialSpeedSq γ K k (Z s)))
+      (-(K ^ 2 * sin (k * Z t) * cos (k * Z t) * k) / γ ^ 2) t := by
+  have h1 := ((hZ.const_mul k).sin).pow 2
+  have hs : HasDerivAt (fun s => axialSpeedSq γ K k (Z s))
+      (-(K ^ 2 * (2 * sin (k * Z t)
+        * (cos (k * Z t) * (k * √(axialSpeedSq γ K k (Z t)))))) / γ ^ 2) t := by
+    refine ((((h1.const_mul (K ^ 2)).const_add 1).div_const (γ ^ 2)).const_sub 1).congr_deriv ?_
+    push_cast
+    ring
+  have hw0 : √(axialSpeedSq γ K k (Z t)) ≠ 0 := (sqrt_pos.2 (axialSpeedSq_pos hK _)).ne'
+  refine (hs.sqrt (axialSpeedSq_pos hK _).ne').congr_deriv ?_
+  field_simp
+
+/-- **Such passages exist** for every energy above the threshold. -/
+theorem exists_isUndulatorPassage (q B₀ : ℝ) (hm : 0 < m) (hk : 0 < k) (hγ : 0 < γ)
+    (hK : 1 + undulatorStrength q m B₀ k ^ 2 < γ ^ 2) :
+    ∃ x v : ℝ → Space, IsUndulatorPassage q m B₀ k γ x v := by
+  set K := undulatorStrength q m B₀ k with hKd
+  obtain ⟨Z, hZ0, hZ⟩ := exists_axial_motion (k := k) hK
+  set w := fun z => √(axialSpeedSq γ K k z) with hw
+  have hwc : Continuous w := by
+    simp only [hw, axialSpeedSq]
+    fun_prop
+  set u := fun z : ℝ => K * sin (k * z) / γ with hu
+  have huc : Continuous fun t => u (Z t) := (by fun_prop : Continuous u).comp
+    (continuous_iff_continuousAt.2 fun t => (hZ t).continuousAt)
+  set x : ℝ → Space := fun t => ![∫ s in (0 : ℝ)..t, u (Z s), 0, Z t] with hx
+  set v : ℝ → Space := fun t => ![u (Z t), 0, w (Z t)] with hv
+  have hsq : ∀ t, v t ⬝ᵥ v t = 1 - (γ ^ 2)⁻¹ := fun t => by
+    have h := sq_sqrt (axialSpeedSq_pos (k := k) hK (Z t)).le
+    simp only [hv, dotProduct, Fin.sum_univ_three, cons_val, hw, hu]
+    rw [← sq, ← sq, ← sq, h, axialSpeedSq]
+    ring
+  have hγ1 : 0 < (γ ^ 2)⁻¹ := by positivity
+  have hmk : q * B₀ = -(K * (m * k)) := by
+    rw [hKd, undulatorStrength, div_mul_cancel₀ _ (mul_ne_zero hm.ne' hk.ne'), neg_neg]
+  have hpos : ∀ t, HasDerivAt x (v t) t := fun t => by
+    refine hasDerivAt_pi.2 fun i => ?_
+    fin_cases i
+    · exact (huc.integral_hasStrictDerivAt 0 t).hasDerivAt
+    · exact hasDerivAt_const t (0 : ℝ)
+    · exact hZ t
+  have hmot : IsChargeMotion q (m * (√(1 - √(1 - (γ ^ 2)⁻¹) ^ 2))⁻¹) 0
+      (undulatorField B₀ k) x v := by
+    have h1 : 1 - (γ ^ 2)⁻¹ = v 0 ⬝ᵥ v 0 := (hsq 0).symm
+    have h0 : 0 ≤ 1 - (γ ^ 2)⁻¹ := by
+      rw [h1]
+      exact Finset.sum_nonneg fun i _ => mul_self_nonneg _
+    have hM : (√(1 - √(1 - (γ ^ 2)⁻¹) ^ 2))⁻¹ = γ := by
+      rw [sq_sqrt h0, sub_sub_cancel, sqrt_inv, inv_inv, sqrt_sq hγ.le]
+    rw [hM]
+    refine ⟨hpos, fun t => hasDerivAt_pi.2 fun i => ?_⟩
+    have hdu : HasDerivAt (fun s => u (Z s)) (K * (cos (k * Z t) * (k * w (Z t))) / γ) t :=
+      ((((hZ t).const_mul k).sin).const_mul K).div_const γ
+    fin_cases i <;>
+      simp only [hv, hx, undulatorField, Pi.smul_apply, Pi.zero_apply, zero_add, smul_eq_mul,
+        cross_apply, cons_val, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, mul_zero,
+        sub_zero, sub_self]
+    · refine (hdu.const_mul (m * γ)).congr_deriv ?_
+      field_simp
+      linear_combination (w (Z t) * cos (k * Z t)) * hmk
+    · exact hasDerivAt_const t _
+    · have hdw := hasDerivAt_axialSpeed (k := k) hK (hZ t)
+      refine (hdw.const_mul (m * γ)).congr_deriv ?_
+      simp only [hu]
+      field_simp
+      linear_combination (-(K * sin (k * Z t) * cos (k * Z t))) * hmk
+  have hV : √(1 - (γ ^ 2)⁻¹) ^ 2 < 1 := by
+    have h0 : 0 ≤ 1 - (γ ^ 2)⁻¹ := by
+      rw [← hsq 0]
+      exact Finset.sum_nonneg fun i _ => mul_self_nonneg _
+    rw [sq_sqrt h0]
+    linarith
+  have h0 : 0 ≤ 1 - (γ ^ 2)⁻¹ := by
+    rw [← hsq 0]
+    exact Finset.sum_nonneg fun i _ => mul_self_nonneg _
+  have hrel := isRelativisticChargeMotion_of_isChargeMotion hmot hV
+    fun t => (hsq t).trans (sq_sqrt h0).symm
+  refine ⟨x, v, hrel, hm, hk, ?_, hK, ?_, ?_, ?_, ?_⟩
+  · rw [hsq, sub_sub_cancel, sqrt_inv, inv_inv, sqrt_sq hγ.le]
+  · simp [hx, hZ0]
+  · simp [hv, hu, hZ0]
+  · simp [hv]
+  · simp only [hv, hZ0, cons_val, hw]
+    exact sqrt_pos.2 (axialSpeedSq_pos hK _)
 
 namespace IsUndulatorPassage
 
@@ -282,167 +398,5 @@ theorem retardation (n : Space) (t : ℝ) :
   ring
 
 end IsUndulatorPassage
-
-/-! ### The spectrum -/
-
-open PhysicsMath.Optics.Interference
-
-/-- `N ≥ 2` periods radiate with the greatest intensity `N²` exactly at the angular frequencies
-`ω` with `ω (T - λ cos θ) = 2πn`: the wavelengths `(T - λ cos θ)/n`. -/
-theorem undulator_maxima {N : ℕ} (hN : 2 ≤ N) (ω T l θ : ℝ) :
-    Complex.normSq (gratingSum N (ω * (T - l * cos θ))) = (N : ℝ) ^ 2 ↔
-      ∃ n : ℤ, ω * (T - l * cos θ) = 2 * π * n :=
-  normSq_gratingSum_eq_sq_iff hN _
-
-/-- The intensity `sin²(πNx)/sin²(πx)` at `x = ω(T - λ cos θ)/2π`. -/
-theorem undulator_intensity (N : ℕ) {x : ℝ} (hx : sin (π * x) ≠ 0) :
-    Complex.normSq (gratingSum N (2 * π * x)) = sin (π * N * x) ^ 2 / sin (π * x) ^ 2 := by
-  have e : 2 * π * x / 2 = π * x := by ring
-  rw [normSq_gratingSum N (e.symm ▸ hx), e,
-    show (N : ℝ) * (2 * π * x) / 2 = π * N * x by ring]
-
-/-- **The width of a line**: the intensity vanishes at `x = n ± 1/N`. -/
-theorem undulator_zero {N : ℕ} (hN : 2 ≤ N) (n : ℤ) {s : ℤ} (hs : s = 1 ∨ s = -1) :
-    gratingSum N (2 * π * (n + s / N)) = 0 := by
-  have hN' : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
-  have e : 2 * π * ((n : ℝ) + s / N) = 2 * π * ((n * N + s : ℤ) : ℝ) / N := by
-    push_cast
-    field_simp
-  rw [e]
-  refine gratingSum_eq_zero (by omega) fun hd => ?_
-  have h1 : (N : ℤ) ∣ s := (Int.dvd_add_right (dvd_mul_left _ _)).1 hd
-  have h2 : (N : ℤ) ∣ 1 := by
-    rcases hs with rfl | rfl
-    · exact h1
-    · exact dvd_neg.1 h1
-  have := Int.le_of_dvd one_pos h2
-  omega
-
-/-! ### The ultrarelativistic limit -/
-
-private theorem inv_sqrt_one_sub_bounds {y : ℝ} (h0 : 0 ≤ y) (h1 : y ≤ 1 / 2) :
-    0 ≤ (√(1 - y))⁻¹ - 1 - y / 2 ∧ (√(1 - y))⁻¹ - 1 - y / 2 ≤ y ^ 2 := by
-  set s := √(1 - y) with hs
-  have hs2 : s ^ 2 = 1 - y := sq_sqrt (by linarith)
-  have hs0 : 0 < s := sqrt_pos.2 (by linarith)
-  have hs1 : s ≤ 1 := sqrt_le_one.2 (by linarith)
-  have hs7 : 7 / 10 ≤ s := by nlinarith
-  have hy : y = 1 - s ^ 2 := by linarith
-  have e : s⁻¹ - 1 - y / 2 = (s - 1) ^ 2 * (s + 2) / (2 * s) := by
-    rw [hy]
-    field_simp
-    ring
-  rw [e, hy]
-  refine ⟨by positivity, ?_⟩
-  rw [div_le_iff₀ (by positivity),
-    show (1 - s ^ 2) ^ 2 * (2 * s) = (s - 1) ^ 2 * ((1 + s) ^ 2 * (2 * s)) by ring]
-  refine mul_le_mul_of_nonneg_left ?_ (sq_nonneg _)
-  nlinarith [mul_le_mul hs7 hs7 (by norm_num) hs0.le]
-
-private theorem tendsto_sq_mul_periodTime_sub (K : ℝ) (hk : 0 < k) :
-    Tendsto (fun γ => γ ^ 2 * (undulatorPeriodTime γ K k - 2 * π / k)) atTop
-      (𝓝 (∫ z in (0 : ℝ)..2 * π / k, (1 + K ^ 2 * sin (k * z) ^ 2) / 2)) := by
-  set l := 2 * π / k with hl
-  have hl0 : 0 ≤ l := by positivity
-  set I := ∫ z in (0 : ℝ)..l, (1 + K ^ 2 * sin (k * z) ^ 2) / 2 with hI
-  have hb : ∀ᶠ γ in atTop, ‖γ ^ 2 * (undulatorPeriodTime γ K k - l) - I‖
-      ≤ (1 + K ^ 2) ^ 2 * l / γ ^ 2 := by
-    filter_upwards [eventually_ge_atTop (2 * (1 + K ^ 2)), eventually_ge_atTop 1] with γ h1 h2
-    have hγ : 0 < γ := one_pos.trans_le h2
-    have hγ2 : 2 * (1 + K ^ 2) ≤ γ ^ 2 := h1.trans (le_self_pow₀ h2 two_ne_zero)
-    have hpass : 1 + K ^ 2 < γ ^ 2 := by linarith [sq_nonneg K]
-    have hc := continuous_inv_axialSpeed (k := k) hpass
-    have e : γ ^ 2 * (undulatorPeriodTime γ K k - l) - I
-        = ∫ z in (0 : ℝ)..l, γ ^ 2 * ((√(axialSpeedSq γ K k z))⁻¹ - 1
-          - (1 + K ^ 2 * sin (k * z) ^ 2) / γ ^ 2 / 2) := by
-      have i1 : IntervalIntegrable (fun z => γ ^ 2 * ((√(axialSpeedSq γ K k z))⁻¹ - 1))
-          volume 0 l := (continuous_const.mul (hc.sub continuous_const)).intervalIntegrable _ _
-      have i2 : IntervalIntegrable (fun z => (1 + K ^ 2 * sin (k * z) ^ 2) / 2) volume 0 l :=
-        (by fun_prop : Continuous fun z => (1 + K ^ 2 * sin (k * z) ^ 2) / 2).intervalIntegrable
-          _ _
-      have e1 : γ ^ 2 * (undulatorPeriodTime γ K k - l)
-          = ∫ z in (0 : ℝ)..l, γ ^ 2 * ((√(axialSpeedSq γ K k z))⁻¹ - 1) := by
-        rw [intervalIntegral.integral_const_mul,
-          intervalIntegral.integral_sub (hc.intervalIntegrable _ _) intervalIntegrable_const,
-          intervalIntegral.integral_const, sub_zero, smul_eq_mul, mul_one, undulatorPeriodTime]
-      rw [e1, hI, ← intervalIntegral.integral_sub i1 i2]
-      refine intervalIntegral.integral_congr fun z _ => ?_
-      have := hγ.ne'
-      field_simp
-    rw [e]
-    refine (intervalIntegral.norm_integral_le_of_norm_le_const (C := (1 + K ^ 2) ^ 2 / γ ^ 2)
-      fun z _ => ?_).trans_eq ?_
-    · set a := 1 + K ^ 2 * sin (k * z) ^ 2 with ha
-      have ha0 : 0 ≤ a := by positivity
-      have ha1 : a ≤ 1 + K ^ 2 := by
-        have := mul_le_of_le_one_right (sq_nonneg K) (sin_sq_le_one (k * z))
-        linarith
-      have hy : a / γ ^ 2 ≤ 1 / 2 := by
-        rw [div_le_iff₀ (by positivity)]
-        linarith
-      obtain ⟨b0, b1⟩ := inv_sqrt_one_sub_bounds (div_nonneg ha0 (sq_nonneg γ)) hy
-      rw [axialSpeedSq, ← ha, norm_of_nonneg (mul_nonneg (sq_nonneg γ) b0)]
-      refine (mul_le_mul_of_nonneg_left b1 (sq_nonneg γ)).trans ?_
-      have e : γ ^ 2 * (a / γ ^ 2) ^ 2 = a ^ 2 / γ ^ 2 := by
-        have := hγ.ne'
-        field_simp
-      rw [e]
-      gcongr
-    · rw [sub_zero, abs_of_nonneg hl0]
-      ring
-  have h0 : Tendsto (fun γ : ℝ => (1 + K ^ 2) ^ 2 * l / γ ^ 2) atTop (𝓝 0) :=
-    tendsto_const_nhds.div_atTop (tendsto_pow_atTop two_ne_zero)
-  exact tendsto_sub_nhds_zero_iff.1 (squeeze_zero_norm' hb h0)
-
-private theorem tendsto_sq_mul_one_sub_cos (ϑ : ℝ) :
-    Tendsto (fun γ : ℝ => γ ^ 2 * (1 - cos (ϑ / γ))) atTop (𝓝 (ϑ ^ 2 / 2)) := by
-  have hb : ∀ᶠ γ in atTop, ‖γ ^ 2 * (1 - cos (ϑ / γ)) - ϑ ^ 2 / 2‖
-      ≤ ϑ ^ 4 * (5 / 96) / γ ^ 2 := by
-    filter_upwards [eventually_ge_atTop |ϑ|, eventually_gt_atTop 0] with γ h1 hγ
-    have hx : |ϑ / γ| ≤ 1 := by
-      rwa [abs_div, abs_of_pos hγ, div_le_one hγ]
-    have e : γ ^ 2 * (1 - cos (ϑ / γ)) - ϑ ^ 2 / 2
-        = -(γ ^ 2 * (cos (ϑ / γ) - (1 - (ϑ / γ) ^ 2 / 2))) := by
-      have := hγ.ne'
-      field_simp
-      ring
-    rw [e, norm_neg, norm_mul, norm_of_nonneg (sq_nonneg γ), norm_eq_abs]
-    refine (mul_le_mul_of_nonneg_left (cos_bound hx) (sq_nonneg γ)).trans_eq ?_
-    rw [Even.pow_abs (by decide)]
-    have := hγ.ne'
-    field_simp
-  have h0 : Tendsto (fun γ : ℝ => ϑ ^ 4 * (5 / 96) / γ ^ 2) atTop (𝓝 0) :=
-    tendsto_const_nhds.div_atTop (tendsto_pow_atTop two_ne_zero)
-  exact tendsto_sub_nhds_zero_iff.1 (squeeze_zero_norm' hb h0)
-
-/-- **The wavelength of the undulator**: for `γ → ∞` with `θ = ϑ/γ`,
-`γ²(T - λ cos θ)/λ → (1 + K²/2 + ϑ²)/2`. -/
-theorem tendsto_undulator_wavelength (K ϑ : ℝ) (hk : 0 < k) :
-    Tendsto (fun γ => γ ^ 2 * (undulatorPeriodTime γ K k - 2 * π / k * cos (ϑ / γ))
-        / (2 * π / k)) atTop (𝓝 ((1 + K ^ 2 / 2 + ϑ ^ 2) / 2)) := by
-  have hk' := hk.ne'
-  have hI : ∫ z in (0 : ℝ)..2 * π / k, (1 + K ^ 2 * sin (k * z) ^ 2) / 2
-      = 2 * π / k * ((1 + K ^ 2 / 2) / 2) := by
-    have h1 : ∫ z in (0 : ℝ)..2 * π / k, sin (k * z) ^ 2 = π / k := by
-      rw [intervalIntegral.integral_comp_mul_left (fun x => sin x ^ 2) hk', integral_sin_sq,
-        mul_zero, mul_div_cancel₀ _ hk', sin_two_pi]
-      simp
-      ring
-    have i1 : IntervalIntegrable (fun z => K ^ 2 * sin (k * z) ^ 2) volume 0 (2 * π / k) :=
-      (by fun_prop : Continuous fun z => K ^ 2 * sin (k * z) ^ 2).intervalIntegrable _ _
-    rw [intervalIntegral.integral_div, intervalIntegral.integral_add intervalIntegrable_const i1,
-      intervalIntegral.integral_const_mul, h1, intervalIntegral.integral_const, sub_zero,
-      smul_eq_mul, mul_one]
-    ring
-  have h := ((tendsto_sq_mul_periodTime_sub K hk).add
-    ((tendsto_sq_mul_one_sub_cos ϑ).const_mul (2 * π / k))).div_const (2 * π / k)
-  rw [hI] at h
-  have e : (2 * π / k * ((1 + K ^ 2 / 2) / 2) + 2 * π / k * (ϑ ^ 2 / 2)) / (2 * π / k)
-      = (1 + K ^ 2 / 2 + ϑ ^ 2) / 2 := by
-    have := pi_pos.ne'
-    field_simp
-  rw [e] at h
-  refine h.congr fun γ => ?_
-  ring
 
 end PhysicsMath.Electromagnetism.ParticleBeams
