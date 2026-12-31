@@ -52,35 +52,35 @@ private theorem sum_pos_of_admissible (h : AdmissibleRates wUp wDown b) (hx : x 
   exact add_pos_of_pos_of_nonneg (h.up_pos x hx)
     (mul_nonneg (pow_nonneg hx.1 _) (hm x hx).le)
 
-private theorem continuousOn_drift (h : AdmissibleRates wUp wDown b)
-    (hd : ContinuousOn wDown (Icc 0 b)) :
+private theorem continuousOn_drift (h : AdmissibleRates wUp wDown b) :
     ContinuousOn (fun t => 2 * (wUp t - wDown t) / (wUp t + wDown t)) (Icc 0 b) :=
-  ((h.up_continuous.sub hd).const_smul (2 : ℝ)).div (h.up_continuous.add hd)
+  ((h.up_continuous.sub h.continuousOn_down).const_smul (2 : ℝ)).div
+    (h.up_continuous.add h.continuousOn_down)
     fun _ ht => (sum_pos_of_admissible h ht).ne'
 
 private theorem intervalIntegrable_drift (h : AdmissibleRates wUp wDown b)
-    (hd : ContinuousOn wDown (Icc 0 b)) {c d : ℝ} (hc : c ∈ Icc (0 : ℝ) b)
+    {c d : ℝ} (hc : c ∈ Icc (0 : ℝ) b)
     (hdd : d ∈ Icc (0 : ℝ) b) :
     IntervalIntegrable (fun t => 2 * (wUp t - wDown t) / (wUp t + wDown t)) volume c d :=
-  ((continuousOn_drift h hd).mono (uIcc_subset_Icc hc hdd)).intervalIntegrable
+  ((continuousOn_drift h).mono (uIcc_subset_Icc hc hdd)).intervalIntegrable
 
 theorem hasDerivAt_diffusionPotential (h : AdmissibleRates wUp wDown b)
-    (hd : ContinuousOn wDown (Icc 0 b)) (hx : x ∈ Ioo 0 b) :
+    (hx : x ∈ Ioo 0 b) :
     HasDerivAt (diffusionPotential wUp wDown)
       (-(2 * (wUp x - wDown x) / (wUp x + wDown x))) x := by
   have hb : 0 ≤ b := hx.1.le.trans hx.2.le
-  have hcont := (continuousOn_drift h hd).mono Ioo_subset_Icc_self
+  have hcont := (continuousOn_drift h).mono Ioo_subset_Icc_self
   exact (intervalIntegral.integral_hasDerivAt_right
-    (intervalIntegrable_drift h hd (left_mem_Icc.2 hb) (Ioo_subset_Icc_self hx))
+    (intervalIntegrable_drift h (left_mem_Icc.2 hb) (Ioo_subset_Icc_self hx))
     (hcont.stronglyMeasurableAtFilter isOpen_Ioo x hx)
     (hcont.continuousAt (Ioo_mem_nhds hx.1 hx.2))).neg
 
 /-- **The density has no current**: `(w₊ - w₋) ρ = (1/(2V)) d((w₊ + w₋) ρ)/dx`. -/
 theorem diffusionDensity_current_zero (h : AdmissibleRates wUp wDown b)
-    (hd : ContinuousOn wDown (Icc 0 b)) (hV : V ≠ 0) (hx : x ∈ Ioo 0 b) :
+    (hx : x ∈ Ioo 0 b) :
     HasDerivAt (fun t => (wUp t + wDown t) * diffusionDensity wUp wDown V t)
       (2 * V * ((wUp x - wDown x) * diffusionDensity wUp wDown V x)) x := by
-  have he := (((hasDerivAt_diffusionPotential h hd hx).const_mul V).neg).exp
+  have he := (((hasDerivAt_diffusionPotential h hx).const_mul V).neg).exp
   have hev : (fun t => (wUp t + wDown t) * diffusionDensity wUp wDown V t)
       =ᶠ[nhds x] fun t => exp (-(V * diffusionPotential wUp wDown t)) := by
     filter_upwards [Ioo_mem_nhds hx.1 hx.2] with t ht
@@ -95,7 +95,7 @@ theorem diffusionDensity_current_zero (h : AdmissibleRates wUp wDown b)
 /-- **The barriers of the diffusion approximation are too low**: if the rate down exceeds the rate
 up between `x₁` and `x₂`, then `0 < φ_d x₂ - φ_d x₁ < φ x₂ - φ x₁`. -/
 theorem diffusion_barrier_lt (h : AdmissibleRates wUp wDown b)
-    (hd : ContinuousOn wDown (Icc 0 b)) {x₁ x₂ : ℝ} (h1 : 0 < x₁) (h12 : x₁ < x₂) (h2 : x₂ ≤ b)
+    {x₁ x₂ : ℝ} (h1 : 0 < x₁) (h12 : x₁ < x₂) (h2 : x₂ ≤ b)
     (hlt : ∀ t ∈ Ioo x₁ x₂, wUp t < wDown t) :
     0 < diffusionPotential wUp wDown x₂ - diffusionPotential wUp wDown x₁ ∧
       diffusionPotential wUp wDown x₂ - diffusionPotential wUp wDown x₁
@@ -108,16 +108,16 @@ theorem diffusion_barrier_lt (h : AdmissibleRates wUp wDown b)
   have hsub' := hsub.trans Ioc_subset_Icc_self
   set f : ℝ → ℝ := fun t => -(2 * (wUp t - wDown t) / (wUp t + wDown t)) with hf
   set g : ℝ → ℝ := fun t => -log (wUp t / wDown t) with hg
-  have hfc : ContinuousOn f (Icc x₁ x₂) := ((continuousOn_drift h hd).mono hsub').neg
+  have hfc : ContinuousOn f (Icc x₁ x₂) := ((continuousOn_drift h).mono hsub').neg
   have hgc : ContinuousOn g (Icc x₁ x₂) := by
-    refine (((h.up_continuous.mono hsub').div (hd.mono hsub')
+    refine (((h.up_continuous.mono hsub').div (h.continuousOn_down.mono hsub')
       fun t ht => (h.down_pos (hsub ht)).ne').log fun t ht => ?_).neg
     exact (div_pos (h.up_pos t (hsub' ht)) (h.down_pos (hsub ht))).ne'
   have ed : diffusionPotential wUp wDown x₂ - diffusionPotential wUp wDown x₁
       = ∫ t in x₁..x₂, f t := by
     rw [diffusionPotential, diffusionPotential, neg_sub_neg, hf, intervalIntegral.integral_neg,
-      intervalIntegral.integral_interval_sub_left (intervalIntegrable_drift h hd m0 m1)
-        (intervalIntegrable_drift h hd m0 m2), intervalIntegral.integral_symm x₁ x₂]
+      intervalIntegral.integral_interval_sub_left (intervalIntegrable_drift h m0 m1)
+        (intervalIntegrable_drift h m0 m2), intervalIntegral.integral_symm x₁ x₂]
   have eq : quasiPotential wUp wDown x₂ - quasiPotential wUp wDown x₁ = ∫ t in x₁..x₂, g t := by
     rw [quasiPotential, quasiPotential, neg_sub_neg, hg, intervalIntegral.integral_neg,
       intervalIntegral.integral_interval_sub_left (h.intervalIntegrable_log m0 m1)

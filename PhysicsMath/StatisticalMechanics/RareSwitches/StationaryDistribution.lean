@@ -86,6 +86,12 @@ theorem AdmissibleRates.down_pos (h : AdmissibleRates wUp wDown b) (hx : x ∈ I
   rw [he x hx']
   exact mul_pos (pow_pos hx.1 _) (hm x hx')
 
+/-- The rate down is continuous: it is `x ^ j` times a continuous function. -/
+theorem AdmissibleRates.continuousOn_down (h : AdmissibleRates wUp wDown b) :
+    ContinuousOn wDown (Icc 0 b) := by
+  obtain ⟨j, m, hm, -, he⟩ := h.down_factor
+  exact ((continuousOn_id.pow j).mul hm).congr he
+
 private theorem div_mem_Ioc {n k : ℕ} (hV : 0 < V) (hn : (n : ℝ) ≤ b * V) (hk : k < n) :
     ((k : ℝ) + 1) / V ∈ Ioc 0 b := by
   refine ⟨by positivity, (div_le_iff₀ hV).2 (le_trans ?_ hn)⟩
@@ -404,12 +410,13 @@ theorem tendstoUniformlyOn_log_volumeDistribution (h : AdmissibleRates wUp wDown
 /-! ### The rate equation -/
 
 /-- `φ' = -log (w₊/w₋)` inside the interval. -/
-theorem hasDerivAt_quasiPotential (h : AdmissibleRates wUp wDown b) (hd : ContinuousOn wDown
-    (Icc 0 b)) (hx : x ∈ Ioo 0 b) :
+theorem hasDerivAt_quasiPotential (h : AdmissibleRates wUp wDown b)
+    (hx : x ∈ Ioo 0 b) :
     HasDerivAt (quasiPotential wUp wDown) (-log (wUp x / wDown x)) x := by
   have hb : 0 ≤ b := hx.1.le.trans hx.2.le
   have hcont : ContinuousOn (fun t => log (wUp t / wDown t)) (Ioo 0 b) := by
-    refine ((h.up_continuous.mono Ioo_subset_Icc_self).div (hd.mono Ioo_subset_Icc_self)
+    refine ((h.up_continuous.mono Ioo_subset_Icc_self).div
+      (h.continuousOn_down.mono Ioo_subset_Icc_self)
       fun t ht => (h.down_pos (Ioo_subset_Ioc_self ht)).ne').log fun t ht => ?_
     exact (div_pos (h.up_pos t (Ioo_subset_Icc_self ht))
       (h.down_pos (Ioo_subset_Ioc_self ht))).ne'
@@ -433,27 +440,27 @@ private theorem log_div_mul_sub_nonneg {p q : ℝ} (hp : 0 < p) (hq : 0 < q) :
 /-- Along a solution of the rate equation `y' = w₊ y - w₋ y` the quasi-potential changes at the
 rate `-log (w₊/w₋) (w₊ - w₋)`. -/
 theorem hasDerivAt_quasiPotential_comp (h : AdmissibleRates wUp wDown b)
-    (hd : ContinuousOn wDown (Icc 0 b)) {y : ℝ → ℝ} {t : ℝ} (hyt : y t ∈ Ioo 0 b)
+    {y : ℝ → ℝ} {t : ℝ} (hyt : y t ∈ Ioo 0 b)
     (hy : HasDerivAt y (wUp (y t) - wDown (y t)) t) :
     HasDerivAt (fun s => quasiPotential wUp wDown (y s))
       (-(log (wUp (y t) / wDown (y t)) * (wUp (y t) - wDown (y t)))) t := by
-  exact ((hasDerivAt_quasiPotential h hd hyt).comp t hy).congr_deriv (by ring)
+  exact ((hasDerivAt_quasiPotential h hyt).comp t hy).congr_deriv (by ring)
 
 /-- The derivative of `φ` along the rate equation vanishes exactly at its fixed points. -/
 theorem deriv_quasiPotential_comp_eq_zero_iff (h : AdmissibleRates wUp wDown b)
-    (hd : ContinuousOn wDown (Icc 0 b)) {y : ℝ → ℝ} {t : ℝ} (hyt : y t ∈ Ioo 0 b)
+    {y : ℝ → ℝ} {t : ℝ} (hyt : y t ∈ Ioo 0 b)
     (hy : HasDerivAt y (wUp (y t) - wDown (y t)) t) :
     deriv (fun s => quasiPotential wUp wDown (y s)) t = 0 ↔ wUp (y t) = wDown (y t) := by
-  rw [(hasDerivAt_quasiPotential_comp h hd hyt hy).deriv, neg_eq_zero]
+  rw [(hasDerivAt_quasiPotential_comp h hyt hy).deriv, neg_eq_zero]
   exact (log_div_mul_sub_nonneg (h.up_pos _ (Ioo_subset_Icc_self hyt))
     (h.down_pos (Ioo_subset_Ioc_self hyt))).2
 
 /-- **The quasi-potential never increases along the solutions of the rate equation.** -/
 theorem antitone_quasiPotential_comp (h : AdmissibleRates wUp wDown b)
-    (hd : ContinuousOn wDown (Icc 0 b)) {y : ℝ → ℝ} (hyt : ∀ t, y t ∈ Ioo 0 b)
+    {y : ℝ → ℝ} (hyt : ∀ t, y t ∈ Ioo 0 b)
     (hy : ∀ t, HasDerivAt y (wUp (y t) - wDown (y t)) t) :
     Antitone fun s => quasiPotential wUp wDown (y s) :=
-  antitone_of_hasDerivAt_nonpos (fun t => hasDerivAt_quasiPotential_comp h hd (hyt t) (hy t))
+  antitone_of_hasDerivAt_nonpos (fun t => hasDerivAt_quasiPotential_comp h (hyt t) (hy t))
     fun t => neg_nonpos.2 (log_div_mul_sub_nonneg (h.up_pos _ (Ioo_subset_Icc_self (hyt t)))
       (h.down_pos (Ioo_subset_Ioc_self (hyt t)))).1
 

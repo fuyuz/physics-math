@@ -191,9 +191,17 @@ private theorem IsSpaceChargeSolution.le_rpow (h : IsSpaceChargeSolution K d Vd 
   rw [zero_rpow (by norm_num)] at this
   linarith
 
+private theorem mul_sqrt_self_nonneg (v : ℝ) : 0 ≤ v * √v := by
+  rcases le_total 0 v with hv | hv
+  · positivity
+  · rw [sqrt_eq_zero_of_nonpos hv, mul_zero]
+
 /-- **No solution carries more current**: `K ≤ 4 V_d^{3/2}/(9d²)`. -/
-theorem IsSpaceChargeSolution.le_limit (h : IsSpaceChargeSolution K d Vd V V') (hd : 0 < d)
-    (hK : 0 ≤ K) : K ≤ 4 * (Vd * √Vd) / (9 * d ^ 2) := by
+theorem IsSpaceChargeSolution.le_limit (h : IsSpaceChargeSolution K d Vd V V') (hd : 0 < d) :
+    K ≤ 4 * (Vd * √Vd) / (9 * d ^ 2) := by
+  rcases lt_or_ge K 0 with hK | hK
+  · exact hK.le.trans (div_nonneg (mul_nonneg (by norm_num) (mul_sqrt_self_nonneg Vd))
+      (by positivity))
   have le := h.le_rpow hd hK
   have l0 : 0 ≤ 3 / 2 * √K * d := by positivity
   have Vd0 : 0 ≤ Vd := by
@@ -212,8 +220,15 @@ theorem IsSpaceChargeSolution.le_limit (h : IsSpaceChargeSolution K d Vd V V') (
 /-- **Without field at the cathode** the current has the limiting value and the potential is
 `V_d (x/d)^{4/3}`. -/
 theorem IsSpaceChargeSolution.eq_childVoltage (h : IsSpaceChargeSolution K d Vd V V') (hd : 0 < d)
-    (hK : 0 ≤ K) (field : V' 0 = 0) :
+    (field : V' 0 = 0) :
     K = 4 * (Vd * √Vd) / (9 * d ^ 2) ∧ ∀ x ∈ Icc 0 d, V x = childVoltage d Vd x := by
+  -- without field at the cathode the first integral requires `K ≥ 0`
+  have hK : 0 ≤ K := by
+    have half : d / 2 ∈ Ioo 0 d := ⟨half_pos hd, half_lt_self hd⟩
+    have sq := h.sq_deriv (Ioo_subset_Icc_self half)
+    rw [field, zero_pow two_ne_zero, zero_add] at sq
+    have := nonneg_of_mul_nonneg_left (sq ▸ sq_nonneg _) (sqrt_pos.2 (h.pos _ half))
+    linarith
   have nonneg : ∀ x ∈ Icc 0 d, 0 ≤ V x := by
     intro x hx
     rcases hx.1.eq_or_lt with h0 | h0
@@ -361,10 +376,9 @@ private theorem current_eq_coefficient (he : 0 < e) (hm : 0 < m) (hε : ε0 ≠ 
 /-- **The law of Child and Langmuir**: no stationary flow between the electrodes carries more than
 `(4ε₀/9) √(2e/m) V_d^{3/2}/d²`. -/
 theorem IsSpaceChargeFlow.current_le (h : IsSpaceChargeFlow e m ε0 j d Vd V V' v ρ) (he : 0 < e)
-    (hm : 0 < m) (hε : 0 < ε0) (hj : 0 ≤ j) (hd : 0 < d) :
+    (hm : 0 < m) (hε : 0 < ε0) (hd : 0 < d) :
     j ≤ childCoefficient e m ε0 * (Vd * √Vd) / d ^ 2 := by
   have le := (h.isSpaceChargeSolution he hm).le_limit hd
-    (mul_nonneg (div_nonneg hj hε.le) (sqrt_nonneg _))
   refine (current_eq_coefficient he hm hε.ne' j).trans_le
     ((mul_le_mul_of_nonneg_left le (by positivity)).trans_eq ?_)
   unfold childCoefficient
@@ -372,11 +386,10 @@ theorem IsSpaceChargeFlow.current_le (h : IsSpaceChargeFlow e m ε0 j d Vd V V' 
 
 /-- **Without field at the cathode** the current is exactly this, and `V = V_d (x/d)^{4/3}`. -/
 theorem IsSpaceChargeFlow.current_eq (h : IsSpaceChargeFlow e m ε0 j d Vd V V' v ρ) (he : 0 < e)
-    (hm : 0 < m) (hε : 0 < ε0) (hj : 0 ≤ j) (hd : 0 < d) (field : V' 0 = 0) :
+    (hm : 0 < m) (hε : 0 < ε0) (hd : 0 < d) (field : V' 0 = 0) :
     j = childCoefficient e m ε0 * (Vd * √Vd) / d ^ 2
       ∧ ∀ x ∈ Icc 0 d, V x = childVoltage d Vd x := by
-  obtain ⟨value, shape⟩ := (h.isSpaceChargeSolution he hm).eq_childVoltage hd
-    (mul_nonneg (div_nonneg hj hε.le) (sqrt_nonneg _)) field
+  obtain ⟨value, shape⟩ := (h.isSpaceChargeSolution he hm).eq_childVoltage hd field
   refine ⟨?_, shape⟩
   refine (current_eq_coefficient he hm hε.ne' j).trans ?_
   rw [value, childCoefficient]

@@ -391,7 +391,7 @@ theorem largestRise_bistable {x₁ x₂ x₃ : ℝ} (h1 : 0 ≤ x₁) (h12 : x�
 
 /-- If `w₊ ≤ w₋` between `c` and `d`, the quasi-potential rises there, and falls if `w₋ ≤ w₊`. -/
 theorem monotoneOn_quasiPotential (h : AdmissibleRates wUp wDown b)
-    (hd : ContinuousOn wDown (Icc 0 b)) {c d : ℝ} (hc : 0 ≤ c) (hdb : d ≤ b)
+    {c d : ℝ} (hc : 0 ≤ c) (hdb : d ≤ b)
     (hle : ∀ t ∈ Ioo c d, wUp t ≤ wDown t) :
     MonotoneOn (quasiPotential wUp wDown) (Icc c d) := by
   rcases lt_or_ge d c with hcd | hcd
@@ -403,14 +403,14 @@ theorem monotoneOn_quasiPotential (h : AdmissibleRates wUp wDown b)
     ((h.continuousOn_quasiPotential hb).mono (Icc_subset_Icc hc hdb))
     (f' := fun t => -log (wUp t / wDown t)) (fun t ht => ?_) fun t ht => ?_
   all_goals rw [interior_Icc] at ht
-  · exact (hasDerivAt_quasiPotential h hd (hsub ht)).hasDerivWithinAt
+  · exact (hasDerivAt_quasiPotential h (hsub ht)).hasDerivWithinAt
   · have hu := h.up_pos t (Ioo_subset_Icc_self (hsub ht))
     have hw := h.down_pos (Ioo_subset_Ioc_self (hsub ht))
     exact neg_nonneg.2 (log_nonpos (div_nonneg hu.le hw.le) ((div_le_one hw).2 (hle t ht)))
 
 /-- The same with the inequality reversed: the quasi-potential falls. -/
 theorem antitoneOn_quasiPotential (h : AdmissibleRates wUp wDown b)
-    (hd : ContinuousOn wDown (Icc 0 b)) {c d : ℝ} (hc : 0 ≤ c) (hdb : d ≤ b)
+    {c d : ℝ} (hc : 0 ≤ c) (hdb : d ≤ b)
     (hle : ∀ t ∈ Ioo c d, wDown t ≤ wUp t) :
     AntitoneOn (quasiPotential wUp wDown) (Icc c d) := by
   rcases lt_or_ge d c with hcd | hcd
@@ -422,13 +422,13 @@ theorem antitoneOn_quasiPotential (h : AdmissibleRates wUp wDown b)
     ((h.continuousOn_quasiPotential hb).mono (Icc_subset_Icc hc hdb))
     (f' := fun t => -log (wUp t / wDown t)) (fun t ht => ?_) fun t ht => ?_
   all_goals rw [interior_Icc] at ht
-  · exact (hasDerivAt_quasiPotential h hd (hsub ht)).hasDerivWithinAt
+  · exact (hasDerivAt_quasiPotential h (hsub ht)).hasDerivWithinAt
   · have hw := h.down_pos (Ioo_subset_Ioc_self (hsub ht))
     exact neg_nonpos.2 (log_nonneg ((one_le_div hw).2 (hle t ht)))
 
 /-- The barrier is positive if the rate down exceeds the rate up between `x₁` and `x₂`. -/
 theorem quasiPotential_barrier_pos (h : AdmissibleRates wUp wDown b)
-    (hd : ContinuousOn wDown (Icc 0 b)) {x₁ x₂ : ℝ} (h1 : 0 ≤ x₁) (h12 : x₁ < x₂) (h2 : x₂ ≤ b)
+    {x₁ x₂ : ℝ} (h1 : 0 ≤ x₁) (h12 : x₁ < x₂) (h2 : x₂ ≤ b)
     (hlt : ∀ t ∈ Ioo x₁ x₂, wUp t < wDown t) :
     quasiPotential wUp wDown x₁ < quasiPotential wUp wDown x₂ := by
   have hb : 0 ≤ b := h1.trans (h12.le.trans h2)
@@ -438,7 +438,7 @@ theorem quasiPotential_barrier_pos (h : AdmissibleRates wUp wDown b)
       ((h.continuousOn_quasiPotential hb).mono (Icc_subset_Icc h1 h2))
       (f' := fun t => -log (wUp t / wDown t)) (fun t ht => ?_) fun t ht => ?_
     all_goals rw [interior_Icc] at ht
-    · exact (hasDerivAt_quasiPotential h hd (hsub ht)).hasDerivWithinAt
+    · exact (hasDerivAt_quasiPotential h (hsub ht)).hasDerivWithinAt
     · have hu := h.up_pos t (Ioo_subset_Icc_self (hsub ht))
       have hw := h.down_pos (Ioo_subset_Ioc_self (hsub ht))
       exact neg_pos.2 (log_neg (div_pos hu hw) ((div_lt_one hw).2 (hlt t ht)))
