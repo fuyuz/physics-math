@@ -35,8 +35,8 @@ a model. For `sin² θ_W`: that the gauge fields of `SU(2)` and `U(1)` couple wi
 - `trace_sq_ratio`, `sq_sinWeinberg_unification`: `sin² θ_W = 3/8`
 
 ## Not covered
-The breaking of `SU(5)`, its additional gauge bosons and the decay of the proton, the masses of the
-fermions, and right-handed neutrinos.
+The masses of the fermions and right-handed neutrinos. The breaking of `SU(5)` by an adjoint Higgs
+field and its additional gauge bosons are in `BaryonNumber/GrandUnification.lean`.
 
 ## References
 - H. Georgi, S. L. Glashow, *Unity of all elementary-particle forces*, Phys. Rev. Lett. 32, 438
