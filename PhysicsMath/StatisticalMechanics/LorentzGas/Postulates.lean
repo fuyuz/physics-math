@@ -19,8 +19,9 @@ whose centres form the set `C` (`IsBilliardMotion`). The spheres may overlap.
 - That the particle leaves the sphere afterwards is a theorem (`IsBilliardMotion.leaves`): it
   moves on for a while without entering the ball. It is assumed only at the end `T` of the
   interval, where the velocity is the one after the collision.
-- At a simultaneous contact with two or more spheres only the conservation of energy is required. Such a motion need not be unique. In the limit that is studied here
-  these events have probability tending to zero.
+- At a simultaneous contact with two or more spheres only the conservation of energy is required.
+  Such a motion need not be unique. In the limit that is studied here these events have
+  probability tending to zero.
 
 That the trajectory is continuous is a theorem (`IsBilliardMotion.continuousOn`), because the
 particle moves on straight lines before and after every time. The law of reflection

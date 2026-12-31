@@ -13,7 +13,8 @@ conditions and the couplings to the Higgs field then give the charges of all fer
 put in by hand.
 
 ## Physical assumptions
-No gauge anomaly (the mixed anomaly with gravity is not needed); the couplings are invariant (`IsYukawaCharged`).
+No gauge anomaly (the mixed anomaly with gravity is not needed); the couplings are invariant
+(`IsYukawaCharged`).
 
 ## Main results
 - `smRep_chargeGenerator`: the charge is the generator of an element of the gauge algebra

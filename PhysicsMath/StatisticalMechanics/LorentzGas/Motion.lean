@@ -170,7 +170,8 @@ theorem IsBilliardMotion.shift (h : IsBilliardMotion ε C T x v) {s : ℝ} (hs :
   refine ⟨fun t ht => h.outside _ (hmaps ht),
     fun t ht => ?_, fun t ht => ?_, fun t ht w hw => h.velocity_of_no_contact _ (hIoc t ht) w
       (hin t w hw), fun t ht w hw => h.momentum_transfer _ (hIoc t ht) w (hin t w hw),
-    fun t ht w hw => h.energy _ (hIoc t ht) w (hin t w hw), fun hS => h.leaves _ (hIoc _ ⟨hS, le_rfl⟩)⟩
+    fun t ht w hw => h.energy _ (hIoc t ht) w (hin t w hw),
+      fun hS => h.leaves _ (hIoc _ ⟨hS, le_rfl⟩)⟩
   · have ht' : s + t ∈ Ico 0 T := ⟨add_nonneg hs ht.1, by linarith [ht.2]⟩
     refine ((hge t).eventually (h.free_after _ ht')).mono fun r hr => ⟨hr.1, hr.2.trans ?_⟩
     congr 2
