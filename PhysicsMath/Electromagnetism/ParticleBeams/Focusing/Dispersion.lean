@@ -171,87 +171,88 @@ noncomputable def orbitLength (h D D' : ℝ → ℝ) (L δ : ℝ) : ℝ :=
 theorem orbitLength_zero (h D D' : ℝ → ℝ) (L : ℝ) : orbitLength h D D' L 0 = L := by
   simp [orbitLength]
 
+/-- The derivative in `δ` of the length element `√((1 + δa)² + (δb)²)`, and its bound while
+`|δa|, |δb| ≤ 1/2`. -/
+private theorem hasDerivAt_lengthElement {a b δ : ℝ}
+    (hG : 1 / 4 ≤ (1 + δ * a) ^ 2 + (δ * b) ^ 2) (ha : |δ * a| ≤ 1 / 2)
+    (hb : |δ * b| ≤ 1 / 2) :
+    ∃ e, HasDerivAt (fun δ => √((1 + δ * a) ^ 2 + (δ * b) ^ 2)) e δ ∧ |e| ≤ 4 * (|a| + |b|) := by
+  have d1 : HasDerivAt (fun δ => 1 + δ * a) a δ := by
+    simpa using ((hasDerivAt_id' δ).mul_const a).const_add 1
+  have d2 : HasDerivAt (fun δ => δ * b) b δ := by
+    simpa using (hasDerivAt_id' δ).mul_const b
+  have hsqrt : 1 / 2 ≤ √((1 + δ * a) ^ 2 + (δ * b) ^ 2) := le_sqrt_of_sq_le (by linarith)
+  refine ⟨_, ((d1.pow 2).add (d2.pow 2)).sqrt
+    (by simp only [Pi.add_apply, Pi.pow_apply]; linarith), ?_⟩
+  have h1 : |1 + δ * a| ≤ 2 := by
+    rw [abs_le]
+    constructor <;> linarith [(abs_le.1 ha).1, (abs_le.1 ha).2]
+  have n : |2 * (1 + δ * a) * a + 2 * (δ * b) * b| ≤ 4 * (|a| + |b|) := by
+    refine (abs_add_le _ _).trans ?_
+    rw [abs_mul, abs_mul 2 (1 + _), abs_mul (2 * _), abs_mul 2 (δ * b), abs_two]
+    have p := mul_le_mul_of_nonneg_right h1 (abs_nonneg a)
+    have q := mul_le_mul_of_nonneg_right hb (abs_nonneg b)
+    linarith [abs_nonneg b]
+  simp only [Pi.add_apply, Pi.pow_apply, Nat.cast_ofNat, Nat.add_one_sub_one, pow_one]
+  rw [abs_div, abs_of_pos (by linarith : 0 < 2 * √((1 + δ * a) ^ 2 + (δ * b) ^ 2)),
+    div_le_iff₀ (by linarith)]
+  exact n.trans (le_mul_of_one_le_right (by positivity) (by linarith))
+
 /-- **The momentum compaction**: the derivative of the length at `δ = 0` is `∮ D h ds`; divided
 by the circumference `L` it is the relative change of the length per relative change of the
 momentum. -/
 theorem hasDerivAt_orbitLength {D D' : ℝ → ℝ} (hh : Continuous h) (hD : Continuous D)
-    (hD' : Continuous D') (hL : 0 ≤ L) :
+    (hD' : Continuous D') :
     HasDerivAt (orbitLength h D D' L) (∫ s in (0 : ℝ)..L, D s * h s) 0 := by
-  set G : ℝ → ℝ → ℝ := fun δ s => (1 + h s * (δ * D s)) ^ 2 + (δ * D' s) ^ 2 with hG
+  set G : ℝ → ℝ → ℝ := fun δ s => √((1 + δ * (h s * D s)) ^ 2 + (δ * D' s) ^ 2) with hG
+  have hL : orbitLength h D D' L = fun δ => ∫ s in (0 : ℝ)..L, G δ s := by
+    funext δ
+    refine intervalIntegral.integral_congr fun s _ => ?_
+    simp only [hG, mul_left_comm (h s)]
   have hGc : Continuous fun p : ℝ × ℝ => G p.1 p.2 := by
     rw [hG]
     fun_prop
-  obtain ⟨B, hB⟩ := (isCompact_Icc (a := (0 : ℝ)) (b := L)).exists_bound_of_continuousOn
+  have hGs : ∀ δ, Continuous (G δ) := fun δ => hGc.comp (.prodMk_right δ)
+  obtain ⟨B, hB⟩ := (isCompact_uIcc (a := (0 : ℝ)) (b := L)).exists_bound_of_continuousOn
     (f := fun s => |h s * D s| + |D' s|) (by fun_prop)
   set r := (2 * (|B| + 1))⁻¹ with hr
   have hr0 : 0 < r := by positivity
-  have key : ∀ δ ∈ Metric.ball (0 : ℝ) r, ∀ s ∈ Icc (0 : ℝ) L,
-      1 / 4 ≤ G δ s ∧ |δ * (h s * D s)| ≤ 1 / 2 ∧ |δ * D' s| ≤ 1 / 2 := by
+  have key : ∀ δ ∈ Metric.ball (0 : ℝ) r, ∀ s ∈ uIoc 0 L,
+      ∃ e, HasDerivAt (fun δ => G δ s) e δ ∧ |e| ≤ 4 * (|h s * D s| + |D' s|) := by
     intro δ hδ s hs
     have hb : |h s * D s| + |D' s| ≤ |B| := by
-      have := hB s hs
+      have := hB s (uIoc_subset_uIcc hs)
       rw [norm_eq_abs, abs_of_nonneg (by positivity)] at this
       exact this.trans (le_abs_self B)
     rw [Metric.mem_ball, dist_zero_right, norm_eq_abs] at hδ
-    have e : h s * (δ * D s) = δ * (h s * D s) := by ring
-    simp only [hG, e]
-    exact small_displacement (abs_nonneg B) hδ.le hb
-  set F' : ℝ → ℝ → ℝ := fun δ s =>
-    (2 * (1 + h s * (δ * D s)) * (h s * D s) + 2 * (δ * D' s) * D' s) / (2 * √(G δ s)) with hF'
-  have hsqrt : ∀ δ, Continuous fun s => √(G δ s) := fun δ => by
-    rw [hG]
-    fun_prop
+    obtain ⟨g1, g2, g3⟩ := small_displacement (abs_nonneg B) hδ.le hb
+    exact hasDerivAt_lengthElement g1 g2 g3
+  -- the derivative of the integrand, as `deriv`, is jointly measurable
+  have hderiv : ∀ δ ∈ Metric.ball (0 : ℝ) r, ∀ s ∈ uIoc 0 L,
+      HasDerivAt (fun δ => G δ s) (deriv (fun δ => G δ s) δ) δ := fun δ hδ s hs => by
+    obtain ⟨e, he, -⟩ := key δ hδ s hs
+    exact he.differentiableAt.hasDerivAt
   have res := intervalIntegral.hasDerivAt_integral_of_dominated_loc_of_deriv_le
-    (F := fun δ s => √(G δ s)) (F' := F') (μ := volume) (a := 0) (b := L) (x₀ := 0)
-    (s := Metric.ball (0 : ℝ) r) (bound := fun s => 4 * (|h s * D s| + |D' s|))
+    (F := G) (F' := fun δ s => deriv (fun δ => G δ s) δ) (μ := volume) (a := 0) (b := L)
+    (x₀ := 0) (s := Metric.ball (0 : ℝ) r) (bound := fun s => 4 * (|h s * D s| + |D' s|))
     (Metric.ball_mem_nhds 0 hr0)
-    (Eventually.of_forall fun δ => (hsqrt δ).aestronglyMeasurable)
-    ((hsqrt 0).intervalIntegrable _ _)
-    (by
-      refine Measurable.aestronglyMeasurable ?_
-      have m1 := hh.measurable
-      have m2 := hD.measurable
-      have m3 := hD'.measurable
-      have m4 := (hsqrt 0).measurable
-      simp only [hF']
-      fun_prop)
+    (Eventually.of_forall fun δ => (hGs δ).aestronglyMeasurable)
+    ((hGs 0).intervalIntegrable _ _)
+    ((measurable_deriv_with_param (f := fun s δ => G δ s)
+      (hGc.comp continuous_swap)).comp (measurable_id.prodMk measurable_const)).aestronglyMeasurable
     (Eventually.of_forall fun s hs δ hδ => by
-      rw [uIoc_of_le hL] at hs
-      obtain ⟨g1, g2, g3⟩ := key δ hδ s (Ioc_subset_Icc_self hs)
-      have hs4 : 1 / 2 ≤ √(G δ s) := by
-        refine le_sqrt_of_sq_le ?_
-        linarith
-      have e : h s * (δ * D s) = δ * (h s * D s) := by ring
-      have h1 : |1 + h s * (δ * D s)| ≤ 2 := by
-        rw [e, abs_le]
-        constructor <;> linarith [(abs_le.1 g2).1, (abs_le.1 g2).2]
-      have n : |2 * (1 + h s * (δ * D s)) * (h s * D s) + 2 * (δ * D' s) * D' s|
-          ≤ 4 * (|h s * D s| + |D' s|) := by
-        refine (abs_add_le _ _).trans ?_
-        rw [abs_mul, abs_mul 2 (1 + _), abs_mul (2 * _), abs_mul 2 (δ * D' s), abs_two]
-        have a := mul_le_mul_of_nonneg_right h1 (abs_nonneg (h s * D s))
-        have b := mul_le_mul_of_nonneg_right g3 (abs_nonneg (D' s))
-        linarith [abs_nonneg (D' s)]
-      rw [hF', norm_eq_abs, abs_div, abs_of_pos (by linarith : 0 < 2 * √(G δ s)),
-        div_le_iff₀ (by linarith)]
-      refine n.trans (le_mul_of_one_le_right (by positivity) (by linarith)))
+      obtain ⟨e, he, hb⟩ := key δ hδ s hs
+      rwa [he.deriv, norm_eq_abs])
     ((by fun_prop : Continuous fun s => 4 * (|h s * D s| + |D' s|)).intervalIntegrable _ _)
-    (Eventually.of_forall fun s hs δ hδ => by
-      rw [uIoc_of_le hL] at hs
-      have g1 := (key δ hδ s (Ioc_subset_Icc_self hs)).1
-      have d1 : HasDerivAt (fun δ => 1 + h s * (δ * D s)) (h s * D s) δ := by
-        simpa using (((hasDerivAt_id' δ).mul_const (D s)).const_mul (h s)).const_add 1
-      have d2 : HasDerivAt (fun δ => δ * D' s) (D' s) δ := by
-        simpa using (hasDerivAt_id' δ).mul_const (D' s)
-      refine (((d1.pow 2).add (d2.pow 2)).sqrt (by
-        have : (0 : ℝ) < G δ s := by linarith
-        exact this.ne')).congr_deriv ?_
-      simp only [hF', hG, Pi.add_apply, Pi.pow_apply]
-      push_cast
-      ring)
+    (Eventually.of_forall fun s hs δ hδ => hderiv δ hδ s hs)
+  rw [hL]
   refine res.2.congr_deriv (intervalIntegral.integral_congr fun s _ => ?_)
-  simp only [hF', hG, zero_mul, mul_zero, add_zero, one_pow, zero_pow two_ne_zero, sqrt_one,
-    mul_one]
-  ring
+  have d1 : HasDerivAt (fun δ => 1 + δ * (h s * D s)) (h s * D s) 0 := by
+    simpa using ((hasDerivAt_id' (0 : ℝ)).mul_const (h s * D s)).const_add 1
+  have d2 : HasDerivAt (fun δ => δ * D' s) (D' s) 0 := by
+    simpa using (hasDerivAt_id' (0 : ℝ)).mul_const (D' s)
+  have d := ((d1.pow 2).add (d2.pow 2)).sqrt (by simp)
+  simp only [Pi.add_apply, Pi.pow_apply] at d
+  exact d.deriv.trans (by simp [mul_comm])
 
 end PhysicsMath.Electromagnetism.ParticleBeams

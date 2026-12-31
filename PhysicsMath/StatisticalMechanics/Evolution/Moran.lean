@@ -186,10 +186,15 @@ theorem fixationProbability_harmonic (hr : 0 < r) (i : Fin (N + 1))
   linear_combination moranDown N r (k + 1) * h
 
 /-- **It is the only solution** with the value `0` without mutants and `1` with mutants only. -/
-theorem eq_fixationProbability_of_harmonic (hr : 0 < r) (hN : N ≠ 0) {h : Fin (N + 1) → ℝ}
+theorem eq_fixationProbability_of_harmonic (hr : 0 < r) {h : Fin (N + 1) → ℝ}
     (hh : ∀ i ∉ ({0, Fin.last N} : Finset (Fin (N + 1))),
       ∑ j, moranRates N r i j * (h j - h i) = 0) (h0 : h 0 = 0) (h1 : h (Fin.last N) = 1) :
     h = fun i : Fin (N + 1) => fixationProbability N r i := by
+  -- the two boundary values force `N ≠ 0`
+  have hN : N ≠ 0 := by
+    rintro rfl
+    rw [Fin.last_zero, h0] at h1
+    exact zero_ne_one h1
   refine eq_of_harmonic (isRateMatrix_moranRates hr)
     (fun i hi => moranRates_absorbing hi) (canReach_moran hr) hh
     (fixationProbability_harmonic hr) fun a ha => ?_
