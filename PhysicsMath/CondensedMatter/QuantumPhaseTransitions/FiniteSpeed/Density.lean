@@ -222,6 +222,97 @@ private theorem IsModeFlight.sum (c : Fin N → ℂ) {w : Fin N → ℝ → Fin 
 
 /-! ### The correlation of the spins -/
 
+omit [NeZero N] in
+/-- **The solution with a given value at the time `t`**: if `b`, `a` are the amplitudes that are
+`1`, `0` at `t₀`, then some solution takes the values `p`, `r` at `t`, and its amplitude `b` at
+`t₀` is `b̄(t) p + ā(t) r`. -/
+private theorem IsRampMode.exists_apply_eq {q t₀ : ℝ} {b a : ℝ → ℂ}
+    (hm : IsRampMode ħ J τ q b a) (hb : b t₀ = 1) (ha : a t₀ = 0) (t : ℝ) (p r : ℂ) :
+    ∃ B A : ℝ → ℂ, IsRampMode ħ J τ q B A ∧ B t = p ∧ A t = r
+      ∧ B t₀ = conj (b t) * p + conj (a t) * r := by
+  have hunit : conj (b t) * b t + conj (a t) * a t = 1 := by
+    have e := hm.norm_eq t t₀
+    rw [hb, ha, norm_one, norm_zero, one_pow, zero_pow two_ne_zero, add_zero] at e
+    rw [conj_mul', conj_mul']
+    exact_mod_cast e
+  refine ⟨_, _, hm.combine (conj (b t) * p + conj (a t) * r) (-(a t) * p + b t * r), ?_, ?_, ?_⟩
+  · linear_combination p * hunit
+  · linear_combination r * hunit
+  · simp only [hb, ha, map_zero, mul_zero, sub_zero, mul_one]
+
+/-- The inverse Fourier transform over the momenta of the even sector. -/
+private theorem sum_wave_eq_ite (j l : Fin N) (x : ℂ) :
+    ∑ k, (N : ℂ)⁻¹ * conj (antiperiodicRoot N k ^ (j : ℕ))
+        * (x * antiperiodicRoot N k ^ (l : ℕ))
+      = if l = j then x else 0 := by
+  have hNC : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne N)
+  have e : ∀ k, (N : ℂ)⁻¹ * conj (antiperiodicRoot N k ^ (j : ℕ))
+        * (x * antiperiodicRoot N k ^ (l : ℕ))
+      = (N : ℂ)⁻¹ * x * (antiperiodicRoot N k ^ (l : ℕ)
+        * conj (antiperiodicRoot N k ^ (j : ℕ))) := fun k => by ring
+  have o : ∑ k, antiperiodicRoot N k ^ (l : ℕ) * conj (antiperiodicRoot N k ^ (j : ℕ))
+      = if l = j then (N : ℂ) else 0 := sum_antiperiodic_mul_conj_pow l j
+  rw [sum_congr rfl fun k _ => e k, ← mul_sum, o]
+  split_ifs
+  · rw [mul_right_comm, inv_mul_cancel₀ hNC, one_mul]
+  · rw [mul_zero]
+
+/-- **The mode that is concentrated on one site at the time `t`**: the solution of the mode
+equation that equals `(p + r)/2` on `a_j` and `(p - r)/2i` on `b_j` at `t`, written at `t₀` as a
+sum of plane waves with the amplitudes `b`, `a` of the momenta. -/
+private theorem exists_isModeFlight_single {t₀ : ℝ} {b a : Fin N → ℝ → ℂ}
+    (hm : ∀ k, IsRampMode ħ J τ (closingMomentum 1 N k) (b k) (a k))
+    (hb : ∀ k, b k t₀ = 1) (ha : ∀ k, a k t₀ = 0) (t : ℝ) (j : Fin N) (p r : ℂ) :
+    ∃ w : ℝ → Fin N ⊕ Fin N → ℂ, IsModeFlight ħ J (rampField J τ) w
+      ∧ w t = Sum.elim (Pi.single j ((p + r) / 2)) (Pi.single j ((p - r) / (2 * I)))
+      ∧ ∀ l, w t₀ (.inl l) + I * w t₀ (.inr l)
+        = ∑ k, ((N : ℂ)⁻¹ * conj (antiperiodicRoot N k ^ (j : ℕ))
+            * (conj (b k t) * p + conj (a k t) * r)) * antiperiodicRoot N k ^ (l : ℕ) := by
+  choose B A hmode hBt hAt hB0 using fun k => (hm k).exists_apply_eq (hb k) (ha k) t p r
+  refine ⟨fun s x => ∑ k, ((N : ℂ)⁻¹ * conj (antiperiodicRoot N k ^ (j : ℕ)))
+      * momentumWave N k ((B k s + A k s) / 2) ((B k s - A k s) / (2 * I)) x,
+    IsModeFlight.sum _ (fun k => (hmode k).isModeFlight k), ?_, fun l => ?_⟩
+  · funext x
+    rcases x with l | l <;>
+    · simp only [momentumWave, Sum.elim_inl, Sum.elim_inr, hBt, hAt, Pi.single_apply]
+      exact sum_wave_eq_ite j l _
+  · simp only [momentumWave, Sum.elim_inl, Sum.elim_inr, mul_sum, ← sum_add_distrib]
+    refine sum_congr rfl fun k _ => ?_
+    have e : (B k t₀ + A k t₀) / 2 + I * ((B k t₀ - A k t₀) / (2 * I)) = B k t₀ := by
+      have h : I * ((B k t₀ - A k t₀) / (2 * I)) = (B k t₀ - A k t₀) / 2 := by
+        field_simp
+      rw [h]
+      ring
+    rw [← hB0]
+    linear_combination ((N : ℂ)⁻¹ * conj (antiperiodicRoot N k ^ (j : ℕ))
+      * antiperiodicRoot N k ^ (l : ℕ)) * e
+
+/-- **The reversal of a spin as a correlation of two Majorana operators at the start**: if the
+modes `wa`, `wb` are `a_j`, `b_j` at the time `t`, then `⟨ψ(t), σˣ_j ψ(t)⟩` is given by their
+values at `t₀`, when the state of the fermions was the vacuum. -/
+private theorem dotProduct_flipSite_eq {ψ : ℝ → Finset (Fin N) → ℂ} {t₀ t : ℝ}
+    (hΦ : IsFockFlight ħ J h fun t => fockState (ψ t))
+    (hΦ0 : fockState (ψ t₀) = Pi.single ∅ 1) {wa wb : ℝ → Fin N ⊕ Fin N → ℂ}
+    (hwa : IsModeFlight ħ J h wa) (hwb : IsModeFlight ħ J h wb) {j : Fin N}
+    (hea : wa t = Pi.single (.inl j) 1) (heb : wb t = Pi.single (.inr j) 1) :
+    star (ψ t) ⬝ᵥ (fun T => ψ t (flipSite j T))
+      = I * ∑ l, conj (wb t₀ (.inl l) + I * wb t₀ (.inr l))
+          * (wa t₀ (.inl l) + I * wa t₀ (.inr l)) := by
+  have hsingle : ∀ x : Fin N ⊕ Fin N, majoranaLin majorana (Pi.single x 1) = majorana x :=
+    fun x => by
+      rw [majoranaLin, sum_eq_single x, Pi.single_eq_same, one_smul]
+      · exact fun y _ hy => by rw [Pi.single_eq_of_ne hy, zero_smul]
+      · exact fun hx => (hx (mem_univ x)).elim
+  have hherm : ∀ u v : Finset (Fin N) → ℂ, star u ⬝ᵥ (majorana (.inr j) *ᵥ v)
+      = star (majorana (.inr j) *ᵥ u) ⬝ᵥ v := fun u v => by
+    rw [star_mulVec, (isHermitian_majorana _).eq, dotProduct_mulVec]
+  have e := (hΦ.majorana hwb).inner_eq (hΦ.majorana hwa) t t₀
+  rw [hea, heb, hsingle, hsingle, hΦ0] at e
+  rw [← fockState_dotProduct, ← pairTerm_fockState, pairTerm, smul_mulVec, ofReal_one,
+    mul_one, dotProduct_smul, smul_eq_mul, ← mulVec_mulVec]
+  simp only [Equiv.sumComm_apply, Sum.swap_inl, Sum.swap_inr]
+  rw [hherm, e, vacuum_correlation]
+
 /-- **The exact correlation**: `⟨σˣ_j⟩` is the mean of `|b|² - |a|²` over the momenta. -/
 private theorem spinMeanX_eq {ψ : ℝ → Finset (Fin N) → ℂ}
     (hψ : IsChainFlight ħ J (rampField J τ) ψ) {t₀ : ℝ} (h0 : ψ t₀ = allAlongX N)
@@ -232,108 +323,26 @@ private theorem spinMeanX_eq {ψ : ℝ → Finset (Fin N) → ℂ}
   have hNC : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne N)
   have heven : ∀ t T, ψ t Tᶜ = ψ t T := fun t T =>
     hψ.compl (t₀ := t₀) (fun T => by simp only [h0, allAlongX]) t T
-  set Φ := fun t => fockState (ψ t) with hΦdef
-  have hΦ : IsFockFlight ħ J (rampField J τ) Φ := isFockFlight_fockState hψ heven
-  have hΦ0 : Φ t₀ = Pi.single ∅ 1 := by rw [hΦdef]; simp only [h0, fockState_allAlongX]
+  have hΦ : IsFockFlight ħ J (rampField J τ) fun t => fockState (ψ t) :=
+    isFockFlight_fockState hψ heven
+  have hΦ0 : fockState (ψ t₀) = Pi.single ∅ 1 := by rw [h0, fockState_allAlongX]
   have hnorm : star (ψ t) ⬝ᵥ ψ t = 1 := by
-    rw [← fockState_dotProduct]
-    have e : (fun t => fockState (ψ t)) = Φ := hΦdef.symm
-    rw [congrFun e t, hΦ.inner_eq hΦ t t₀, hΦ0, ← Pi.single_star, star_one, single_one_dotProduct,
-      Pi.single_eq_same]
+    rw [← fockState_dotProduct, hΦ.inner_eq hΦ t t₀, hΦ0, ← Pi.single_star, star_one,
+      single_one_dotProduct, Pi.single_eq_same]
   -- the modes whose operators are `a_j` and `b_j` at the time `t`
-  set z := fun k : Fin N => antiperiodicRoot N k with hz
-  have key : ∀ (p r : ℂ), ∃ w : ℝ → Fin N ⊕ Fin N → ℂ, IsModeFlight ħ J (rampField J τ) w
-      ∧ (∀ l, w t (.inl l) = if l = j then (p + r) / 2 else 0)
-      ∧ (∀ l, w t (.inr l) = if l = j then (p - r) / (2 * I) else 0)
-      ∧ ∀ l, w t₀ (.inl l) + I * w t₀ (.inr l)
-        = ∑ k, ((N : ℂ)⁻¹ * conj (z k ^ (j : ℕ))
-            * (conj (b k t) * p + conj (a k t) * r)) * z k ^ (l : ℕ) := by
-    intro p r
-    set B : Fin N → ℝ → ℂ := fun k s => (conj (b k t) * p + conj (a k t) * r) * b k s
-      - (-(a k t) * p + b k t * r) * conj (a k s) with hB
-    set A : Fin N → ℝ → ℂ := fun k s => (conj (b k t) * p + conj (a k t) * r) * a k s
-      + (-(a k t) * p + b k t * r) * conj (b k s) with hA
-    have hmode : ∀ k, IsRampMode ħ J τ (closingMomentum 1 N k) (B k) (A k) := fun k =>
-      (hm k).combine _ _
-    have hunit : ∀ k, conj (b k t) * b k t + conj (a k t) * a k t = 1 := fun k => by
-      have e := (hm k).norm_eq t t₀
-      rw [hb, ha, norm_one, norm_zero, one_pow, zero_pow two_ne_zero, add_zero] at e
-      rw [conj_mul', conj_mul']
-      exact_mod_cast e
-    have hBt : ∀ k, B k t = p := fun k => by
-      simp only [hB]
-      linear_combination p * hunit k
-    have hAt : ∀ k, A k t = r := fun k => by
-      simp only [hA]
-      linear_combination r * hunit k
-    have hsum : ∀ (l : Fin N) (x : ℂ), ∑ k, (N : ℂ)⁻¹ * conj (z k ^ (j : ℕ))
-        * (x * z k ^ (l : ℕ)) = if l = j then x else 0 := fun l x => by
-      have e : ∀ k, (N : ℂ)⁻¹ * conj (z k ^ (j : ℕ)) * (x * z k ^ (l : ℕ))
-          = (N : ℂ)⁻¹ * x * (z k ^ (l : ℕ) * conj (z k ^ (j : ℕ))) := fun k => by ring
-      have o : ∑ k, z k ^ (l : ℕ) * conj (z k ^ (j : ℕ)) = if l = j then (N : ℂ) else 0 :=
-        sum_antiperiodic_mul_conj_pow l j
-      rw [sum_congr rfl fun k _ => e k, ← mul_sum, o]
-      split_ifs with h
-      · rw [mul_right_comm, inv_mul_cancel₀ hNC, one_mul]
-      · rw [mul_zero]
-    refine ⟨fun s x => ∑ k, ((N : ℂ)⁻¹ * conj (z k ^ (j : ℕ)))
-      * momentumWave N k ((B k s + A k s) / 2) ((B k s - A k s) / (2 * I)) x,
-      IsModeFlight.sum _ (fun k => (hmode k).isModeFlight k), fun l => ?_, fun l => ?_,
-      fun l => ?_⟩
-    · simp only [momentumWave, Sum.elim_inl, hBt, hAt]
-      exact hsum l _
-    · simp only [momentumWave, Sum.elim_inr, hBt, hAt]
-      exact hsum l _
-    · simp only [momentumWave, Sum.elim_inl, Sum.elim_inr, mul_sum, ← sum_add_distrib]
-      refine sum_congr rfl fun k _ => ?_
-      have e : (B k t₀ + A k t₀) / 2 + I * ((B k t₀ - A k t₀) / (2 * I)) = B k t₀ := by
-        have h : I * ((B k t₀ - A k t₀) / (2 * I)) = (B k t₀ - A k t₀) / 2 := by
-          field_simp
-        rw [h]
-        ring
-      have e0 : B k t₀ = conj (b k t) * p + conj (a k t) * r := by
-        simp only [hB, hb, ha, map_zero, mul_zero, sub_zero, mul_one]
-      rw [← e0]
-      linear_combination ((N : ℂ)⁻¹ * conj (z k ^ (j : ℕ)) * z k ^ (l : ℕ)) * e
-  obtain ⟨wa, hwa, hal, har, ha0⟩ := key 1 1
-  obtain ⟨wb, hwb, hbl, hbr, hb0⟩ := key I (-I)
+  obtain ⟨wa, hwa, hat, ha0⟩ := exists_isModeFlight_single hm hb ha t j 1 1
+  obtain ⟨wb, hwb, hbt, hb0⟩ := exists_isModeFlight_single hm hb ha t j I (-I)
   have hea : wa t = Pi.single (.inl j) 1 := by
-    funext x
-    rcases x with l | l
-    · rw [hal, Pi.single_apply]
-      simp only [Sum.inl.injEq, one_add_one_eq_two, div_self (two_ne_zero' ℂ)]
-    · rw [har, Pi.single_eq_of_ne (by simp)]
-      simp
+    rw [hat, sub_self, zero_div, Pi.single_zero, one_add_one_eq_two,
+      div_self (two_ne_zero' ℂ), Sum.elim_single_zero]
   have heb : wb t = Pi.single (.inr j) 1 := by
-    funext x
-    rcases x with l | l
-    · rw [hbl, Pi.single_eq_of_ne (by simp)]
-      simp
-    · rw [hbr, Pi.single_apply]
-      have e : (I - -I) / (2 * I) = 1 := by
-        rw [sub_neg_eq_add, ← two_mul, div_self (mul_ne_zero two_ne_zero I_ne_zero)]
-      simp only [Sum.inr.injEq, e]
-  have hsingle : ∀ x : Fin N ⊕ Fin N, majoranaLin majorana (Pi.single x 1) = majorana x :=
-    fun x => by
-      rw [majoranaLin, sum_eq_single x, Pi.single_eq_same, one_smul]
-      · exact fun y _ hy => by rw [Pi.single_eq_of_ne hy, zero_smul]
-      · exact fun hx => (hx (mem_univ x)).elim
-  have hcorr : star (ψ t) ⬝ᵥ (fun T => ψ t (flipSite j T))
-      = I * ∑ l, conj (wb t₀ (.inl l) + I * wb t₀ (.inr l))
-          * (wa t₀ (.inl l) + I * wa t₀ (.inr l)) := by
-    rw [← fockState_dotProduct, ← pairTerm_fockState, pairTerm, smul_mulVec, ofReal_one,
-      mul_one, dotProduct_smul, smul_eq_mul, ← mulVec_mulVec]
-    simp only [Equiv.sumComm_apply, Sum.swap_inl, Sum.swap_inr, ← congrFun hΦdef t]
-    have hherm : ∀ v : Finset (Fin N) → ℂ, star (Φ t) ⬝ᵥ (majorana (.inr j) *ᵥ v)
-        = star (majorana (.inr j) *ᵥ Φ t) ⬝ᵥ v := fun v => by
-      rw [star_mulVec, (isHermitian_majorana _).eq, dotProduct_mulVec]
-    have e := (hΦ.majorana hwb).inner_eq (hΦ.majorana hwa) t t₀
-    rw [hea, heb, hsingle, hsingle, hΦ0] at e
-    rw [hherm, e, vacuum_correlation]
+    have e : (I - -I) / (2 * I) = 1 := by
+      rw [sub_neg_eq_add, ← two_mul, div_self (mul_ne_zero two_ne_zero I_ne_zero)]
+    rw [hbt, add_neg_cancel, zero_div, Pi.single_zero, e, Sum.elim_zero_single]
   have hval : star (ψ t) ⬝ᵥ (fun T => ψ t (flipSite j T))
       = (N : ℂ)⁻¹ * ∑ k, (b k t - a k t) * (conj (b k t) + conj (a k t)) := by
-    rw [hcorr]
-    simp only [ha0, hb0, hz]
+    rw [dotProduct_flipSite_eq hΦ hΦ0 hwa hwb hea heb]
+    simp only [ha0, hb0]
     rw [sum_conj_mul_antiperiodic
       (fun k => (N : ℂ)⁻¹ * conj (antiperiodicRoot N k ^ (j : ℕ))
         * (conj (b k t) * I + conj (a k t) * -I))
