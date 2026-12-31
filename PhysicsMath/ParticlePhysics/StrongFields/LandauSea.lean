@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 public import Mathlib.MeasureTheory.Integral.Pi
 public import Mathlib.MeasureTheory.Integral.Prod
 public import PhysicsMath.Mathematics.PowerExponentialIntegrals
+public import PhysicsMath.Mathematics.PowerExponentialIntegrals
 
 /-!
 # The energy of the filled Dirac sea in a magnetic field
@@ -79,20 +80,6 @@ private theorem integrableOn_inv_mul_sqrt {ε : ℝ} (hε : 0 < ε) :
     IntegrableOn (fun s : ℝ => (s * √s)⁻¹) (Ioi ε) :=
   (integrableOn_Ioi_rpow_of_lt (by norm_num : (-(3 / 2) : ℝ) < -1) hε).congr_fun
     (fun s hs => (inv_mul_sqrt_eq (hε.trans hs)).symm) measurableSet_Ioi
-
-/-- `s⁻ᵏ e^(-As)` with `A ≥ 0`, `k ≥ 2` is integrable away from zero. -/
-theorem integrableOn_exp_div_pow {ε : ℝ} (hε : 0 < ε) {A : ℝ} (hA : 0 ≤ A) {k : ℕ}
-    (hk : 2 ≤ k) : IntegrableOn (fun s : ℝ => (s ^ k)⁻¹ * exp (-(A * s))) (Ioi ε) := by
-  have h : IntegrableOn (fun s : ℝ => s ^ (-(k : ℝ))) (Ioi ε) := by
-    refine integrableOn_Ioi_rpow_of_lt (neg_lt_neg ?_) hε
-    exact_mod_cast hk
-  refine h.mono' (Measurable.aestronglyMeasurable (by fun_prop)) ?_
-  filter_upwards [ae_restrict_mem measurableSet_Ioi] with s (hs : ε < s)
-  have hs0 : 0 < s := hε.trans hs
-  rw [Real.norm_of_nonneg (mul_nonneg (inv_nonneg.2 (pow_nonneg hs0.le _)) (exp_pos _).le),
-    rpow_neg hs0.le, rpow_natCast]
-  exact mul_le_of_le_one_right (inv_nonneg.2 (pow_nonneg hs0.le _))
-    (exp_le_one_iff.2 (neg_nonpos.2 (mul_nonneg hA hs0.le)))
 
 private theorem integrableOn_root {ε : ℝ} (hε : 0 < ε) {A : ℝ} (hA : 0 ≤ A) :
     IntegrableOn (fun s : ℝ => (s * √s)⁻¹ * exp (-(A * s))) (Ioi ε) := by

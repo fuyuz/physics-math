@@ -267,8 +267,8 @@ private theorem states_integral {α E : ℝ} (hE : 0 ≤ E) :
             * shellEnergy 0 ‖x.1 + x.2‖)⁻¹ := by
       rw [← lintegral_indicator (measurableSet_le htm measurable_const)]
       refine lintegral_congr fun x => ?_
-      have hs : ∀ v : Momentum, shellEnergy 0 ‖v‖ = ‖v‖ := fun v => by
-        rw [shellEnergy, zero_pow two_ne_zero, add_zero, sqrt_sq (norm_nonneg v)]
+      have hs : ∀ v : Momentum, shellEnergy 0 ‖v‖ = ‖v‖ := fun v =>
+        shellEnergy_zero_left (norm_nonneg v)
       simp only [hs]
       by_cases hx : total x ≤ E
       · have hx' : ‖x.1‖ + ‖x.2‖ + ‖x.1 + x.2‖ ≤ E := (htot x).symm.le.trans hx
