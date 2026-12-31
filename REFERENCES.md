@@ -95,6 +95,19 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | W. E, P. Ming, *Cauchy–Born rule and the stability of crystalline solids: dynamic problems*, [Acta Math. Appl. Sin. 23 (2007)](https://doi.org/10.1007/s10255-007-0393) | Nonlinear elastic waves from the dynamics of a lattice | summary |
 | J. Braun, *Connecting atomistic and continuous models of elastodynamics*, [arXiv:1606.01723](https://arxiv.org/abs/1606.01723) | The same with boundary values and for long times | summary |
 
+### Mixtures and phase equilibrium
+
+| Source | Used for | Read |
+|---|---|---|
+| J. W. Gibbs, *On the Equilibrium of Heterogeneous Substances*, Trans. Conn. Acad. Arts Sci. 3, 108 and 343 (1875–1878); [abstract, Am. J. Sci. s3-16, 441 (1878)](https://doi.org/10.2475/ajs.s3-16.96.441) | `Thermodynamics/PhaseRule/`, `Thermodynamics/Surfaces/Adsorption.lean` | bibliographic data only |
+| J. H. van 't Hoff, *Die Rolle des osmotischen Druckes in der Analogie zwischen Lösungen und Gasen*, [Z. Phys. Chem. 1U, 481 (1887)](https://doi.org/10.1515/zpch-1887-0151) | `Thermodynamics/Mixtures/{Freezing,Osmosis}.lean` | bibliographic data only |
+| D. Konowalow, *Ueber die Dampfspannungen der Flüssigkeitsgemische*, [Ann. Phys. 250, 34 (1881)](https://doi.org/10.1002/andp.18812500905) | `Thermodynamics/Mixtures/Azeotrope.lean` | bibliographic data only |
+| Lord Rayleigh, *On the distillation of binary mixtures*, [Phil. Mag. 4, 521 (1902)](https://doi.org/10.1080/14786440209462876); M. R. Fenske, *Fractionation of Straight-Run Pennsylvania Gasoline*, [Ind. Eng. Chem. 24, 482 (1932)](https://doi.org/10.1021/ie50269a003) | `Thermodynamics/Mixtures/Distillation.lean` | bibliographic data only |
+| J. H. Hildebrand, *Solubility. XII. Regular Solutions*, [J. Am. Chem. Soc. 51, 66 (1929)](https://doi.org/10.1021/ja01376a009) | `Thermodynamics/Mixtures/{RegularSolution,Raoult,Counting}.lean` | bibliographic data only |
+| W. Thomson, *On the Equilibrium of Vapour at a Curved Surface of Liquid*, [Proc. R. Soc. Edinb. 7, 63 (1872)](https://doi.org/10.1017/S0370164600041729) | `Thermodynamics/Surfaces/SmallDrops.lean` | bibliographic data only |
+| B. v. Szyszkowski, *Experimentelle Studien über kapillare Eigenschaften der wässerigen Lösungen von Fettsäuren*, [Z. Phys. Chem. 64U, 385 (1908)](https://doi.org/10.1515/zpch-1908-6425); I. Langmuir, *The Adsorption of Gases on Plane Surfaces of Glass, Mica and Platinum*, [J. Am. Chem. Soc. 40, 1361 (1918)](https://doi.org/10.1021/ja02242a004) | `Thermodynamics/Surfaces/Adsorption.lean` | bibliographic data only |
+| S. Brunauer, P. H. Emmett, E. Teller, *Adsorption of Gases in Multimolecular Layers*, [J. Am. Chem. Soc. 60, 309 (1938)](https://doi.org/10.1021/ja01269a023) | `Thermodynamics/Surfaces/MultilayerAdsorption.lean` | bibliographic data only |
+
 ### Real gases and liquids
 
 | Source | Used for | Read |
@@ -803,6 +816,22 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | G. L. Kane, G. A. Ladinsky, C.-P. Yuan, *Using the top quark for testing standard-model polarization and CP predictions*, [Phys. Rev. D 45, 124 (1992)](https://doi.org/10.1103/PhysRevD.45.124) | The longitudinal W bosons | bibliographic data only |
 | The ALEPH, DELPHI, L3, OPAL and SLD Collaborations and others, *Precision electroweak measurements on the Z resonance*, [Phys. Rep. 427, 257 (2006)](https://doi.org/10.1016/j.physrep.2005.12.006) | The measured widths and the number of light neutrinos | bibliographic data only |
 
+### Photons, electrons and positrons
+
+| Source | Used for | Read |
+|---|---|---|
+| P. A. M. Dirac, *On the Annihilation of Electrons and Protons*, [Proc. Camb. Phil. Soc. 26, 361 (1930)](https://doi.org/10.1017/S0305004100016091) | `ParticlePhysics/PairProcesses/{Annihilation,AnnihilationCrossSection}.lean` | bibliographic data only |
+| G. Breit, J. A. Wheeler, *Collision of Two Light Quanta*, [Phys. Rev. 46, 1087 (1934)](https://doi.org/10.1103/PhysRev.46.1087); R. J. Gould, G. P. Schréder, *Pair Production in Photon-Photon Collisions*, [Phys. Rev. 155, 1404 (1967)](https://doi.org/10.1103/PhysRev.155.1404) | `ParticlePhysics/PairProcesses/PairCreation.lean` | bibliographic data only |
+| J. A. Wheeler, *Polyelectrons*, [Ann. N. Y. Acad. Sci. 48, 219 (1946)](https://doi.org/10.1111/j.1749-6632.1946.tb31764.x); C. N. Yang, *Selection Rules for the Dematerialization of a Particle into Two Photons*, [Phys. Rev. 77, 242 (1950)](https://doi.org/10.1103/PhysRev.77.242); M. Deutsch, *Evidence for the Formation of Positronium in Gases*, [Phys. Rev. 82, 455 (1951)](https://doi.org/10.1103/PhysRev.82.455) | `ParticlePhysics/PairProcesses/Positronium.lean` | bibliographic data only |
+| A. Ore, J. L. Powell, *Three-Photon Annihilation of an Electron-Positron Pair*, [Phys. Rev. 75, 1696 (1949)](https://doi.org/10.1103/PhysRev.75.1696) | `ParticlePhysics/PairProcesses/{ThreePhotons,ThreePhotonRate}.lean` | bibliographic data only |
+| W. Heisenberg, H. Euler, *Folgerungen aus der Diracschen Theorie des Positrons*, [Z. Phys. 98, 714 (1936)](https://doi.org/10.1007/BF01343663); J. Schwinger, *On Gauge Invariance and Vacuum Polarization*, [Phys. Rev. 82, 664 (1951)](https://doi.org/10.1103/PhysRev.82.664) | `ParticlePhysics/StrongFields/{LandauSea,HeisenbergEuler}.lean` | bibliographic data only |
+| R. Baier, P. Breitenlohner, *The vacuum refraction index in the presence of external fields*, [Nuovo Cimento B 47, 117 (1967)](https://doi.org/10.1007/bf02712312); S. L. Adler, *Photon splitting and photon dispersion in a strong magnetic field*, [Ann. Phys. 67, 599 (1971)](https://doi.org/10.1016/0003-4916%2871%2990154-0) | `ParticlePhysics/StrongFields/VacuumBirefringence.lean`, `Electromagnetism/NonlinearVacuum/Birefringence.lean` | bibliographic data only |
+| M. Born, L. Infeld, *Foundations of the new field theory*, [Proc. R. Soc. Lond. A 144, 425 (1934)](https://doi.org/10.1098/rspa.1934.0059); G. Boillat, *Nonlinear Electrodynamics: Lagrangians and Equations of Motion*, [J. Math. Phys. 11, 941 (1970)](https://doi.org/10.1063/1.1665231) | `Electromagnetism/NonlinearVacuum/` | bibliographic data only |
+| N. Bohr, *On the theory of the decrease of velocity of moving electrified particles on passing through matter*, [Philos. Mag. 25, 10 (1913)](https://doi.org/10.1080/14786440108634305) | `Electromagnetism/EquivalentPhotons/Impulse.lean` | bibliographic data only |
+| E. Fermi, *Über die Theorie des Stoßes zwischen Atomen und elektrisch geladenen Teilchen*, [Z. Phys. 29, 315 (1924)](https://doi.org/10.1007/BF03184853); C. F. v. Weizsäcker, *Ausstrahlung bei Stößen sehr schneller Elektronen*, [Z. Phys. 88, 612 (1934)](https://doi.org/10.1007/BF01333110); E. J. Williams, *Nature of the High Energy Particles of Penetrating Radiation and Status of Ionization and Radiation Formulae*, [Phys. Rev. 45, 729 (1934)](https://doi.org/10.1103/PhysRev.45.729) | `Electromagnetism/EquivalentPhotons/Spectrum.lean` | bibliographic data only |
+| A. Einstein, *Über einen die Erzeugung und Verwandlung des Lichtes betreffenden heuristischen Gesichtspunkt*, [Ann. Phys. 322, 132 (1905)](https://doi.org/10.1002/andp.19053220607); M. Stobbe, *Zur Quantenmechanik photoelektrischer Prozesse*, [Ann. Phys. 399, 661 (1930)](https://doi.org/10.1002/andp.19303990604) | `AtomicPhysics/Photoionization/` | bibliographic data only |
+| H. B. G. Casimir, D. Polder, *The Influence of Retardation on the London-van der Waals Forces*, [Phys. Rev. 73, 360 (1948)](https://doi.org/10.1103/PhysRev.73.360) | `AtomicPhysics/Molecules/{PhotonExchange,CasimirPolder}.lean` | bibliographic data only |
+
 ### Beyond the Standard Model and dark matter
 
 | Source | Used for | Read |
@@ -911,6 +940,22 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | N. Levinson, *On the uniqueness of the potential in a Schrödinger equation for a given asymptotic phase*, Danske Vid. Selsk. Mat.-Fys. Medd. 25, no. 9 (1949); V. Bargmann, *On the Number of Bound States in a Central Field of Force*, [Proc. Natl. Acad. Sci. USA 38, 961 (1952)](https://doi.org/10.1073/pnas.38.11.961) | The number of bound states | bibliographic data only |
 | H. Prüfer, *Neue Herleitung der Sturm-Liouvilleschen Reihenentwicklung stetiger Funktionen*, [Math. Ann. 95, 499 (1926)](https://doi.org/10.1007/BF01206624) | The angle that counts the zeros: `Mathematics/PrueferAngle.lean` | bibliographic data only |
 | L. Spruch, L. Rosenberg, *Upper Bounds on Scattering Lengths for Static Potentials*, [Phys. Rev. 116, 1034 (1959)](https://doi.org/10.1103/PhysRev.116.1034); E. H. Lieb, J. Yngvason, *Ground State Energy of the Low Density Bose Gas*, [Phys. Rev. Lett. 80, 2504 (1998)](https://doi.org/10.1103/PhysRevLett.80.2504) | The variational principle for the scattering length | bibliographic data only |
+
+### Scattering from general principles
+
+| Source | Used for | Read |
+|---|---|---|
+| M. Froissart, *Asymptotic Behavior and Subtractions in the Mandelstam Representation*, [Phys. Rev. 123, 1053 (1961)](https://doi.org/10.1103/PhysRev.123.1053); A. Martin, *Unitarity and High-Energy Behavior of Scattering Amplitudes*, [Phys. Rev. 129, 1432 (1963)](https://doi.org/10.1103/PhysRev.129.1432) | The bound on the total cross section: `ParticlePhysics/ScatteringBounds/Froissart.lean` | bibliographic data only |
+| Y. S. Jin, A. Martin, *Number of Subtractions in Fixed-Transfer Dispersion Relations*, [Phys. Rev. 135, B1375 (1964)](https://doi.org/10.1103/PhysRev.135.B1375); A. Martin, *Extension of the axiomatic analyticity domain of scattering amplitudes by unitarity – I*, [Nuovo Cimento A 42, 930 (1966)](https://doi.org/10.1007/BF02720568) | Where the analyticity and the growth come from that are hypotheses here | bibliographic data only |
+| L. Łukaszuk, A. Martin, *Absolute upper bounds for ππ scattering*, [Nuovo Cimento A 52, 122 (1967)](https://doi.org/10.1007/BF02739279); A. Martin, *Froissart bound for inelastic cross sections*, [Phys. Rev. D 80, 065013 (2009)](https://doi.org/10.1103/PhysRevD.80.065013) | The coefficients of `log² s` for the total and the inelastic cross section | bibliographic data only |
+| S. W. MacDowell, A. Martin, *Unitarity Bounds of the Scattering Amplitude and the Diffraction Peak*, [Phys. Rev. 135, B960 (1964)](https://doi.org/10.1103/PhysRev.135.B960) | The width of the forward peak: `ParticlePhysics/ScatteringBounds/ForwardPeak.lean` | bibliographic data only |
+| W. Heisenberg, *Mesonenerzeugung als Stoßwellenproblem*, [Z. Phys. 133, 65 (1952)](https://doi.org/10.1007/BF01948683); H. Cheng, T. T. Wu, *Limit of Cross Sections at Infinite Energy*, [Phys. Rev. Lett. 24, 1456 (1970)](https://doi.org/10.1103/PhysRevLett.24.1456) | A model with cross sections that grow like `log² s`: `ParticlePhysics/ScatteringBounds/ImpactParameter.lean` | bibliographic data only |
+| M. Gell-Mann, M. L. Goldberger, W. E. Thirring, *Use of Causality Conditions in Quantum Theory*, [Phys. Rev. 95, 1612 (1954)](https://doi.org/10.1103/PhysRev.95.1612) | Dispersion relations: `ParticlePhysics/ForwardDispersion/SumRule.lean` | bibliographic data only |
+| A. Adams, N. Arkani-Hamed, S. Dubovsky, A. Nicolis, R. Rattazzi, *Causality, analyticity and an IR obstruction to UV completion*, [JHEP 10 (2006) 014](https://doi.org/10.1088/1126-6708/2006/10/014) | The sign of the quartic coupling: `ParticlePhysics/ForwardDispersion/Positivity.lean`, `Causality.lean` | bibliographic data only |
+| I. Ya. Pomeranchuk, *Equality of the nucleon and antinucleon total interaction cross section at high energies*, Sov. Phys. JETP 7, 499 (1958) | `ParticlePhysics/ForwardDispersion/Pomeranchuk.lean` | bibliographic data only |
+| G. Breit, E. Wigner, *Capture of Slow Neutrons*, [Phys. Rev. 49, 519 (1936)](https://doi.org/10.1103/PhysRev.49.519); E. P. Wigner, L. Eisenbud, *Higher Angular Momenta and Long Range Interaction in Resonance Reactions*, [Phys. Rev. 72, 29 (1947)](https://doi.org/10.1103/PhysRev.72.29) | The K matrix and resonances in several channels: `ParticlePhysics/ScatteringMatrix/` | bibliographic data only |
+| K. M. Watson, *The Effect of Final State Interactions on Reaction Cross Sections*, [Phys. Rev. 88, 1163 (1952)](https://doi.org/10.1103/PhysRev.88.1163) | `ParticlePhysics/ScatteringMatrix/Watson.lean` | bibliographic data only |
+| S. Weinberg, *Photons and Gravitons in S-Matrix Theory: Derivation of Charge Conservation and Equality of Gravitational and Inertial Mass*, [Phys. Rev. 135, B1049 (1964)](https://doi.org/10.1103/PhysRev.135.B1049) | `ParticlePhysics/SoftTheorems/` | bibliographic data only |
 
 ### Quantum field theory
 
