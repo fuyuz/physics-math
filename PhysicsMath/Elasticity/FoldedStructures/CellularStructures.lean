@@ -101,8 +101,9 @@ theorem squareCorner_period (a θ : ℝ) (i j : ℤ) (s t : ℝ) :
       Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one] <;>
     push_cast <;> ring
 
-/-- **Rotating squares have the ratio of Poisson `-1`** in every state. With the hinges of
-`squareCorner_hinge` the squares do not overlap for `-π/4 < θ ≤ 0`. -/
+/-- **Rotating squares have the ratio of Poisson `-1`** in every state. For `θ ≤ 0` the centres
+are at least the distance `a` apart, as in a real structure; that the squares then do not overlap
+is not proved here. -/
 theorem rotatingSquares_poissonRatio {a θ : ℝ} (ha : a ≠ 0) (h1 : -(π / 4) < θ)
     (h2 : θ < π / 4) :
     HasPoissonRatio (fun θ => 2 * squareSpacing a θ) (fun θ => 2 * squareSpacing a θ) θ (-1) := by

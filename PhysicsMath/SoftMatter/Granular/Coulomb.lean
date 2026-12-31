@@ -33,6 +33,9 @@ bending stiffness and weight and its friction on the post is at most `μ` times 
 
 ## Not covered
 The flow of granular matter, cohesion, the stresses in a sandpile.
+
+## References
+- W. J. M. Rankine, *On the stability of loose earth*, Phil. Trans. R. Soc. Lond. **147**, 9 (1857)
 -/
 
 @[expose] public section
