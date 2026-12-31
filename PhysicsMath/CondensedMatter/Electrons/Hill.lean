@@ -368,27 +368,11 @@ private theorem eq_zero_of_bounded_of_expanding {w : ℝ → ℂ} {l C : ℝ} (h
   rw [iterate, norm_mul, norm_pow, norm_real, Real.norm_eq_abs] at this
   linarith
 
-private theorem exists_expanding_root {D : ℝ} (hD : 2 < |D|) :
-    ∃ l : ℝ, 1 < |l| ∧ l ^ 2 - D * l + 1 = 0 := by
-  have h4 : 4 < D ^ 2 := by
-    rw [← sq_abs]
-    nlinarith
-  set r := √(D ^ 2 - 4) with hr
-  have r2 : r ^ 2 = D ^ 2 - 4 := Real.sq_sqrt (by linarith)
-  have r0 : 0 ≤ r := Real.sqrt_nonneg _
-  rcases lt_abs.1 hD with h | h
-  · refine ⟨(D + r) / 2, ?_, by linear_combination (1 / 4 : ℝ) * r2⟩
-    rw [abs_of_pos (by linarith)]
-    linarith
-  · refine ⟨(D - r) / 2, ?_, by linear_combination (1 / 4 : ℝ) * r2⟩
-    rw [abs_of_neg (by linarith)]
-    linarith
-
 /-- **Gaps**: for `|D(E)| > 2` the only bounded solution is zero. -/
 theorem eq_zero_of_bounded_of_two_lt (hc : Continuous V) (hV : Function.Periodic V a)
     (ha : a ≠ 0) (hD : 2 < |discriminant E hc a|) (h : IsHillSolution V E ψ) {C : ℝ}
     (hC : ∀ x, ‖ψ x‖ ≤ C) : ψ = 0 := by
-  obtain ⟨l, hl, root⟩ := exists_expanding_root hD
+  obtain ⟨l, hl, root⟩ := Mathematics.exists_root_one_lt_abs hD
   have l0 : l ≠ 0 := by
     rintro rfl
     norm_num at hl

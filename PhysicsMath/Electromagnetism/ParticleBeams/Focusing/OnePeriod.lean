@@ -305,32 +305,7 @@ theorem IsTwiss.exists_lt_abs_pow_mulVec (h : IsTwiss M μ α β γ) (hμ : Irra
 /-- **Instability**: if `|tr M| > 2`, some motion grows without bound. -/
 theorem exists_unbounded_of_two_lt_abs_trace (hd : M.det = 1) (ht : 2 < |M.trace|) :
     ∃ y : Fin 2 → ℝ, ∀ C, ∃ n : ℕ, C < ‖M ^ n *ᵥ y‖ := by
-  -- a real eigenvalue of modulus larger than one
-  obtain ⟨l, hl, hroot⟩ : ∃ l : ℝ, 1 < |l| ∧ l ^ 2 - M.trace * l + 1 = 0 := by
-    have hsq : 0 ≤ M.trace ^ 2 - 4 := by
-      have h := pow_lt_pow_left₀ ht zero_le_two two_ne_zero
-      rw [sq_abs] at h
-      linarith
-    have hs := sq_sqrt hsq
-    have hs0 := sqrt_nonneg (M.trace ^ 2 - 4)
-    rcases le_or_gt 0 M.trace with h | h
-    · refine ⟨(M.trace + √(M.trace ^ 2 - 4)) / 2, ?_, by linear_combination hs / 4⟩
-      rw [abs_of_nonneg h] at ht
-      rw [abs_of_nonneg (by positivity)]
-      linarith
-    · refine ⟨(M.trace - √(M.trace ^ 2 - 4)) / 2, ?_, by linear_combination hs / 4⟩
-      rw [abs_of_neg h] at ht
-      rw [abs_of_nonpos (by linarith)]
-      linarith
-  have hdet : (M - l • 1).det = 0 := by
-    rw [det_fin_two] at hd ⊢
-    rw [trace_fin_two] at hroot
-    simp only [Matrix.sub_apply, Matrix.smul_apply, one_apply_eq, smul_eq_mul, mul_one,
-      one_apply_ne (zero_ne_one : (0 : Fin 2) ≠ 1),
-      one_apply_ne (one_ne_zero : (1 : Fin 2) ≠ 0), mul_zero, sub_zero]
-    linear_combination hd + hroot
-  obtain ⟨y, hy, hMy⟩ := exists_mulVec_eq_zero_iff.2 hdet
-  rw [sub_mulVec, smul_mulVec, one_mulVec, sub_eq_zero] at hMy
+  obtain ⟨l, hl, y, hy, hMy⟩ := Mathematics.exists_mulVec_eq_smul_of_two_lt_abs_trace hd ht
   have hpow : ∀ n : ℕ, M ^ n *ᵥ y = l ^ n • y := by
     intro n
     induction n with
