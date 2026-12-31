@@ -29,7 +29,7 @@ self-coupling is of the order `e⁴`. The result is that of lowest order of pert
 ## Main results
 - `deriv_deriv_oneLoopPotential_zero`: the mass term at `φ = 0`
 - `oneLoopPotential_eq_colemanWeinberg`
-- `colemanWeinberg_neg`, `colemanWeinberg_min`, `colemanWeinberg_eq_min_iff`
+- `colemanWeinberg_neg`, `colemanWeinberg_min`
 - `deriv_deriv_colemanWeinberg`: `m² = 8 B v²`
 - `tendsto_colemanWeinberg_atBot`
 - `scalar_electrodynamics_mass_ratio`

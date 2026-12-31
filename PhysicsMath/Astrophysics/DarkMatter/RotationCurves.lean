@@ -21,8 +21,8 @@ The matter that such curves require in addition to the visible one has not been 
 
 ## Physical assumptions
 Newton's law of gravitation for a spherically symmetric distribution of mass: the acceleration at
-the distance `r` is `G M(r)/r²` towards the centre (the shell theorem, `Spherical.lean` for the
-analogous statement of electrostatics). The density profile of Navarro, Frenk and White is a **fit
+the distance `r` is `G M(r)/r²` towards the centre (the shell theorem; the analogous statement of
+electrostatics is in `Electromagnetism/Electrostatics/Spherical.lean`). The density profile of Navarro, Frenk and White is a **fit
 to numerical simulations**, taken as an input.
 
 ## Main definitions

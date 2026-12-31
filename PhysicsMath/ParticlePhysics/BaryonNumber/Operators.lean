@@ -17,8 +17,8 @@ not give an operator that is invariant and does not vanish.
 From them alone: the dimension `d` of an invariant content is an integer, `ΔB - ΔL` is even, and
 `(ΔB - ΔL)/2 ≡ d (mod 2)` (Kobach). Hence at dimension five the only contents are `l l H H` and its
 conjugate (**Weinberg's operator**, `ΔL = ±2`), and at dimension six **every operator conserves
-`B - L`** (Weinberg; Wilczek and Zee): a proton, `B - L = 1`, can only decay into final states with
-`B - L = 1`, as with an antilepton.
+`B - L`** (Weinberg; Wilczek and Zee): through them a proton, `B - L = 1`, can only decay into final
+states with `B - L = 1`, as with an antilepton.
 
 No violation of baryon number has been observed.
 

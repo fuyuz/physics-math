@@ -37,7 +37,7 @@ neutrino; the change of `B + L` by `2 N_f` times the winding number of the `SU(2
 
 ## References
 - G. 't Hooft, *Symmetry breaking through Bell–Jackiw anomalies*, Phys. Rev. Lett. **37**, 8
-  (1976)
+  (1976), doi 10.1103/PhysRevLett.37.8
 -/
 
 @[expose] public section
