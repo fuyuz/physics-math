@@ -85,6 +85,116 @@ private theorem sqrt_half_mul_sqrt_two_mul {x : ℝ} (hx : 0 ≤ x) :
     √(x / 2) * √(2 * x) = x := by
   rw [← sqrt_mul (by positivity), show x / 2 * (2 * x) = x ^ 2 by ring, sqrt_sq hx]
 
+/-- The mean number of the states with `g σ ≥ a √(2N)` grows exponentially with `N`. -/
+private theorem exp_le_half_mean_count {N : ℕ} (hN : 0 < N) {a r : ℝ} (ha : 0 ≤ a)
+    (hr : r = log 2 - (a + (√(2 * N))⁻¹) ^ 2 - (log (√(2 * π)) + log 2) / N) :
+    exp (N * r) ≤ (2 : ℝ) ^ N * (gaussianReal 0 1).real (Set.Ici (a * √(2 * N))) / 2 := by
+  have hN' : (0 : ℝ) < N := Nat.cast_pos.2 hN
+  set u := a * √(2 * N) with hu
+  have hu0 : 0 ≤ u := mul_nonneg ha (sqrt_nonneg _)
+  have hs : √(2 * N) * √(2 * N) = 2 * N := mul_self_sqrt (by positivity)
+  have hs0 : √(2 * (N : ℝ)) ≠ 0 := (sqrt_pos.2 (by positivity)).ne'
+  have htail : exp (-(u + 1) ^ 2 / 2) / √(2 * π) ≤ (gaussianReal 0 1).real (Set.Ici u) :=
+    exp_div_le_gaussianReal_Ici hu0
+  have e : exp (N * r) = (2 : ℝ) ^ N * (exp (-(u + 1) ^ 2 / 2) / √(2 * π)) / 2 := by
+    have h1 : (u + 1) ^ 2 / 2 = N * (a + (√(2 * N))⁻¹) ^ 2 := by
+      have : u + 1 = √(2 * N) * (a + (√(2 * N))⁻¹) := by
+        rw [hu, mul_add, mul_inv_cancel₀ hs0]
+        ring
+      rw [this, mul_pow, sq (√(2 * N)), hs]
+      ring
+    have h2 : (N : ℝ) * r = N * log 2 + -(u + 1) ^ 2 / 2 - log (√(2 * π)) - log 2 := by
+      rw [neg_div, h1, hr]
+      field_simp
+      ring
+    rw [h2, exp_sub, exp_sub, exp_add, exp_natCast_mul, exp_log two_pos,
+      exp_log (by positivity)]
+    ring
+  rw [e]
+  gcongr
+
+/-- **Chebyshev for counting**: the number of independent standard Gaussians that fall in `A`
+differs from its mean `m` by at least `m / 2` with a probability of at most `4 / m`. -/
+private theorem measureReal_count_far_le {ι : Type*} [Fintype ι] {A : Set ℝ}
+    (hA : MeasurableSet A) {m : ℝ} (hm : Fintype.card ι * (gaussianReal 0 1).real A = m)
+    (hm0 : 0 < m) :
+    (stdGaussianPi ι).real {g | m / 2 ≤ |(∑ i, A.indicator 1 (g i)) - m|} ≤ 2 * (m / 2)⁻¹ := by
+  classical
+  set X : ℝ → ℝ := A.indicator 1 with hX
+  have hXm : Measurable X := measurable_one.indicator hA
+  have hXL : MemLp X 2 (gaussianReal 0 1) := by
+    refine MemLp.of_bound hXm.aestronglyMeasurable 1 (.of_forall fun x => ?_)
+    simp only [hX, Set.indicator_apply, Pi.one_apply]
+    split_ifs <;> simp
+  have hXint : ∫ x, X x ∂gaussianReal 0 1 = (gaussianReal 0 1).real A := integral_indicator_one hA
+  set n : (ι → ℝ) → ℝ := ∑ i, fun g => X (g i) with hn
+  have hnapp : ∀ g, n g = ∑ i, X (g i) := fun g => Finset.sum_apply _ _ _
+  have hXi : ∀ i : ι, MemLp (fun g : ι → ℝ => X (g i)) 2 (stdGaussianPi ι) := fun i =>
+    hXL.comp_measurePreserving (measurePreserving_eval _ i)
+  have hnL : MemLp n 2 (stdGaussianPi ι) := memLp_finsetSum' _ fun i _ => hXi i
+  have hnmean : ∫ g, n g ∂stdGaussianPi ι = m := by
+    simp only [hnapp]
+    rw [integral_finsetSum _ fun i _ => (hXi i).integrable one_le_two]
+    have : ∀ i : ι, ∫ g, X (g i) ∂stdGaussianPi ι = (gaussianReal 0 1).real A := fun i => by
+      rw [integral_comp_eval (μ := fun _ : ι => gaussianReal 0 1) (i := i)
+        hXm.aestronglyMeasurable, hXint]
+    rw [sum_congr rfl fun i _ => this i, sum_const, card_univ, nsmul_eq_mul, hm]
+  have hnvar : variance n (stdGaussianPi ι) ≤ m := by
+    have h := variance_sum_pi (μ := fun _ : ι => gaussianReal 0 1) (X := fun _ => X) fun _ => hXL
+    have h1 : variance X (gaussianReal 0 1) ≤ (gaussianReal 0 1).real A := by
+      refine (variance_le_expectation_sq hXm.aestronglyMeasurable).trans_eq ?_
+      rw [← hXint]
+      refine integral_congr_ae (.of_forall fun x => ?_)
+      simp only [hX, Pi.pow_apply, Set.indicator_apply, Pi.one_apply]
+      split_ifs <;> simp
+    rw [hn, stdGaussianPi, h, sum_const, card_univ, nsmul_eq_mul, ← hm]
+    exact mul_le_mul_of_nonneg_left h1 (Nat.cast_nonneg _)
+  have h := meas_ge_le_variance_div_sq hnL (half_pos hm0)
+  rw [hnmean] at h
+  have h' := ENNReal.toReal_le_of_le_ofReal (div_nonneg (variance_nonneg _ _) (sq_nonneg _)) h
+  simp only [← hnapp]
+  refine h'.trans ((div_le_div_of_nonneg_right hnvar (sq_nonneg _)).trans_eq ?_)
+  field_simp
+
+/-- A lower bound for `log Z` for every realization of the disorder: if at least `K` states have
+`g σ ≥ u`, then `log Z ≥ β √(N/2) u + log K`; otherwise a single state is used. -/
+private theorem sub_indicator_le_log_partitionFunction (N : ℕ) {β u K : ℝ} (hβ : 0 ≤ β)
+    (hK : 0 < K) (σ₀ : RemState N) (B : Set (RemState N → ℝ))
+    (hB : ∀ g ∉ B, K ≤ ∑ σ, (Set.Ici u).indicator 1 (g σ)) (g : RemState N → ℝ) :
+    β * √(N / 2) * u + log K - B.indicator (fun _ => β * √(N / 2) * u + log K) g
+        - β * √(N / 2) * |g σ₀|
+      ≤ log (partitionFunction (remEnergy N g) β) := by
+  have hterm : ∀ σ, exp (-β * remEnergy N g σ) = exp (β * √(N / 2) * g σ) := fun σ => by
+    rw [remEnergy]
+    ring_nf
+  have hβs : 0 ≤ β * √(N / 2) := mul_nonneg hβ (sqrt_nonneg _)
+  by_cases hg : g ∈ B
+  · rw [Set.indicator_of_mem hg, sub_self, zero_sub,
+      le_log_iff_exp_le (partitionFunction_pos _ _)]
+    refine le_trans (exp_le_exp.2 ?_) (single_le_sum (f := fun σ => exp (-β * remEnergy N g σ))
+      (fun _ _ => (exp_pos _).le) (mem_univ σ₀))
+    have e : -β * remEnergy N g σ₀ = β * √(N / 2) * g σ₀ := by
+      rw [remEnergy]
+      ring
+    rw [e, neg_le, ← mul_neg]
+    exact mul_le_mul_of_nonneg_left (neg_le_abs (g σ₀)) hβs
+  · rw [Set.indicator_of_notMem hg, sub_zero]
+    refine le_trans (sub_le_self _ (mul_nonneg hβs (abs_nonneg _))) ?_
+    have hZ : (∑ σ, (Set.Ici u).indicator 1 (g σ)) * exp (β * √(N / 2) * u)
+        ≤ partitionFunction (remEnergy N g) β := by
+      rw [sum_mul]
+      refine sum_le_sum fun σ _ => ?_
+      simp only [Set.indicator_apply, Set.mem_Ici, Pi.one_apply]
+      split_ifs with h
+      · rw [one_mul, hterm]
+        exact exp_le_exp.2 (mul_le_mul_of_nonneg_left h hβs)
+      · rw [zero_mul]
+        exact (exp_pos _).le
+    have h1 := log_le_log (mul_pos hK (exp_pos _))
+      ((mul_le_mul_of_nonneg_right (hB g hg) (exp_pos _).le).trans hZ)
+    rw [log_mul hK.ne' (exp_ne_zero _), log_exp] at h1
+    linarith
+
 /-- The lower bound from counting the states with `g σ ≥ a √(2N)`. -/
 private theorem remPressure_ge {N : ℕ} (hN : 0 < N) {a β : ℝ} (ha : 0 ≤ a) (hβ : 0 ≤ β)
     (hsmall : 2 * exp (-(N * (log 2 - (a + (√(2 * N))⁻¹) ^ 2
@@ -100,134 +210,40 @@ private theorem remPressure_ge {N : ℕ} (hN : 0 < N) {a β : ℝ} (ha : 0 ≤ a
   refine Or.inl ?_
   have hN' : (0 : ℝ) < N := Nat.cast_pos.2 hN
   set u := a * √(2 * N) with hu
-  have hu0 : 0 ≤ u := mul_nonneg ha (sqrt_nonneg _)
-  set M : ℝ := (2 : ℝ) ^ N with hM
   set q := (gaussianReal 0 1).real (Set.Ici u) with hq
-  have hs : √(2 * N) * √(2 * N) = 2 * N := mul_self_sqrt (by positivity)
-  have hs0 : √(2 * (N : ℝ)) ≠ 0 := (sqrt_pos.2 (by positivity)).ne'
-  have htail : exp (-(u + 1) ^ 2 / 2) / √(2 * π) ≤ q := exp_div_le_gaussianReal_Ici hu0
-  have hq0 : 0 < q := lt_of_lt_of_le (by positivity) htail
-  have hMq0 : 0 < M * q := mul_pos (by positivity) hq0
-  -- the mean number of such states is exponentially large
-  have hMq : exp (N * r) ≤ M * q / 2 := by
-    have e : exp (N * r) = M * (exp (-(u + 1) ^ 2 / 2) / √(2 * π)) / 2 := by
-      have h1 : (u + 1) ^ 2 / 2 = N * (a + (√(2 * N))⁻¹) ^ 2 := by
-        have : u + 1 = √(2 * N) * (a + (√(2 * N))⁻¹) := by
-          rw [hu, mul_add, mul_inv_cancel₀ hs0]
-          ring
-        rw [this, mul_pow, sq (√(2 * N)), hs]
-        ring
-      have h2 : (N : ℝ) * r
-          = N * log 2 + -(u + 1) ^ 2 / 2 - log (√(2 * π)) - log 2 := by
-        rw [neg_div, h1, hr]
-        field_simp
-        ring
-      rw [h2, exp_sub, exp_sub, exp_add, exp_natCast_mul, exp_log two_pos,
-        exp_log (by positivity)]
-      ring
-    rw [e]
-    gcongr
-  -- the number of such states
-  set X : ℝ → ℝ := (Set.Ici u).indicator 1 with hX
-  have hXm : Measurable X := measurable_one.indicator measurableSet_Ici
-  have hXb : ∀ x, ‖X x‖ ≤ 1 := fun x => by
-    simp only [hX, Set.indicator_apply, Pi.one_apply]
-    split_ifs <;> simp
-  have hXL : MemLp X 2 (gaussianReal 0 1) :=
-    MemLp.of_bound hXm.aestronglyMeasurable 1 (.of_forall hXb)
-  have hXint : ∫ x, X x ∂gaussianReal 0 1 = q := integral_indicator_one measurableSet_Ici
-  set n : (RemState N → ℝ) → ℝ := ∑ σ, fun g => X (g σ) with hn
-  have hnapp : ∀ g, n g = ∑ σ, X (g σ) := fun g => Finset.sum_apply _ _ _
-  have hXσ : ∀ σ : RemState N, MemLp (fun g : RemState N → ℝ => X (g σ)) 2
-      (stdGaussianPi (RemState N)) := fun σ =>
-    hXL.comp_measurePreserving (measurePreserving_eval _ σ)
-  have hnL : MemLp n 2 (stdGaussianPi (RemState N)) := memLp_finsetSum' _ fun σ _ => hXσ σ
+  set M : ℝ := (2 : ℝ) ^ N with hM
+  have hMq : exp (N * r) ≤ M * q / 2 := exp_le_half_mean_count hN ha hr
+  have hMq0 : 0 < M * q := by linarith [exp_pos (N * r)]
   have hcard : (Fintype.card (RemState N) : ℝ) = M := by
     rw [card_remState, hM, Nat.cast_pow, Nat.cast_ofNat]
-  have hnmean : ∫ g, n g ∂stdGaussianPi (RemState N) = M * q := by
-    simp only [hnapp]
-    rw [integral_finsetSum _ fun σ _ => (hXσ σ).integrable one_le_two]
-    have : ∀ σ : RemState N, ∫ g, X (g σ) ∂stdGaussianPi (RemState N) = q := fun σ => by
-      rw [integral_comp_eval (μ := fun _ : RemState N => gaussianReal 0 1) (i := σ)
-        hXm.aestronglyMeasurable, hXint]
-    rw [sum_congr rfl fun σ _ => this σ, sum_const, card_univ, nsmul_eq_mul, hcard]
-  have hnvar : variance n (stdGaussianPi (RemState N)) ≤ M * q := by
-    have h := variance_sum_pi (μ := fun _ : RemState N => gaussianReal 0 1)
-      (X := fun _ => X) fun _ => hXL
-    have h1 : variance X (gaussianReal 0 1) ≤ q := by
-      refine (variance_le_expectation_sq hXm.aestronglyMeasurable).trans_eq ?_
-      rw [← hXint]
-      refine integral_congr_ae (.of_forall fun x => ?_)
-      simp only [hX, Pi.pow_apply, Set.indicator_apply, Pi.one_apply]
-      split_ifs <;> simp
-    rw [hn, stdGaussianPi, h, sum_const, card_univ, nsmul_eq_mul, hcard]
-    exact mul_le_mul_of_nonneg_left h1 (by positivity)
-  set B : Set (RemState N → ℝ) := {g | M * q / 2 ≤ |n g - M * q|} with hB
+  set B : Set (RemState N → ℝ) :=
+    {g | M * q / 2 ≤ |(∑ σ, (Set.Ici u).indicator 1 (g σ)) - M * q|} with hB
   have hBm : MeasurableSet B := by
-    have : Measurable n := by
-      rw [hn]
-      fun_prop
+    have : Measurable fun g : RemState N → ℝ => ∑ σ, (Set.Ici u).indicator (1 : ℝ → ℝ) (g σ) :=
+      Finset.measurable_sum _ fun σ _ =>
+        (measurable_one.indicator measurableSet_Ici).comp (measurable_pi_apply σ)
     exact measurableSet_le measurable_const (this.sub_const _).norm
   have hPB : (stdGaussianPi (RemState N)).real B ≤ 2 * exp (-(N * r)) := by
-    have h := meas_ge_le_variance_div_sq hnL (half_pos hMq0)
-    rw [hnmean] at h
-    have h' := ENNReal.toReal_le_of_le_ofReal
-      (div_nonneg (variance_nonneg _ _) (sq_nonneg _)) h
-    refine h'.trans ?_
-    refine (div_le_div_of_nonneg_right hnvar (sq_nonneg _)).trans ?_
-    have e : M * q / (M * q / 2) ^ 2 = 2 * (M * q / 2)⁻¹ := by
-      field_simp
-    rw [e, exp_neg]
+    refine (measureReal_count_far_le (measurableSet_Ici (a := u))
+      (by rw [hcard]) hMq0).trans ?_
+    rw [exp_neg]
     exact mul_le_mul_of_nonneg_left (inv_anti₀ (exp_pos _) hMq) two_pos.le
-  set L := β * (a * N) + log (M * q / 2) with hL
+  set L := β * √(N / 2) * u + log (M * q / 2) with hL
   have hLr : (β * a + r) * N ≤ L := by
-    have := log_le_log (exp_pos _) hMq
-    rw [log_exp] at this
-    rw [hL]
+    have h := log_le_log (exp_pos _) hMq
+    rw [log_exp] at h
+    have e : √(N / 2) * u = a * N := by
+      rw [hu]
+      linear_combination a * sqrt_half_mul_sqrt_two_mul hN'.le
+    rw [hL, mul_assoc, e]
     linarith
   set σ0 : RemState N := 1
   have hpt : ∀ g : RemState N → ℝ,
       L - B.indicator (fun _ => L) g - β * √(N / 2) * |g σ0|
-        ≤ log (partitionFunction (remEnergy N g) β) := by
-    intro g
-    have hterm : ∀ σ, exp (-β * remEnergy N g σ) = exp (β * √(N / 2) * g σ) := fun σ => by
-      rw [remEnergy]
-      ring_nf
-    have hβs : 0 ≤ β * √(N / 2) := mul_nonneg hβ (sqrt_nonneg _)
-    by_cases hg : g ∈ B
-    · rw [Set.indicator_of_mem hg, sub_self, zero_sub]
-      rw [le_log_iff_exp_le (partitionFunction_pos _ _)]
-      refine le_trans (exp_le_exp.2 ?_) (single_le_sum (f := fun σ => exp (-β * remEnergy N g σ))
-        (fun _ _ => (exp_pos _).le) (mem_univ σ0))
-      have e : -β * remEnergy N g σ0 = β * √(N / 2) * g σ0 := by
-        rw [remEnergy]
-        ring
-      rw [e, neg_le, ← mul_neg]
-      exact mul_le_mul_of_nonneg_left (neg_le_abs (g σ0)) hβs
-    · rw [Set.indicator_of_notMem hg, sub_zero]
-      refine le_trans (sub_le_self _ (mul_nonneg hβs (abs_nonneg _))) ?_
-      have hcount : M * q / 2 ≤ n g := by
-        rw [hB, Set.mem_ofPred_eq, not_le, abs_lt] at hg
-        linarith [hg.1]
-      have hZ : n g * exp (β * (a * N)) ≤ partitionFunction (remEnergy N g) β := by
-        rw [hnapp, sum_mul]
-        refine sum_le_sum fun σ _ => ?_
-        simp only [hX, Set.indicator_apply, Set.mem_Ici, Pi.one_apply]
-        split_ifs with h
-        · rw [one_mul, hterm]
-          refine exp_le_exp.2 ?_
-          have e : √(N / 2) * u = a * N := by
-            rw [hu]
-            linear_combination a * sqrt_half_mul_sqrt_two_mul hN'.le
-          rw [← e, ← mul_assoc]
-          exact mul_le_mul_of_nonneg_left h hβs
-        · rw [zero_mul]
-          exact (exp_pos _).le
-      have h1 := log_le_log (mul_pos (half_pos hMq0) (exp_pos _))
-        ((mul_le_mul_of_nonneg_right hcount (exp_pos _).le).trans hZ)
-      rw [log_mul (half_pos hMq0).ne' (exp_ne_zero _), log_exp] at h1
-      rw [hL]
-      linarith
+        ≤ log (partitionFunction (remEnergy N g) β) :=
+    sub_indicator_le_log_partitionFunction N hβ (half_pos hMq0) σ0 B fun g hg => by
+      rw [hB, Set.mem_ofPred_eq, not_le, abs_lt] at hg
+      linarith [hg.1]
   have habs : Integrable (fun g : RemState N → ℝ => |g σ0|) (stdGaussianPi (RemState N)) :=
     ((HasExponentialGrowth.eval σ0).integrable (measurable_pi_apply σ0).aestronglyMeasurable).abs
   have habs1 : ∫ g : RemState N → ℝ, |g σ0| ∂stdGaussianPi (RemState N) ≤ 1 := by
