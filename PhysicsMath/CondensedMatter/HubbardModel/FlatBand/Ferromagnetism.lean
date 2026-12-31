@@ -9,10 +9,10 @@ public import PhysicsMath.Mathematics.SupportedBasis
 The model of `FlatBand/Lattice.lean` on a finite connected graph with the vertices `V`, filled with
 `|V|` electrons: as many as the flat band has one-particle states. For `τ, U > 0` the
 lowest energy is `0`, and for `ν ≠ 0` **every ground state has the largest total spin** `|V|/2`:
-the ground states form one multiplet of dimension `|V| + 1`, for **every** repulsion `U > 0`. For
-`ν = 0` the spins of the vertices are independent of each other. Without
-repulsion there are also ground states with a smaller spin: the ferromagnetism comes from the
-interaction.
+the ground states form one multiplet of dimension `|V| + 1`, for **every** repulsion `U > 0`. The
+condition `ν ≠ 0` is needed, because for `ν = 0` nothing couples the spins of different vertices
+(this case is not treated here). Without repulsion there are also ground states with a smaller spin:
+the ferromagnetism comes from the interaction.
 
 The proof: a state of zero energy is annihilated by every `b_{eσ}` and by every
 `c_{x↓} c_{x↑}`. The first condition determines it by its amplitudes with all electrons on the
