@@ -17,8 +17,10 @@ phase are not independent.
 - The set of possible values contains the path near the point considered. No concavity is used.
 
 ## Main results
-- `fderiv_derivative_apply_self`: the general form, in any space of extensive quantities
 - `euler_relation`, `gibbs_duhem`
+
+The general form, in any space of extensive quantities, is
+`Equilibrium.fderiv_derivative_apply_self`.
 
 ## Not covered
 That the entropy of a given substance is differentiable.
@@ -36,21 +38,6 @@ open scoped Topology
 namespace PhysicsMath.Thermodynamics.PhaseRule
 
 open Equilibrium
-
-/-- **The relation of Gibbs and Duhem** in any space of extensive quantities: along a path in `D`,
-the derivative `φ'` of the gradient `dS` of an extensive entropy vanishes on the state itself. -/
-theorem fderiv_derivative_apply_self {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {D : Set E} {S : E → ℝ} (hS : IsExtensive D S) {γ : ℝ → E} {s : ℝ} {γ' : E}
-    (hγ : ∀ᶠ r in 𝓝 s, γ r ∈ D) (hd : ∀ᶠ r in 𝓝 s, DifferentiableAt ℝ S (γ r))
-    (h : HasDerivAt γ γ' s) {φ' : E →L[ℝ] ℝ}
-    (hφ : HasDerivAt (fun r => fderiv ℝ S (γ r)) φ' s) : φ' (γ s) = 0 := by
-  have h1 : HasDerivAt (fun r => S (γ r)) (fderiv ℝ S (γ s) γ') s :=
-    hd.self_of_nhds.hasFDerivAt.comp_hasDerivAt s h
-  have h2 : HasDerivAt (fun r => S (γ r)) (φ' (γ s) + fderiv ℝ S (γ s) γ') s := by
-    refine (hφ.clm_apply h).congr_of_eventuallyEq ?_
-    filter_upwards [hγ, hd] with r hr hr'
-    exact (hS.fderiv_self hr hr').symm
-  exact add_eq_right.1 (h2.unique h1)
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {D : Set (MixtureState ι)}
   {S : MixtureState ι → ℝ}
