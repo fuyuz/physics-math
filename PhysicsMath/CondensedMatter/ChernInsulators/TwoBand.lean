@@ -46,17 +46,6 @@ open Matrix Set Complex
 open PhysicsMath.Mathematics
 open scoped Real ComplexConjugate ContDiff Topology
 
-/-- The matrix `sigmaDot v = v₁σ_x + v₂σ_y + v₃σ_z` of `Mathematics/SigmaDot.lean`, written
-out. -/
-theorem sigmaDot_eq_of (v : Fin 3 → ℝ) :
-    sigmaDot v = !![(v 2 : ℂ), v 0 - I * v 1; v 0 + I * v 1, -(v 2 : ℂ)] := by
-  ext i j
-  fin_cases i <;> fin_cases j <;>
-    simp [sigmaDot, pauliSigma, Fin.sum_univ_three, mul_comm I, sub_eq_add_neg]
-
-theorem isHermitian_sigmaDot (v : Fin 3 → ℝ) : (sigmaDot v).IsHermitian :=
-  conjTranspose_sigmaDot v
-
 /-- The **two-band Bloch Hamiltonian** `H(k) = d(k) · σ`. -/
 noncomputable def twoBandHamiltonian (d : ℝ × ℝ → Fin 3 → ℝ) (k : ℝ × ℝ) :
     Matrix (Fin 2) (Fin 2) ℂ :=

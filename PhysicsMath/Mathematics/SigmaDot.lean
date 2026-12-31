@@ -12,8 +12,9 @@ Algebra of `σ·y` for real vectors `y ∈ ℝ³`. Pure mathematics; no physical
 - `sigmaDot y`: the matrix `σ·y = y₁σ_x + y₂σ_y + y₃σ_z`
 
 ## Main results
+- `sigmaDot_eq_of`: the matrix written out
 - `sigmaDot_add`, `sigmaDot_neg`, `sigmaDot_smul`: linearity in `y`
-- `conjTranspose_sigmaDot`: `σ·y` is Hermitian
+- `conjTranspose_sigmaDot`, `isHermitian_sigmaDot`: `σ·y` is Hermitian
 - `sigmaDot_mul_self`: `(σ·y)² = |y|²`
 - `sum_normSq_sigmaDot_mulVec`: `|(σ·y) v|² = |y|² |v|²`
 - `sigmaDot_mul_sub`: `[σ·v, σᵢ] = 2i (σ × v)ᵢ`
@@ -29,6 +30,13 @@ open Matrix Complex
 /-- The matrix `σ·y`. -/
 noncomputable def sigmaDot (y : Fin 3 → ℝ) : Matrix (Fin 2) (Fin 2) ℂ :=
   ∑ i, (y i : ℂ) • pauliSigma i
+
+/-- The matrix `σ·y` written out. -/
+theorem sigmaDot_eq_of (y : Fin 3 → ℝ) :
+    sigmaDot y = !![(y 2 : ℂ), y 0 - I * y 1; y 0 + I * y 1, -(y 2 : ℂ)] := by
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [sigmaDot, pauliSigma, Fin.sum_univ_three, mul_comm I, sub_eq_add_neg]
 
 theorem sigmaDot_add (y z : Fin 3 → ℝ) : sigmaDot (y + z) = sigmaDot y + sigmaDot z := by
   simp only [sigmaDot, Pi.add_apply, ofReal_add, add_smul, Finset.sum_add_distrib]
@@ -72,6 +80,9 @@ theorem sum_normSq_sigmaDot_mulVec (y : Fin 3 → ℝ) (v : Fin 2 → ℂ) :
 theorem conjTranspose_sigmaDot (y : Fin 3 → ℝ) : (sigmaDot y)ᴴ = sigmaDot y := by
   simp only [sigmaDot, conjTranspose_sum, conjTranspose_smul, conjTranspose_pauliSigma,
     Complex.star_def, conj_ofReal]
+
+theorem isHermitian_sigmaDot (y : Fin 3 → ℝ) : (sigmaDot y).IsHermitian :=
+  conjTranspose_sigmaDot y
 
 /-- `[σ · v, σᵢ] = 2i (σ × v)ᵢ`, with the indices taken cyclically. -/
 theorem sigmaDot_mul_sub (v : Fin 3 → ℝ) (i : Fin 3) :
