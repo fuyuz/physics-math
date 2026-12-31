@@ -260,6 +260,28 @@ theorem onSite_apply (x : Λ) (a : Matrix (Q x) (Q x) ℂ) (σ τ : Config Q) :
   simp only [h]
   rfl
 
+/-- The action of an operator of one part on an arbitrary amplitude. -/
+theorem onSite_mulVec_apply (x : Λ) (a : Matrix (Q x) (Q x) ℂ) (v : Config Q → ℂ)
+    (s : Config Q) :
+    (onSite x a *ᵥ v) s = ∑ q, a (s x) q * v (Function.update s x q) := by
+  simp only [mulVec, dotProduct]
+  symm
+  refine sum_bij_ne_zero (fun q _ _ => Function.update s x q) (fun _ _ _ => mem_univ _)
+    (fun q _ _ q' _ _ h1 => Function.update_injective s x h1) (fun t _ ht => ?_) fun q _ _ => ?_
+  · have h1 : ∀ y, y ≠ x → s y = t y := by
+      by_contra hc
+      exact ht (by rw [onSite_apply, ite_eq_right hc, zero_mul])
+    have h2 : Function.update s x (t x) = t := by
+      funext y
+      rcases eq_or_ne y x with rfl | hy
+      · rw [Function.update_self]
+      · rw [Function.update_of_ne hy, h1 y hy]
+    refine ⟨t x, mem_univ _, ?_, h2⟩
+    rw [onSite_apply, ite_eq_left h1] at ht
+    rwa [h2]
+  · rw [onSite_apply, ite_eq_left fun y hy => (Function.update_of_ne hy _ _).symm,
+      Function.update_self]
+
 /-! ### Basis states -/
 
 /-- The basis state of the configuration `σ`. -/

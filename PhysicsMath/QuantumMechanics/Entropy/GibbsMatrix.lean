@@ -88,19 +88,19 @@ theorem thermalFreeEnergy_le_of_posSemidef (hM : M.IsHermitian) (hM' : M'.IsHerm
   simp only [matrixObservable]
   linarith
 
+omit [Nonempty ι] in
+/-- The exponential of the operator of a matrix is the operator of its exponential. -/
+theorem exp_smul_matrixObservable (M : Matrix ι ι ℂ) (hM : M.IsHermitian) (z : ℂ) :
+    NormedSpace.exp (z • (matrixObservable M hM : EuclideanSpace ℂ ι →L[ℂ] _))
+      = toEuclideanCLM (𝕜 := ℂ) (NormedSpace.exp (z • M)) := by
+  simp only [matrixObservable]
+  rw [← map_smul, exp_toEuclideanCLM]
+
 /-! ### A diagonalized Hamiltonian -/
 
 variable (hU : U ∈ unitaryGroup ι ℂ) (hM : M.IsHermitian)
   (hMd : M = U * Matrix.diagonal (fun i => (d i : ℂ)) * star U)
 include hU hMd
-
-omit [Nonempty ι] hU hMd in
-/-- The exponential of the operator of a matrix is the operator of its exponential. -/
-private theorem exp_neg_smul_matrixObservable (β : ℝ) :
-    NormedSpace.exp ((-β : ℂ) • (matrixObservable M hM : EuclideanSpace ℂ ι →L[ℂ] _))
-      = toEuclideanCLM (𝕜 := ℂ) (NormedSpace.exp ((-β : ℂ) • M)) := by
-  simp only [matrixObservable]
-  rw [← map_smul, exp_toEuclideanCLM]
 
 /-- The partition function of `U D U*` is `∑ exp (-β d i)`. -/
 theorem partitionFunction_conj_diagonal (β : ℝ) :
@@ -111,7 +111,7 @@ theorem partitionFunction_conj_diagonal (β : ℝ) :
     rw [hMd, trace_exp_conj_diagonal hU]
   rw [thermalState, gibbsState_op_eq_exp, tr_smul] at h
   have hZ := partitionFunction_pos (energies (matrixObservable M hM)) β
-  rw [exp_neg_smul_matrixObservable hM, tr_toEuclideanCLM, htr] at h
+  rw [exp_smul_matrixObservable M hM, tr_toEuclideanCLM, htr] at h
   rw [inv_mul_eq_one₀ (Complex.ofReal_ne_zero.2 hZ.ne')] at h
   exact_mod_cast h
 
@@ -131,7 +131,7 @@ theorem thermalExpectation_conj_diagonal (β : ℝ) (X : Matrix ι ι ℂ) :
       = ((∑ i, Real.exp (-β * d i) : ℝ) : ℂ)⁻¹
         • toEuclideanCLM (𝕜 := ℂ) (NormedSpace.exp ((-β : ℂ) • M)) := by
     rw [thermalState, gibbsState_op_eq_exp, partitionFunction_conj_diagonal hU hM hMd,
-      exp_neg_smul_matrixObservable hM]
+      exp_smul_matrixObservable M hM]
   have htr : (NormedSpace.exp ((-β : ℂ) • M) * X).trace
       = ∑ i, (Real.exp (-β * d i) : ℂ) * (star U * X * U) i i := by
     rw [hMd, exp_conj_diagonal hU, mul_assoc, mul_assoc, trace_mul_comm, mul_assoc, mul_assoc,

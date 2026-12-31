@@ -262,19 +262,13 @@ end Eigenstate
 private theorem thermalExpectation_eq_zero (J : Fin 3 → ℝ) (β : ℝ) {v : Cell L₁ L₂}
     {X : QubitOp (Site L₁ L₂)} (hX : flux v * X = -(X * flux v)) :
     thermalExpectation (honeycombHamiltonian J) (isHermitian_honeycombHamiltonian J) β X = 0 := by
-  have hexp : NormedSpace.exp ((-β : ℂ) • (matrixObservable (honeycombHamiltonian J)
-        (isHermitian_honeycombHamiltonian (L₁ := L₁) (L₂ := L₂) J)
-          : EuclideanSpace ℂ (Site L₁ L₂ → ZMod 2) →L[ℂ] _))
-      = toEuclideanCLM (𝕜 := ℂ)
-        (NormedSpace.exp ((-β : ℂ) • honeycombHamiltonian (L₁ := L₁) (L₂ := L₂) J)) := by
-    simp only [matrixObservable]
-    rw [← map_smul, exp_toEuclideanCLM]
   have htr : (NormedSpace.exp ((-β : ℂ) • honeycombHamiltonian (L₁ := L₁) (L₂ := L₂) J)
       * X).trace = 0 :=
     trace_mul_eq_zero_of_anticommute (flux_mul_self v)
       (((commute_flux_honeycombHamiltonian J v).smul_right _).exp_right) hX
-  rw [thermalExpectation, thermalState, gibbsState_op_eq_exp, hexp, smul_mul_assoc,
-    PhysicsMath.QuantumMechanics.MixedStates.tr_smul, ← map_mul, tr_toEuclideanCLM, htr, mul_zero]
+  rw [thermalExpectation, thermalState, gibbsState_op_eq_exp, exp_smul_matrixObservable,
+    smul_mul_assoc, PhysicsMath.QuantumMechanics.MixedStates.tr_smul, ← map_mul,
+    tr_toEuclideanCLM, htr, mul_zero]
 
 /-- No magnetization at any temperature. -/
 theorem thermalExpectation_pauliSite_eq_zero (J : Fin 3 → ℝ) (β : ℝ) (α : Fin 3)

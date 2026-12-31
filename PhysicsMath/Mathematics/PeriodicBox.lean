@@ -16,6 +16,7 @@ vanishes. Pure analysis; no physical assumption is used.
 - `periodBox G`, `IsBoxPeriodic G g`
 
 ## Main results
+- `setIntegral_periodBox_pos`: positivity of integrals over the box
 - `setIntegral_periodBox_add`: **the integral does not change under translations**
 - `setIntegral_periodBox_fderiv`: `∫ ∂ᵥg = 0`
 - `setIntegral_periodBox_mul_fderiv`: integration by parts without boundary terms
@@ -51,6 +52,25 @@ theorem integrableOn_periodBox {E : Type*} [NormedAddCommGroup E] {g : (Fin d �
     (hg : Continuous g) : IntegrableOn g (periodBox G) :=
   (hg.continuousOn.integrableOn_compact
     (isBounded_periodBox G).isCompact_closure).mono_set subset_closure
+
+/-- The integral over the box of a continuous function that is nonnegative and does not vanish
+at the origin is positive. -/
+theorem setIntegral_periodBox_pos (hG : ∀ i, 0 < G i) {f : (Fin d → ℝ) → ℝ}
+    (hf : Continuous f) (h0 : ∀ x, 0 ≤ f x) (h : f 0 ≠ 0) :
+    0 < ∫ x in periodBox G, f x := by
+  rw [setIntegral_pos_iff_support_of_nonneg_ae (ae_of_all _ h0) (integrableOn_periodBox hf)]
+  set U : Set (Fin d → ℝ) := Function.support f ∩ univ.pi fun i => Ioo 0 (G i) with hU
+  have hUo : IsOpen U :=
+    hf.isOpen_support.inter (isOpen_set_pi finite_univ fun _ _ => isOpen_Ioo)
+  have hUne : U.Nonempty := by
+    have hcl : (0 : (Fin d → ℝ)) ∈ closure (univ.pi fun i => Ioo 0 (G i)) := by
+      rw [closure_pi_set]
+      intro i _
+      simp only [closure_Ioo (hG i).ne, Pi.zero_apply]
+      exact ⟨le_rfl, (hG i).le⟩
+    exact mem_closure_iff.1 hcl _ hf.isOpen_support h
+  refine lt_of_lt_of_le (hUo.measure_pos volume hUne) (measure_mono ?_)
+  exact inter_subset_inter_right _ (pi_mono fun _ _ => Ioo_subset_Ico_self)
 
 /-- **Translations**: the integral of a periodic function over the box does not change. -/
 theorem setIntegral_periodBox_add {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]

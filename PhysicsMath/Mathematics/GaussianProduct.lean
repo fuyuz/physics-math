@@ -1,6 +1,7 @@
 module
 
 public import Mathlib.MeasureTheory.Integral.Pi
+public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 public import Mathlib.Probability.Distributions.Gaussian.Real
 
 /-!
@@ -11,6 +12,7 @@ and mixing two independent Gaussian vectors, `a v + c ξ`, gives again a Gaussia
 probability theory; no physical assumption is used.
 
 ## Main results
+- `integral_complexGaussian_eq_integral_prod`: the Gaussian measure on the complex plane
 - `pi_gaussianReal_eq_withDensity_prod`, `pi_gaussianReal_eq_withDensity`: arbitrary means and
   variances, and centred vectors with equal variances
 - `measurePreserving_gaussian_mix`: `a v + c ξ` has variance `s` if `a² s + c² h = s`
@@ -18,7 +20,7 @@ probability theory; no physical assumption is used.
 
 @[expose] public section
 
-open MeasureTheory ProbabilityTheory
+open MeasureTheory ProbabilityTheory Real
 open scoped NNReal ENNReal
 
 namespace PhysicsMath.Mathematics
@@ -74,5 +76,32 @@ theorem measurePreserving_gaussian_mix {s h : ℝ≥0} {a c : ℝ} (hac : a ^ 2 
     (fun _ => gaussianReal 0 s) fun _ => h1
   exact h3.comp (measurePreserving_arrowProdEquivProdArrow ℝ ℝ (Fin d)
     (fun _ => gaussianReal 0 s) (fun _ => gaussianReal 0 h)).symm
+
+/-- An average over the complex plane with the Gaussian density `e^(-|β|²/2ν) / (2πν)` is an
+average over two independent Gaussian variables, the real and the imaginary part. -/
+theorem integral_complexGaussian_eq_integral_prod {ν : ℝ≥0} (hν : ν ≠ 0) (F : ℂ → ℂ) :
+    ∫ β : ℂ, ((Real.exp (-(‖β‖ ^ 2 / (2 * ν))) / (π * (2 * ν)) : ℝ) : ℂ) * F β
+      = ∫ p : ℝ × ℝ, F ⟨p.1, p.2⟩ ∂(gaussianReal 0 ν).prod (gaussianReal 0 ν) := by
+  have hν' : (0 : ℝ) < ν := lt_of_le_of_ne ν.2 fun h => hν (NNReal.coe_eq_zero.1 h.symm)
+  rw [gaussianReal_of_var_ne_zero 0 hν,
+    prod_withDensity (measurable_gaussianPDF _ _) (measurable_gaussianPDF _ _),
+    integral_withDensity_eq_integral_toReal_smul
+      (by fun_prop : Measurable fun z : ℝ × ℝ => gaussianPDF 0 ν z.1 * gaussianPDF 0 ν z.2)
+      (ae_of_all _ fun p => ENNReal.mul_lt_top ENNReal.ofReal_lt_top ENNReal.ofReal_lt_top),
+    ← Measure.volume_eq_prod,
+    ← Complex.volume_preserving_equiv_real_prod.integral_comp
+      Complex.measurableEquivRealProd.measurableEmbedding]
+  refine integral_congr_ae (ae_of_all _ fun β => ?_)
+  have e : Real.exp (-(‖β‖ ^ 2 / (2 * ν))) / (π * (2 * ν))
+      = gaussianPDFReal 0 ν β.re * gaussianPDFReal 0 ν β.im := by
+    have h1 : √(2 * π * ν) * √(2 * π * ν) = 2 * π * ν :=
+      mul_self_sqrt (by positivity)
+    rw [show π * (2 * (ν : ℝ)) = 2 * π * ν by ring, gaussianPDFReal,
+      gaussianPDFReal, mul_mul_mul_comm, ← mul_inv, h1,
+      ← Real.exp_add, Complex.sq_norm, Complex.normSq_apply, inv_mul_eq_div]
+    congr 2
+    ring
+  simp only [Complex.measurableEquivRealProd_apply, ENNReal.toReal_mul, toReal_gaussianPDF,
+    Complex.real_smul, e, Complex.eta]
 
 end PhysicsMath.Mathematics
