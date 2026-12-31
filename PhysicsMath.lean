@@ -1022,6 +1022,7 @@ public import PhysicsMath.Mathematics.CommutingProjections
 public import PhysicsMath.Mathematics.CompactGroupHaar
 public import PhysicsMath.Mathematics.CompactMatrixGroups
 public import PhysicsMath.Mathematics.CompactParametricDeriv
+public import PhysicsMath.Mathematics.ComplexDecayingSolution
 public import PhysicsMath.Mathematics.ComplexDenominators
 public import PhysicsMath.Mathematics.ComplexExpSlope
 public import PhysicsMath.Mathematics.ComplexFields
@@ -1126,6 +1127,7 @@ public import PhysicsMath.Mathematics.EmpiricalMeasure
 public import PhysicsMath.Mathematics.EnergyEstimate
 public import PhysicsMath.Mathematics.EntrywiseMatrixDerivative
 public import PhysicsMath.Mathematics.ErrorFunction
+public import PhysicsMath.Mathematics.ErrorFunctionCalculus
 public import PhysicsMath.Mathematics.EscapeTime
 public import PhysicsMath.Mathematics.EuclideanCross
 public import PhysicsMath.Mathematics.EvolutionRemainder
@@ -1144,6 +1146,7 @@ public import PhysicsMath.Mathematics.ExponentialLaw
 public import PhysicsMath.Mathematics.ExponentialMoments
 public import PhysicsMath.Mathematics.ExponentialMomentsVanishing
 public import PhysicsMath.Mathematics.ExponentialOrbit
+public import PhysicsMath.Mathematics.ExponentialQuotient
 public import PhysicsMath.Mathematics.ExponentialSeriesAsymptotics
 public import PhysicsMath.Mathematics.ExponentialSine
 public import PhysicsMath.Mathematics.ExponentialSums
@@ -1218,6 +1221,7 @@ public import PhysicsMath.Mathematics.GaussianProduct
 public import PhysicsMath.Mathematics.GaussianRealBounds
 public import PhysicsMath.Mathematics.GaussianSchwartz
 public import PhysicsMath.Mathematics.GaussianSine
+public import PhysicsMath.Mathematics.GaussianTilt
 public import PhysicsMath.Mathematics.GaussianWave
 public import PhysicsMath.Mathematics.GeneratedVonNeumann
 public import PhysicsMath.Mathematics.GeometricPairSum
@@ -1725,6 +1729,7 @@ public import PhysicsMath.Mathematics.UnitaryLogarithm
 public import PhysicsMath.Mathematics.UnitaryMoments
 public import PhysicsMath.Mathematics.UpperHalfPlaneRoots
 public import PhysicsMath.Mathematics.VanishingAtInfinity
+public import PhysicsMath.Mathematics.VanishingSecondDerivative
 public import PhysicsMath.Mathematics.VariableFrequency
 public import PhysicsMath.Mathematics.VariationalLemma
 public import PhysicsMath.Mathematics.VectorBrownian
@@ -1889,6 +1894,7 @@ public import PhysicsMath.ParticlePhysics.Axions.VacuumEnergy
 public import PhysicsMath.ParticlePhysics.BaryonNumber.ChemicalEquilibrium
 public import PhysicsMath.ParticlePhysics.BaryonNumber.CurrentAnomaly
 public import PhysicsMath.ParticlePhysics.BaryonNumber.GrandUnification
+public import PhysicsMath.ParticlePhysics.BaryonNumber.HeavyBosons
 public import PhysicsMath.ParticlePhysics.BaryonNumber.Operators
 public import PhysicsMath.ParticlePhysics.ChiralSymmetry.AxialCurrent
 public import PhysicsMath.ParticlePhysics.ChiralSymmetry.ChiralGroup
@@ -2632,6 +2638,13 @@ public import PhysicsMath.SoftMatter.Granular.Collapse
 public import PhysicsMath.SoftMatter.Granular.Collisions
 public import PhysicsMath.SoftMatter.Granular.Coulomb
 public import PhysicsMath.SoftMatter.Granular.Silo
+public import PhysicsMath.SoftMatter.IonTransport.ConstantField
+public import PhysicsMath.SoftMatter.IonTransport.Donnan
+public import PhysicsMath.SoftMatter.IonTransport.ElectroOsmosis
+public import PhysicsMath.SoftMatter.IonTransport.LimitingCurrent
+public import PhysicsMath.SoftMatter.IonTransport.NernstPlanck
+public import PhysicsMath.SoftMatter.IonTransport.RestingPotential
+public import PhysicsMath.SoftMatter.IonTransport.Salt
 public import PhysicsMath.SoftMatter.Jamming.Basic
 public import PhysicsMath.SoftMatter.Jamming.EffectiveMedium
 public import PhysicsMath.SoftMatter.Jamming.Example
@@ -2753,10 +2766,18 @@ public import PhysicsMath.StatisticalMechanics.CurrentFluctuations.GeneratingFun
 public import PhysicsMath.StatisticalMechanics.CurrentFluctuations.Symmetry
 public import PhysicsMath.StatisticalMechanics.CurrentFluctuations.TiltedGenerator
 public import PhysicsMath.StatisticalMechanics.CurrentFluctuations.UpperBound
+public import PhysicsMath.StatisticalMechanics.DiffusionLimited.Debye
+public import PhysicsMath.StatisticalMechanics.DiffusionLimited.Onsager
+public import PhysicsMath.StatisticalMechanics.DiffusionLimited.Smoluchowski
 public import PhysicsMath.StatisticalMechanics.DirectedPercolation.Bonds
 public import PhysicsMath.StatisticalMechanics.DirectedPercolation.Compact
 public import PhysicsMath.StatisticalMechanics.DirectedPercolation.Model
 public import PhysicsMath.StatisticalMechanics.DirectedPercolation.Transition
+public import PhysicsMath.StatisticalMechanics.ElectronTransfer.DiffusionToElectrode
+public import PhysicsMath.StatisticalMechanics.ElectronTransfer.Electrode
+public import PhysicsMath.StatisticalMechanics.ElectronTransfer.MarcusRate
+public import PhysicsMath.StatisticalMechanics.ElectronTransfer.OscillatorBath
+public import PhysicsMath.StatisticalMechanics.ElectronTransfer.TwoStates
 public import PhysicsMath.StatisticalMechanics.EscapeRates.Arrhenius
 public import PhysicsMath.StatisticalMechanics.EscapeRates.Chain
 public import PhysicsMath.StatisticalMechanics.EscapeRates.Examples.DoubleWell
