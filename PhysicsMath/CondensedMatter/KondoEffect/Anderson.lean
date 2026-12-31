@@ -226,9 +226,100 @@ private theorem andersonShift_spec (hε : ε < 0) (hU : -ε < U) (V : ℝ) :
   rw [andersonShift, dite_eq_left h]
   exact h.choose_spec
 
+/-- The singlet `s + p D + q Z`: `s` has one electron on each site, `D` both on the impurity and
+`Z` both on the band orbital. -/
+private def singlet (p q : ℝ) : ModeSet 2 → ℂ :=
+  ket {0} {1} - ket {1} {0} + (p : ℂ) • ket {0} {0} + (q : ℂ) • ket {1} {1}
+
+/-- The singlet is an eigenvector with the energy `ε - δ` if `δ = V (p + q)`,
+`p = 2V/(U + ε + δ)` and `q = 2V/(δ - ε)`. -/
+private theorem andersonHamiltonian_singlet {p q δ : ℝ} (hpq : V * (p + q) = δ)
+    (hD : (2 * ε + U) * p - 2 * V = (ε - δ) * p) (hZ : -(2 * V) = (ε - δ) * q) :
+    andersonHamiltonian ε U V *ᵥ singlet p q = ((ε - δ : ℝ) : ℂ) • singlet p q := by
+  have c1 : ((ε - δ : ℝ) : ℂ) = ε - V * (p + q) := by
+    rw [← hpq]
+    push_cast
+    ring
+  have c2 : ((2 * ε + U : ℝ) : ℂ) * p - 2 * V = ((ε - δ : ℝ) : ℂ) * p := by
+    exact_mod_cast hD
+  have c3 : -(2 * (V : ℂ)) = ((ε - δ : ℝ) : ℂ) * q := by exact_mod_cast hZ
+  rw [singlet, mulVec_add, mulVec_add, mulVec_sub, mulVec_smul, mulVec_smul, H_up_down, H_down_up,
+    H_double, H_empty]
+  funext S
+  simp only [Pi.add_apply, Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
+  linear_combination (ket {0} {0} S) * c2 + (ket {1} {1} S) * c3
+    - (ket {0} {1} S - ket {1} {0} S) * c1
+
+private theorem spinSector_pairSet (x y : Fin 2) :
+    SpinSector (fun _ => True) 1 1 (pairSet {x} {y}) :=
+  ⟨by rw [spinSet_pairSet_zero, card_singleton], by rw [spinSet_pairSet_one, card_singleton],
+    trivial⟩
+
+private theorem isSupported_singlet (p q : ℝ) :
+    IsSupported (SpinSector (fun _ => True) 1 1) (singlet p q) := by
+  intro S hS
+  have h : ∀ x y : Fin 2, ket {x} {y} S = 0 := fun x y => by
+    rw [ket, occupationKet, Pi.single_eq_of_ne]
+    rintro rfl
+    exact hS (spinSector_pairSet x y)
+  simp only [singlet, Pi.add_apply, Pi.sub_apply, Pi.smul_apply, h, smul_zero, sub_zero, add_zero]
+
+/-- **The singlet overlaps with every state whose amplitudes have the signs of a ground state**:
+`σ` is the sign of the hopping, and `η` changes the sign of the orbital of the band. -/
+private theorem dotProduct_singlet_ne_zero {σ p q : ℝ} (hσ2 : σ * σ = 1) (hσp : 0 < σ * p)
+    (hσq : 0 < σ * q) {g : ModeSet 2 → ℂ}
+    (hgpos : ∀ x y : Fin 2,
+      0 < (chainSign ![1, σ] (pairSet {x} {y}) : ℂ) * g (pairSet {x} {y})) :
+    star (singlet p q) ⬝ᵥ g ≠ 0 := by
+  set η : Fin 2 → ℝ := ![1, σ] with hη
+  have hchain : ∀ x y : Fin 2, chainSign η (pairSet {x} {y})
+      = (exchangeSign {x} {y}).re * (η x * η y) := fun x y => by
+    rw [chainSign, spinSet_pairSet_zero, spinSet_pairSet_one]
+    congr 1
+    have h : ∀ x y : Fin 2, pairSet {x} {y} = {mode (x, 0), mode (y, 1)}
+        ∧ mode (x, 0) ≠ mode (y, 1) := by decide
+    rw [(h x y).1, prod_pair (h x y).2]
+    simp only [mode, Equiv.symm_apply_apply]
+  have h01 := hgpos 0 1
+  have h10 := hgpos 1 0
+  have h00 := hgpos 0 0
+  have h11 := hgpos 1 1
+  have e01 : chainSign η (pairSet {0} {1}) = σ := by
+    rw [hchain]
+    simp [exchangeSign, filter_singleton, hη]
+  have e10 : chainSign η (pairSet {1} {0}) = -σ := by
+    rw [hchain]
+    simp [exchangeSign, filter_singleton, hη]
+  have e00 : chainSign η (pairSet {0} {0}) = 1 := by
+    rw [hchain]
+    simp [exchangeSign, filter_singleton, hη]
+  have e11 : chainSign η (pairSet {1} {1}) = 1 := by
+    rw [hchain]
+    simp [exchangeSign, filter_singleton, hη, hσ2]
+  rw [e01] at h01
+  rw [e10, Complex.ofReal_neg] at h10
+  rw [e00, Complex.ofReal_one, one_mul] at h00
+  rw [e11, Complex.ofReal_one, one_mul] at h11
+  have hp' : (0 : ℂ) < σ * p := by
+    rw [← Complex.ofReal_mul, Complex.zero_lt_real]
+    exact hσp
+  have hq' : (0 : ℂ) < σ * q := by
+    rw [← Complex.ofReal_mul, Complex.zero_lt_real]
+    exact hσq
+  have hsum : (σ : ℂ) * (star (singlet p q) ⬝ᵥ g)
+      = (σ : ℂ) * g (pairSet {0} {1}) + -(σ : ℂ) * g (pairSet {1} {0})
+        + (σ * p) * g (pairSet {0} {0}) + (σ * q) * g (pairSet {1} {1}) := by
+    simp only [singlet, ket, star_add, star_sub, star_smul, add_dotProduct, sub_dotProduct,
+      smul_dotProduct, star_occupationKet_dotProduct, smul_eq_mul, Complex.star_def,
+      Complex.conj_ofReal]
+    ring
+  intro h
+  rw [h, mul_zero] at hsum
+  exact (add_pos (add_pos (add_pos h01 h10) (mul_pos hp' h00)) (mul_pos hq' h11)).ne hsum
+
 /-- In the sector with one up and one down electron the lowest energy is
-`ε - andersonShift ε U V`: the singlet `s + p D + q Z` has this energy, and it overlaps with the
-ground state of the sector, whose amplitudes have known signs. -/
+`ε - andersonShift ε U V`: the singlet has this energy, and it overlaps with the ground state of
+the sector, whose amplitudes have known signs. -/
 private theorem isLeastEnergy_anderson_sector (hε : ε < 0) (hU : -ε < U) (hV : V ≠ 0) :
     IsLeastEnergy (andersonHamiltonian ε U V) (SpinSector (fun _ => True) 1 1)
       (ε - andersonShift ε U V) := by
@@ -236,7 +327,6 @@ private theorem isLeastEnergy_anderson_sector (hε : ε < 0) (hU : -ε < U) (hV 
   set δ := andersonShift ε U V with hδd
   have h1 : 0 < U + ε + δ := by linarith
   have h2 : 0 < δ - ε := by linarith
-  -- the singlet `s + p D + q Z`
   set p : ℝ := 2 * V / (U + ε + δ) with hp
   set q : ℝ := 2 * V / (δ - ε) with hq
   have hpq : V * (p + q) = δ := by
@@ -249,22 +339,7 @@ private theorem isLeastEnergy_anderson_sector (hε : ε < 0) (hU : -ε < U) (hV 
   have hZ : -(2 * V) = (ε - δ) * q := by
     have : (δ - ε) * q = 2 * V := by rw [hq, mul_div_cancel₀ _ h2.ne']
     linear_combination this
-  set ψ : ModeSet 2 → ℂ := ket {0} {1} - ket {1} {0} + (p : ℂ) • ket {0} {0}
-    + (q : ℂ) • ket {1} {1} with hψ
-  have hE : andersonHamiltonian ε U V *ᵥ ψ = ((ε - δ : ℝ) : ℂ) • ψ := by
-    have c1 : ((ε - δ : ℝ) : ℂ) = ε - V * (p + q) := by
-      rw [← hpq]
-      push_cast
-      ring
-    have c2 : ((2 * ε + U : ℝ) : ℂ) * p - 2 * V = ((ε - δ : ℝ) : ℂ) * p := by
-      exact_mod_cast hD
-    have c3 : -(2 * (V : ℂ)) = ((ε - δ : ℝ) : ℂ) * q := by exact_mod_cast hZ
-    rw [hψ, mulVec_add, mulVec_add, mulVec_sub, mulVec_smul, mulVec_smul, H_up_down, H_down_up,
-      H_double, H_empty]
-    funext S
-    simp only [Pi.add_apply, Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
-    linear_combination (ket {0} {0} S) * c2 + (ket {1} {1} S) * c3
-      - (ket {0} {1} S - ket {1} {0} S) * c1
+  have hE := andersonHamiltonian_singlet (ε := ε) (U := U) hpq hD hZ
   -- the ground state of the sector has positive amplitudes after the change of signs
   have ht := isOpenChain_anderson hV
   set σ : ℝ := if 0 < V then 1 else -1 with hσ
@@ -288,76 +363,25 @@ private theorem isLeastEnergy_anderson_sector (hε : ε < 0) (hU : -ε < U) (hV 
   have hv := commute_andersonPotential (ε := ε) (U := U)
   obtain ⟨E₀, g, hmin, hg0, hgpos, -⟩ := chain_sector_ground (a := 1) (b := 1)
     (v := andersonPotential ε U) ht hv (by norm_num) (by norm_num) hη2 hpos
-  have hsec : ∀ x y : Fin 2, SpinSector (fun _ => True) 1 1 (pairSet {x} {y}) := fun x y =>
-    ⟨by rw [spinSet_pairSet_zero, card_singleton], by rw [spinSet_pairSet_one, card_singleton],
-      trivial⟩
-  have hψs : IsSupported (SpinSector (fun _ => True) 1 1) ψ := by
-    intro S hS
-    have h : ∀ x y : Fin 2, ket {x} {y} S = 0 := fun x y => by
-      rw [ket, occupationKet, Pi.single_eq_of_ne]
-      rintro rfl
-      exact hS (hsec x y)
-    simp only [hψ, Pi.add_apply, Pi.sub_apply, Pi.smul_apply, h, smul_zero, sub_zero, add_zero]
-  -- hence they overlap
-  have hover : star ψ ⬝ᵥ g ≠ 0 := by
-    have hchain : ∀ x y : Fin 2, chainSign η (pairSet {x} {y})
-        = (exchangeSign {x} {y}).re * (η x * η y) := fun x y => by
-      rw [chainSign, spinSet_pairSet_zero, spinSet_pairSet_one]
-      congr 1
-      have h : ∀ x y : Fin 2, pairSet {x} {y} = {mode (x, 0), mode (y, 1)}
-          ∧ mode (x, 0) ≠ mode (y, 1) := by decide
-      rw [(h x y).1, prod_pair (h x y).2]
-      simp only [mode, Equiv.symm_apply_apply]
-    have hamp : ∀ x y : Fin 2, 0 < (chainSign η (pairSet {x} {y}) : ℂ) * g (pairSet {x} {y}) :=
-      fun x y => hgpos _ (hsec x y)
-    have h01 := hamp 0 1
-    have h10 := hamp 1 0
-    have h00 := hamp 0 0
-    have h11 := hamp 1 1
-    have e01 : chainSign η (pairSet {0} {1}) = σ := by
-      rw [hchain]
-      simp [exchangeSign, filter_singleton, hη]
-    have e10 : chainSign η (pairSet {1} {0}) = -σ := by
-      rw [hchain]
-      simp [exchangeSign, filter_singleton, hη]
-    have e00 : chainSign η (pairSet {0} {0}) = 1 := by
-      rw [hchain]
-      simp [exchangeSign, filter_singleton, hη]
-    have e11 : chainSign η (pairSet {1} {1}) = 1 := by
-      rw [hchain]
-      simp [exchangeSign, filter_singleton, hη, hσ2]
-    rw [e01] at h01
-    rw [e10, Complex.ofReal_neg] at h10
-    rw [e00, Complex.ofReal_one, one_mul] at h00
-    rw [e11, Complex.ofReal_one, one_mul] at h11
-    have hσp : (0 : ℂ) < σ * p := by
-      rw [← Complex.ofReal_mul, Complex.zero_lt_real, hp, ← mul_div_assoc]
+  have hover : star (singlet p q) ⬝ᵥ g ≠ 0 := by
+    refine dotProduct_singlet_ne_zero hσ2 ?_ ?_ fun x y => hgpos _ (spinSector_pairSet x y)
+    · rw [hp, ← mul_div_assoc]
       exact div_pos (by linarith) h1
-    have hσq : (0 : ℂ) < σ * q := by
-      rw [← Complex.ofReal_mul, Complex.zero_lt_real, hq, ← mul_div_assoc]
+    · rw [hq, ← mul_div_assoc]
       exact div_pos (by linarith) h2
-    have hsum : (σ : ℂ) * (star ψ ⬝ᵥ g)
-        = (σ : ℂ) * g (pairSet {0} {1}) + -(σ : ℂ) * g (pairSet {1} {0})
-          + (σ * p) * g (pairSet {0} {0}) + (σ * q) * g (pairSet {1} {1}) := by
-      simp only [hψ, ket, star_add, star_sub, star_smul, add_dotProduct, sub_dotProduct,
-        smul_dotProduct, star_occupationKet_dotProduct, smul_eq_mul, Complex.star_def,
-        Complex.conj_ofReal]
-      ring
-    intro h
-    rw [h, mul_zero] at hsum
-    exact (add_pos (add_pos (add_pos h01 h10) (mul_pos hσp h00)) (mul_pos hσq h11)).ne hsum
   have hH : (andersonHamiltonian ε U V).IsHermitian := isHermitian_chainHamiltonian ht.symm _
   have hEE : E₀ = ε - δ := by
     by_contra hne
     apply hover
-    have h3 : star ψ ⬝ᵥ (andersonHamiltonian ε U V *ᵥ g) = (E₀ : ℂ) * (star ψ ⬝ᵥ g) := by
+    have h3 : star (singlet p q) ⬝ᵥ (andersonHamiltonian ε U V *ᵥ g)
+        = (E₀ : ℂ) * (star (singlet p q) ⬝ᵥ g) := by
       rw [show andersonHamiltonian ε U V *ᵥ g = (E₀ : ℂ) • g from hg0.energy, dotProduct_smul,
         smul_eq_mul]
-    have h4 : star ψ ⬝ᵥ (andersonHamiltonian ε U V *ᵥ g)
-        = ((ε - δ : ℝ) : ℂ) * (star ψ ⬝ᵥ g) := by
+    have h4 : star (singlet p q) ⬝ᵥ (andersonHamiltonian ε U V *ᵥ g)
+        = ((ε - δ : ℝ) : ℂ) * (star (singlet p q) ⬝ᵥ g) := by
       rw [dotProduct_mulVec, ← hH.eq, ← star_mulVec, hE, star_smul, smul_dotProduct,
         Complex.star_def, Complex.conj_ofReal, smul_eq_mul]
-    have h5 : ((E₀ : ℂ) - ((ε - δ : ℝ) : ℂ)) * (star ψ ⬝ᵥ g) = 0 := by
+    have h5 : ((E₀ : ℂ) - ((ε - δ : ℝ) : ℂ)) * (star (singlet p q) ⬝ᵥ g) = 0 := by
       rw [sub_mul, ← h3, ← h4, sub_self]
     exact (mul_eq_zero.1 h5).resolve_left (sub_ne_zero.2 (by exact_mod_cast hne))
   exact hEE ▸ hmin
