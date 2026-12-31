@@ -39,7 +39,8 @@ open PhysicsMath.CondensedMatter.TopologicalChains PhysicsMath.Mathematics
 variable {N : ℕ} {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
   (ε : V ⊕ G.edgeSet ≃ Fin N)
 
-/-- The **ground space** of `|V|` electrons: the states of `|V|` electrons with `H ψ = 0`. -/
+/-- The states of `|V|` electrons with `H ψ = 0`. For `τ, U ≥ 0` the Hamiltonian is positive
+semidefinite, and these are the ground states of `|V|` electrons. -/
 def flatGroundSpace (τ ν U : ℝ) : Submodule ℂ (ModeSet N → ℂ) where
   carrier := {ψ | IsSupported (fun S : ModeSet N => S.card = Fintype.card V) ψ
     ∧ hubbard (flatHopping G ε τ ν) U *ᵥ ψ = 0}

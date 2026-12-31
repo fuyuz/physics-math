@@ -99,7 +99,7 @@ theorem hubbard_mulVec_dimerGround (τ U : ℝ) :
   · linear_combination h
 
 /-- The ground state has two electrons. -/
-theorem dimer_isLeastEnergy_support (τ U : ℝ) :
+theorem isSupported_dimerGround (τ U : ℝ) :
     IsSupported (fun S : ModeSet 2 => S.card = 2) (dimerGround τ U) := by
   intro S hS
   dsimp only at hS
@@ -288,7 +288,7 @@ theorem dimer_inequality {τ U E : ℝ} (hE : E ^ 2 - U * E - 4 * τ ^ 2 = 0) (h
 theorem dimer_isLeastEnergy {τ : ℝ} (hτ : τ ≠ 0) (U : ℝ) :
     IsLeastEnergy (hubbard (dimerHopping τ) U) (fun S => S.card = 2) (dimerEnergy τ U) where
   exists_eigenvector := by
-    refine ⟨dimerGround τ U, fun h => ?_, dimer_isLeastEnergy_support τ U,
+    refine ⟨dimerGround τ U, fun h => ?_, isSupported_dimerGround τ U,
       hubbard_mulVec_dimerGround τ U⟩
     have h1 : oneEach (dimerAmplitude τ U) = 0 := ofPairs_injective (h.trans (map_zero _).symm)
     have h2 := congrFun (congrFun h1 {0}) {1}
