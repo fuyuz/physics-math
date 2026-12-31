@@ -41,7 +41,8 @@ Units `ħ = c = 1`.
 That the amplitude of a given theory has a convergent expansion in partial waves.
 
 ## References
-- L. D. Landau, E. M. Lifshitz, *Quantum Mechanics*, §142
+- A. Martin, *Unitarity and High-Energy Behavior of Scattering Amplitudes*, Phys. Rev. **129**,
+  1432 (1963), doi 10.1103/PhysRev.129.1432
 -/
 
 @[expose] public section

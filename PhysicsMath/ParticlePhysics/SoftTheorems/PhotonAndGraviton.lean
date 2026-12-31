@@ -92,7 +92,8 @@ noncomputable def softGravitonFactor (η κ : ι → ℝ) (p : ι → FourVector
   ∑ n, η n * κ n * (ε (p n) (p n) / minkowski (p n) q)
 
 /-- The shift changes the factor by `2 (∑ η κ p)·ξ`. -/
-theorem softGravitonFactor_add (hq : ∀ n, minkowski (p n) q ≠ 0) (ε : LinearMap.BilinForm ℝ FourVector)
+theorem softGravitonFactor_add (hq : ∀ n, minkowski (p n) q ≠ 0)
+    (ε : LinearMap.BilinForm ℝ FourVector)
     (ξ : FourVector) :
     softGravitonFactor η κ p q (ε + gaugeShift q ξ)
       = softGravitonFactor η κ p q ε + 2 * minkowski (∑ n, (η n * κ n) • p n) ξ := by

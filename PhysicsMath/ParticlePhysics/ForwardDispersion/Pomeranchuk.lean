@@ -29,6 +29,10 @@ Units `ħ = c = 1`.
 - `pomeranchuk`
 - `pomeranchuk_needs_bound`
 
+## Not covered
+Cross sections that grow with the energy, for which only the ratio tends to one under further
+assumptions.
+
 ## References
 - I. Ya. Pomeranchuk, *Equality of the nucleon and antinucleon total interaction cross section at
   high energies*, Sov. Phys. JETP **7**, 499 (1958)

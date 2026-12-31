@@ -20,6 +20,9 @@ None: an example of a function.
 - `isForwardAmplitude_branchCut`
 - `absorptivePart_branchCut`
 
+## Not covered
+A dynamical origin of this amplitude.
+
 ## References
 - M. Gell-Mann, M. L. Goldberger, W. E. Thirring, *Use of Causality Conditions in Quantum
   Theory*, Phys. Rev. **95**, 1612 (1954), doi 10.1103/PhysRev.95.1612

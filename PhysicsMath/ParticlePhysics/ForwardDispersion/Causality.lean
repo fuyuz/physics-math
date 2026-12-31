@@ -36,6 +36,10 @@ violation is exhibited; it is not used as a hypothesis. Units `c = 1`.
 - `speed_sq_timelike`, `speed_sq_spacelike`
 - `speed_sq_lt_one_iff_timelike`, `speed_sq_lt_one_iff_spacelike`
 
+## Not covered
+The construction of a signal from the plane waves, and backgrounds that are neither along the
+time nor along one spatial direction.
+
 ## References
 - A. Adams, N. Arkani-Hamed, S. Dubovsky, A. Nicolis, R. Rattazzi, *Causality, analyticity and an
   IR obstruction to UV completion*, JHEP **10** (2006) 014, doi 10.1088/1126-6708/2006/10/014

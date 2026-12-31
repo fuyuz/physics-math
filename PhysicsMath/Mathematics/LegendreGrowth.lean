@@ -32,8 +32,6 @@ The formula follows for `cos φ` from `|A(t e^{iφ})|² = (1 - 2t cos φ + t²)^
 - `eval_legendrePoly_cosh`
 - `exists_exp_le_eval_legendrePoly_cosh`
 
-## References
-- E. T. Whittaker, G. N. Watson, *A Course of Modern Analysis*, ch. XV
 -/
 
 @[expose] public section
@@ -99,6 +97,37 @@ theorem hasDerivAt_legendrePoly_one (l : ℕ) :
   rcases l with _ | l
   · simp
   · rw [ite_eq_left (mem_range.2 (by omega))]
+
+/-- The difference quotient at `1` increases: `(P_l(x) - 1)/(x - 1) ≤ (P_l(z) - 1)/(z - 1)`. -/
+theorem eval_legendrePoly_sub_one_mul_le (l : ℕ) {x z : ℝ} (hx : 1 ≤ x) (hxz : x ≤ z) :
+    ((legendrePoly l).eval x - 1) * (z - 1) ≤ ((legendrePoly l).eval z - 1) * (x - 1) := by
+  have hu : 0 ≤ (x - 1) / 2 := by linarith
+  have hv : 0 ≤ (z - 1) / 2 := by linarith
+  simp only [eval_legendrePoly_eq_sum_sub_one, sum_range_succ', Nat.choose_zero_right,
+    Nat.cast_one, pow_zero, mul_one, add_sub_cancel_right, sum_mul]
+  refine sum_le_sum fun k _ => ?_
+  have h : ((x - 1) / 2) ^ (k + 1) * (z - 1) ≤ ((z - 1) / 2) ^ (k + 1) * (x - 1) := by
+    have h1 : ((x - 1) / 2) ^ k ≤ ((z - 1) / 2) ^ k := pow_le_pow_left₀ hu (by linarith) k
+    have h2 := mul_le_mul_of_nonneg_right h1
+      (mul_nonneg hu (show (0 : ℝ) ≤ z - 1 by linarith))
+    rw [pow_succ, pow_succ]
+    linear_combination h2
+  rw [mul_assoc _ _ (z - 1), mul_assoc _ _ (x - 1)]
+  exact mul_le_mul_of_nonneg_left h (by positivity)
+
+/-- `P_l(z) - 1 ≥ (l(l+1)/2)(z - 1)`: the curve lies above its tangent at `1`. -/
+theorem mul_sub_one_le_eval_legendrePoly (l : ℕ) {z : ℝ} (hz : 1 ≤ z) :
+    (l : ℝ) * (l + 1) / 2 * (z - 1) ≤ (legendrePoly l).eval z - 1 := by
+  have hu : 0 ≤ (z - 1) / 2 := by linarith
+  rcases l with _ | l
+  · simp [legendrePoly_zero]
+  rw [eval_legendrePoly_eq_sum_sub_one, sum_range_succ']
+  simp only [Nat.choose_zero_right, Nat.cast_one, pow_zero, mul_one, add_sub_cancel_right]
+  refine le_of_eq_of_le ?_ (single_le_sum (fun k _ => by positivity)
+    (mem_range.2 (Nat.succ_pos l)))
+  simp only [zero_add, Nat.choose_one_right, pow_one]
+  push_cast
+  ring
 
 /-! ### The coefficients of `(1 - z)^{-1/2}` -/
 
@@ -239,7 +268,8 @@ private theorem eval_legendrePoly_cos (l : ℕ) (φ : ℝ) :
     refine sum_congr rfl fun k hk => ?_
     have hk' : k ≤ l := Nat.lt_succ_iff.1 (mem_range.1 hk)
     have e : cexp ((2 * k - l) * φ * I) = w ^ k * conj w ^ (l - k) := by
-      rw [hw, ← exp_conj, ← exp_natCast_mul, ← exp_natCast_mul, ← Complex.exp_add, map_mul, conj_ofReal,
+      rw [hw, ← exp_conj, ← exp_natCast_mul, ← exp_natCast_mul, ← Complex.exp_add,
+        map_mul, conj_ofReal,
         conj_I, Nat.cast_sub hk']
       congr 1
       ring

@@ -14,8 +14,6 @@ For `∑ ‖c_l‖ < ∞` the series `∑ c_l P_l(x)` converges uniformly on `[-
 - `continuousOn_tsum_legendrePoly`
 - `integral_normSq_tsum_legendrePoly`: **Parseval's identity**
 
-## References
-- E. T. Whittaker, G. N. Watson, *A Course of Modern Analysis*, ch. XV
 -/
 
 @[expose] public section

@@ -18,8 +18,6 @@ mathematics; no physical assumption is used.
 - `integral_eq_zero_of_upperHalfPlane`
 - `integral_div_sub_sq_of_upperHalfPlane`: **Cauchy's formula for the derivative**
 
-## References
-- L. V. Ahlfors, *Complex Analysis*, ch. 4
 -/
 
 @[expose] public section

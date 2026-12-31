@@ -16,8 +16,6 @@ used.
 - `sum_range_two_mul_add_one_mul`
 - `le_tsum_two_mul_add_one_mul`
 
-## References
-- E. H. Lieb, M. Loss, *Analysis*, Theorem 1.14 (the bathtub principle)
 -/
 
 @[expose] public section

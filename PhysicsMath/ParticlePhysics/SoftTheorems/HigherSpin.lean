@@ -24,6 +24,10 @@ after. Units `ħ = c = 1`.
 - `softSpinThree_shift`: the change of the factor
 - `spinThree_couplings_eq_zero`: **no coupling of spin three**
 
+## Not covered
+Spins above three, inelastic reactions, and massless particles of spin three that interact
+without a soft factor of this form.
+
 ## References
 - S. Weinberg, *Photons and Gravitons in S-Matrix Theory: Derivation of Charge Conservation and
   Equality of Gravitational and Inertial Mass*, Phys. Rev. **135**, B1049 (1964),

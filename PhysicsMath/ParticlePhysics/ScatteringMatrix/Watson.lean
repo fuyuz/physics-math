@@ -24,6 +24,9 @@ channel statement is exact.
 - `watson`: **the phase of the transition**
 - `watson_no_initial_scattering`
 
+## Not covered
+More than two open channels, and the treatment of a weak interaction to first order.
+
 ## References
 - K. M. Watson, *The Effect of Final State Interactions on Reaction Cross Sections*, Phys. Rev.
   **88**, 1163 (1952), doi 10.1103/PhysRev.88.1163

@@ -23,9 +23,6 @@ the limit `α` at both ends of the real axis; by the theorem of Phragmén and Li
 - `tendsto_im_of_upperHalfPlane`: the imaginary part in the whole half-plane
 - `eq_of_tendsto_im_of_upperHalfPlane`
 
-## References
-- L. V. Ahlfors, *Complex Analysis*, ch. 4
-- E. C. Titchmarsh, *The Theory of Functions*, §5.6
 -/
 
 @[expose] public section

@@ -24,8 +24,12 @@ Units `ħ = c = 1`.
 - `totalCrossSection_le_of_vanishing`, `inelasticCrossSection_le_of_vanishing`,
   `sq_totalCrossSection_le_of_vanishing`
 
+## Not covered
+That a given interaction produces a black disc.
+
 ## References
-- L. D. Landau, E. M. Lifshitz, *Quantum Mechanics*, §142
+- A. Martin, *Unitarity and High-Energy Behavior of Scattering Amplitudes*, Phys. Rev. **129**,
+  1432 (1963), doi 10.1103/PhysRev.129.1432
 -/
 
 @[expose] public section

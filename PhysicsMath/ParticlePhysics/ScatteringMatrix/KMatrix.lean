@@ -27,6 +27,9 @@ symmetric in a basis of real channel states. Both describe the matrix `S`.
 - `existsUnique_scatteringOfK`: **every unitary `S` without the eigenvalue `-1`**
 - `transpose_scatteringOfK_iff`: **`S` is symmetric exactly if `K` is real**
 
+## Not covered
+The dependence on the energy, thresholds and infinitely many channels.
+
 ## References
 - E. P. Wigner, L. Eisenbud, *Higher Angular Momenta and Long Range Interaction in Resonance
   Reactions*, Phys. Rev. **72**, 29 (1947), doi 10.1103/PhysRev.72.29

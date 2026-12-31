@@ -26,6 +26,9 @@ background. Units `ħ = c = 1`.
 - `normSq_breitWignerMatrix_peak`: `|T_ij|² = B_i B_j` at the resonance
 - `sum_branchingRatio`, `partialCrossSection_le`
 
+## Not covered
+Several poles, a background, and couplings that depend on the energy.
+
 ## References
 - G. Breit, E. Wigner, *Capture of Slow Neutrons*, Phys. Rev. **49**, 519 (1936),
   doi 10.1103/PhysRev.49.519

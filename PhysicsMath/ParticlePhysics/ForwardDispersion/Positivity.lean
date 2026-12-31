@@ -42,9 +42,11 @@ Units `ħ = c = 1`.
 - `tendsto_heavyExchange`
 - an example with a gap is in `GapExample.lean`
 
+## Not covered
+Massless theories with their loops, where the gap is absent; amplitudes of particles with spin;
+the derivative away from the forward direction.
+
 ## References
-- T. N. Pham, T. N. Truong, *Evaluation of the derivative quartic terms of the meson chiral
-  Lagrangian from forward dispersion relations*, Phys. Rev. D **31**, 3027 (1985)
 - A. Adams, N. Arkani-Hamed, S. Dubovsky, A. Nicolis, R. Rattazzi, *Causality, analyticity and an
   IR obstruction to UV completion*, JHEP **10** (2006) 014, doi 10.1088/1126-6708/2006/10/014
 -/
