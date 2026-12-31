@@ -80,7 +80,8 @@ private theorem spinSwap_mulVec_openState (a b : Fin 2) {k : Fin M} (hk : k ≠ 
   rw [spinSwap_mulVec_apply, Pi.neg_apply, openState, openState, ← mul_neg,
     ← mul_prod_erase _ _ hk', ← mul_prod_erase _ _ hk', ← neg_mul]
   refine congrArg₂ (· * ·) (if_congr (iff_of_eq (congrArg₂ (fun x y => x = a ∧ y = b)
-    (congrArg σ e0) (congrArg σ e1))) rfl rfl) (congrArg₂ (· * ·) ?_ (prod_congr rfl fun l hl => ?_))
+    (congrArg σ e0) (congrArg σ e1))) rfl rfl)
+    (congrArg₂ (· * ·) ?_ (prod_congr rfl fun l hl => ?_))
   · rw [Function.comp_apply, Function.comp_apply, swap_apply_left, swap_apply_right,
       singletAmplitude_swap]
   · have h : ∀ t t' : Fin 2,
@@ -101,9 +102,11 @@ private theorem blockSwap_mulVec_openState (hM : 2 ≤ M) (a b : Fin 2) {n : ℕ
   rcases Nat.even_or_odd' n with ⟨k, rfl | rfl⟩
   · -- the bond is the right one of the window
     have hk2 : 2 * k / 2 = k := by omega
-    have e0 : bondSite (1 : ZMod (2 * M)) (⟨2 * k / 2, hk⟩, 0) = ((2 * k : ℕ) : ZMod (2 * M)) + 1 := by
+    have e0 : bondSite (1 : ZMod (2 * M)) (⟨2 * k / 2, hk⟩, 0)
+        = ((2 * k : ℕ) : ZMod (2 * M)) + 1 := by
       simp only [bondSite, hk2, Fin.val_zero, add_zero]
-    have e1 : bondSite (1 : ZMod (2 * M)) (⟨2 * k / 2, hk⟩, 1) = ((2 * k : ℕ) : ZMod (2 * M)) + 2 := by
+    have e1 : bondSite (1 : ZMod (2 * M)) (⟨2 * k / 2, hk⟩, 1)
+        = ((2 * k : ℕ) : ZMod (2 * M)) + 2 := by
       rw [bondSite_one, e0, add_assoc, one_add_one_eq_two]
     rw [e0, e1] at h
     have hR : blockSwap M (2 * k : ℕ) = tripleSwap (((2 * k : ℕ) : ZMod (2 * M)) + 1)
@@ -279,11 +282,13 @@ private theorem values_on_words (hM : 2 ≤ M) :
   have z : ∀ t : Fin 2, singletAmplitude t t = 0 := fun t => by
     fin_cases t <;> simp [singletAmplitude]
   have at0 : ∀ (p q : ℕ) (k : Fin M),
-      openWord p q (bondSite (0 : ZMod (2 * M)) (k, 0)) = if p ≤ k.val then 1 else 0 := fun p q k => by
+      openWord p q (bondSite (0 : ZMod (2 * M)) (k, 0)) = if p ≤ k.val then 1 else 0 :=
+    fun p q k => by
     rw [bondSite, add_zero]
     exact openWord_apply p q k.isLt two_pos
   have at1 : ∀ (p q : ℕ) (k : Fin M),
-      openWord p q (bondSite (0 : ZMod (2 * M)) (k, 1)) = if q ≤ k.val then 1 else 0 := fun p q k => by
+      openWord p q (bondSite (0 : ZMod (2 * M)) (k, 1)) = if q ≤ k.val then 1 else 0 :=
+    fun p q k => by
     rw [bondSite, add_zero]
     exact openWord_apply p q k.isLt one_lt_two
   refine ⟨fun p q h => prod_ne_zero_iff.2 fun k _ => ne _ _ ?_, fun p q hp h => ?_,
@@ -308,7 +313,8 @@ private theorem values_on_words (hM : 2 ≤ M) :
     simp only [hk]
     exact z _
   · have hbulk : ∏ k ∈ univ.erase (lastBond M), singletAmplitude
-        (openWord p q (bondSite 1 (k, 0))) (openWord p q (bondSite (1 : ZMod (2 * M)) (k, 1))) ≠ 0 := by
+        (openWord p q (bondSite 1 (k, 0)))
+        (openWord p q (bondSite (1 : ZMod (2 * M)) (k, 1))) ≠ 0 := by
       refine prod_ne_zero_iff.2 fun k hk => ne _ _ ?_
       have hk' : k.val < M - 1 := lt_of_le_of_ne (Nat.le_sub_one_of_lt k.isLt) fun e =>
         (mem_erase.1 hk).1 (Fin.ext e)

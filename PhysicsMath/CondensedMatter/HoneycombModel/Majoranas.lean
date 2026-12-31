@@ -10,9 +10,9 @@ Kitaev represents every spin by four Majorana operators `b^x, b^y, b^z, c`: elem
 over `ℂ` of square one that anticommute with each other, at the same site and at different sites.
 With `σ̃^γ = i b^γ c` and `D = b^x b^y b^z c` one has `D² = 1`, `σ̃^γ` commutes with `D`, and
 `σ̃^x σ̃^y σ̃^z = i D`: on the subspace `D = 1` the `σ̃^γ` satisfy the relations of Pauli matrices.
-A link operator is `σ̃^γ_j σ̃^γ_k = -i u_jk c_j c_k` with `u_jk = i b^γ_j b^γ_k`, and the `u` commute
-with each other and with all link operators. On a subspace where the `u` are numbers `±1`, the
-Hamiltonian is quadratic in the `c`: `H̃ = i ∑ J_γ u_jk c_j c_k`.
+A link operator is `σ̃^γ_j σ̃^γ_k = -i u_jk c_j c_k` with `u_jk = i b^γ_j b^γ_k`, and the `u`
+commute with each other and with all link operators. On a subspace where the `u` are numbers `±1`,
+the Hamiltonian is quadratic in the `c`: `H̃ = i ∑ J_γ u_jk c_j c_k`.
 
 Such algebras exist: the matrices of the Majorana operators of the Ising chain.
 
@@ -261,7 +261,8 @@ theorem commute_gaugeLink (γ δ : Fin 3) (v w : Cell L₁ L₂) :
     Commute (gaugeBond m γ v) (gaugeBond m δ w) := by
   by_cases h : γ = δ ∧ v = w
   · rw [h.1, h.2]
-  have n : ∀ (j k : Site L₁ L₂) (a b : Fin 3), (a = b → j ≠ k) → (j, a.castSucc) ≠ (k, b.castSucc) :=
+  have n : ∀ (j k : Site L₁ L₂) (a b : Fin 3),
+      (a = b → j ≠ k) → (j, a.castSucc) ≠ (k, b.castSucc) :=
     fun j k a b hjk e => by
       obtain ⟨e1, e2⟩ := Prod.ext_iff.1 e
       exact hjk (Fin.castSucc_injective _ e2) e1

@@ -119,7 +119,8 @@ theorem exists_isModeDecomposition {γ : n ⊕ n → Matrix m m ℂ} (hγ : IsCl
     rw [Fintype.sum_sum_type]
     rfl
   have dotXX : ∀ k l, ∑ x, Sum.elim (fun j => (B j k : ℂ)) (0 : n → ℂ) x
-      * Sum.elim (fun j => (B j l : ℂ)) (0 : n → ℂ) x = if k = l then (ev k : ℂ) else 0 := fun k l => by
+      * Sum.elim (fun j => (B j l : ℂ)) (0 : n → ℂ) x = if k = l then (ev k : ℂ) else 0 :=
+    fun k l => by
     rw [dot, hBsum]
     simp only [Pi.zero_apply, mul_zero, sum_const_zero, add_zero]
   have dotbb : ∀ k l, ∑ x, Sum.elim (0 : n → ℂ) (fun j => (V j k : ℂ)) x
@@ -339,7 +340,8 @@ theorem exists_eigenvector_iff [Nonempty m] (μ : ℂ) :
         have h0 : ⇑(h.isHermitian_total.eigenvectorBasis i) ≠ 0 := fun e =>
           h.isHermitian_total.eigenvectorBasis.orthonormal.ne_zero i (by ext j; exact congrFun e j)
         have h1 : Q *ᵥ ⇑(h.isHermitian_total.eigenvectorBasis i)
-            = (h.isHermitian_total.eigenvalues i : ℂ) • ⇑(h.isHermitian_total.eigenvectorBasis i) := by
+            = (h.isHermitian_total.eigenvalues i : ℂ)
+              • ⇑(h.isHermitian_total.eigenvectorBasis i) := by
           rw [h.isHermitian_total.mulVec_eigenvectorBasis, Complex.coe_smul]
         obtain ⟨φ, σ, hφ0, _, hσ, hP⟩ := h.exists_common h0 h1
         exact ⟨φ, σ, hφ0, hσ, hP, by simp⟩

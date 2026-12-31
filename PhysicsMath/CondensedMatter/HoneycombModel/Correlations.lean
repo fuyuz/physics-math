@@ -105,7 +105,8 @@ omit [Fact (1 < L₁)] [Fact (1 < L₂)] in
 /-- The first flipped cell determines the site up to the other end of its link. -/
 private theorem eq_or_isLinkPair_of_flipBase (α : Fin 3) (i j : Site L₁ L₂)
     (h : flipBase α i = flipBase α j) : i = j ∨ IsLinkPair α i j := by
-  have inj : ∀ (s : Fin 2) (u u' : Cell L₁ L₂), flipBase α (u, s) = flipBase α (u', s) → u = u' := by
+  have inj : ∀ (s : Fin 2) (u u' : Cell L₁ L₂),
+      flipBase α (u, s) = flipBase α (u', s) → u = u' := by
     intro s u u' h
     fin_cases s <;> simpa [flipBase] using h
   obtain ⟨u, s⟩ := i

@@ -144,7 +144,8 @@ def openWord (p q : ℕ) (j : ZMod (2 * M)) : Fin 2 :=
 
 omit [NeZero M] in
 theorem openWord_apply (p q : ℕ) {k t : ℕ} (hk : k < M) (ht : t < 2) :
-    openWord p q ((2 * k + t : ℕ) : ZMod (2 * M)) = if (if t = 0 then p else q) ≤ k then 1 else 0 := by
+    openWord p q ((2 * k + t : ℕ) : ZMod (2 * M)) =
+      if (if t = 0 then p else q) ≤ k then 1 else 0 := by
   have h1 : (2 * k + t) % 2 = t := by omega
   have h2 : (2 * k + t) / 2 = k := by omega
   rw [openWord, ZMod.val_natCast_of_lt (by omega), h1, h2]
@@ -153,7 +154,8 @@ theorem openWord_apply (p q : ℕ) {k t : ℕ} (hk : k < M) (ht : t < 2) :
 theorem irreducible_eq_openWord (hM : 2 ≤ M) (σ : ZMod (2 * M) → Fin 2)
     (h : ∀ n : ℕ, n + 2 < 2 * M →
       ¬(σ n = σ (n + 1) ∧ σ (n + 1) = σ (n + 2)) ∧ ¬(σ n = 1 ∧ σ (n + 2) = 0)) :
-    σ = openWord 0 M ∨ σ = openWord 1 M ∨ σ = openWord 0 (M - 1) ∨ σ = openWord 1 (M - 1) ∨ σ = openWord M 0 := by
+    σ = openWord 0 M ∨ σ = openWord 1 M ∨ σ = openWord 0 (M - 1)
+      ∨ σ = openWord 1 (M - 1) ∨ σ = openWord M 0 := by
   have two : ∀ t : Fin 2, t ≠ 0 ↔ t = 1 := by decide
   have mono : ∀ n : ℕ, n + 2 < 2 * M → σ n = 1 → σ ((n + 2 : ℕ) : ZMod (2 * M)) = 1 :=
     fun n hn h1 => by
