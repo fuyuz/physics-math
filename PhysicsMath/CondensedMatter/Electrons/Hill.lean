@@ -7,6 +7,7 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
 public import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 public import Mathlib.Topology.Instances.Real.Lemmas
 public import PhysicsMath.Mathematics.LinearODE
+public import PhysicsMath.Mathematics.SecondOrderLinear
 public import PhysicsMath.Mathematics.UnimodularRecurrence
 
 /-!
@@ -104,40 +105,17 @@ theorem IsHillSolution.conj (h : IsHillSolution V E ψ) :
     fun x => (h.equation x).star.congr_deriv (by
       rw [star_mul', ← starRingEnd_apply (((V x - E : ℝ)) : ℂ), conj_ofReal, starRingEnd_apply])
 
-/-- A periodic continuous potential and the energy bound the coefficient of the equation. -/
-private theorem exists_coefficient_bound (hc : Continuous V) (hV : Function.Periodic V a)
-    (ha : a ≠ 0) (E : ℝ) : ∃ K : ℝ≥0, ∀ x, |V x - E| ≤ K := by
-  obtain ⟨C, hC⟩ := isBounded_iff_forall_norm_le.1
-    (hV.isBounded_of_continuous ha hc)
-  refine ⟨(C + |E|).toNNReal, fun x => le_trans ?_ (Real.le_coe_toNNReal _)⟩
-  exact (abs_sub _ _).trans (add_le_add (hC _ ⟨x, rfl⟩) le_rfl)
+/-- A solution is a solution of the second order with the coefficient `V - E`. -/
+private theorem IsHillSolution.isSecondOrderSolution (h : IsHillSolution V E ψ) :
+    IsSecondOrderSolution (fun x => V x - E) ψ (deriv ψ) :=
+  ⟨h.hasDerivAt, continuous_iff_continuousAt.2 fun x => (h.equation x).continuousAt,
+    ∅, countable_empty, fun x _ => by rw [real_smul]; exact h.equation x⟩
 
 /-- **Uniqueness**: a solution is determined by `ψ(0)` and `ψ'(0)`. -/
-theorem IsHillSolution.ext (hc : Continuous V) (hV : Function.Periodic V a) (ha : a ≠ 0)
-    (h : IsHillSolution V E ψ) (h' : IsHillSolution V E φ) (h0 : ψ 0 = φ 0)
-    (h1 : deriv ψ 0 = deriv φ 0) : ψ = φ := by
-  obtain ⟨K, hK⟩ := exists_coefficient_bound hc hV ha E
-  have lipschitz : ∀ t : ℝ, LipschitzOnWith (max 1 K)
-      (fun p : ℂ × ℂ => (p.2, ((V t - E : ℝ) : ℂ) * p.1)) univ := by
-    intro t
-    refine (LipschitzWith.of_dist_le_mul fun p q => ?_).lipschitzOnWith
-    rw [Prod.dist_eq, NNReal.coe_max, NNReal.coe_one]
-    have first : dist p.1 q.1 ≤ dist p q := le_max_left _ _
-    have second : dist p.2 q.2 ≤ dist p q := le_max_right _ _
-    refine max_le (second.trans (le_mul_of_one_le_left dist_nonneg (le_max_left _ _))) ?_
-    rw [dist_eq_norm, ← mul_sub, norm_mul, norm_real, Real.norm_eq_abs, ← dist_eq_norm]
-    exact mul_le_mul ((hK t).trans (le_max_right _ _)) first dist_nonneg
-      (le_trans zero_le_one (le_max_left _ _))
-  have pair : ∀ χ : ℝ → ℂ, IsHillSolution V E χ → ∀ t,
-      HasDerivAt (fun x => (χ x, deriv χ x)) (deriv χ t, ((V t - E : ℝ) : ℂ) * χ t) t :=
-    fun χ hχ t => (hχ.hasDerivAt t).prodMk (hχ.equation t)
-  have eq := ODE_solution_unique_univ
-    (v := fun t (p : ℂ × ℂ) => (p.2, ((V t - E : ℝ) : ℂ) * p.1)) (s := fun _ => univ)
-    (f := fun x => (ψ x, deriv ψ x)) (g := fun x => (φ x, deriv φ x)) (t₀ := 0) lipschitz
-    (fun t => ⟨pair ψ h t, mem_univ _⟩) (fun t => ⟨pair φ h' t, mem_univ _⟩)
-    (Prod.ext h0 h1)
-  funext x
-  exact congrArg Prod.fst (congrFun eq x)
+theorem IsHillSolution.ext (hc : Continuous V) (h : IsHillSolution V E ψ)
+    (h' : IsHillSolution V E φ) (h0 : ψ 0 = φ 0) (h1 : deriv ψ 0 = deriv φ 0) : ψ = φ :=
+  (h.isSecondOrderSolution.ext h'.isSecondOrderSolution
+    (isRegularCoefficient_of_continuous (hc.sub continuous_const)) h0 h1).1
 
 /-- **Existence**: there is a solution for all initial values. -/
 theorem exists_isHillSolution (hc : Continuous V) (E : ℝ) (y z : ℂ) :
@@ -206,18 +184,17 @@ noncomputable def discriminant (a : ℝ) : ℝ := (monodromy E hc a).trace.re
 variable {E}
 
 /-- Every solution is `ψ(0) c + ψ'(0) s`. -/
-theorem IsHillSolution.eq_cos_sin (h : IsHillSolution V E ψ) (hV : Function.Periodic V a)
-    (ha : a ≠ 0) :
+theorem IsHillSolution.eq_cos_sin (h : IsHillSolution V E ψ) :
     ψ = fun x => ψ 0 * cosSolution E hc x + deriv ψ 0 * sinSolution E hc x := by
-  refine h.ext hc hV ha
+  refine h.ext hc
     ((isHillSolution_cos E hc).linearCombination (isHillSolution_sin E hc) _ _) (by simp) ?_
   rw [deriv_linearCombination (isHillSolution_cos E hc) (isHillSolution_sin E hc)]
   simp
 
 /-- The monodromy matrix carries the initial values to the values after one period. -/
-theorem monodromy_mulVec (h : IsHillSolution V E ψ) (hV : Function.Periodic V a) (ha : a ≠ 0) :
+theorem monodromy_mulVec (h : IsHillSolution V E ψ) (a : ℝ) :
     monodromy E hc a *ᵥ ![ψ 0, deriv ψ 0] = ![ψ a, deriv ψ a] := by
-  have e := h.eq_cos_sin hc hV ha
+  have e := h.eq_cos_sin hc
   have value : ψ a = ψ 0 * cosSolution E hc a + deriv ψ 0 * sinSolution E hc a :=
     congrFun e a
   have slope : deriv ψ a
@@ -245,7 +222,7 @@ theorem det_monodromy (a : ℝ) : (monodromy E hc a).det = 1 := by
   exact const.trans e
 
 /-- The trace of the monodromy matrix is real. -/
-theorem trace_monodromy (hV : Function.Periodic V a) (ha : a ≠ 0) :
+theorem trace_monodromy (a : ℝ) :
     (monodromy E hc a).trace = discriminant E hc a := by
   have hC := isHillSolution_cos E hc
   have hS := isHillSolution_sin E hc
@@ -255,7 +232,7 @@ theorem trace_monodromy (hV : Function.Periodic V a) (ha : a ≠ 0) :
     intro χ hχ h0 h1
     have d : ∀ x, deriv (fun x => conj (χ x)) x = conj (deriv χ x) := fun x =>
       (hχ.hasDerivAt x).star.deriv
-    have eq := hχ.conj.ext hc hV ha hχ h0 ((d 0).trans h1)
+    have eq := hχ.conj.ext hc hχ h0 ((d 0).trans h1)
     refine ⟨fun x => congrFun eq x, fun x => ?_⟩
     rw [← d x, eq]
   have h1 := (real _ hC (by simp) (by simp)).1 a
@@ -266,7 +243,7 @@ theorem trace_monodromy (hV : Function.Periodic V a) (ha : a ≠ 0) :
 
 /-- `ψ(x + 2a) = D ψ(x + a) - ψ(x)`. -/
 theorem IsHillSolution.recurrence (h : IsHillSolution V E ψ) (hV : Function.Periodic V a)
-    (ha : a ≠ 0) (x : ℝ) :
+    (x : ℝ) :
     ψ (x + a + a) = discriminant E hc a * ψ (x + a) - ψ x := by
   set D : ℂ := (discriminant E hc a : ℂ) with hD
   have h1 := h.shift hV
@@ -274,12 +251,12 @@ theorem IsHillSolution.recurrence (h : IsHillSolution V E ψ) (hV : Function.Per
   have step : ∀ χ, IsHillSolution V E χ →
       χ (a + a) = D * χ a - χ 0 ∧ deriv χ (a + a) = D * deriv χ a - deriv χ 0 := by
     intro χ hχ
-    have one := monodromy_mulVec hc hχ hV ha
-    have two := monodromy_mulVec hc (hχ.shift hV) hV ha
+    have one := monodromy_mulVec hc hχ a
+    have two := monodromy_mulVec hc (hχ.shift hV) a
     simp only [zero_add, deriv_shift] at two
     have cayley : monodromy E hc a * monodromy E hc a = D • monodromy E hc a - 1 := by
       have h := mul_self_add_det_smul_one (monodromy E hc a)
-      rwa [det_monodromy, one_smul, trace_monodromy hc hV ha, ← hD,
+      rwa [det_monodromy, one_smul, trace_monodromy hc a, ← hD,
         ← eq_sub_iff_add_eq] at h
     have key : ![χ (a + a), deriv χ (a + a)] = D • ![χ a, deriv χ a] - ![χ 0, deriv χ 0] := by
       rw [← two, ← one, mulVec_mulVec, cayley, sub_mulVec, smul_mulVec, one_mulVec]
@@ -294,17 +271,17 @@ theorem IsHillSolution.recurrence (h : IsHillSolution V E ψ) (hV : Function.Per
     exact this
   have d2 : deriv (fun x => ψ (x + a + a)) 0 = deriv ψ (a + a) := by
     rw [deriv_shift (fun y => ψ (y + a)), zero_add, deriv_shift]
-  have eq := h2.ext hc hV ha comb (by simpa only [zero_add] using zero.1)
+  have eq := h2.ext hc comb (by simpa only [zero_add] using zero.1)
     (d2.trans (zero.2.trans d.symm))
   exact congrFun eq x
 
 /-- A root `λ` of `λ² - Dλ + 1` is the factor of a Bloch wave. -/
-theorem exists_solution_of_root (hV : Function.Periodic V a) (ha : a ≠ 0) {l : ℂ}
+theorem exists_solution_of_root (hV : Function.Periodic V a) {l : ℂ}
     (hl : l ^ 2 - discriminant E hc a * l + 1 = 0) :
     ∃ ψ, IsHillSolution V E ψ ∧ ψ ≠ 0 ∧ ∀ x, ψ (x + a) = l * ψ x := by
   have det : (monodromy E hc a - l • 1).det = 0 := by
     have det := det_monodromy (E := E) hc a
-    have trace := trace_monodromy (E := E) hc hV ha
+    have trace := trace_monodromy (E := E) hc a
     rw [det_fin_two] at det
     rw [trace_fin_two] at trace
     rw [det_fin_two]
@@ -320,7 +297,7 @@ theorem exists_solution_of_root (hV : Function.Periodic V a) (ha : a ≠ 0) {l :
     · exact h0
     · exact h1
   have after : ![ψ a, deriv ψ a] = l • v := by
-    rw [← monodromy_mulVec hc hψ hV ha, data, eig]
+    rw [← monodromy_mulVec hc hψ a, data, eig]
   have value : ψ a = l * ψ 0 := by
     rw [h0]
     exact congrFun after 0
@@ -334,7 +311,7 @@ theorem exists_solution_of_root (hV : Function.Periodic V a) (ha : a ≠ 0) {l :
   · have scaled : IsHillSolution V E fun x => l * ψ x := by
       have := hψ.linearCombination hψ l 0
       simpa only [zero_mul, add_zero] using this
-    have eq := (hψ.shift hV).ext hc hV ha scaled (by simpa only [zero_add] using value)
+    have eq := (hψ.shift hV).ext hc scaled (by simpa only [zero_add] using value)
       (by rw [deriv_shift, zero_add, ((hψ.hasDerivAt 0).const_mul l).deriv, slope])
     exact congrFun eq x
 
@@ -372,7 +349,7 @@ private theorem eq_zero_of_bounded_of_expanding {w : ℝ → ℂ} {l C : ℝ} (h
 
 /-- **Gaps**: for `|D(E)| > 2` the only bounded solution is zero. -/
 theorem eq_zero_of_bounded_of_two_lt (hc : Continuous V) (hV : Function.Periodic V a)
-    (ha : a ≠ 0) (hD : 2 < |discriminant E hc a|) (h : IsHillSolution V E ψ) {C : ℝ}
+    (hD : 2 < |discriminant E hc a|) (h : IsHillSolution V E ψ) {C : ℝ}
     (hC : ∀ x, ‖ψ x‖ ≤ C) : ψ = 0 := by
   obtain ⟨l, hl, root⟩ := Mathematics.exists_root_one_lt_abs hD
   have l0 : l ≠ 0 := by
@@ -389,7 +366,7 @@ theorem eq_zero_of_bounded_of_two_lt (hc : Continuous V) (hV : Function.Periodic
       intro x
       have l0' : (l : ℂ) ≠ 0 := ofReal_ne_zero.2 l0
       simp only [hw]
-      rw [h.recurrence hc hV ha, ← hDdef, sum]
+      rw [h.recurrence hc hV, ← hDdef, sum]
       push_cast
       field_simp
       ring
@@ -415,7 +392,7 @@ theorem exists_bounded_solution_iff (hc : Continuous V) (hV : Function.Periodic 
       ↔ |discriminant E hc a| ≤ 2 := by
   constructor
   · rintro ⟨ψ, h, hne, C, hC⟩
-    exact le_of_not_gt fun hD => hne (eq_zero_of_bounded_of_two_lt hc hV ha hD h hC)
+    exact le_of_not_gt fun hD => hne (eq_zero_of_bounded_of_two_lt hc hV hD h hC)
   · intro hD
     obtain ⟨low, high⟩ := abs_le.1 hD
     set θ := Real.arccos (discriminant E hc a / 2)
@@ -429,20 +406,27 @@ theorem exists_bounded_solution_iff (hc : Continuous V) (hV : Function.Periodic 
         push_cast
         ring
       linear_combination exp (θ * I) * sum - inv
-    obtain ⟨ψ, h, hne, quasi⟩ := exists_solution_of_root hc hV ha root
+    obtain ⟨ψ, h, hne, quasi⟩ := exists_solution_of_root hc hV root
     exact ⟨ψ, h, hne,
       exists_bound_of_quasiperiodic h.continuous ha (norm_exp_ofReal_mul_I θ) quasi⟩
 
 /-- **Bloch waves**: inside a band, `|D(E)| < 2`, there are `θ ∈ (0, π)` with `2 cos θ = D(E)`
 and a solution `ψ(x + a) = e^{iθ} ψ(x)` such that `ψ` and its conjugate, which picks up `e^{-iθ}`,
 are a basis of all solutions. In particular all solutions are bounded. -/
-theorem exists_bloch_basis (hc : Continuous V) (hV : Function.Periodic V a) (ha : a ≠ 0)
+theorem exists_bloch_basis (hc : Continuous V) (hV : Function.Periodic V a)
     (hD : |discriminant E hc a| < 2) :
     ∃ θ ∈ Ioo 0 π, 2 * Real.cos θ = discriminant E hc a ∧ ∃ ψ, IsHillSolution V E ψ ∧
       (∀ x, ψ (x + a) = exp (θ * I) * ψ x) ∧
       (∀ α β : ℂ, (∀ x, α * ψ x + β * conj (ψ x) = 0) → α = 0 ∧ β = 0) ∧
       (∀ φ, IsHillSolution V E φ → ∃ α β : ℂ, ∀ x, φ x = α * ψ x + β * conj (ψ x)) ∧
       ∀ φ, IsHillSolution V E φ → ∃ C, ∀ x, ‖φ x‖ ≤ C := by
+  -- for `a = 0` the discriminant is `2`
+  have ha : a ≠ 0 := by
+    rintro rfl
+    have two : discriminant E hc 0 = 2 := by
+      norm_num [discriminant, monodromy, trace_fin_two_of]
+    rw [two, abs_two] at hD
+    exact lt_irrefl _ hD
   obtain ⟨low, high⟩ := abs_lt.1 hD
   set θ := Real.arccos (discriminant E hc a / 2) with hθ
   have cos : Real.cos θ = discriminant E hc a / 2 :=
@@ -459,7 +443,7 @@ theorem exists_bloch_basis (hc : Continuous V) (hV : Function.Periodic V a) (ha 
       push_cast
       ring
     linear_combination exp (θ * I) * sum - inv
-  obtain ⟨ψ, h, hne, quasi⟩ := exists_solution_of_root hc hV ha root
+  obtain ⟨ψ, h, hne, quasi⟩ := exists_solution_of_root hc hV root
   set l := exp (θ * I) with hl
   have distinct : l - conj l ≠ 0 := by
     intro eq
@@ -499,7 +483,7 @@ theorem exists_bloch_basis (hc : Continuous V) (hV : Function.Periodic V a) (ha 
       have trivial : IsHillSolution V E fun _ => (0 : ℂ) :=
         isHillSolution_of_hasDerivAt (ψ' := fun _ => 0) (fun x => hasDerivAt_const x 0)
           fun x => by simpa using hasDerivAt_const x (0 : ℂ)
-      have eq := comb.ext hc hV ha trivial (by linear_combination first) (by
+      have eq := comb.ext hc trivial (by linear_combination first) (by
         rw [deriv_linearCombination h h.conj, deriv_const]
         linear_combination second)
       obtain ⟨h0, h1⟩ := independent (v 0) (v 1) fun x => congrFun eq x
@@ -511,7 +495,7 @@ theorem exists_bloch_basis (hc : Continuous V) (hV : Function.Periodic V a) (ha 
     have second := congrFun solve 1
     simp only [hM, mulVec, dotProduct, Fin.sum_univ_two, of_apply, cons_val_zero,
       cons_val_one, cons_val_fin_one] at first second
-    have eq := hφ.ext hc hV ha (h.linearCombination h.conj (v 0) (v 1))
+    have eq := hφ.ext hc (h.linearCombination h.conj (v 0) (v 1))
       (by linear_combination -first) (by
         rw [deriv_linearCombination h h.conj]
         linear_combination -second)

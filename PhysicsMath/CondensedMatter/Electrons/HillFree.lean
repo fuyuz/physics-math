@@ -65,12 +65,12 @@ theorem discriminant_zero {E : ℝ} (hE : 0 < E) (a : ℝ) :
         field_simp
   have c : cosSolution (V := fun _ => 0) E continuous_const
       = fun x : ℝ => (Real.cos (k * x) : ℂ) := by
-    refine (isHillSolution_cos E _).ext continuous_const zero one_ne_zero hC (by simp) ?_
+    refine (isHillSolution_cos E _).ext continuous_const hC (by simp) ?_
     rw [deriv_cosSolution_zero, (dcos 0).deriv]
     simp
   have s : sinSolution (V := fun _ => 0) E continuous_const
       = fun x : ℝ => (k : ℂ)⁻¹ * Real.sin (k * x) := by
-    refine (isHillSolution_sin E _).ext continuous_const zero one_ne_zero hS (by simp) ?_
+    refine (isHillSolution_sin E _).ext continuous_const hS (by simp) ?_
     rw [deriv_sinSolution_zero, ((dsin 0).const_mul (k : ℂ)⁻¹).deriv, mul_zero,
       Real.cos_zero, ofReal_one, mul_one, inv_mul_cancel₀ k0]
   have ds : deriv (sinSolution (V := fun _ => 0) E continuous_const) a = Real.cos (k * a) := by
