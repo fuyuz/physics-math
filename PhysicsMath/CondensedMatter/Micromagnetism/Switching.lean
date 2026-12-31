@@ -18,8 +18,8 @@ precession with the frequency `a/α`: a direct current makes an oscillator.
 Those of `AxialField.lean`: the equation of Landau, Lifshitz and Gilbert, the energy of the moment
 and the torque of the current are inputs that describe the model.
 
-Not covered: the time of reversal with a current, the case of a current that does not drive an
-oscillation between the two critical values for an easy axis (`B_K > 0`), and noise.
+Not covered: the time of reversal with a current, the motion for an easy axis (`B_K > 0`) with a
+current between the two critical values, where both poles attract, and noise.
 
 ## Main results
 - `IsAxialSolution.eq_precession`, `IsAxialSolution.z_eq_iff`

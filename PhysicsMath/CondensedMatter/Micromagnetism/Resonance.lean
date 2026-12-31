@@ -11,7 +11,9 @@ A uniformly magnetized ellipsoid with the demagnetizing factors `N_x, N_y, N_z` 
 a field `B e_z`, has the effective field `B e_z - M (N_x m_x, N_y m_y, N_z m_z)` (units with
 `μ₀ = 1`). Without damping, small deviations from `m = e_z` oscillate with
 
-  `ω² = γ² (B + (N_x - N_z) M) (B + (N_y - N_z) M)`.
+  `ω² = γ² (B + (N_x - N_z) M) (B + (N_y - N_z) M)`,
+
+if both factors in the parentheses are positive.
 
 ## Physical assumptions
 The equation of Landau, Lifshitz and Gilbert (`Basic.lean`) and the demagnetizing field of a
@@ -26,7 +28,7 @@ driving field.
 
 ## Main results
 - `hasDerivAt_ellipsoid_velocity`: the linearization of the equation of motion at `e_z`
-- `kittel_second_deriv`: every solution of the linearized equation oscillates with `ω`
+- `kittel_second_deriv`: every solution of the linearized equation obeys `δ'' = -ω² δ`
 - `kittel_precession`: there is such a precession
 
 ## References
@@ -48,30 +50,33 @@ def ellipsoidField (B M : ℝ) (N m : Fin 3 → ℝ) : Fin 3 → ℝ :=
 def kittelVelocity (γ Ωx Ωy : ℝ) (δ : Fin 3 → ℝ) : Fin 3 → ℝ :=
   ![-(γ * Ωy * δ 1), γ * Ωx * δ 0, 0]
 
-/-- **The linearization**: along `e_z + ε δ` with `δ ⊥ e_z` the undamped velocity
-`-γ m × B(m)` grows from zero at the rate `kittelVelocity`. -/
-theorem hasDerivAt_ellipsoid_velocity (γ B M : ℝ) (N δ : Fin 3 → ℝ) (hδ : δ 2 = 0) :
+/-- **The linearization**: along `e_z + ε δ` the undamped velocity `-γ m × B(m)` grows from zero
+at the rate `kittelVelocity`, which does not depend on the component of `δ` along `e_z`. -/
+theorem hasDerivAt_ellipsoid_velocity (γ B M : ℝ) (N δ : Fin 3 → ℝ) :
     HasDerivAt (fun ε : ℝ => -γ • ((![0, 0, 1] + ε • δ) ⨯₃
         ellipsoidField B M N (![0, 0, 1] + ε • δ)))
       (kittelVelocity γ (B + (N 0 - N 2) * M) (B + (N 1 - N 2) * M) δ) 0 := by
   have hf : (fun ε : ℝ => -γ • ((![0, 0, 1] + ε • δ) ⨯₃
         ellipsoidField B M N (![0, 0, 1] + ε • δ)))
       = fun ε => ε • kittelVelocity γ (B + (N 0 - N 2) * M) (B + (N 1 - N 2) * M) δ
-        + ε ^ 2 • ![0, 0, -γ * (M * (N 0 - N 1) * δ 0 * δ 1)] := by
+        + ε ^ 2 • ![-γ * (M * (N 1 - N 2) * δ 1 * δ 2), γ * (M * (N 0 - N 2) * δ 0 * δ 2),
+          -γ * (M * (N 0 - N 1) * δ 0 * δ 1)] := by
     funext ε i
     fin_cases i <;>
       simp only [ellipsoidField, kittelVelocity, cross_apply, Pi.smul_apply, Pi.add_apply,
-        smul_eq_mul, Fin.reduceFinMk, cons_val, hδ] <;>
+        smul_eq_mul, Fin.reduceFinMk, cons_val] <;>
       ring
   rw [hf]
   have h := ((hasDerivAt_id (0 : ℝ)).smul_const
       (kittelVelocity γ (B + (N 0 - N 2) * M) (B + (N 1 - N 2) * M) δ)).add
-    ((hasDerivAt_pow 2 (0 : ℝ)).smul_const (![0, 0, -γ * (M * (N 0 - N 1) * δ 0 * δ 1)]))
+    ((hasDerivAt_pow 2 (0 : ℝ)).smul_const (![-γ * (M * (N 1 - N 2) * δ 1 * δ 2),
+      γ * (M * (N 0 - N 2) * δ 0 * δ 2), -γ * (M * (N 0 - N 1) * δ 0 * δ 1)]))
   refine h.congr_deriv ?_
   simp
 
-/-- **Kittel's frequency**: every solution of the linearized equation is a harmonic oscillation,
-`δ_x'' = -ω² δ_x` and `δ_y'' = -ω² δ_y` with `ω² = γ² Ω_x Ω_y`. -/
+/-- **Kittel's frequency**: every solution of the linearized equation obeys `δ_x'' = -ω² δ_x` and
+`δ_y'' = -ω² δ_y` with `ω² = γ² Ω_x Ω_y`; for `Ω_x Ω_y > 0` and `γ ≠ 0` this is a harmonic
+oscillation. -/
 theorem kittel_second_deriv {γ Ωx Ωy : ℝ} {δ : ℝ → Fin 3 → ℝ}
     (h : ∀ t, HasDerivAt δ (kittelVelocity γ Ωx Ωy (δ t)) t) (t : ℝ) :
     deriv (deriv fun t => δ t 0) t = -(γ ^ 2 * Ωx * Ωy) * δ t 0 ∧

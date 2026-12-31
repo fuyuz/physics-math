@@ -447,7 +447,7 @@ private theorem densities_criticalSkyrmion (hκ : κ ≠ 0) (x : Fin 2 → ℝ) 
 theorem charge_criticalSkyrmion (hκ : κ ≠ 0) : charge (criticalSkyrmion κ) = -1 := by
   rw [charge, integral_congr_ae (Eventually.of_forall fun x =>
     (densities_criticalSkyrmion hκ x).2.1), integral_neg,
-    integral_powerDensity (div_ne_zero two_ne_zero hκ) one_pos]
+    integral_powerDensity (div_ne_zero two_ne_zero hκ) 1]
   push_cast
   field_simp
 
@@ -459,7 +459,7 @@ theorem energies_criticalSkyrmion (A : ℝ) (hκ : κ ≠ 0) :
       (∫ x, criticalPotential A κ (criticalSkyrmion κ x)) = 16 * π * A ∧
       skyrmionEnergy A (2 * A * κ) (criticalPotential A κ) (criticalSkyrmion κ) = 8 * π * A ∧
       ∫ x, planarCurl (criticalSkyrmion κ) x 2 = -(8 * π / κ) := by
-  have hI := integral_powerDensity (div_ne_zero two_ne_zero hκ) one_pos
+  have hI := integral_powerDensity (div_ne_zero two_ne_zero hκ) 1
   have hd := fun x => densities_criticalSkyrmion hκ x
   have h1 : A * (∫ x, exchangeDensity (criticalSkyrmion κ) x) = 8 * π * A := by
     rw [integral_congr_ae (Eventually.of_forall fun x => (hd x).1), integral_const_mul, hI]

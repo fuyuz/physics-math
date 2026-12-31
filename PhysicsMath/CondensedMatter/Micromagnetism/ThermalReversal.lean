@@ -16,8 +16,9 @@ distribution `p(z, t)` obeys
 
   `∂_t p = ∂_z ((1 - z²)(D ∂_z p + c V' p))`,  `c = αγ/((1 + α²)μ)`.
 
-The Boltzmann distribution `e^{-V/T}` is stationary exactly if `D = cT`: the strength of the noise
-follows from the damping. Then the relative entropy to it does not increase. In a field `B` the
+For a potential that is not constant the Boltzmann distribution `e^{-V/T}` is stationary exactly if
+`D = cT`: the strength of the noise follows from the damping. Then, for `D ≥ 0`, the relative
+entropy to it does not increase along positive solutions. In a field `B` the
 mean of `z` in equilibrium is the Langevin function `L(μB/T)`, and without energy the mean decays
 as `e^{-2Dt}`.
 
