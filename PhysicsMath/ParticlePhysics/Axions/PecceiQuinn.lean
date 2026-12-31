@@ -18,7 +18,9 @@ The axion is a **hypothetical** particle; none has been observed.
 The tree level chiral model with a heavy ninth meson of `VacuumEnergy.lean` (inputs), and a
 pseudoscalar field `a` with a coupling that shifts the angle to `θ + a/f_a` and no other potential:
 this **field content** is an input that describes a model. The mixing of `a` with the neutral
-mesons is contained in the minimization over the phases.
+mesons is contained in the minimization over the phases. The potential `axionPotential` is that
+of this model; the cosine potential `axionEnergy` of the dilute gas of instantons is in
+`GaugeTheory/Instantons/Theta.lean`.
 
 ## Main definitions
 - `axionPotential f B m fa θ a`

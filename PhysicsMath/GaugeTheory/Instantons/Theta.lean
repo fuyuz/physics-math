@@ -19,6 +19,8 @@ with the weight `z = K e^{-S₀}` per unit volume and the phase `e^{±iθ}`:
 The dilute gas is an **approximation**, taken as the definition of `dilutePartition`; its fugacity
 `z` is an input (its value needs the determinant of the fluctuations). The axion potential
 `-χ cos (θ + a/f)` and the level of a double well with the energy `ω₀/2` are inputs as well.
+The potential `axionEnergy` is the one of the dilute gas; the potential of the chiral model,
+`axionPotential`, is in `ParticlePhysics/Axions/PecceiQuinn.lean`.
 
 ## Main definitions
 - `instantonWeight g`
