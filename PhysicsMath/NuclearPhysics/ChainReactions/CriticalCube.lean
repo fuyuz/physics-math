@@ -2,13 +2,15 @@ module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Operations
 public import Mathlib.Analysis.Calculus.Deriv.Pi
+public import Mathlib.Analysis.Calculus.ParametricIntegral
 public import Mathlib.Analysis.ODE.Gronwall
 public import Mathlib.Analysis.Real.Pi.Bounds
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 public import Mathlib.MeasureTheory.Constructions.Pi
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
+public import Mathlib.MeasureTheory.Integral.Prod
 public import PhysicsMath.Mathematics.MaximumPrinciple
 public import PhysicsMath.Mathematics.Wirtinger
-public import PhysicsMath.NuclearPhysics.ChainReactions.CriticalSize
 
 /-!
 # The critical size of a cube of fissile material
