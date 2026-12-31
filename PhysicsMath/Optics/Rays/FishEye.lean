@@ -9,8 +9,9 @@ public import PhysicsMath.Optics.Rays.Basic
 # Maxwell's fish-eye
 
 In the medium of index `n = 2/(1 + |x|²)` the rays are the stereographic images of the great
-circles of the sphere of one dimension more. All rays from a point `x ≠ 0` meet again at
-`-x/|x|²`, after the optical length `π`: the fish-eye images every point sharply.
+circles of the sphere of one dimension more. The rays from a point `x ≠ 0` meet again at `-x/|x|²`,
+after the optical length `π`: the fish-eye images every point sharply. The only exception is the
+ray that runs straight away from the centre: it goes to infinity before.
 
 ## Physical assumptions
 Geometrical optics in an isotropic medium with the index `n`, as in `Rays/Basic.lean`. The medium

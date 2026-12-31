@@ -201,8 +201,8 @@ theorem slab_image (d ω q a t x y : ℝ) (β A B : ℂ) :
       Matrix.cons_val_one, Matrix.cons_val] <;>
     ring
 
-/-- **A decaying wave is amplified**: for `β = iκ` the tangential fields of the wave inside the
-slab at `z = d` are `e^{κd}` times those of the incident wave at `z = 0`. -/
+/-- **A decaying wave is amplified**: for `β = iκ` the tangential electric field of the wave inside the
+slab at `z = d` is `e^{κd}` times that of the incident wave at `z = 0`. -/
 theorem slab_amplification (d ω q κ t x y : ℝ) (A B : ℂ) (i : Fin 2) :
     componentE (-1) ω q (-(I * κ)) A B ![t, x, y, d] i.castSucc
       = Real.exp (κ * d) * componentE 1 ω q (I * κ) A B ![t, x, y, 0] i.castSucc := by

@@ -10,7 +10,8 @@ public import PhysicsMath.Mathematics.RapidDecay
 For `i ∂_z a + ½ Δ_⊥ a + |a|² a = 0` in `d` transverse dimensions the power `∫|a|²`, the momentum
 `∫ Im(ā ∇a)` and the energy `H = ½∫|∇a|² - ½∫|a|⁴` are conserved, and the second moment obeys
 `d²/dz² ∫r²|a|² = 4H + (2 - d)∫|a|⁴`. So for `d ≥ 2`, and in particular for a beam with two
-transverse dimensions, a solution with `H < 0` cannot exist for all `z`: the beam collapses.
+transverse dimensions, a smooth and fast decaying solution with `H < 0` cannot exist for all `z`:
+the beam collapses.
 
 ## Physical assumptions
 The **paraxial equation of a beam in a Kerr medium** is an input, an approximation of the wave
@@ -22,7 +23,7 @@ Not covered: existence of solutions, and of a solution with `H < 0` for short ti
 
 ## Main results
 - `IsBeam.power_eq`, `IsBeam.momentum_eq`, `IsBeam.energy_eq`
-- `IsBeam.hasDerivAt_variance`, `IsBeam.hasDerivAt_variance_rate`
+- `IsBeam.hasDerivAt_variance`, `IsBeam.hasDerivAt_varianceRate_energy`: the virial identity
 - `IsBeam.energy_nonneg`: a solution that exists for all `z` has `H ≥ 0`
 
 ## References
@@ -465,7 +466,7 @@ theorem hasDerivAt_varianceRate_energy (z : ℝ) : HasDerivAt (varianceRate a)
   exact integral_congr_ae (Filter.Eventually.of_forall fun x => by ring)
 
 /-- **Collapse**: in `d ≥ 2` transverse dimensions every fast decaying solution that exists for all
-`z` has nonnegative energy. A beam with `H < 0` develops a singularity (or stops decaying). -/
+`z` has nonnegative energy. A beam with `H < 0` cannot go on as a smooth and fast decaying one. -/
 theorem energy_nonneg (hd : 2 ≤ d) : 0 ≤ energy a 0 := by
   by_contra hE
   rw [not_le] at hE

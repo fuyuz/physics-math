@@ -19,9 +19,9 @@ treated.
 Not covered: conical diffraction of a beam of finite width, and external conical refraction.
 
 ## Main results
-- `isCrystalWave_opticAxis`: along an optic axis every direction of `D` is allowed
-- `ray_opticAxis`: the direction of the energy for a given `D`
-- `setOf_ray_eq_circle`: these directions form a circle through `s`
+- `OpticAxis.isCrystalWave`: along an optic axis every direction of `D` is allowed
+- `OpticAxis.ray`: the direction of the energy for a given `D`
+- `OpticAxis.setOf_ray_eq_circle`: these directions form a circle through `s`
 
 ## References
 - M. Born, E. Wolf, *Principles of Optics*, 7th ed., Cambridge University Press (1999)

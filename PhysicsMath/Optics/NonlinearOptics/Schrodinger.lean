@@ -27,7 +27,8 @@ Not covered: existence and uniqueness for general initial data, several solitons
 - `helmholtz_defect_nonlinear`: what the paraxial equation neglects
 - `IsNLS.galilean`: a Galilean symmetry
 - `isNLS_soliton`: the bright soliton
-- `eq_soliton_of_stationary`: every stationary real profile that tends to zero is `±η sech` or `0`
+- `eq_soliton_of_stationary`: every stationary real profile that tends to zero with its derivative
+  is `±η sech` or `0`
 
 ## References
 - A. Hasegawa, F. Tappert, *Transmission of stationary nonlinear optical pulses in dispersive
