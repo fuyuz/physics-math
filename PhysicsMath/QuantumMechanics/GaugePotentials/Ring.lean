@@ -102,7 +102,8 @@ theorem periodic_ringWave (n : ℤ) : Function.Periodic (ringWave n) (2 * π) :=
 
 /-- `e^{inφ}` are the Fourier monomials of the circle of length `2π` of Mathlib, which form a
 Hilbert basis of its `L²` space. -/
-theorem ringWave_eq_fourier (n : ℤ) (φ : ℝ) : ringWave n φ = AddCircle.fourier n (φ : AddCircle (2 * π)) := by
+theorem ringWave_eq_fourier (n : ℤ) (φ : ℝ) :
+    ringWave n φ = AddCircle.fourier n (φ : AddCircle (2 * π)) := by
   rw [AddCircle.fourier_coe_apply, ringWave]
   congr 1
   have : (π : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
@@ -176,7 +177,8 @@ private theorem fourierCoeffOn_deriv (hf : ContDiff ℝ 1 f) (hp : Function.Peri
         ((hf.continuous_deriv le_rfl).intervalIntegrable _ _), hper, sub_self]
     rw [AddCircle.fourierCoeffOn_eq_integral]
     simp [h]
-  · have h := AddCircle.fourierCoeffOn_of_hasDerivAt (f := f) (f' := deriv f) (n := n) Real.two_pi_pos hn
+  · have h := AddCircle.fourierCoeffOn_of_hasDerivAt (f := f) (f' := deriv f) (n := n)
+      Real.two_pi_pos hn
       (fun x _ => (hf.differentiable one_ne_zero x).hasDerivAt)
       ((hf.continuous_deriv le_rfl).intervalIntegrable _ _)
     rw [hper, sub_self, mul_zero, zero_sub] at h
@@ -251,7 +253,8 @@ theorem exists_isRingState_iff :
     have e2 : (fun x => ((E : ℝ) : ℂ) * f x) = (E : ℂ) • f := rfl
     rw [hH, e2, AddCircle.fourierCoeffOn_const_smul, smul_eq_mul] at e
     refine (mul_eq_zero.mp (show ((E : ℂ) - ringLevel m R ħ α n)
-      * AddCircle.fourierCoeffOn Real.two_pi_pos f n = 0 by rw [sub_mul, e, sub_self])).resolve_left ?_
+      * AddCircle.fourierCoeffOn Real.two_pi_pos f n = 0 by
+        rw [sub_mul, e, sub_self])).resolve_left ?_
     rw [sub_eq_zero]
     exact fun h => hc n (Complex.ofReal_injective h)
   · rintro ⟨n, rfl⟩

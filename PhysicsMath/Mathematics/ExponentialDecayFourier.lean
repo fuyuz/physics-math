@@ -71,7 +71,8 @@ private theorem le_half_pow {g : ℝ → ℝ} (hg : ∀ x, 0 ≤ g x)
 private theorem half_pow_le_exp {k : ℕ} {R t : ℝ} (hR : 0 < R) (h : t < R * 2 ^ (k + 1)) :
     ((1 : ℝ) / 2) ^ 2 ^ k ≤ Real.exp (-(Real.log 2 / (2 * R)) * t) := by
   have e : ((1 : ℝ) / 2) ^ 2 ^ k = Real.exp (-Real.log 2 * 2 ^ k) := by
-    rw [show (2 : ℝ) ^ k = ((2 ^ k : ℕ) : ℝ) by rw [Nat.cast_pow, Nat.cast_ofNat], mul_comm, Real.exp_natCast_mul,
+    rw [show (2 : ℝ) ^ k = ((2 ^ k : ℕ) : ℝ) by rw [Nat.cast_pow, Nat.cast_ofNat], mul_comm,
+      Real.exp_natCast_mul,
       Real.exp_neg, Real.exp_log two_pos, one_div]
   have hk : t / (2 * R) ≤ 2 ^ k := by
     rw [div_le_iff₀ (mul_pos two_pos hR)]

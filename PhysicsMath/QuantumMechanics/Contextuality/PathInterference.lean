@@ -157,8 +157,8 @@ theorem patternWith_sub (h₁ : ‖d₁‖ = 1) (h₂ : ‖d₂‖ = 1) (h : ⟪
   rwa [neg_one_smul, ← sub_eq_add_neg, map_neg, map_one, neg_one_mul, Complex.neg_re,
     phaseFactor, Complex.exp_ofReal_mul_I_re, ← sub_eq_add_neg] at this
 
-/-- Without a record that distinguishes the paths there is no pattern: for orthogonal `d₁`, `d₂`
-the probability does not depend on the phase. -/
+/-- If the second system distinguishes the paths with certainty there is no pattern: for orthogonal
+`d₁`, `d₂` the probability does not depend on the phase. -/
 theorem pattern_of_inner_eq_zero (h₁ : ‖d₁‖ = 1) (h₂ : ‖d₂‖ = 1) (h : ⟪d₁, d₂⟫_ℂ = 0) (δ : ℝ) :
     pattern d₁ d₂ δ = 1 / 2 := by
   rw [pattern_eq h₁ h₂, h, mul_zero, Complex.zero_re, add_zero]
