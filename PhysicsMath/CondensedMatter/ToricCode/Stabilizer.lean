@@ -32,6 +32,7 @@ None beyond the postulates of quantum mechanics.
 
 ## Main results
 - `star_commute_plaq`: the terms of the Hamiltonian commute
+- `starProj_mul_zOp`, `plaqProj_mul_xOp`: a Pauli error flips the syndrome projectors
 - `sum_sector`, `sector_mul_sector`: the sectors decompose the space
 - `trace_sector`: a sector is empty unless `(s, t)` is a syndrome, and then has the dimension
   `|H₁|`
