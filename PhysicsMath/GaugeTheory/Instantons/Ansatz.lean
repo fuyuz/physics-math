@@ -2,6 +2,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 public import PhysicsMath.GaugeTheory.Instantons.Instanton
+public import PhysicsMath.Mathematics.HarmonicTranslation
 public import PhysicsMath.Mathematics.RadialLaplacianPointwise
 
 /-!
@@ -219,11 +220,6 @@ theorem contDiffAt_multiInstantonProfile {m : ℕ∞ω} (hx : ∀ i, x ≠ c i) 
     ContDiffAt ℝ m (multiInstantonProfile ρ c) x :=
   contDiffAt_const.add (ContDiffAt.sum fun i _ => contDiffAt_pole (hx i) _)
 
-private theorem partialDeriv_comp_sub (g : FourVector → ℝ) (a : FourVector) (i : Fin 4) :
-    partialDeriv i (fun y => g (y - a)) = fun y => partialDeriv i g (y - a) := by
-  funext y
-  simp only [partialDeriv, fderiv_comp_sub]
-
 /-- `1/|x|²` is harmonic in four dimensions, away from the origin. -/
 private theorem laplacian_inv_radiusSq {y : FourVector} (hy : y ≠ 0) :
     laplacian (fun z : FourVector => (radiusSq z)⁻¹) y = 0 := by
@@ -287,8 +283,8 @@ theorem laplacian_multiInstantonProfile (hx : ∀ i, x ≠ c i) :
           * partialDeriv κ (fun w : FourVector => (radiusSq w)⁻¹) w := by
       filter_upwards [hinv.eventually (by simp)] with w hw
       exact partialDeriv_const_mul _ (hw.differentiableAt two_ne_zero)
-    rw [h3, partialDeriv_comp_sub (fun w : FourVector => ρ i ^ 2 * (radiusSq w)⁻¹) (c i) κ,
-      partialDeriv_comp_sub (partialDeriv κ fun w : FourVector => ρ i ^ 2 * (radiusSq w)⁻¹) (c i) κ]
+    rw [h3, partialDeriv_comp_sub_right (fun w : FourVector => ρ i ^ 2 * (radiusSq w)⁻¹) (c i) κ,
+      partialDeriv_comp_sub_right (partialDeriv κ fun w : FourVector => ρ i ^ 2 * (radiusSq w)⁻¹) (c i) κ]
     beta_reduce
     rw [partialDeriv_congr_of_eventuallyEq h5,
       partialDeriv_const_mul _ (differentiableAt_partialDeriv_of_contDiffAt hinv κ)]

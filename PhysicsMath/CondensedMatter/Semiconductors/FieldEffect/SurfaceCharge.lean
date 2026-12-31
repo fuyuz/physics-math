@@ -83,28 +83,6 @@ theorem IsSurfacePotential.eq_of_bounded (ha : 0 ≤ a) (hu : IsSurfacePotential
     · exact mul_nonneg (sub_nonneg.2 h) (sub_nonneg.2 (sinh_le_sinh.2 h))
   exact (mul_nonneg ha mono).trans_eq (by ring)
 
-/-- `G` vanishes at least quadratically at `u_b`. -/
-private theorem junctionEnergy_le_sq {lo y : ℝ} (hlo : lo ≤ y) (hy : y < ub) :
-    junctionEnergy ub y ≤ cosh (max |lo| |ub|) * (ub - y) ^ 2 := by
-  obtain ⟨c, hc, e1⟩ := exists_hasDerivAt_eq_slope (junctionEnergy ub)
-    (fun t => sinh t - sinh ub) hy (continuous_junctionEnergy ub).continuousOn
-    fun t _ => hasDerivAt_junctionEnergy ub t
-  obtain ⟨c', hc', e2⟩ := exists_hasDerivAt_eq_slope sinh cosh hc.2
-    continuous_sinh.continuousOn fun t _ => hasDerivAt_sinh t
-  rw [junctionEnergy_self, eq_div_iff (sub_ne_zero.2 hy.ne')] at e1
-  rw [eq_div_iff (sub_ne_zero.2 hc.2.ne')] at e2
-  have bound : cosh c' ≤ cosh (max |lo| |ub|) := by
-    rw [cosh_le_cosh, abs_of_nonneg (le_max_of_le_left (abs_nonneg lo))]
-    refine abs_le.2 ⟨?_, hc'.2.le.trans (le_max_of_le_right (le_abs_self _))⟩
-    exact (neg_le_neg (le_max_left _ _)).trans
-      ((neg_abs_le lo).trans (hlo.trans (hc.1.le.trans hc'.1.le)))
-  have eq : junctionEnergy ub y = cosh c' * ((ub - c) * (ub - y)) := by
-    linear_combination e1 - (ub - y) * e2
-  rw [eq, sq]
-  exact mul_le_mul bound (mul_le_mul_of_nonneg_right (by linarith [hc.1])
-    (sub_nonneg.2 hy.le)) (mul_nonneg (sub_nonneg.2 hc.2.le) (sub_nonneg.2 hy.le))
-    (cosh_pos _).le
-
 /-- The solution for a surface below the bulk potential: it rises to `u_b`. -/
 private theorem exists_rising (ha : 0 < a) (h : us < ub) :
     ∃ u : ℝ → ℝ, IsSurfacePotential a ub us u (fun x => √(2 * a * junctionEnergy ub (u x)))
@@ -120,7 +98,7 @@ private theorem exists_rising (ha : 0 < a) (h : us < ub) :
     fun y hy => by
       rw [show √(2 * a * C) * (ub - y) = √(2 * a * C * (ub - y) ^ 2) by
         rw [sqrt_mul' _ (sq_nonneg _), sqrt_sq (sub_nonneg.2 hy.2.le)], mul_assoc (2 * a)]
-      exact sqrt_le_sqrt (mul_le_mul_of_nonneg_left (junctionEnergy_le_sq hy.1 hy.2)
+      exact sqrt_le_sqrt (mul_le_mul_of_nonneg_left (junctionEnergy_le_sq hy.1 hy.2.le)
         (by positivity))
   have mem : ∀ x ∈ Ici (0 : ℝ), -ε < x := fun x (hx : 0 ≤ x) => by linarith
   refine ⟨w, ⟨fun x hx => (wd x (mem x hx)).1.hasDerivWithinAt, fun x hx => ?_, w0⟩,
@@ -195,14 +173,6 @@ theorem IsSurfacePotential.sq_deriv_surface (ha : 0 < a) (h : IsSurfacePotential
     split_ifs <;> (try rw [neg_sq]) <;> exact sq_sqrt (mul_nonneg (by positivity) G)
   rw [h.deriv_surface ha hM, neg_sq, sq]
   ring
-
-/-- `G` grows away from `u_b`. -/
-private theorem monotoneOn_junctionEnergy (ub : ℝ) : MonotoneOn (junctionEnergy ub) (Ici ub) := by
-  refine monotoneOn_of_hasDerivWithinAt_nonneg (f' := fun u => sinh u - sinh ub)
-    (convex_Ici _) (continuous_junctionEnergy ub).continuousOn
-    (fun x _ => (hasDerivAt_junctionEnergy ub x).hasDerivWithinAt) fun x hx => ?_
-  rw [interior_Ici] at hx
-  exact sub_nonneg.2 (sinh_le_sinh.2 (le_of_lt hx))
 
 /-- **The charge grows with the surface potential.** -/
 theorem monotone_surfaceCharge (ha : 0 ≤ a) (ub : ℝ) : Monotone (surfaceCharge a ub) := by

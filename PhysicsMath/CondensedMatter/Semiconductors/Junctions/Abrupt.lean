@@ -97,10 +97,19 @@ theorem junctionEnergy_pos {u : ℝ} (h : u ≠ ub) : 0 < junctionEnergy ub u :=
       exact sub_pos.2 (sinh_lt_sinh.2 hx)
     exact mono self_mem_Ici h.le h
 
-/-- `G` vanishes at least quadratically at `u_b`. -/
-private theorem junctionEnergy_le (lo : ℝ) (ub : ℝ) (h : lo ≤ ub) :
-    ∃ L > 0, ∀ u ∈ Icc lo ub, junctionEnergy ub u ≤ L * (ub - u) ^ 2 := by
-  refine ⟨cosh (max |lo| |ub|), cosh_pos _, fun u hu => ?_⟩
+/-- `G` grows away from `u_b`. -/
+theorem monotoneOn_junctionEnergy (ub : ℝ) : MonotoneOn (junctionEnergy ub) (Ici ub) := by
+  refine monotoneOn_of_hasDerivWithinAt_nonneg (f' := fun u => sinh u - sinh ub)
+    (convex_Ici _) (continuous_junctionEnergy ub).continuousOn
+    (fun x _ => (hasDerivAt_junctionEnergy ub x).hasDerivWithinAt) fun x hx => ?_
+  rw [interior_Ici] at hx
+  exact sub_nonneg.2 (sinh_le_sinh.2 (le_of_lt hx))
+
+/-- Below `u_b`, `G` is at most a multiple of `(u_b - u)²`. -/
+theorem junctionEnergy_le_sq {lo ub u : ℝ} (hlo : lo ≤ u) (hub : u ≤ ub) :
+    junctionEnergy ub u ≤ cosh (max |lo| |ub|) * (ub - u) ^ 2 := by
+  have h : lo ≤ ub := hlo.trans hub
+  have hu : u ∈ Icc lo ub := ⟨hlo, hub⟩
   set L := cosh (max |lo| |ub|) with hL
   have bound : ∀ t ∈ Icc lo ub, cosh t ≤ L := by
     intro t ht
@@ -153,15 +162,17 @@ private theorem exists_half {u₀ : ℝ} (ha : 0 < a) (h : u₀ < ub) (lo : ℝ)
       ∧ (∀ x, -ε < x →
           HasDerivAt w (√(2 * a * junctionEnergy ub (w x))) x ∧ w x ∈ Ioo lo ub)
       ∧ StrictMonoOn w (Ioi (-ε)) ∧ Tendsto w atTop (𝓝 ub) := by
-  obtain ⟨L, L0, hL⟩ := junctionEnergy_le lo ub (hlo.trans h).le
+  have L0 := cosh_pos (max |lo| |ub|)
   refine exists_increasing_branch (F := fun u => √(2 * a * junctionEnergy ub u))
-    (C := √(2 * a * L)) hlo h (sqrt_pos.2 (by positivity))
+    (C := √(2 * a * cosh (max |lo| |ub|))) hlo h (sqrt_pos.2 (by positivity))
     (continuous_const.mul (continuous_junctionEnergy ub)).sqrt.continuousOn (fun y hy => ?_)
     (fun y hy => ?_)
   · exact sqrt_pos.2 (mul_pos (by positivity) (junctionEnergy_pos hy.2.ne))
-  · rw [show √(2 * a * L) * (ub - y) = √(2 * a * L * (ub - y) ^ 2) by
+  · rw [show √(2 * a * cosh (max |lo| |ub|)) * (ub - y)
+        = √(2 * a * cosh (max |lo| |ub|) * (ub - y) ^ 2) by
       rw [sqrt_mul' _ (sq_nonneg _), sqrt_sq (sub_nonneg.2 hy.2.le)], mul_assoc (2 * a)]
-    exact sqrt_le_sqrt (mul_le_mul_of_nonneg_left (hL y ⟨hy.1, hy.2.le⟩) (by positivity))
+    exact sqrt_le_sqrt (mul_le_mul_of_nonneg_left (junctionEnergy_le_sq hy.1 hy.2.le)
+      (by positivity))
 
 /-- A differentiable function between the two bulk values that obeys the first integral of
 Poisson's equation on each half line solves Poisson's equation. -/
