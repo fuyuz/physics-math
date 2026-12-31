@@ -12,7 +12,8 @@ strict maximum at `p`, and along the paths `dG/dt = D (x t)` with `D` continuous
 tends to `p`. Pure analysis; no physical assumption is used.
 
 ## Main results
-- `exists_forall_tendsto_of_strict_maximum`
+- `tendsto_of_strict_maximum`: every path in a compact set on which `p` is a strict maximum
+- `exists_forall_tendsto_of_strict_maximum`: the local version, with stability
 -/
 
 @[expose] public section
@@ -23,6 +24,85 @@ open scoped Topology
 namespace PhysicsMath.Mathematics
 
 variable {E : Type*} [MetricSpace E] {S : Set E} {p : E} {G D : E → ℝ} {ε : ℝ}
+
+/-- **Every path in a compact set tends to the strict maximum** of an increasing function. -/
+theorem tendsto_of_strict_maximum (hS : IsCompact S) (hG : ContinuousOn G S)
+    (hD : ContinuousOn D S) (hmax : ∀ y ∈ S, y ≠ p → G y < G p) (hD0 : ∀ y ∈ S, 0 ≤ D y)
+    (hDpos : ∀ y ∈ S, y ≠ p → 0 < D y) {x : ℝ → E}
+    (hxS : ∀ t, 0 ≤ t → x t ∈ S)
+    (hd : ∀ t, 0 ≤ t → HasDerivWithinAt (fun u => G (x u)) (D (x t)) (Ici 0) t) :
+    Tendsto x atTop (𝓝 p) := by
+  have hdc : Continuous fun y : E => dist y p := continuous_id.dist continuous_const
+  have hGx : ContinuousOn (fun t => G (x t)) (Ici 0) := fun t ht => (hd t ht).continuousWithinAt
+  have hg : MonotoneOn (fun t => G (x t)) (Ici 0) := by
+    refine monotoneOn_of_hasDerivWithinAt_nonneg (convex_Ici 0) hGx (f' := fun t => D (x t))
+      (fun t ht => ?_) fun t ht => ?_
+    all_goals rw [interior_Ici] at ht
+    · rw [interior_Ici]
+      exact (hd t (le_of_lt ht)).mono Ioi_subset_Ici_self
+    · exact hD0 _ (hxS t (le_of_lt ht))
+  have hgp : ∀ t, 0 ≤ t → G (x t) ≤ G p := fun t ht => by
+    rcases eq_or_ne (x t) p with h | h
+    · rw [h]
+    · exact (hmax _ (hxS t ht) h).le
+  -- `G` comes arbitrarily close to `G p`
+  have hreach : ∀ b < G p, ∃ t, 0 ≤ t ∧ b < G (x t) := by
+    intro b hb
+    by_contra hcon
+    push Not at hcon
+    set C := S ∩ G ⁻¹' Icc (G (x 0)) b with hC
+    have hCc : IsCompact C := hS.of_isClosed_subset
+      (hG.preimage_isClosed_of_isClosed hS.isClosed isClosed_Icc) inter_subset_left
+    have hmem : ∀ t, 0 ≤ t → x t ∈ C := fun t ht =>
+      ⟨hxS t ht, hg self_mem_Ici ht ht, hcon t ht⟩
+    have hDC : ContinuousOn D C := hD.mono fun y hy => hy.1
+    obtain ⟨m, hm, hmin⟩ := hCc.exists_isMinOn ⟨_, hmem 0 le_rfl⟩ hDC
+    have hmp : 0 < D m := hDpos m hm.1 fun he => by
+      have h := hm.2.2
+      rw [he] at h
+      exact hb.not_ge h
+    have hgrow : ∀ t, 0 ≤ t → G (x 0) + D m * t ≤ G (x t) := by
+      intro t ht
+      have hmono' : MonotoneOn (fun u => G (x u) - D m * u) (Ici 0) := by
+        refine monotoneOn_of_hasDerivWithinAt_nonneg (convex_Ici 0)
+          (hGx.sub (continuousOn_const.mul continuousOn_id))
+          (f' := fun u => D (x u) - D m * 1) (fun u hu => ?_) fun u hu => ?_
+        all_goals rw [interior_Ici] at hu
+        · rw [interior_Ici]
+          exact ((hd u (le_of_lt hu)).mono Ioi_subset_Ici_self).sub
+            ((hasDerivWithinAt_id u _).const_mul _)
+        · have : D m ≤ D (x u) := hmin (hmem u (le_of_lt hu))
+          rw [mul_one]
+          exact sub_nonneg.2 this
+      have h := hmono' self_mem_Ici ht ht
+      simp only [mul_zero, sub_zero] at h
+      linarith
+    obtain ⟨t, ht⟩ : ∃ t : ℝ, t = (b - G (x 0)) / D m + 1 := ⟨_, rfl⟩
+    have hb0 : G (x 0) ≤ b := hcon 0 le_rfl
+    have ht0 : 0 ≤ t := ht ▸ add_nonneg (div_nonneg (sub_nonneg.2 hb0) hmp.le) zero_le_one
+    have h1 := (hgrow t ht0).trans (hcon t ht0)
+    have h2 : D m * t = b - G (x 0) + D m := by
+      rw [ht, mul_add, mul_div_cancel₀ _ hmp.ne', mul_one]
+    linarith
+  refine Metric.tendsto_nhds.2 fun η hη => ?_
+  set C := S ∩ {y | η ≤ dist y p} with hC
+  have hCc : IsCompact C := hS.inter_right (isClosed_le continuous_const hdc)
+  obtain ⟨b, hb, hbC⟩ : ∃ b < G p, ∀ y ∈ C, G y ≤ b := by
+    rcases C.eq_empty_or_nonempty with h | h
+    · exact ⟨G p - 1, sub_one_lt _, fun y hy => by
+        rw [h] at hy
+        exact hy.elim⟩
+    obtain ⟨m, hm, hmm⟩ := hCc.exists_isMaxOn h (hG.mono inter_subset_left)
+    refine ⟨G m, hmax m hm.1 fun he => ?_, fun y hy => hmm hy⟩
+    have h2 : η ≤ dist m p := hm.2
+    rw [he, dist_self] at h2
+    exact hη.not_ge h2
+  obtain ⟨t₀, ht₀, hbt⟩ := hreach b hb
+  filter_upwards [eventually_ge_atTop t₀] with t ht
+  have ht' := ht₀.trans ht
+  refine lt_of_not_ge fun h => ?_
+  exact (hbt.trans_le (hg ht₀ ht' ht)).not_ge
+    (hbC _ ⟨hxS t ht', h⟩)
 
 /-- **Lyapunov's theorem** for a strict maximum of an increasing function. -/
 theorem exists_forall_tendsto_of_strict_maximum (hS : IsCompact S) (hp : p ∈ S)
@@ -87,73 +167,10 @@ theorem exists_forall_tendsto_of_strict_maximum (hS : IsCompact S) (hp : p ∈ S
     have h1 := hmono T hT0 hbefore (left_mem_Icc.2 hT0) (right_mem_Icc.2 hT0) hT0
     exact (hG0.trans_le h1).not_ge (hsphere _ (hxS T hT0) hTε)
   refine ⟨hstay, ?_⟩
-  have hg : MonotoneOn (fun t => G (x t)) (Ici 0) := fun s hs t ht hst =>
-    hmono t ht (fun u hu => (hstay u hu.1).le) ⟨hs, hst⟩ (right_mem_Icc.2 ht) hst
-  have hgp : ∀ t, 0 ≤ t → G (x t) ≤ G p := fun t ht => by
-    rcases eq_or_ne (x t) p with h | h
-    · rw [h]
-    · exact (hmax _ (hxS t ht) (hstay t ht).le h).le
-  -- `G` comes arbitrarily close to `G p`
-  have hreach : ∀ b < G p, ∃ t, 0 ≤ t ∧ b < G (x t) := by
-    intro b hb
-    by_contra hcon
-    push Not at hcon
-    set C := S ∩ {y | dist y p ≤ ε} ∩ G ⁻¹' Icc (G (x 0)) b with hC
-    have hBc : IsCompact (S ∩ {y | dist y p ≤ ε}) :=
-      hS.inter_right (isClosed_le hdc continuous_const)
-    have hCc : IsCompact C := hBc.of_isClosed_subset
-      ((hG.mono inter_subset_left).preimage_isClosed_of_isClosed hBc.isClosed isClosed_Icc)
-      inter_subset_left
-    have hmem : ∀ t, 0 ≤ t → x t ∈ C := fun t ht =>
-      ⟨⟨hxS t ht, (hstay t ht).le⟩, hg self_mem_Ici ht ht, hcon t ht⟩
-    have hDC : ContinuousOn D C := hD.mono fun y hy => hy.1.1
-    obtain ⟨m, hm, hmin⟩ := hCc.exists_isMinOn ⟨_, hmem 0 le_rfl⟩ hDC
-    have hmp : 0 < D m := hDpos m hm.1.1 hm.1.2 fun he => by
-      have h := hm.2.2
-      rw [he] at h
-      exact hb.not_ge h
-    have hgrow : ∀ t, 0 ≤ t → G (x 0) + D m * t ≤ G (x t) := by
-      intro t ht
-      have hmono' : MonotoneOn (fun u => G (x u) - D m * u) (Ici 0) := by
-        refine monotoneOn_of_hasDerivWithinAt_nonneg (convex_Ici 0)
-          (hGx.sub (continuousOn_const.mul continuousOn_id))
-          (f' := fun u => D (x u) - D m * 1) (fun u hu => ?_) fun u hu => ?_
-        all_goals rw [interior_Ici] at hu
-        · rw [interior_Ici]
-          exact ((hd u (le_of_lt hu)).mono Ioi_subset_Ici_self).sub
-            ((hasDerivWithinAt_id u _).const_mul _)
-        · have : D m ≤ D (x u) := hmin (hmem u (le_of_lt hu))
-          rw [mul_one]
-          exact sub_nonneg.2 this
-      have h := hmono' self_mem_Ici ht ht
-      simp only [mul_zero, sub_zero] at h
-      linarith
-    obtain ⟨t, ht⟩ : ∃ t : ℝ, t = (b - G (x 0)) / D m + 1 := ⟨_, rfl⟩
-    have hb0 : G (x 0) ≤ b := hcon 0 le_rfl
-    have ht0 : 0 ≤ t := ht ▸ add_nonneg (div_nonneg (sub_nonneg.2 hb0) hmp.le) zero_le_one
-    have h1 := (hgrow t ht0).trans (hcon t ht0)
-    have h2 : D m * t = b - G (x 0) + D m := by
-      rw [ht, mul_add, mul_div_cancel₀ _ hmp.ne', mul_one]
-    linarith
-  refine Metric.tendsto_nhds.2 fun η hη => ?_
-  set C := S ∩ {y | dist y p ≤ ε} ∩ {y | η ≤ dist y p} with hC
-  have hCc : IsCompact C := (hS.inter_right (isClosed_le hdc continuous_const)).inter_right
-    (isClosed_le continuous_const hdc)
-  obtain ⟨b, hb, hbC⟩ : ∃ b < G p, ∀ y ∈ C, G y ≤ b := by
-    rcases C.eq_empty_or_nonempty with h | h
-    · exact ⟨G p - 1, sub_one_lt _, fun y hy => by
-        rw [h] at hy
-        exact hy.elim⟩
-    obtain ⟨m, hm, hmm⟩ := hCc.exists_isMaxOn h (hG.mono fun y hy => hy.1.1)
-    refine ⟨G m, hmax m hm.1.1 hm.1.2 fun he => ?_, fun y hy => hmm hy⟩
-    have h2 : η ≤ dist m p := hm.2
-    rw [he, dist_self] at h2
-    exact hη.not_ge h2
-  obtain ⟨t₀, ht₀, hbt⟩ := hreach b hb
-  filter_upwards [eventually_ge_atTop t₀] with t ht
-  have ht' := ht₀.trans ht
-  refine lt_of_not_ge fun h => ?_
-  exact (hbt.trans_le (hg ht₀ ht' ht)).not_ge
-    (hbC _ ⟨⟨hxS t ht', (hstay t ht').le⟩, h⟩)
+  -- the path stays in the compact set `S ∩ {y | dist y p ≤ ε}`
+  have hBc : IsCompact (S ∩ {y | dist y p ≤ ε}) := hS.inter_right (isClosed_le hdc continuous_const)
+  exact tendsto_of_strict_maximum hBc (hG.mono inter_subset_left) (hD.mono inter_subset_left)
+    (fun y hy h => hmax y hy.1 hy.2 h) (fun y hy => hD0 y hy.1 hy.2)
+    (fun y hy h => hDpos y hy.1 hy.2 h) (fun t ht => ⟨hxS t ht, (hstay t ht).le⟩) hd
 
 end PhysicsMath.Mathematics
