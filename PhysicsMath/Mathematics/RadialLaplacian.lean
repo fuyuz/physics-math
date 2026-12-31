@@ -211,11 +211,12 @@ private theorem exists_norm_d1_le (hp : p.IsHomogeneous l) (hg : IsDecayingProfi
       (hle x g₁ hg.bound₁)
   obtain ⟨B₁, h1⟩ := exists_bound_of_le (f := fun x => polyFun (pderiv i p) x
       * (g (softRadius ε x) : ℂ)) hg.rate_pos (M := K' * 1 * C) (by positivity) (l - 1)
-    fun x => (norm_mul_ofReal_le (n := l - 1) (x := x) (K' := K') (A := 1) hC hK' zero_le_one (hD' x)
-      (by rw [one_mul]; exact hle x g hg.bound))
+    fun x => (norm_mul_ofReal_le (n := l - 1) (x := x) (K' := K') (A := 1) hC hK' zero_le_one
+      (hD' x) (by rw [one_mul]; exact hle x g hg.bound))
   obtain ⟨B₂, h2⟩ := exists_bound_of_le (f := fun x => polyFun p x
       * ((g₁ (softRadius ε x) * (x i / softRadius ε x) : ℝ) : ℂ)) hg.rate_pos (M := K * 1 * C)
-    (by positivity) l fun x => (norm_mul_ofReal_le (n := l) (x := x) (K' := K) (A := 1) hC hK0 zero_le_one (hK x) (hq x))
+    (by positivity) l fun x =>
+      norm_mul_ofReal_le (n := l) (x := x) (K' := K) (A := 1) hC hK0 zero_le_one (hK x) (hq x)
   exact ⟨B₁ + B₂, fun x => (norm_add_le _ _).trans (add_le_add (h1 x) (h2 x))⟩
 
 /-- The second derivatives of the regularized radial function are bounded. -/
@@ -239,17 +240,19 @@ private theorem exists_norm_d2_le (hp : p.IsHomogeneous l) (hg : IsDecayingProfi
     exact Real.sqrt_le_sqrt (le_add_of_nonneg_left (sq_nonneg _))
   obtain ⟨B₁, h1⟩ := exists_bound_of_le (f := fun x => polyFun (pderiv i (pderiv i p)) x
       * (g (softRadius ε x) : ℂ)) hg.rate_pos (M := K'' * 1 * C) (by positivity) (l - 1 - 1)
-    fun x => (norm_mul_ofReal_le (n := l - 1 - 1) (x := x) (K' := K'') (A := 1) hC hK'' zero_le_one (hDD' x)
-      (by rw [one_mul]; exact hle x g hg.bound))
+    fun x => (norm_mul_ofReal_le (n := l - 1 - 1) (x := x) (K' := K'') (A := 1) hC hK''
+      zero_le_one (hDD' x) (by rw [one_mul]; exact hle x g hg.bound))
   obtain ⟨B₂, h2⟩ := exists_bound_of_le (f := fun x => polyFun (pderiv i p) x
       * ((g₁ (softRadius ε x) * (x i / softRadius ε x) : ℝ) : ℂ)) hg.rate_pos (M := K' * 1 * C)
     (by positivity) (l - 1) fun x =>
-      (norm_mul_ofReal_le (n := l - 1) (x := x) (K' := K') (A := 1) hC hK' zero_le_one (hD' x) (hq x))
+      norm_mul_ofReal_le (n := l - 1) (x := x) (K' := K') (A := 1) hC hK' zero_le_one (hD' x)
+        (hq x)
   obtain ⟨B₃, h3⟩ := exists_bound_of_le (f := fun x => polyFun p x
       * ((g₂ (softRadius ε x) * (x i / softRadius ε x) ^ 2
         + g₁ (softRadius ε x) * (1 / softRadius ε x - x i ^ 2 / softRadius ε x ^ 3) : ℝ) : ℂ))
     hg.rate_pos (M := K * (1 + 2 / |ε|) * C) (by positivity) l fun x => by
-      refine (norm_mul_ofReal_le (n := l) (x := x) (K' := K) (A := 1 + 2 / |ε|) hC hK0 (by positivity) (hK x) ?_)
+      refine norm_mul_ofReal_le (n := l) (x := x) (K' := K) (A := 1 + 2 / |ε|) hC hK0
+        (by positivity) (hK x) ?_
       have hρp := softRadius_pos hε x
       have hu := abs_coord_div_softRadius_le ε x i
       have hu2 : |(x i / softRadius ε x) ^ 2| ≤ 1 := by

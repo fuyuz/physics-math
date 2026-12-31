@@ -284,7 +284,8 @@ theorem laplacian_multiInstantonProfile (hx : ∀ i, x ≠ c i) :
       filter_upwards [hinv.eventually (by simp)] with w hw
       exact partialDeriv_const_mul _ (hw.differentiableAt two_ne_zero)
     rw [h3, partialDeriv_comp_sub_right (fun w : FourVector => ρ i ^ 2 * (radiusSq w)⁻¹) (c i) κ,
-      partialDeriv_comp_sub_right (partialDeriv κ fun w : FourVector => ρ i ^ 2 * (radiusSq w)⁻¹) (c i) κ]
+      partialDeriv_comp_sub_right
+        (partialDeriv κ fun w : FourVector => ρ i ^ 2 * (radiusSq w)⁻¹) (c i) κ]
     beta_reduce
     rw [partialDeriv_congr_of_eventuallyEq h5,
       partialDeriv_const_mul _ (differentiableAt_partialDeriv_of_contDiffAt hinv κ)]

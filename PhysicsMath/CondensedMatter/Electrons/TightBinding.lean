@@ -20,7 +20,8 @@ Hamiltonian.
 - `range_tightBindingEnergy`: the band is `[-2d|t|, 2d|t|]`
 - `abs_tightBindingEnergy_sub_quadratic`: near `θ = 0` the band is parabolic
 - `groupVelocity_chainBand`: the group velocity `2ta sin (ka)/ħ`
-- `effectiveMass_chainBand`: the effective mass `ħ²/(2ta²)` at `k = 0`, the bottom of the band for `t > 0`
+- `effectiveMass_chainBand`: the effective mass `ħ²/(2ta²)` at `k = 0`, the bottom of the band for
+  `t > 0`
 
 ## References
 - N. W. Ashcroft, N. D. Mermin, *Solid State Physics*, ch. 10 and 12
