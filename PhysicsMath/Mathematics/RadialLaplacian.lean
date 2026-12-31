@@ -153,131 +153,155 @@ private theorem hasLineDerivAt_conj (f : 𝓢(ℝ³, ℂ)) (x v : ℝ³) :
   rw [e]
   exact ((Complex.conjCLE : ℂ →L[ℝ] ℂ).hasFDerivAt).comp_hasDerivAt (0 : ℝ) h
 
+/-- The first derivatives of the regularized radial function are continuous. -/
+private theorem continuous_d1 (hg : IsDecayingProfile g g₁ g₂ C γ) {ε : ℝ} (hε : ε ≠ 0)
+    (i : Fin 3) : Continuous (d1 p g g₁ ε i) := by
+  have hρc := continuous_softRadius ε
+  have hρ0 : ∀ x, softRadius ε x ≠ 0 := fun x => (softRadius_pos hε x).ne'
+  have hcoord : ∀ i : Fin 3, Continuous fun x : ℝ³ => x i := fun i =>
+    PiLp.continuous_apply 2 _ i
+  have h1 : Continuous fun x => g (softRadius ε x) := hg.continuous_g.comp hρc
+  have h2 : Continuous fun x => g₁ (softRadius ε x) := hg.continuous_g₁.comp hρc
+  exact ((continuous_polyFun _).mul (Complex.continuous_ofReal.comp h1)).add
+    ((continuous_polyFun p).mul (Complex.continuous_ofReal.comp
+      (h2.mul ((hcoord i).div hρc hρ0))))
+
+/-- The second derivatives of the regularized radial function are continuous. -/
+private theorem continuous_d2 (hg : IsDecayingProfile g g₁ g₂ C γ) {ε : ℝ} (hε : ε ≠ 0)
+    (i : Fin 3) : Continuous (d2 p g g₁ g₂ ε i) := by
+  have hρc := continuous_softRadius ε
+  have hρ0 : ∀ x, softRadius ε x ≠ 0 := fun x => (softRadius_pos hε x).ne'
+  have hcoord : ∀ i : Fin 3, Continuous fun x : ℝ³ => x i := fun i =>
+    PiLp.continuous_apply 2 _ i
+  have h1 : Continuous fun x => g (softRadius ε x) := hg.continuous_g.comp hρc
+  have h2 : Continuous fun x => g₁ (softRadius ε x) := hg.continuous_g₁.comp hρc
+  have h3 : Continuous fun x => g₂ (softRadius ε x) := hg.continuous.comp hρc
+  have hq : Continuous fun x => x i / softRadius ε x := (hcoord i).div hρc hρ0
+  refine (((continuous_polyFun _).mul (Complex.continuous_ofReal.comp h1)).add
+    (continuous_const.mul ((continuous_polyFun _).mul
+      (Complex.continuous_ofReal.comp (h2.mul hq))))).add
+    ((continuous_polyFun p).mul (Complex.continuous_ofReal.comp ?_))
+  exact (h3.mul (hq.pow 2)).add (h2.mul ((continuous_const.div hρc hρ0).sub
+    (((hcoord i).pow 2).div (hρc.pow 3) fun x => pow_ne_zero 3 (hρ0 x))))
+
+private theorem norm_mul_ofReal_le {C γ K' A : ℝ} {u : ℂ} {a : ℝ} {n : ℕ} {x : ℝ³} (hC : 0 ≤ C)
+    (hK' : 0 ≤ K') (hA : 0 ≤ A) (hu : ‖u‖ ≤ K' * ‖x‖ ^ n)
+    (ha : |a| ≤ A * C * Real.exp (-γ * ‖x‖)) :
+    ‖u * (a : ℂ)‖ ≤ K' * A * C * ((‖x‖ ^ n + 1) * Real.exp (-γ * ‖x‖)) := by
+  rw [norm_mul, Complex.norm_real, Real.norm_eq_abs]
+  refine (mul_le_mul hu ha (abs_nonneg _) (by positivity)).trans ?_
+  have h : ‖x‖ ^ n * Real.exp (-γ * ‖x‖) ≤ (‖x‖ ^ n + 1) * Real.exp (-γ * ‖x‖) :=
+    mul_le_mul_of_nonneg_right (le_add_of_nonneg_right zero_le_one) (Real.exp_pos _).le
+  refine le_of_eq_of_le ?_ (mul_le_mul_of_nonneg_left h (by positivity : 0 ≤ K' * A * C))
+  ring
+
+/-- The first derivatives of the regularized radial function are bounded. -/
+private theorem exists_norm_d1_le (hp : p.IsHomogeneous l) (hg : IsDecayingProfile g g₁ g₂ C γ)
+    (ε : ℝ) (i : Fin 3) : ∃ B, ∀ x, ‖d1 p g g₁ ε i x‖ ≤ B := by
+  have hC := hg.const_nonneg
+  obtain ⟨K, hK0, hK⟩ := exists_norm_polyFun_le hp
+  obtain ⟨K', hK', hD'⟩ := exists_norm_polyFun_le (hp.pderiv (i := i))
+  have hle : ∀ (x : ℝ³) (f : ℝ → ℝ), (∀ r, 0 ≤ r → |f r| ≤ C * Real.exp (-γ * r)) →
+      |f (softRadius ε x)| ≤ C * Real.exp (-γ * ‖x‖) := fun x f hf =>
+    hg.le_exp_norm hf (norm_nonneg _) (norm_le_softRadius ε x)
+  have hq : ∀ x : ℝ³, |g₁ (softRadius ε x) * (x i / softRadius ε x)|
+      ≤ 1 * C * Real.exp (-γ * ‖x‖) := fun x => by
+    rw [abs_mul, one_mul]
+    exact (mul_le_of_le_one_right (abs_nonneg _) (abs_coord_div_softRadius_le ε x i)).trans
+      (hle x g₁ hg.bound₁)
+  obtain ⟨B₁, h1⟩ := exists_bound_of_le (f := fun x => polyFun (pderiv i p) x
+      * (g (softRadius ε x) : ℂ)) hg.rate_pos (M := K' * 1 * C) (by positivity) (l - 1)
+    fun x => (norm_mul_ofReal_le (n := l - 1) (x := x) (K' := K') (A := 1) hC hK' zero_le_one (hD' x)
+      (by rw [one_mul]; exact hle x g hg.bound))
+  obtain ⟨B₂, h2⟩ := exists_bound_of_le (f := fun x => polyFun p x
+      * ((g₁ (softRadius ε x) * (x i / softRadius ε x) : ℝ) : ℂ)) hg.rate_pos (M := K * 1 * C)
+    (by positivity) l fun x => (norm_mul_ofReal_le (n := l) (x := x) (K' := K) (A := 1) hC hK0 zero_le_one (hK x) (hq x))
+  exact ⟨B₁ + B₂, fun x => (norm_add_le _ _).trans (add_le_add (h1 x) (h2 x))⟩
+
+/-- The second derivatives of the regularized radial function are bounded. -/
+private theorem exists_norm_d2_le (hp : p.IsHomogeneous l) (hg : IsDecayingProfile g g₁ g₂ C γ)
+    {ε : ℝ} (hε : ε ≠ 0) (i : Fin 3) : ∃ B, ∀ x, ‖d2 p g g₁ g₂ ε i x‖ ≤ B := by
+  have hC := hg.const_nonneg
+  obtain ⟨K, hK0, hK⟩ := exists_norm_polyFun_le hp
+  obtain ⟨K', hK', hD'⟩ := exists_norm_polyFun_le (hp.pderiv (i := i))
+  obtain ⟨K'', hK'', hDD'⟩ := exists_norm_polyFun_le ((hp.pderiv (i := i)).pderiv (i := i))
+  have hle : ∀ (x : ℝ³) (f : ℝ → ℝ), (∀ r, 0 ≤ r → |f r| ≤ C * Real.exp (-γ * r)) →
+      |f (softRadius ε x)| ≤ C * Real.exp (-γ * ‖x‖) := fun x f hf =>
+    hg.le_exp_norm hf (norm_nonneg _) (norm_le_softRadius ε x)
+  have hq : ∀ x : ℝ³, |g₁ (softRadius ε x) * (x i / softRadius ε x)|
+      ≤ 1 * C * Real.exp (-γ * ‖x‖) := fun x => by
+    rw [abs_mul, one_mul]
+    exact (mul_le_of_le_one_right (abs_nonneg _) (abs_coord_div_softRadius_le ε x i)).trans
+      (hle x g₁ hg.bound₁)
+  have hε' : 0 < |ε| := abs_pos.mpr hε
+  have hρε : ∀ x, |ε| ≤ softRadius ε x := fun x => by
+    rw [← Real.sqrt_sq_eq_abs]
+    exact Real.sqrt_le_sqrt (le_add_of_nonneg_left (sq_nonneg _))
+  obtain ⟨B₁, h1⟩ := exists_bound_of_le (f := fun x => polyFun (pderiv i (pderiv i p)) x
+      * (g (softRadius ε x) : ℂ)) hg.rate_pos (M := K'' * 1 * C) (by positivity) (l - 1 - 1)
+    fun x => (norm_mul_ofReal_le (n := l - 1 - 1) (x := x) (K' := K'') (A := 1) hC hK'' zero_le_one (hDD' x)
+      (by rw [one_mul]; exact hle x g hg.bound))
+  obtain ⟨B₂, h2⟩ := exists_bound_of_le (f := fun x => polyFun (pderiv i p) x
+      * ((g₁ (softRadius ε x) * (x i / softRadius ε x) : ℝ) : ℂ)) hg.rate_pos (M := K' * 1 * C)
+    (by positivity) (l - 1) fun x =>
+      (norm_mul_ofReal_le (n := l - 1) (x := x) (K' := K') (A := 1) hC hK' zero_le_one (hD' x) (hq x))
+  obtain ⟨B₃, h3⟩ := exists_bound_of_le (f := fun x => polyFun p x
+      * ((g₂ (softRadius ε x) * (x i / softRadius ε x) ^ 2
+        + g₁ (softRadius ε x) * (1 / softRadius ε x - x i ^ 2 / softRadius ε x ^ 3) : ℝ) : ℂ))
+    hg.rate_pos (M := K * (1 + 2 / |ε|) * C) (by positivity) l fun x => by
+      refine (norm_mul_ofReal_le (n := l) (x := x) (K' := K) (A := 1 + 2 / |ε|) hC hK0 (by positivity) (hK x) ?_)
+      have hρp := softRadius_pos hε x
+      have hu := abs_coord_div_softRadius_le ε x i
+      have hu2 : |(x i / softRadius ε x) ^ 2| ≤ 1 := by
+        rw [abs_pow]
+        exact pow_le_one₀ (abs_nonneg _) hu
+      have hinv : 1 / softRadius ε x ≤ 1 / |ε| := one_div_le_one_div_of_le hε' (hρε x)
+      have hv : |1 / softRadius ε x - x i ^ 2 / softRadius ε x ^ 3| ≤ 2 / |ε| := by
+        have e : 1 / softRadius ε x - x i ^ 2 / softRadius ε x ^ 3
+            = 1 / softRadius ε x * (1 - (x i / softRadius ε x) ^ 2) := by
+          field_simp
+        have h1 : |1 - (x i / softRadius ε x) ^ 2| ≤ 2 :=
+          (abs_sub _ _).trans (by rw [abs_one]; linarith)
+        rw [e, abs_mul, abs_of_pos (one_div_pos.mpr hρp),
+          show 2 / |ε| = 1 / |ε| * 2 by ring]
+        exact mul_le_mul hinv h1 (abs_nonneg _) (by positivity)
+      refine (abs_add_le _ _).trans ?_
+      rw [abs_mul, abs_mul]
+      have hA := hle x g₂ hg.bound₂
+      have hB := hle x g₁ hg.bound₁
+      have hE : 0 ≤ C * Real.exp (-γ * ‖x‖) := mul_nonneg hC (Real.exp_pos _).le
+      refine (add_le_add (mul_le_mul hA hu2 (abs_nonneg _) hE)
+        (mul_le_mul hB hv (abs_nonneg _) hE)).trans_eq ?_
+      ring
+  refine ⟨B₁ + 2 * B₂ + B₃, fun x => ?_⟩
+  refine (norm_add_le _ _).trans (add_le_add ((norm_add_le _ _).trans
+    (add_le_add (h1 x) ?_)) (h3 x))
+  rw [norm_mul, Complex.norm_two]
+  exact mul_le_mul_of_nonneg_left (h2 x) two_pos.le
+
 /-- **Two integrations by parts** against a Schwartz function, for the smooth radius. -/
 private theorem integral_laplacian_mul_value (hp : IsSolidHarmonic l p)
     (hg : IsDecayingProfile g g₁ g₂ C γ) {ε : ℝ} (hε : ε ≠ 0) (f : 𝓢(ℝ³, ℂ)) :
     ∫ x, conj ((Δ f : 𝓢(ℝ³, ℂ)) x) * (polyFun p x * (g (softRadius ε x) : ℂ))
       = ∫ x, conj (f x) * ∑ i, d2 p g g₁ g₂ ε i x := by
   have hC := hg.const_nonneg
-  have hρc := continuous_softRadius ε
-  have hρ0 : ∀ x, softRadius ε x ≠ 0 := fun x => (softRadius_pos hε x).ne'
-  have hcoord : ∀ i : Fin 3, Continuous fun x : ℝ³ => x i := fun i =>
-    PiLp.continuous_apply 2 _ i
   have hc0 : Continuous fun x => polyFun p x * (g (softRadius ε x) : ℂ) :=
-    (continuous_polyFun p).mul (Complex.continuous_ofReal.comp (hg.continuous_g.comp hρc))
-  have hc1 : ∀ i, Continuous (d1 p g g₁ ε i) := fun i => by
-    have h1 : Continuous fun x => g (softRadius ε x) := hg.continuous_g.comp hρc
-    have h2 : Continuous fun x => g₁ (softRadius ε x) := hg.continuous_g₁.comp hρc
-    exact ((continuous_polyFun _).mul (Complex.continuous_ofReal.comp h1)).add
-      ((continuous_polyFun p).mul (Complex.continuous_ofReal.comp
-        (h2.mul ((hcoord i).div hρc hρ0))))
-  have hc2 : ∀ i, Continuous (d2 p g g₁ g₂ ε i) := fun i => by
-    have h1 : Continuous fun x => g (softRadius ε x) := hg.continuous_g.comp hρc
-    have h2 : Continuous fun x => g₁ (softRadius ε x) := hg.continuous_g₁.comp hρc
-    have h3 : Continuous fun x => g₂ (softRadius ε x) := hg.continuous.comp hρc
-    have hq : Continuous fun x => x i / softRadius ε x := (hcoord i).div hρc hρ0
-    refine (((continuous_polyFun _).mul (Complex.continuous_ofReal.comp h1)).add
-      (continuous_const.mul ((continuous_polyFun _).mul
-        (Complex.continuous_ofReal.comp (h2.mul hq))))).add
-      ((continuous_polyFun p).mul (Complex.continuous_ofReal.comp ?_))
-    exact (h3.mul (hq.pow 2)).add (h2.mul ((continuous_const.div hρc hρ0).sub
-      (((hcoord i).pow 2).div (hρc.pow 3) fun x => pow_ne_zero 3 (hρ0 x))))
-  -- bounds for the polynomial and its derivatives
+    (continuous_polyFun p).mul (Complex.continuous_ofReal.comp
+      (hg.continuous_g.comp (continuous_softRadius ε)))
+  have hc1 : ∀ i, Continuous (d1 p g g₁ ε i) := continuous_d1 hg hε
+  have hc2 : ∀ i, Continuous (d2 p g g₁ g₂ ε i) := continuous_d2 hg hε
   obtain ⟨K, hK0, hK⟩ := exists_norm_polyFun_le hp.isHomogeneous
-  have hD : ∀ i, ∃ K', 0 ≤ K' ∧ ∀ x, ‖polyFun (pderiv i p) x‖ ≤ K' * ‖x‖ ^ (l - 1) :=
-    fun i => exists_norm_polyFun_le hp.isHomogeneous.pderiv
-  have hDD : ∀ i, ∃ K', 0 ≤ K' ∧
-      ∀ x, ‖polyFun (pderiv i (pderiv i p)) x‖ ≤ K' * ‖x‖ ^ (l - 1 - 1) :=
-    fun i => exists_norm_polyFun_le hp.isHomogeneous.pderiv.pderiv
-  have hterm : ∀ (u : ℂ) (a : ℝ) (n : ℕ) (x : ℝ³) (K' A : ℝ), 0 ≤ K' → 0 ≤ A →
-      ‖u‖ ≤ K' * ‖x‖ ^ n → |a| ≤ A * C * Real.exp (-γ * ‖x‖) →
-      ‖u * (a : ℂ)‖ ≤ K' * A * C * (‖x‖ ^ n * Real.exp (-γ * ‖x‖)) := by
-    intro u a n x K' A hK' hA hu ha
-    rw [norm_mul, Complex.norm_real, Real.norm_eq_abs]
-    refine (mul_le_mul hu ha (abs_nonneg _) (by positivity)).trans_eq ?_
-    ring
   have hle : ∀ (x : ℝ³) (f : ℝ → ℝ), (∀ r, 0 ≤ r → |f r| ≤ C * Real.exp (-γ * r)) →
       |f (softRadius ε x)| ≤ C * Real.exp (-γ * ‖x‖) := fun x f hf =>
     hg.le_exp_norm hf (norm_nonneg _) (norm_le_softRadius ε x)
-  have hpow : ∀ (n : ℕ) (x : ℝ³), ‖x‖ ^ n * Real.exp (-γ * ‖x‖)
-      ≤ (‖x‖ ^ n + 1) * Real.exp (-γ * ‖x‖) := fun n x =>
-    mul_le_mul_of_nonneg_right (le_add_of_nonneg_right zero_le_one) (Real.exp_pos _).le
   have hb0 : ∃ B, ∀ x, ‖polyFun p x * (g (softRadius ε x) : ℂ)‖ ≤ B := by
     refine exists_bound_of_le hg.rate_pos (M := K * 1 * C) (by positivity) l fun x => ?_
-    refine (hterm _ _ l x K 1 hK0 zero_le_one (hK x) ?_).trans
-      (mul_le_mul_of_nonneg_left (hpow l x) (by positivity))
+    refine (norm_mul_ofReal_le (n := l) (x := x) (K' := K) (A := 1) hC hK0 zero_le_one (hK x) ?_)
     rw [one_mul]
     exact hle x g hg.bound
-  have hq : ∀ (x : ℝ³) (i : Fin 3), |g₁ (softRadius ε x) * (x i / softRadius ε x)|
-      ≤ 1 * C * Real.exp (-γ * ‖x‖) := fun x i => by
-    rw [abs_mul, one_mul]
-    exact (mul_le_of_le_one_right (abs_nonneg _) (abs_coord_div_softRadius_le ε x i)).trans
-      (hle x g₁ hg.bound₁)
-  have hb1 : ∀ i, ∃ B, ∀ x, ‖d1 p g g₁ ε i x‖ ≤ B := by
-    intro i
-    obtain ⟨K', hK', hD'⟩ := hD i
-    obtain ⟨B₁, h1⟩ := exists_bound_of_le (f := fun x => polyFun (pderiv i p) x
-        * (g (softRadius ε x) : ℂ)) hg.rate_pos (M := K' * 1 * C) (by positivity) (l - 1)
-      fun x => (hterm _ _ (l - 1) x K' 1 hK' zero_le_one (hD' x)
-        (by rw [one_mul]; exact hle x g hg.bound)).trans
-          (mul_le_mul_of_nonneg_left (hpow _ x) (by positivity))
-    obtain ⟨B₂, h2⟩ := exists_bound_of_le (f := fun x => polyFun p x
-        * ((g₁ (softRadius ε x) * (x i / softRadius ε x) : ℝ) : ℂ)) hg.rate_pos (M := K * 1 * C)
-      (by positivity) l fun x => (hterm _ _ l x K 1 hK0 zero_le_one (hK x) (hq x i)).trans
-        (mul_le_mul_of_nonneg_left (hpow _ x) (by positivity))
-    exact ⟨B₁ + B₂, fun x => (norm_add_le _ _).trans (add_le_add (h1 x) (h2 x))⟩
-  have hb2 : ∀ i, ∃ B, ∀ x, ‖d2 p g g₁ g₂ ε i x‖ ≤ B := by
-    intro i
-    obtain ⟨K', hK', hD'⟩ := hD i
-    obtain ⟨K'', hK'', hDD'⟩ := hDD i
-    have hε' : 0 < |ε| := abs_pos.mpr hε
-    have hρε : ∀ x, |ε| ≤ softRadius ε x := fun x => by
-      rw [← Real.sqrt_sq_eq_abs]
-      exact Real.sqrt_le_sqrt (le_add_of_nonneg_left (sq_nonneg _))
-    obtain ⟨B₁, h1⟩ := exists_bound_of_le (f := fun x => polyFun (pderiv i (pderiv i p)) x
-        * (g (softRadius ε x) : ℂ)) hg.rate_pos (M := K'' * 1 * C) (by positivity) (l - 1 - 1)
-      fun x => (hterm _ _ (l - 1 - 1) x K'' 1 hK'' zero_le_one (hDD' x)
-        (by rw [one_mul]; exact hle x g hg.bound)).trans
-          (mul_le_mul_of_nonneg_left (hpow _ x) (by positivity))
-    obtain ⟨B₂, h2⟩ := exists_bound_of_le (f := fun x => polyFun (pderiv i p) x
-        * ((g₁ (softRadius ε x) * (x i / softRadius ε x) : ℝ) : ℂ)) hg.rate_pos (M := K' * 1 * C)
-      (by positivity) (l - 1) fun x =>
-        (hterm _ _ (l - 1) x K' 1 hK' zero_le_one (hD' x) (hq x i)).trans
-          (mul_le_mul_of_nonneg_left (hpow _ x) (by positivity))
-    obtain ⟨B₃, h3⟩ := exists_bound_of_le (f := fun x => polyFun p x
-        * ((g₂ (softRadius ε x) * (x i / softRadius ε x) ^ 2
-          + g₁ (softRadius ε x) * (1 / softRadius ε x - x i ^ 2 / softRadius ε x ^ 3) : ℝ) : ℂ))
-      hg.rate_pos (M := K * (1 + 2 / |ε|) * C) (by positivity) l fun x => by
-        refine (hterm _ _ l x K (1 + 2 / |ε|) hK0 (by positivity) (hK x) ?_).trans
-          (mul_le_mul_of_nonneg_left (hpow _ x) (by positivity))
-        have hρp := softRadius_pos hε x
-        have hu := abs_coord_div_softRadius_le ε x i
-        have hu2 : |(x i / softRadius ε x) ^ 2| ≤ 1 := by
-          rw [abs_pow]
-          exact pow_le_one₀ (abs_nonneg _) hu
-        have hinv : 1 / softRadius ε x ≤ 1 / |ε| := one_div_le_one_div_of_le hε' (hρε x)
-        have hv : |1 / softRadius ε x - x i ^ 2 / softRadius ε x ^ 3| ≤ 2 / |ε| := by
-          have e : 1 / softRadius ε x - x i ^ 2 / softRadius ε x ^ 3
-              = 1 / softRadius ε x * (1 - (x i / softRadius ε x) ^ 2) := by
-            field_simp
-          have h1 : |1 - (x i / softRadius ε x) ^ 2| ≤ 2 :=
-            (abs_sub _ _).trans (by rw [abs_one]; linarith)
-          rw [e, abs_mul, abs_of_pos (one_div_pos.mpr hρp),
-            show 2 / |ε| = 1 / |ε| * 2 by ring]
-          exact mul_le_mul hinv h1 (abs_nonneg _) (by positivity)
-        refine (abs_add_le _ _).trans ?_
-        rw [abs_mul, abs_mul]
-        have hA := hle x g₂ hg.bound₂
-        have hB := hle x g₁ hg.bound₁
-        have hE : 0 ≤ C * Real.exp (-γ * ‖x‖) := mul_nonneg hC (Real.exp_pos _).le
-        refine (add_le_add (mul_le_mul hA hu2 (abs_nonneg _) hE)
-          (mul_le_mul hB hv (abs_nonneg _) hE)).trans_eq ?_
-        ring
-    refine ⟨B₁ + 2 * B₂ + B₃, fun x => ?_⟩
-    refine (norm_add_le _ _).trans (add_le_add ((norm_add_le _ _).trans
-      (add_le_add (h1 x) ?_)) (h3 x))
-    rw [norm_mul, Complex.norm_two]
-    exact mul_le_mul_of_nonneg_left (h2 x) two_pos.le
+  have hb1 : ∀ i, ∃ B, ∀ x, ‖d1 p g g₁ ε i x‖ ≤ B := exists_norm_d1_le hp.isHomogeneous hg ε
+  have hb2 : ∀ i, ∃ B, ∀ x, ‖d2 p g g₁ g₂ ε i x‖ ≤ B :=
+    exists_norm_d2_le hp.isHomogeneous hg hε
   -- the two integrations by parts
   have hibp : ∀ i, ∫ x, conj ((∂_{unitVec i} (∂_{unitVec i} f) : 𝓢(ℝ³, ℂ)) x)
       * (polyFun p x * (g (softRadius ε x) : ℂ)) = ∫ x, conj (f x) * d2 p g g₁ g₂ ε i x := by
