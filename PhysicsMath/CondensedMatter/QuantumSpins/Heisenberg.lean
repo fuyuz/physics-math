@@ -9,7 +9,7 @@ public import PhysicsMath.Mathematics.PosSemidefMatrix
 The Hamiltonian `H = ∑_{x,y} J_xy S_x · S_y` of spins `s = n/2` on a finite set of sites is
 invariant under rotations. For ferromagnetic couplings, `H = -∑ J_xy S_x · S_y` with `J ≥ 0`
 between different sites, its smallest eigenvalue is found, and every state of maximal total spin
-has this energy: in particular every state in which all spins point in the same direction.
+has this energy: in particular the state in which all spins point up.
 
 ## Physical assumptions
 None beyond the postulates of quantum mechanics; the Hamiltonian describes the system.

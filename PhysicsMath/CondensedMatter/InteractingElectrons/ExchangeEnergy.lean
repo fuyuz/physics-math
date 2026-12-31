@@ -147,8 +147,10 @@ private theorem integral_sq_mul_lindhardF :
   norm_num [hA]
 
 /-- **The exchange energy per volume of one spin state** is `-g k_F⁴/(8π³)`. -/
-theorem exchangeDensity_eq (g : ℝ) {kF : ℝ} (hkF : 0 < kF) :
+theorem exchangeDensity_eq (g : ℝ) {kF : ℝ} (hkF : 0 ≤ kF) :
     exchangeDensity g kF = -(g * kF ^ 4 / (8 * π ^ 3)) := by
+  rcases hkF.eq_or_lt with rfl | hkF
+  · simp [exchangeDensity]
   have ae : ∀ᵐ k : E₃, k ∈ ball (0 : E₃) kF → exchangeSelfEnergy g kF k
       = -(2 * g * kF / π) * lindhardF (‖k‖ / kF) := by
     filter_upwards [Measure.ae_ne volume (0 : E₃)] with k hk _ using
@@ -175,7 +177,7 @@ theorem exchangeDensity_eq (g : ℝ) {kF : ℝ} (hkF : 0 < kF) :
 /-- **The exchange energy per electron** is `-(3/4π) g k_F`. -/
 theorem exchange_per_electron (g : ℝ) {kF : ℝ} (hkF : 0 < kF) :
     2 * exchangeDensity g kF / (2 * spinDensity kF) = -(3 / (4 * π) * g * kF) := by
-  rw [exchangeDensity_eq g hkF, spinDensity_eq hkF.le]
+  rw [exchangeDensity_eq g hkF.le, spinDensity_eq hkF.le]
   have := Real.pi_ne_zero
   have := hkF.ne'
   field_simp
@@ -183,9 +185,12 @@ theorem exchange_per_electron (g : ℝ) {kF : ℝ} (hkF : 0 < kF) :
 
 /-- **Dirac's exchange energy**: `-(3/4)(3/π)^{1/3} g n^{4/3}` per volume, for two spin states
 with the density `n`. -/
-theorem dirac_exchange (g : ℝ) {kF : ℝ} (hkF : 0 < kF) :
+theorem dirac_exchange (g : ℝ) {kF : ℝ} (hkF : 0 ≤ kF) :
     2 * exchangeDensity g kF
       = -(3 / 4 * (3 / π) ^ (1 / 3 : ℝ) * g * (2 * spinDensity kF) ^ (4 / 3 : ℝ)) := by
+  rcases hkF.eq_or_lt with rfl | hkF
+  · rw [exchangeDensity_eq g le_rfl, spinDensity_eq le_rfl]
+    norm_num
   set n := 2 * spinDensity kF with hn
   have nv : n = kF ^ 3 / (3 * π ^ 2) := by
     rw [hn, spinDensity_eq hkF.le]
@@ -207,7 +212,7 @@ theorem dirac_exchange (g : ℝ) {kF : ℝ} (hkF : 0 < kF) :
       = 3 / 4 * g * n * ((3 / π) ^ (1 / 3 : ℝ) * n ^ (1 / 3 : ℝ)) := by
     rw [split]
     ring
-  rw [e, root, nv, exchangeDensity_eq g hkF]
+  rw [e, root, nv, exchangeDensity_eq g hkF.le]
   have := Real.pi_ne_zero
   field_simp
   ring
@@ -271,7 +276,7 @@ theorem exchangeCoefficient_pos : 0 < exchangeCoefficient := by
 private theorem energy_per_electron {kF : ℝ} (hkF : 0 < kF) :
     (kineticDensity 1 1 kF + exchangeDensity 1 kF) / spinDensity kF
       = 3 / 10 * kF ^ 2 - 3 / (4 * π) * kF := by
-  rw [kineticDensity_eq 1 1 hkF.le, exchangeDensity_eq 1 hkF, spinDensity_eq hkF.le]
+  rw [kineticDensity_eq 1 1 hkF.le, exchangeDensity_eq 1 hkF.le, spinDensity_eq hkF.le]
   have := Real.pi_ne_zero
   have := hkF.ne'
   field_simp

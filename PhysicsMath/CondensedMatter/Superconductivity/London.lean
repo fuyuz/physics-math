@@ -72,7 +72,7 @@ theorem inv_londonDepth_sq (M : Material) (hn : 0 ≤ n) :
 
 /-- **London's equation**: where `|ψ|² = n` is constant, `∇×j = -(q²n/m) ∇×A`. -/
 theorem curl_supercurrent_of_norm_sq_eq (hψ : ContDiff ℝ 2 ψ) (hA : ContDiff ℝ 1 A)
-    (hU : IsOpen U) (hn : ∀ y ∈ U, ‖ψ y‖ ^ 2 = n) (hn0 : n ≠ 0) (hx : x ∈ U) :
+    (hU : IsOpen U) (hn : ∀ y ∈ U, ‖ψ y‖ ^ 2 = n) (hx : x ∈ U) :
     curl (supercurrent M ψ A) x = -(M.q ^ 2 * n / M.m) • curl A x := by
   have hψd : Differentiable ℝ ψ := hψ.differentiable two_ne_zero
   have hdψ : ∀ k, ContDiff ℝ 1 (partialDeriv k ψ) := fun k => contDiff_partialDeriv hψ
@@ -133,6 +133,13 @@ theorem curl_supercurrent_of_norm_sq_eq (hψ : ContDiff ℝ 2 ψ) (hA : ContDiff
   have hsym : ∀ k l, partialDeriv k (s l) x = partialDeriv l (s k) x := by
     intro k l
     have hz : (conj (partialDeriv k ψ x) * partialDeriv l ψ x).im = 0 := by
+      rcases eq_or_ne n 0 with h0 | hn0
+      · -- without carriers `ψ` vanishes near `x`, and so do its derivatives
+        have h : ψ =ᶠ[𝓝 x] fun _ => 0 := by
+          filter_upwards [hU.mem_nhds hx] with y hy
+          simpa [h0] using hn y hy
+        rw [partialDeriv_congr_of_eventuallyEq h, partialDeriv_const]
+        simp
       have h1 : ∀ z a b : ℂ, ‖z‖ ^ 2 * (conj a * b).im
           = (conj z * a).re * (conj z * b).im - (conj z * a).im * (conj z * b).re := by
         intro z a b
@@ -176,7 +183,7 @@ theorem laplacian_magneticField (hψ : ContDiff ℝ 2 ψ) (hA : ContDiff ℝ 3 A
   have h3 : divergence (curl A) = fun _ => 0 :=
     funext fun y => divergence_curl (hA.of_le (by norm_num)) y
   rw [h3, partialDeriv_const, zero_sub, h1, curl_supercurrent_of_norm_sq_eq hψ
-    (hA.of_le (by norm_num)) hU hn hn0.ne' hx] at h2
+    (hA.of_le (by norm_num)) hU hn hx] at h2
   rw [inv_londonDepth_sq M hn0.le]
   simp only [Pi.smul_apply, smul_eq_mul, neg_mul, neg_inj] at h2
   exact h2.symm
@@ -192,7 +199,7 @@ private theorem kineticMomentum_eq_of_norm_sq_eq (hψ2 : ContDiff ℝ 2 ψ) (hA1
   have hħ := M.ħ_pos.ne'
   set j := supercurrent M ψ A with hjdef
   set p : Fin 3 → Space → ℝ := fun i y => M.m / (M.q * n) * j y i with hp
-  have hL := curl_supercurrent_of_norm_sq_eq (M := M) hψ2 hA1 hU hn hn0.ne' hy
+  have hL := curl_supercurrent_of_norm_sq_eq (M := M) hψ2 hA1 hU hn hy
   have hre : (conj (ψ y) * kineticMomentum M A ψ i y).im = 0 := by
     have h : (fun z => ‖ψ z‖ ^ 2) =ᶠ[𝓝 y] fun _ => n := by
       filter_upwards [hU.mem_nhds hy] with z hz
@@ -313,7 +320,7 @@ theorem field_eq_zero_of_norm_sq_eq (hψ : ContDiff ℝ 3 ψ) (hA : ContDiff ℝ
     have h1 : curl (curl j) y = -(M.q ^ 2 * n / M.m) • curl (curl A) y := by
       have h : curl j =ᶠ[𝓝 y] fun z => -(M.q ^ 2 * n / M.m) • curl A z := by
         filter_upwards [hU.mem_nhds hy] with z hz
-        exact curl_supercurrent_of_norm_sq_eq hψ2 hA1 hU hn hn0.ne' hz
+        exact curl_supercurrent_of_norm_sq_eq hψ2 hA1 hU hn hz
       rw [curl_congr_of_eventuallyEq h, curl_const_smul]
       exact (contDiff_curl (n := 1) (by norm_num [hA])).differentiable one_ne_zero y
     have hdiv : divergence j =ᶠ[𝓝 y] fun _ => 0 := by
@@ -333,7 +340,7 @@ theorem field_eq_zero_of_norm_sq_eq (hψ : ContDiff ℝ 3 ψ) (hA : ContDiff ℝ
   · have hcurl : curl j x = 0 := by
       funext i
       fin_cases i <;> simp [curl, (hj0 _).2]
-    rw [hjdef, curl_supercurrent_of_norm_sq_eq hψ2 hA1 hU hn hn0.ne' hx] at hcurl
+    rw [hjdef, curl_supercurrent_of_norm_sq_eq hψ2 hA1 hU hn hx] at hcurl
     exact (smul_eq_zero.1 hcurl).resolve_left
       (neg_ne_zero.2 (div_pos (mul_pos (sq_pos_of_ne_zero hq) hn0) M.m_pos).ne')
   · have h := hjsq x hx
@@ -349,12 +356,13 @@ theorem field_eq_zero_of_norm_sq_eq (hψ : ContDiff ℝ 3 ψ) (hA : ContDiff ℝ
 /-! ### The Meissner effect -/
 
 /-- **Meissner effect on the whole space**: a bounded `C²` field with `ΔB = B/λ²` vanishes. -/
-theorem eq_zero_of_screened_of_bounded {lam C : ℝ} (hlam : 0 < lam) (hB : ContDiff ℝ 2 B)
+theorem eq_zero_of_screened_of_bounded {lam C : ℝ} (hlam : lam ≠ 0) (hB : ContDiff ℝ 2 B)
     (hΔ : ∀ y i, laplacian (fun z => B z i) y = lam⁻¹ ^ 2 * B y i)
     (hC : ∀ y i, |B y i| ≤ C) : B = 0 := by
   funext x i
-  exact eq_zero_of_laplacian_eq_of_bounded (inv_pos.2 hlam) (contDiff_pi.1 hB i)
-    (fun y => hΔ y i) (fun y => hC y i) x
+  refine eq_zero_of_laplacian_eq_of_bounded (inv_pos.2 (abs_pos.2 hlam)) (contDiff_pi.1 hB i)
+    (fun y => ?_) (fun y => hC y i) x
+  rw [hΔ y i, inv_pow, inv_pow, sq_abs]
 
 /-- A bounded field with `ΔB = B/λ²` in the half-space `x₂ > 0`, continuous up to the boundary. -/
 structure IsScreenedInHalfSpace (lam : ℝ) (B : Space → Space) : Prop where

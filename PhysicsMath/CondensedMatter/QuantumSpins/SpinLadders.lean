@@ -8,8 +8,8 @@ public import PhysicsMath.Mathematics.PosSemidefMatrix
 
 The raising and lowering operators of the spins of a set of sites change the total `S^z` by one.
 On a state with a definite `S^z ≠ 0` the operator that moves it towards `S^z = 0` does not give
-zero, so every energy of a rotation invariant Hamiltonian that occurs with a definite `S^z` also
-occurs in the sector `S^z = 0`.
+zero, so every energy of a rotation invariant Hamiltonian that occurs with a definite integer
+`S^z` also occurs in the sector `S^z = 0`.
 
 ## Physical assumptions
 None beyond the postulates of quantum mechanics.
@@ -105,7 +105,7 @@ theorem totalSpin_mulVec_of_singlet {v : Config (fun _ : Λ => Fin (n + 1)) → 
   rw [← star_mulVec, dotProduct_star_self_eq_zero] at h2
   exact h2
 
-/-- `S^z` is `K - ∑ σ_x` if the two sublattices have `K` units each. -/
+/-- `S^z` is `K - ∑ σ_x`, where `K = |Λ| s`. -/
 theorem totalSpin_two_mulVec_apply {K : ℕ} (hK : (Fintype.card Λ : ℝ) * (n / 2) = K)
     (v : Config (fun _ : Λ => Fin (n + 1)) → ℂ) (σ : Config fun _ : Λ => Fin (n + 1)) :
     (totalSpin n univ 2 *ᵥ v) σ = (((K : ℝ) - sectorSum σ : ℝ) : ℂ) * v σ := by

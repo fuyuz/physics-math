@@ -126,7 +126,7 @@ private theorem sea_reflect (hq : 0 < q) (h2 : q ≠ 2 * kF) :
   · rw [hzero (-q - k) (by linarith), add_zero]
     exact key k h h1 h3 h4
 
-private theorem integral_sea (hq : 0 < q) (hkF : 0 < kF) (h2 : q ≠ 2 * kF) :
+private theorem integral_sea (hq : 0 < q) (hkF : 0 ≤ kF) (h2 : q ≠ 2 * kF) :
     Integrable (fun k => (fermiSea kF k - fermiSea kF (k + q)) / (2 * k + q)) ∧
       ∫ k, (fermiSea kF k - fermiSea kF (k + q)) / (2 * k + q)
         = Real.log |(2 * kF + q) / (2 * kF - q)| := by
@@ -163,14 +163,14 @@ private theorem lindhardIntegrand₁_eq (ħ m kF q k : ℝ) :
       = ħ ^ 2 * q * (2 * k + q) / (2 * m) := by ring
   rw [lindhardIntegrand₁, e, div_div_eq_mul_div, div_mul_div_comm, mul_comm (2 * m)]
 
-theorem integrable_lindhardIntegrand₁ (ħ m : ℝ) (hq : 0 < q) (hkF : 0 < kF) (h2 : q ≠ 2 * kF) :
+theorem integrable_lindhardIntegrand₁ (ħ m : ℝ) (hq : 0 < q) (hkF : 0 ≤ kF) (h2 : q ≠ 2 * kF) :
     Integrable (lindhardIntegrand₁ ħ m kF q) :=
   ((integral_sea hq hkF h2).1.const_mul (2 * m / (ħ ^ 2 * q))).congr
     (ae_of_all _ fun k => (lindhardIntegrand₁_eq ħ m kF q k).symm)
 
 /-- **Lindhard's function in one dimension**:
 `χ(q) = (2m/(π ħ² q)) log |(2k_F + q)/(2k_F - q)|`. -/
-theorem lindhard₁_eq (ħ m : ℝ) (hq : 0 < q) (hkF : 0 < kF) (h2 : q ≠ 2 * kF) :
+theorem lindhard₁_eq (ħ m : ℝ) (hq : 0 < q) (hkF : 0 ≤ kF) (h2 : q ≠ 2 * kF) :
     lindhard₁ ħ m kF q
       = 2 * m / (π * ħ ^ 2 * q) * Real.log |(2 * kF + q) / (2 * kF - q)| := by
   simp only [lindhard₁, lindhardIntegrand₁_eq, MeasureTheory.integral_const_mul,
@@ -211,6 +211,6 @@ theorem tendsto_lindhard₁_twoFermi (hħ : ħ ≠ 0) (hm : 0 < m) (hkF : 0 < kF
       nhdsWithin_le_nhds
   refine (hc.pos_mul_atTop (by positivity) hlog).congr' ?_
   filter_upwards [eventually_mem_nhdsWithin, hpos] with q (hq : q ≠ 2 * kF) hq0
-  rw [lindhard₁_eq ħ m hq0 hkF hq]
+  rw [lindhard₁_eq ħ m hq0 hkF.le hq]
 
 end PhysicsMath.CondensedMatter.ElectronResponse

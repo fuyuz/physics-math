@@ -62,11 +62,18 @@ theorem dimerEnergy_neg {τ : ℝ} (hτ : τ ≠ 0) (U : ℝ) :
   unfold dimerEnergy
   constructor <;> linarith
 
-/-- The amplitudes of the ground state. -/
+theorem dimerEnergy_nonpos (τ U : ℝ) : dimerEnergy τ U ≤ 0 := by
+  have h : U ≤ √(U ^ 2 + 16 * τ ^ 2) :=
+    Real.le_sqrt_of_sq_le (le_add_of_nonneg_right (by positivity))
+  unfold dimerEnergy
+  linarith
+
+/-- The amplitudes of the ground state of hopping electrons; for `τ = 0` and `0 ≤ U` they
+vanish. -/
 noncomputable def dimerAmplitude (τ U : ℝ) : Matrix (Fin 2) (Fin 2) ℂ :=
   !![-(dimerEnergy τ U : ℂ), 2 * τ; 2 * τ, -(dimerEnergy τ U : ℂ)]
 
-/-- The ground state of the two electrons. -/
+/-- The ground state of the two electrons for `τ ≠ 0`. -/
 noncomputable def dimerGround (τ U : ℝ) : ModeSet 2 → ℂ := ofPairs (oneEach (dimerAmplitude τ U))
 
 /-- The action on the amplitudes of one electron of each spin. -/
@@ -184,6 +191,16 @@ theorem hubbard_mulVec_same_spin (τ U : ℝ) :
     intro x _
     rw [mul_vecMulVec, vecMulVec_mul, hn, zero_vecMulVec]
 
+/-- A state of two electrons of the same spin is a state of two electrons. -/
+theorem isSupported_same_spin :
+    IsSupported (fun S : ModeSet 2 => S.card = 2) (ofPairs (Matrix.single univ ∅ 1)) := by
+  intro S hS
+  dsimp only at hS
+  rw [card_eq_card_spinSet] at hS
+  rw [ofPairs_apply, single_apply_of_ne, mul_zero]
+  rintro ⟨h1, h2⟩
+  exact hS (by rw [← h1, ← h2, card_univ, Fintype.card_fin, card_empty])
+
 /-- The amplitude of a state of two electrons at one up and one down electron. -/
 theorem dimerState_apply (M : Matrix (Fin 2) (Fin 2) ℂ) (a b : ℂ) (i j : Fin 2) :
     (oneEach M + a • Matrix.single univ ∅ 1 + b • Matrix.single ∅ univ 1 : PairState 2) {i} {j}
@@ -285,24 +302,42 @@ theorem dimer_inequality {τ U E : ℝ} (hE : E ^ 2 - U * E - 4 * τ ^ 2 = 0) (h
   linarith
 
 /-- **The ground state energy of two electrons on two sites** is `(U - √(U² + 16τ²)) / 2`. -/
-theorem dimer_isLeastEnergy {τ : ℝ} (hτ : τ ≠ 0) (U : ℝ) :
+theorem dimer_isLeastEnergy (τ U : ℝ) :
     IsLeastEnergy (hubbard (dimerHopping τ) U) (fun S => S.card = 2) (dimerEnergy τ U) where
   exists_eigenvector := by
-    refine ⟨dimerGround τ U, fun h => ?_, isSupported_dimerGround τ U,
-      hubbard_mulVec_dimerGround τ U⟩
-    have h1 : oneEach (dimerAmplitude τ U) = 0 := ofPairs_injective (h.trans (map_zero _).symm)
-    have h2 := congrFun (congrFun h1 {0}) {1}
-    rw [oneEach_apply] at h2
-    exact hτ (by simpa [dimerAmplitude] using h2)
+    by_cases hA : dimerGround τ U = 0
+    · -- then nothing hops and `0 ≤ U`: two electrons of the same spin have the lowest energy
+      have h1 : oneEach (dimerAmplitude τ U) = 0 := ofPairs_injective (hA.trans (map_zero _).symm)
+      have h01 := congrFun (congrFun h1 {0}) {1}
+      have h00 := congrFun (congrFun h1 {0}) {0}
+      rw [oneEach_apply] at h01 h00
+      have hτ : τ = 0 := by simpa [dimerAmplitude] using h01
+      have hE : dimerEnergy τ U = 0 := by simpa [dimerAmplitude] using h00
+      refine ⟨ofPairs (Matrix.single univ ∅ 1), fun h => ?_, isSupported_same_spin, ?_⟩
+      · have h2 := congrFun (congrFun (ofPairs_injective (h.trans (map_zero _).symm)) univ) ∅
+        simp at h2
+      · rw [(hubbard_mulVec_same_spin τ U).1, hE, Complex.ofReal_zero, zero_smul]
+    · exact ⟨dimerGround τ U, hA, isSupported_dimerGround τ U, hubbard_mulVec_dimerGround τ U⟩
   le_quadForm ψ hψ := by
     obtain ⟨M, a, b, rfl⟩ := exists_eq_of_card_two hψ
     obtain ⟨h1, h2⟩ := dimer_form τ U M a b
-    have h0 := (dimerEnergy_neg hτ U).1
     have hψ' := sqNorm_nonneg (ofPairs (oneEach M + a • Matrix.single univ ∅ 1
       + b • Matrix.single ∅ univ 1))
     rw [h1]
-    refine le_trans (mul_le_mul_of_nonpos_left h2 h0.le) ?_
-    exact dimer_inequality (dimerEnergy_quadratic τ U) h0 _ _ _ _
+    rcases (dimerEnergy_nonpos τ U).lt_or_eq with h0 | h0
+    · refine le_trans (mul_le_mul_of_nonpos_left h2 h0.le) ?_
+      exact dimer_inequality (dimerEnergy_quadratic τ U) h0 _ _ _ _
+    have hτ : τ = 0 := by
+      have h := dimerEnergy_quadratic τ U
+      rw [h0] at h
+      exact pow_eq_zero_iff two_ne_zero |>.1 (by linear_combination -h / 4)
+    have hU : 0 ≤ U := by
+      by_contra hU
+      rw [dimerEnergy, hτ, zero_pow two_ne_zero, mul_zero, add_zero, Real.sqrt_sq_eq_abs,
+        abs_of_neg (not_le.1 hU)] at h0
+      exact hU (by linarith)
+    rw [h0, hτ, zero_mul, mul_zero, zero_mul, sub_zero]
+    exact mul_nonneg hU (add_nonneg (Complex.normSq_nonneg _) (Complex.normSq_nonneg _))
 
 /-- **All energies of two electrons** are `0`, `U` and the two roots of `E² - U E = 4τ²`. -/
 theorem dimer_eigenvalue (τ U E : ℝ) {ψ : ModeSet 2 → ℂ} (h0 : ψ ≠ 0)

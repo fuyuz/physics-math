@@ -3,15 +3,16 @@ module
 public import Mathlib.Analysis.SpecificLimits.Basic
 public import PhysicsMath.CondensedMatter.QuantumSpins.Heisenberg
 public import PhysicsMath.Mathematics.OrderedProductSum
+public import PhysicsMath.Mathematics.TraceRotate
 
 /-!
 # The model of Affleck, Kennedy, Lieb and Tasaki
 
 On a ring of spins `1` the Hamiltonian `∑_x P₂(x, x+1)`, where `P₂` projects two neighbouring
 spins onto total spin `2`, is nonnegative. The matrix product state with the `2 × 2` matrices
-`akltMatrix` is annihilated by every term, so it is a ground state. Its norm and its spin
-correlations are computed exactly from the transfer matrix; on the infinite ring
-`⟨S_0^z S_r^z⟩ = (4/3) (-1/3)^r`.
+`akltMatrix` is annihilated by every term, so on at least two sites, where it does not vanish, it
+is a ground state. Its norm and its spin correlations are computed exactly from the transfer
+matrix; on the infinite ring `⟨S_0^z S_r^z⟩ = (4/3) (-1/3)^r` for `r ≥ 1`.
 
 ## Physical assumptions
 None beyond the postulates of quantum mechanics; the Hamiltonian describes the system.
@@ -273,22 +274,6 @@ private theorem pairAction_akltMatrix (R : Matrix (Fin 2) (Fin 2) ℂ) (a b : Fi
     simp [pairAction, pairEntry, Fin.sum_univ_three, akltMatrix, trace_fin_two,
       Fin.sum_univ_two, vecMul, dotProduct] <;> ring
 
-/-- The trace of an ordered product of matrices is invariant under rotations of the factors. -/
-theorem trace_prod_ofFn_rotate {L : ℕ} [NeZero L] (f : Fin L → Matrix (Fin 2) (Fin 2) ℂ)
-    (x : Fin L) : trace (List.ofFn fun i => f (i + x)).prod = trace (List.ofFn f).prod := by
-  obtain ⟨M, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (NeZero.ne L)
-  have h1 : ∀ g : Fin (M + 1) → Matrix (Fin 2) (Fin 2) ℂ,
-      trace (List.ofFn fun i => g (i + 1)).prod = trace (List.ofFn g).prod := by
-    intro g
-    rw [List.ofFn_succ', List.ofFn_succ (f := g), List.concat_eq_append, List.prod_append,
-      List.prod_singleton, List.prod_cons, Fin.last_add_one, trace_mul_comm]
-    simp only [Fin.coeSucc_eq_succ]
-  induction x using Fin.induction with
-  | zero => simp only [add_zero]
-  | succ x ih =>
-    refine Eq.trans ?_ ((h1 fun i => f (i + x.castSucc)).trans ih)
-    simp only [add_assoc, add_comm (1 : Fin (M + 1)), Fin.coeSucc_eq_succ]
-
 private theorem akltBond_mulVec_akltState {N : ℕ} (x : Fin (N + 2)) :
     akltBond x (x + 1) *ᵥ akltState (N + 2) = 0 := by
   have hxy : x ≠ x + 1 := left_eq_add.not.2 one_ne_zero
@@ -334,7 +319,8 @@ private theorem akltBond_mulVec_akltState {N : ℕ} (x : Fin (N + 2)) :
 theorem posSemidef_akltHamiltonian (L : ℕ) [NeZero L] : (akltHamiltonian L).PosSemidef :=
   posSemidef_sum univ fun _ _ => posSemidef_akltBond _ _
 
-/-- **The AKLT state has the energy zero**, so it is a ground state. -/
+/-- **The AKLT state has the energy zero.** As `H ≥ 0`, it is a ground state wherever it does not
+vanish, that is for `L ≥ 2` (`akltState_ne_zero`). -/
 theorem akltHamiltonian_mulVec_akltState (L : ℕ) [NeZero L] :
     akltHamiltonian L *ᵥ akltState L = 0 := by
   obtain ⟨M, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (NeZero.ne L)
@@ -527,7 +513,8 @@ private theorem akltState_correlation_aux (α β : ℕ) :
   ring
 
 /-- **The spin correlations of the AKLT state** on the ring of `L` sites, between sites at the
-distance `r ≠ 0`. -/
+distance `r ≠ 0`. The left side is not divided by the square of the norm,
+`akltState_dotProduct_self`. -/
 theorem akltState_correlation {L : ℕ} [NeZero L] {r : Fin L} (hr : r ≠ 0) :
     star (akltState L) ⬝ᵥ ((spin 2 0 2 * spin 2 r 2) *ᵥ akltState L)
       = 4 / 3 * (-1) ^ (r : ℕ) * (3 ^ (L - r) + (-1) ^ L * 3 ^ (r : ℕ)) := by
@@ -543,7 +530,7 @@ theorem norm_neg_one_third_lt_one : ‖(-1 / 3 : ℂ)‖ < 1 := by
   norm_num
 
 /-- **Exponential decay of the correlations**: on the infinite ring
-`⟨S_0^z S_r^z⟩ = (4/3) (-1/3)^r`. -/
+`⟨S_0^z S_r^z⟩ = (4/3) (-1/3)^r` at the distance `r = α + 1`. -/
 theorem tendsto_akltState_correlation (α : ℕ) :
     Tendsto (fun β : ℕ => star (akltState (α + β + 2)) ⬝ᵥ ((spin 2 (0 : Fin (α + β + 2)) 2
           * spin 2 (⟨α + 1, by omega⟩ : Fin (α + β + 2)) 2) *ᵥ akltState (α + β + 2))

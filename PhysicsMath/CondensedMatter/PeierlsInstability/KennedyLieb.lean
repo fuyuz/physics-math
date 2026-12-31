@@ -193,27 +193,28 @@ theorem continuous_bandEnergy (k : ℝ) : Continuous fun p : ℝ × ℝ => bandE
 
 /-- Where the elastic energy does not exceed the bound `2 (|x| + |δ|)` of the electrons, the
 hoppings are bounded. -/
-theorem le_of_elastic_le (hκ : 0 < κ) (hb : 0 ≤ b) {x δ : ℝ}
+theorem le_of_elastic_le (hκ : 0 < κ) {x δ : ℝ}
     (h : κ / 2 * ((x - b) ^ 2 + δ ^ 2) ≤ 2 * (|x| + |δ|)) :
-    max |x| |δ| ≤ 2 * b + 32 / κ := by
+    max |x| |δ| ≤ 2 * |b| + 32 / κ := by
+  have hb := abs_nonneg b
   set r := max |x| |δ| with hr
   by_contra hc
   rw [not_le] at hc
   have h32 : 0 < 32 / κ := div_pos (by norm_num) hκ
-  have hsq : (r - b) ^ 2 ≤ (x - b) ^ 2 + δ ^ 2 := by
+  have hsq : (r - |b|) ^ 2 ≤ (x - b) ^ 2 + δ ^ 2 := by
     rcases max_cases |x| |δ| with ⟨h1, -⟩ | ⟨h1, -⟩ <;> rw [← hr] at h1
-    · have h2 : |r - b| ≤ |x - b| := by
-        rw [abs_of_nonneg (by linarith), h1]
-        exact (le_abs_self _).trans (by simpa [abs_of_nonneg hb] using abs_abs_sub_abs_le x b)
+    · have h2 : abs (r - abs b) ≤ abs (x - b) := by
+        rw [h1]
+        exact abs_abs_sub_abs_le x b
       nlinarith [sq_le_sq.2 h2, sq_nonneg δ]
-    · have h2 : (r - b) ^ 2 ≤ δ ^ 2 := by
+    · have h2 : (r - |b|) ^ 2 ≤ δ ^ 2 := by
         rw [sq_le_sq, abs_of_nonneg (by linarith), ← h1]
         linarith
       nlinarith [sq_nonneg (x - b)]
   have hsum : |x| + |δ| ≤ 2 * r := by
     rw [two_mul]
     exact add_le_add (le_max_left _ _) (le_max_right _ _)
-  have h1 : (r / 2) ^ 2 ≤ (r - b) ^ 2 := pow_le_pow_left₀ (by linarith) (by linarith) 2
+  have h1 : (r / 2) ^ 2 ≤ (r - |b|) ^ 2 := pow_le_pow_left₀ (by linarith) (by linarith) 2
   have h2 : κ / 2 * (r / 2) ^ 2 ≤ 4 * r := by
     have h3 := mul_le_mul_of_nonneg_left (h1.trans hsq) (half_pos hκ).le
     linarith
@@ -222,7 +223,7 @@ theorem le_of_elastic_le (hκ : 0 < κ) (hb : 0 ≤ b) {x δ : ℝ}
     rwa [div_lt_iff₀' hκ] at h4
   nlinarith [show 0 < r by linarith]
 
-theorem exists_forall_chainEnergy_le (hκ : 0 < κ) (hb : 0 ≤ b) :
+theorem exists_forall_chainEnergy_le (hκ : 0 < κ) :
     ∃ x δ, ∀ x' δ', chainEnergy N κ b x δ ≤ chainEnergy N κ b x' δ' := by
   have hN0 : (0 : ℝ) < N := Nat.cast_pos.2 (Nat.pos_of_ne_zero (NeZero.ne N))
   have hc : Continuous fun p : ℝ × ℝ => chainEnergy N κ b p.1 p.2 := by
@@ -233,11 +234,11 @@ theorem exists_forall_chainEnergy_le (hκ : 0 < κ) (hb : 0 ≤ b) :
     rw [chainEnergy, sub_self, sq, mul_zero, add_zero, mul_zero, mul_zero, zero_sub, neg_nonpos]
     exact sum_nonneg fun k _ => mul_nonneg two_pos.le (bandEnergy_nonneg _ _ _)
   have h := hc.exists_forall_le' (b, 0) (by
-    filter_upwards [(isCompact_closedBall (0 : ℝ × ℝ) (2 * b + 32 / κ)).compl_mem_cocompact]
+    filter_upwards [(isCompact_closedBall (0 : ℝ × ℝ) (2 * |b| + 32 / κ)).compl_mem_cocompact]
       with p hp
     by_contra hcon
     rw [not_le] at hcon
-    refine hp (mem_closedBall_zero_iff.2 (le_of_elastic_le hκ hb ?_))
+    refine hp (mem_closedBall_zero_iff.2 (le_of_elastic_le hκ ?_))
     have h1 : ∑ k : ZMod N, 2 * bandEnergy p.1 p.2 (momentum k)
         ≤ N * (2 * (|p.1| + |p.2|)) := by
       refine (sum_le_sum fun k _ => mul_le_mul_of_nonneg_left (bandEnergy_le _ _ _)
@@ -252,7 +253,7 @@ theorem exists_forall_chainEnergy_le (hκ : 0 < κ) (hb : 0 ≤ b) :
 /-- **A minimizer exists.** -/
 theorem exists_isMinimizer (hN : Even N) (hκ : 0 < κ) (hb : 0 ≤ b) :
     ∃ x δ, IsMinimizer κ b (alternating x δ : ZMod N → ℝ) := by
-  obtain ⟨x, δ, h⟩ := exists_forall_chainEnergy_le (N := N) hκ hb
+  obtain ⟨x, δ, h⟩ := exists_forall_chainEnergy_le (N := N) (b := b) hκ
   refine ⟨x, δ, fun w => ?_⟩
   obtain ⟨x', δ', h'⟩ := exists_alternating_le hN hκ.le hb w
   rw [peierlsEnergy_alternating hN] at h' ⊢

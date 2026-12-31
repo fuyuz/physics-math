@@ -15,8 +15,8 @@ exchange of the two spins of a pair.
 
 **If `0 ≤ J ≤ J' / (2400 log 4800)`, every such ring of `4L ≥ 8` spins has a unique ground state
 and a gap of at least `J' log 19 / log 4800`.** This does not contradict the theorem of Lieb,
-Schultz and Mattis, which excludes a unique ground state with a gap for the uniform chain: the
-weak bonds have to be weak.
+Schultz and Mattis, which excludes a unique ground state with a gap that stays open for the uniform
+chain: the weak bonds have to be weak.
 
 ## Physical assumptions
 None beyond the postulates of quantum mechanics. The Hamiltonian describes the system.

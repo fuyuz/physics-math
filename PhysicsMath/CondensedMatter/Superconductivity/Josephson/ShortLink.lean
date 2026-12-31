@@ -180,15 +180,17 @@ theorem IsLinkSolution.second_eq (h : IsLinkSolution M L ψ ψ' ψ'') {x : ℝ} 
 
 /-- **Maximum principle**: the density in the link is not larger than at the electrodes and than
 the bulk value `-α/β`. -/
-theorem IsLinkSolution.norm_sq_le (h : IsLinkSolution M L ψ ψ' ψ'') {N : ℝ} (hN0 : 0 ≤ N)
-    (hN : -M.α / M.β ≤ N) (h0 : ‖ψ 0‖ ^ 2 ≤ N) (hL : ‖ψ L‖ ^ 2 ≤ N) (hLpos : 0 ≤ L) :
+theorem IsLinkSolution.norm_sq_le (h : IsLinkSolution M L ψ ψ' ψ'') {N : ℝ}
+    (hN : -M.α / M.β ≤ N) (h0 : ‖ψ 0‖ ^ 2 ≤ N) (hL : ‖ψ L‖ ^ 2 ≤ N) :
     ∀ x ∈ Icc 0 L, ‖ψ x‖ ^ 2 ≤ N := by
+  intro x hx
+  have hN0 : 0 ≤ N := (sq_nonneg _).trans h0
+  have hLpos : 0 ≤ L := hx.1.trans hx.2
   set u : ℝ → ℝ := fun x => ‖ψ x‖ ^ 2 with hu
   have hud : ∀ x ∈ Icc 0 L, HasDerivAt u (2 * inner ℝ (ψ x) (ψ' x)) x := fun x hx =>
     (h.hasDerivAt x hx).norm_sq
   have huc : ContinuousOn u (Icc 0 L) := fun x hx => (hud x hx).continuousAt.continuousWithinAt
   obtain ⟨z, hz, hmax⟩ := isCompact_Icc.exists_isMaxOn ⟨0, left_mem_Icc.2 hLpos⟩ huc
-  intro x hx
   refine le_trans (hmax hx) (le_of_not_gt fun hzN => ?_)
   have hz0 : z ≠ 0 := by
     rintro rfl
@@ -268,9 +270,9 @@ theorem abs_current_sub_le (h : IsLinkSolution M L ψ ψ' ψ'') (hL : 0 < L) (hn
   set K : ℝ := 2 * M.m / M.ħ ^ 2 * (|M.α| + M.β * N) * √N with hK
   have hsq : ∀ (n θ : ℝ), 0 ≤ n → ‖electrodeValue n θ‖ ^ 2 = n := fun n θ hn => by
     rw [norm_electrodeValue, Real.sq_sqrt hn]
-  have hbound := h.norm_sq_le hN0 (le_max_right _ _)
+  have hbound := h.norm_sq_le (N := N) (le_max_right _ _)
     (by rw [h0, hsq _ _ hn₁]; exact (le_max_left _ _).trans (le_max_left _ _))
-    (by rw [hL', hsq _ _ hn₂]; exact (le_max_right _ _).trans (le_max_left _ _)) hL.le
+    (by rw [hL', hsq _ _ hn₂]; exact (le_max_right _ _).trans (le_max_left _ _))
   have h2 : ∀ t ∈ Icc 0 L, ‖ψ'' t‖ ≤ K := by
     intro t ht
     have hu := hbound t ht

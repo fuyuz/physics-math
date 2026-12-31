@@ -5,9 +5,10 @@ public import PhysicsMath.CondensedMatter.HubbardModel.TwoSites
 /-!
 # Two sites: the spins of two electrons are antiparallel although no force acts on them
 
-The ground state of two electrons on two sites is not degenerate and it is a singlet, although the
-interaction does not depend on the spin. The other state of one electron of each spin with the
-energy `0` belongs to a triplet, and the gap to it is close to `4τ² / U` for `U ≫ |τ|`.
+With hopping, `τ ≠ 0`, the ground state of two electrons on two sites is not degenerate and it is a
+singlet, although the interaction does not depend on the spin. The other state of one electron of
+each spin with the energy `0` belongs to a triplet, and the gap to it is close to `4τ² / U` for
+`U ≫ |τ|`.
 
 ## Physical assumptions
 Those of `HubbardModel/Basic.lean`.
@@ -99,7 +100,8 @@ theorem dimer_ground_unique {τ : ℝ} (hτ : τ ≠ 0) (U : ℝ) {ψ : ModeSet 
   by_contra hne
   exact (sqNorm_pos hne).ne' hn
 
-/-- **The ground state is a singlet**: the spins of the two electrons are antiparallel. -/
+/-- **The ground state is a singlet**: the spins of the two electrons are antiparallel. For `τ = 0`
+the vector `dimerGround` is still a singlet or zero, but the lowest energy is degenerate. -/
 theorem dimer_ground_singlet (τ U : ℝ) : electronSpinSq 2 *ᵥ dimerGround τ U = 0 := by
   rcases eq_or_ne τ 0 with rfl | hτ
   · -- Without hopping the amplitude is a multiple of the identity.

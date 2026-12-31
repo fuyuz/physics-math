@@ -201,7 +201,8 @@ private theorem exists_near_pi_div_two {P : ℝ → Prop} (h : ∀ᶠ φ in 𝓝
 
 /-! ### The four patterns of signs -/
 
-/-- Both `h` of the sign that opposes the quadrant: no critical point. -/
+/-- The field along the axis points into the quadrant and the field across it out of it: no
+critical point. -/
 theorem quadrantCritical_pos_neg {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
     quadrantCritical a (-b) = ∅ := by
   refine eq_empty_of_forall_notMem fun φ ⟨hφ, h⟩ => ?_

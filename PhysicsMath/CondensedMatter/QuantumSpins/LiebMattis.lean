@@ -324,8 +324,8 @@ theorem liebMattis (hJ : ∀ x y, x ≠ y → 0 ≤ J x y)
 
 /-! ### The antiferromagnetic chain -/
 
-/-- **The antiferromagnetic chain of half-odd-integer spins has no gap above a unique ground
-state**: on the ring of even length `L` the ground state is unique and there is an energy level
+/-- **The antiferromagnetic chain of half-odd-integer spins has no gap that stays open as
+`L → ∞`**: on the ring of even length `L` the ground state is unique and there is an energy level
 above it by at most `2π² J s (s+1) / L`. -/
 theorem chain_gap {L : ℕ} [NeZero L] (hL : Even L) (hn : Odd n) {J : ℝ} (hJ : 0 < J) :
     ∃ E E' : ℝ, ∃ ψ, IsUniqueGroundState (heisenberg n (ringCoupling (L := L) J)) E ψ

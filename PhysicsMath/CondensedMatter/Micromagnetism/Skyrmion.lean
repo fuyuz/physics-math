@@ -412,8 +412,10 @@ private theorem densities_powerSkyrmion {lam : ℝ} (hs : s = 1 ∨ s = -1) (n :
     ring
 
 /-- `∫ f(|x|)` over the plane for the radial profile: `4πn`. -/
-theorem integral_powerDensity {lam : ℝ} (hlam : lam ≠ 0) {n : ℕ} (hn : 0 < n) :
+theorem integral_powerDensity {lam : ℝ} (hlam : lam ≠ 0) (n : ℕ) :
     ∫ x : Fin 2 → ℝ, powerDensity lam n (radius x) = 4 * π * n := by
+  rcases n.eq_zero_or_pos with rfl | hn
+  · simp [powerDensity]
   have hd : ∀ r : ℝ, HasDerivAt (fun r => -(2 * n / (1 + (r / lam) ^ (2 * n))))
       (r * powerDensity lam n r) r := fun r => by
     have h0 : 0 < 1 + (r / lam) ^ (2 * n) := by
@@ -455,23 +457,25 @@ theorem integral_powerDensity {lam : ℝ} (hlam : lam ≠ 0) {n : ℕ} (hn : 0 <
   rw [hint, zero_div, zero_pow (by omega), add_zero]
   ring
 
-theorem integrable_powerDensity {lam : ℝ} (hlam : lam ≠ 0) {n : ℕ} (hn : 0 < n) :
+theorem integrable_powerDensity {lam : ℝ} (hlam : lam ≠ 0) (n : ℕ) :
     Integrable fun x : Fin 2 → ℝ => powerDensity lam n (radius x) := by
+  rcases n.eq_zero_or_pos with rfl | hn
+  · simp [powerDensity]
   refine Integrable.of_integral_ne_zero ?_
-  rw [integral_powerDensity hlam hn]
+  rw [integral_powerDensity hlam n]
   have : (0 : ℝ) < n := Nat.cast_pos.2 hn
   positivity
 
 /-- **`(z/λ)ⁿ` has the charge `n`**, and `(z̄/λ)ⁿ` the charge `-n`. -/
-theorem charge_powerSkyrmion {lam : ℝ} (hlam : lam ≠ 0) {n : ℕ} (hn : 0 < n)
+theorem charge_powerSkyrmion {lam : ℝ} (hlam : lam ≠ 0) (n : ℕ)
     (hs : s = 1 ∨ s = -1) : charge (powerSkyrmion s lam n) = s * n := by
   rw [charge, integral_congr_ae (Eventually.of_forall fun x =>
-    (densities_powerSkyrmion hs n x).2.1), integral_const_mul, integral_powerDensity hlam hn]
+    (densities_powerSkyrmion hs n x).2.1), integral_const_mul, integral_powerDensity hlam n]
   field_simp
 
 /-- **The energy of these skyrmions is `8πAn` for every size `λ`**: the bound of Belavin and
 Polyakov is attained. -/
-theorem exchangeEnergy_powerSkyrmion (A : ℝ) {lam : ℝ} (hlam : lam ≠ 0) {n : ℕ} (hn : 0 < n)
+theorem exchangeEnergy_powerSkyrmion (A : ℝ) {lam : ℝ} (hlam : lam ≠ 0) (n : ℕ)
     (hs : s = 1 ∨ s = -1) :
     Integrable (exchangeDensity (powerSkyrmion s lam n)) ∧
       A * ∫ x, exchangeDensity (powerSkyrmion s lam n) x = 8 * π * A * n := by
@@ -479,8 +483,8 @@ theorem exchangeEnergy_powerSkyrmion (A : ℝ) {lam : ℝ} (hlam : lam ≠ 0) {n
       = fun x => 2 * powerDensity lam n (radius x) :=
     funext fun x => (densities_powerSkyrmion hs n x).2.2
   rw [e]
-  refine ⟨(integrable_powerDensity hlam hn).const_mul 2, ?_⟩
-  rw [integral_const_mul, integral_powerDensity hlam hn]
+  refine ⟨(integrable_powerDensity hlam n).const_mul 2, ?_⟩
+  rw [integral_const_mul, integral_powerDensity hlam n]
   ring
 
 /-- The fields `powerSkyrmion` solve the first order equation of Belavin and Polyakov. -/

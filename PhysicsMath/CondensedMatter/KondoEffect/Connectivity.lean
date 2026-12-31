@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.FinIntervalCard
 public import PhysicsMath.CondensedMatter.KondoEffect.Impurity
 
 /-!
@@ -32,19 +33,6 @@ variable {N a b : ℕ} {t : Matrix (Fin (N + 2)) (Fin (N + 2)) ℝ} {v : ModeSet
   {J : ℝ} {η : Fin (N + 2) → ℝ}
 
 /-! ### Sectors: connectivity -/
-
-theorem card_filter_val_bounds {M lo hi : ℕ} (h : hi ≤ M) :
-    (univ.filter fun x : Fin M => lo ≤ x.val ∧ x.val < hi).card = hi - lo := by
-  have e : (univ.filter fun x : Fin M => lo ≤ x.val ∧ x.val < hi).map Fin.valEmbedding
-      = Finset.Ico lo hi := by
-    ext z
-    simp only [mem_map, mem_filter, mem_univ, true_and, Fin.valEmbedding_apply, mem_Ico]
-    constructor
-    · rintro ⟨x, hx, rfl⟩
-      exact hx
-    · intro hz
-      exact ⟨⟨z, by omega⟩, hz, rfl⟩
-  rw [← card_map Fin.valEmbedding, e, Nat.card_Ico]
 
 /-- A nonzero matrix element of the Hamiltonian between two states of the sector. -/
 def KondoStep (t : Matrix (Fin (N + 2)) (Fin (N + 2)) ℝ) (v : ModeSet (N + 2) → ℝ) (J : ℝ)
