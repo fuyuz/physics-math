@@ -386,7 +386,7 @@ theorem bandMean_nonneg (x δ : ℝ) : 0 ≤ bandMean x δ :=
   div_nonneg (integral_nonneg Real.pi_pos.le fun _ _ =>
     mul_nonneg two_pos.le (bandEnergy_nonneg _ _ _)) Real.pi_pos.le
 
-theorem exists_isLongMinimizer (hκ : 0 < κ) (hb : 0 ≤ b) : ∃ x δ, IsLongMinimizer κ b x δ := by
+theorem exists_isLongMinimizer (hκ : 0 < κ) : ∃ x δ, IsLongMinimizer κ b x δ := by
   have hc : Continuous fun p : ℝ × ℝ => longEnergy κ b p.1 p.2 := by
     unfold longEnergy
     have := continuous_bandMean
@@ -395,11 +395,11 @@ theorem exists_isLongMinimizer (hκ : 0 < κ) (hb : 0 ≤ b) : ∃ x δ, IsLongM
     rw [longEnergy, sub_self, zero_pow two_ne_zero, add_zero, mul_zero, zero_sub, neg_nonpos]
     exact bandMean_nonneg _ _
   obtain ⟨p, hp⟩ := hc.exists_forall_le' (b, 0) (by
-    filter_upwards [(isCompact_closedBall (0 : ℝ × ℝ) (2 * b + 32 / κ)).compl_mem_cocompact]
+    filter_upwards [(isCompact_closedBall (0 : ℝ × ℝ) (2 * |b| + 32 / κ)).compl_mem_cocompact]
       with p hp
     by_contra hcon
     rw [not_le] at hcon
-    refine hp (mem_closedBall_zero_iff.2 (le_of_elastic_le hκ hb ?_))
+    refine hp (mem_closedBall_zero_iff.2 (le_of_elastic_le hκ ?_))
     have h1 := bandMean_le p.1 p.2
     have h2 := hcon.trans_le h0
     rw [longEnergy] at h2
@@ -414,7 +414,7 @@ theorem ne_zero_of_isLongMinimizer {x δ : ℝ} (h : IsLongMinimizer κ b x δ) 
   exact (h x d).not_gt hd
 
 /-- Without distortion the energy stays above the minimum by a positive amount. -/
-private theorem exists_gap (hκ : 0 < κ) (hb : 0 ≤ b) {x δ : ℝ} (h : IsLongMinimizer κ b x δ) :
+private theorem exists_gap (hκ : 0 < κ) {x δ : ℝ} (h : IsLongMinimizer κ b x δ) :
     ∃ g > 0, ∀ x', longEnergy κ b x δ + g ≤ longEnergy κ b x' 0 := by
   have hc : Continuous fun x => longEnergy κ b x 0 := by
     unfold longEnergy
@@ -425,14 +425,14 @@ private theorem exists_gap (hκ : 0 < κ) (hb : 0 ≤ b) {x δ : ℝ} (h : IsLon
     rw [longEnergy, sub_self, zero_pow two_ne_zero, add_zero, mul_zero, zero_sub, neg_nonpos]
     exact bandMean_nonneg _ _
   obtain ⟨x0, hx0⟩ := hc.exists_forall_le' b (by
-    filter_upwards [(isCompact_closedBall (0 : ℝ) (2 * b + 32 / κ)).compl_mem_cocompact]
+    filter_upwards [(isCompact_closedBall (0 : ℝ) (2 * |b| + 32 / κ)).compl_mem_cocompact]
       with y hy
     by_contra hcon
     rw [not_le] at hcon
     have h1 := bandMean_le y 0
     have h2 := hcon.trans_le h0
     rw [longEnergy] at h2
-    have h3 := le_of_elastic_le hκ hb (x := y) (δ := 0) ((sub_neg.1 h2).le.trans h1)
+    have h3 := le_of_elastic_le hκ (b := b) (x := y) (δ := 0) ((sub_neg.1 h2).le.trans h1)
     rw [abs_zero, max_eq_left (abs_nonneg _)] at h3
     exact hy (mem_closedBall_zero_iff.2 h3))
   have hlt : longEnergy κ b x δ < longEnergy κ b x0 0 := by
@@ -447,9 +447,9 @@ every even `N ≥ N₀` every minimizer of the energy has `w_i = x + (-1)^i δ` 
 theorem exists_distortion_le_of_isMinimizer (hκ : 0 < κ) (hb : 0 < b) :
     ∃ δ₀ > 0, ∃ N₀ : ℕ, ∀ (N : ℕ) [NeZero N], Even N → N₀ ≤ N → ∀ w : ZMod N → ℝ,
       IsMinimizer κ b w → ∃ x δ, w = alternating x δ ∧ δ₀ ≤ |δ| := by
-  obtain ⟨x₁, δ₁, h₁⟩ := exists_isLongMinimizer hκ hb.le
-  obtain ⟨g, hg, hgap⟩ := exists_gap hκ hb.le h₁
-  set R := 2 * b + 32 / κ with hR
+  obtain ⟨x₁, δ₁, h₁⟩ := exists_isLongMinimizer (b := b) hκ
+  obtain ⟨g, hg, hgap⟩ := exists_gap hκ h₁
+  set R := 2 * |b| + 32 / κ with hR
   set C := 4 * π * (2 * R + (|x₁| + |δ₁|)) with hC
   obtain ⟨N₀, hN₀⟩ := exists_nat_gt (2 * C / g)
   refine ⟨g / 4, by positivity, N₀, fun N _ hN hle w hw => ?_⟩
@@ -463,7 +463,7 @@ theorem exists_distortion_le_of_isMinimizer (hκ : 0 < κ) (hb : 0 < b) :
     have h := hw (alternating x' δ')
     rwa [peierlsEnergy_alternating hN, peierlsEnergy_alternating hN] at h
   have hbound : max |x| |δ| ≤ R := by
-    refine le_of_elastic_le hκ hb.le ?_
+    refine le_of_elastic_le hκ ?_
     have h0 : chainEnergy N κ b b 0 ≤ 0 := by
       rw [chainEnergy, sub_self, zero_pow two_ne_zero, add_zero, mul_zero, mul_zero, zero_sub,
         neg_nonpos]

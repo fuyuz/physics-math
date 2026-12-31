@@ -10,7 +10,8 @@ The theorem of Mermin and Wagner. In one and two dimensions the magnetization of
 model on the torus, along a uniform, staggered or any other field pattern `|σ_x| ≤ 1`, is bounded
 uniformly in the size `L` of the torus by a function of the field `h` that vanishes as `h → 0`:
 
-* `d = 1`: `|m|³ ≤ 16 π² β² M (s (s+1))³ |h|`, that is `|m| = O(|h|^{1/3})`, for `0 < |h| ≤ π² M (s+1)`;
+* `d = 1`: `|m|³ ≤ 16 π² β² M (s (s+1))³ |h|`, that is `|m| = O(|h|^{1/3})`, for
+  `0 < |h| ≤ π² M (s+1)`;
 * `d = 2`: `m² ≤ 8π² β M (s (s+1))² / log (1 + 2π² M (s+1) / |h|)`, that is
   `|m| = O(|log |h||^{-1/2})`, for `h ≠ 0` and `M > 0`.
 

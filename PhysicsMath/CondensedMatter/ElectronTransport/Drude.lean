@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.CrossRight
 public import PhysicsMath.Mathematics.EuclideanCross
 public import Mathlib.Analysis.Calculus.Deriv.Prod
 public import Mathlib.Analysis.InnerProductSpace.Calculus
@@ -53,29 +54,12 @@ open scoped Topology RealInnerProductSpace
 
 namespace PhysicsMath.CondensedMatter.ElectronTransport
 
+open PhysicsMath.Mathematics
+
 /-- Vectors of space, for the wave number, the velocity and the fields. -/
 abbrev Vec3 : Type := EuclideanSpace ℝ (Fin 3)
 
 export PhysicsMath.Mathematics (cross)
-
-theorem inner_cross_self (a b : Vec3) : ⟪a, cross a b⟫ = 0 := by
-  rw [cross, PiLp.inner_apply]
-  have h := dot_self_cross a.ofLp b.ofLp
-  simp only [dotProduct] at h
-  simpa only [RCLike.inner_apply, conj_trivial, mul_comm] using h
-
-/-- The vector product with `b`, as a linear map. -/
-noncomputable def crossRight (b : Vec3) : Vec3 →L[ℝ] Vec3 :=
-  LinearMap.toContinuousLinearMap
-    { toFun := fun a => cross a b
-      map_add' := fun a a' => by
-        simp only [cross, WithLp.ofLp_add, map_add, LinearMap.add_apply, WithLp.toLp_add]
-      map_smul' := fun c a => by
-        simp only [cross, WithLp.ofLp_smul, map_smul, LinearMap.smul_apply, WithLp.toLp_smul,
-          RingHom.id_apply] }
-
-@[simp]
-theorem crossRight_apply (a b : Vec3) : crossRight b a = cross a b := rfl
 
 /-- `Φ` is the flow of the equation of motion `ħ k̇ = q (E + (ħk/m) × B)`. -/
 def IsLorentzFlow (q m ħ : ℝ) (E B : Vec3) (Φ : Flow ℝ Vec3) : Prop :=
