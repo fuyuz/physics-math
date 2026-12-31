@@ -36,7 +36,7 @@ variable {κ R : Type*} [Ring R] [Algebra ℂ R]
 /-- The factor `(1 + g)/2`. -/
 noncomputable def involutionHalf (g : R) : R := (2 : ℂ)⁻¹ • (1 + g)
 
-theorem Commute.involutionHalf_right {a g : R} (h : Commute a g) :
+theorem commute_involutionHalf {a g : R} (h : Commute a g) :
     Commute a (involutionHalf g) :=
   ((Commute.one_right a).add_right h).smul_right _
 
@@ -61,7 +61,7 @@ theorem pairwise_commute_of_commute (s : Finset κ) :
 theorem pairwise_commute_involutionHalf (s : Finset κ) :
     (s : Set κ).Pairwise (Function.onFun Commute fun i => involutionHalf (g i)) :=
   fun i _ j _ _ =>
-    Commute.involutionHalf_right (Commute.involutionHalf_right (hg j i)).symm
+    commute_involutionHalf (commute_involutionHalf (hg j i)).symm
 
 variable [Fintype κ]
 
@@ -69,8 +69,8 @@ variable [Fintype κ]
 noncomputable def involutionProj : R :=
   univ.noncommProd (fun i => involutionHalf (g i)) (pairwise_commute_involutionHalf hg univ)
 
-/-- Every `g i` can be split off the product. -/
-theorem involutionHalf_mul_involutionProj (i : κ) (hi : g i * g i = 1) :
+/-- A `g i` of square one acts as the identity, whatever the squares of the others are. -/
+theorem mul_involutionProj_of_sq (i : κ) (hi : g i * g i = 1) :
     g i * involutionProj hg = involutionProj hg := by
   classical
   rw [involutionProj, ← mul_noncommProd_erase univ (mem_univ i)
@@ -79,14 +79,14 @@ theorem involutionHalf_mul_involutionProj (i : κ) (hi : g i * g i = 1) :
 
 theorem commute_involutionProj {a : R} (h : ∀ i, Commute a (g i)) :
     Commute a (involutionProj hg) :=
-  noncommProd_commute _ _ _ _ fun i _ => Commute.involutionHalf_right (h i)
+  noncommProd_commute _ _ _ _ fun i _ => commute_involutionHalf (h i)
 
 variable (hsq : ∀ i, g i * g i = 1)
 include hsq
 
 /-- **Each `g i` acts as the identity** from the left. -/
 theorem mul_involutionProj (i : κ) : g i * involutionProj hg = involutionProj hg :=
-  involutionHalf_mul_involutionProj hg i (hsq i)
+  mul_involutionProj_of_sq hg i (hsq i)
 
 /-- **Each `g i` acts as the identity** from the right. -/
 theorem involutionProj_mul (i : κ) : involutionProj hg * g i = involutionProj hg := by
@@ -178,7 +178,7 @@ theorem isStarProjection_involutionProj [StarRing R] [StarModule ℂ R]
       rw [noncommProd_insert_of_notMem _ _ _ _ ha]
       refine ((hf a).commute_iff ih).1 ?_
       exact noncommProd_commute _ _ _ _ fun i _ =>
-        Commute.involutionHalf_right (Commute.involutionHalf_right (hg i a)).symm
+        commute_involutionHalf (commute_involutionHalf (hg i a)).symm
   exact h univ
 
 end PhysicsMath.Mathematics

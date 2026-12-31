@@ -15,7 +15,7 @@ only if some closed walk that is not a boundary has errors on at least half of i
 these walks, for `p < 1/36` the probability of failure on the `L × L` torus is at most
 `C L² (6√p)^L` and tends to zero. At `p = 1/2` every decoder fails with the probability `3/4` on
 every torus. So the largest `p` up to which the decoder of the smallest weight works lies between
-`1/36` and `1/2`; its value is known only numerically.
+`1/36` and `1/2`; its value is not determined here.
 
 ## Physical assumptions
 None beyond the postulates of quantum mechanics. The inputs of the model: the flips of different

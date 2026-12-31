@@ -8,7 +8,7 @@ public import PhysicsMath.Mathematics.CoinEvents
 
 Every edge of a two-dimensional complex carries, independently and with the probability `p`, a flip:
 the noise applies `Z^e` for a random chain `e`. One measures the syndrome `∂e` and applies a chain
-`e'` with the same syndrome. The stored state is restored exactly if `e + e'` is a boundary. A
+`e'` with the same syndrome. The stored state is restored if `e + e'` is a boundary. A
 **decoder of the smallest weight** chooses for every syndrome a chain with the fewest edges.
 
 ## Physical assumptions

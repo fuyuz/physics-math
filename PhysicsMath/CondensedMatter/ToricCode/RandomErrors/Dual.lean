@@ -5,10 +5,10 @@ public import PhysicsMath.CondensedMatter.ToricCode.RandomErrors.Threshold
 /-!
 # Random `X` errors: the same threshold by duality
 
-Flips `X^e` violate plaquettes, and they are corrected exactly if error plus correction is a
-coboundary. This is the problem of `Z` errors on the dual complex. The dual of the square lattice on
-the torus is the square lattice again, so the decoder of the smallest weight fails for `X` errors
-with the same bound as for `Z` errors.
+Flips `X^e` violate plaquettes, and they are corrected if error plus correction is a coboundary.
+This is the problem of `Z` errors on the dual complex. The dual of the square lattice on the torus
+is the square lattice again, so the decoder of the smallest weight fails for `X` errors with the
+same bound as for `Z` errors.
 
 ## Physical assumptions
 None beyond the postulates of quantum mechanics. The inputs of the model: the flips of different
