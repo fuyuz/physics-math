@@ -3,6 +3,7 @@ module
 public import Mathlib.Analysis.Calculus.Deriv.Comp
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import PhysicsMath.Mathematics.CrossCurl
+public import PhysicsMath.Mathematics.ProductRule
 
 /-!
 # Derivatives of real plane waves
@@ -11,7 +12,7 @@ A field `g(k·x - ω t) a` on spacetime `(t, x₁, x₂, x₃)` with a constant 
 derivatives, curl and divergence. Pure analysis; no physical assumption is used.
 
 ## Main results
-- `partialDeriv_zero_wave`, `partialDeriv_succ_wave`
+- `partialDeriv_zero_wave`, `partialDeriv_succ_wave`, `partialDeriv_time_mul_wave`
 - `spatialCurl_wave`: `∇ × (g a) = g' k × a`
 - `spatialDiv_wave`: `∇ · (g a) = g' k · a`
 - `eq_zero_of_forall_sin_wavePhase`
@@ -88,6 +89,34 @@ theorem spatialDiv_wave (hg : HasDerivAt g g' (wavePhase k ω x)) (a : Fin 3 →
   simp only [spatialDiv, Pi.smul_apply, smul_eq_mul, partialDeriv_succ_wave hg, dotProduct,
     Finset.mul_sum]
   exact Finset.sum_congr rfl fun j _ => mul_left_comm _ _ _
+
+/-- The derivatives of an amplitude `f(t)` times a standing profile `F(q·x)`. -/
+theorem partialDeriv_time_mul_wave {q : Fin 3 → ℝ} {f F : ℝ → ℝ} {F' : ℝ} {x : Fin 4 → ℝ}
+    (hf : DifferentiableAt ℝ f (x 0))
+    (hF : HasDerivAt F F' (wavePhase q 0 x)) (c : Fin 4) :
+    partialDeriv c (fun y => f (y 0) * F (wavePhase q 0 y)) x
+      = (if c = 0 then deriv f (x 0) else 0) * F (wavePhase q 0 x)
+        + f (x 0) * (F' * wavePhase q 0 (Pi.single c 1)) := by
+  have h1 : DifferentiableAt ℝ (fun y : Fin 4 → ℝ => f (y 0)) x :=
+    hf.comp x (differentiableAt_apply 0 x)
+  have h2 : DifferentiableAt ℝ (fun y => F (wavePhase q 0 y)) x :=
+    (hF.comp_hasFDerivAt x (wavePhase q 0).hasFDerivAt).differentiableAt
+  have h3 : partialDeriv c (fun y => f (y 0)) x = if c = 0 then deriv f (x 0) else 0 := by
+    have h4 : HasFDerivAt (fun y : Fin 4 → ℝ => f (y 0)) (deriv f (x 0)
+        • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 4 => ℝ) 0) x :=
+      hf.hasDerivAt.comp_hasFDerivAt (f := fun y : Fin 4 → ℝ => y 0) x
+        (hasFDerivAt_apply (𝕜 := ℝ) (0 : Fin 4) x)
+    rw [partialDeriv, h4.fderiv]
+    simp [Pi.single_apply, eq_comm]
+  have h5 : partialDeriv c (fun y => F (wavePhase q 0 y)) x
+      = F' * wavePhase q 0 (Pi.single c 1) := by
+    simpa using partialDeriv_wave hF 1 c
+  rw [partialDeriv_mul h1 h2, h3, h5]
+
+/-- The square of a nonzero wave vector is positive. -/
+theorem sum_sq_pos {ι : Type*} [Fintype ι] {q : ι → ℝ} (hq : q ≠ 0) : 0 < ∑ i, q i ^ 2 := by
+  obtain ⟨i, hi⟩ := Function.ne_iff.1 hq
+  exact Finset.sum_pos' (fun _ _ => sq_nonneg _) ⟨i, Finset.mem_univ i, sq_pos_iff.2 hi⟩
 
 /-- A constant `c` with `c sin(k·x - ω t) = 0` at every event is zero, unless both `k` and `ω`
 vanish. -/
