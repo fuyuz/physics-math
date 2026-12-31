@@ -69,7 +69,8 @@ private theorem deriv_deriv_channelProfile₂ (hh : h ≠ 0) (hD : D ≠ 0) (y :
 cross section, `m₀ = 1`, with `m₁` and `m₂` given by polynomials. -/
 theorem isChannelMoments_uniform (hD : D ≠ 0) (hh : h ≠ 0) (U : ℝ) :
     ∃ m₁ m₂, IsChannelMoments D U h (fun _ _ => 1) m₁ m₂ := by
-  have p1 : ∀ t : ℝ, deriv (fun y => U * t + channelProfile D U h y) = deriv (channelProfile D U h) := fun t =>
+  have p1 : ∀ t : ℝ, deriv (fun y => U * t + channelProfile D U h y)
+      = deriv (channelProfile D U h) := fun t =>
     funext fun y => deriv_const_add (U * t)
   have c2 : ∀ n : ℕ∞, ContDiff ℝ n (channelProfile₂ D U h) := fun n => by
     have d : ContDiff ℝ n fun y : ℝ => y / h := contDiff_id.div_const h
@@ -96,13 +97,15 @@ theorem isChannelMoments_uniform (hD : D ≠ 0) (hh : h ≠ 0) (U : ℝ) :
     ring
   have walls : deriv (channelProfile D U h) (-h) = 0 ∧ deriv (channelProfile D U h) h = 0 ∧
       deriv (channelProfile₂ D U h) (-h) = 0 ∧ deriv (channelProfile₂ D U h) h = 0 := by
-    simp only [deriv_channelProfile hh, (hasDerivAt_channelProfile₂ hh _).deriv, neg_div, div_self hh]
+    simp only [deriv_channelProfile hh, (hasDerivAt_channelProfile₂ hh _).deriv,
+      neg_div, div_self hh]
     refine ⟨?_, ?_, ?_, ?_⟩ <;> ring
   refine ⟨fun t y => U * t + channelProfile D U h y, m₂, contDiff_const,
     (contDiff_const.mul contDiff_fst).add (contDiff_channelProfile.comp contDiff_snd), ?_,
     fun t _ y _ => by simp, fun t _ y _ => ?_, fun t _ y _ => ?_, fun t _ => by simp,
     fun t _ => ?_, fun t _ => ?_⟩
-  · have p : ContDiff ℝ 2 fun q : ℝ × ℝ => channelProfile D U h q.2 := contDiff_channelProfile.comp contDiff_snd
+  · have p : ContDiff ℝ 2 fun q : ℝ × ℝ => channelProfile D U h q.2 :=
+      contDiff_channelProfile.comp contDiff_snd
     exact ((((contDiff_const.mul contDiff_fst).pow 2).add
       ((contDiff_const.mul contDiff_fst).mul p)).add (contDiff_const.mul contDiff_fst)).add
       ((c2 2).comp contDiff_snd)
@@ -112,7 +115,8 @@ theorem isChannelMoments_uniform (hD : D ≠ 0) (hh : h ≠ 0) (U : ℝ) :
     rw [d, p1, deriv_deriv_channelProfile hh hD]
     ring
   · have dd : deriv (deriv (m₂ t)) y
-        = 2 * U * t * deriv (deriv (channelProfile D U h)) y + deriv (deriv (channelProfile₂ D U h)) y := by
+        = 2 * U * t * deriv (deriv (channelProfile D U h)) y
+          + deriv (deriv (channelProfile₂ D U h)) y := by
       rw [dy]
       exact (((((contDiff_channelProfile (n := 2)).deriv' (n := 1)).differentiable
         one_ne_zero y).hasDerivAt.const_mul (2 * U * t)).add
