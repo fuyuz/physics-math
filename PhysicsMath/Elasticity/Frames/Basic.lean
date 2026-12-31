@@ -216,7 +216,7 @@ section Counting
 variable [Fintype ι] [Fintype β] [DecidableEq ι]
 
 /-- **The loads that the bars can carry** are exactly those that do no work on any zero mode. -/
-theorem range_forces [FiniteDimensional ℝ E] (f : ι → E) :
+theorem range_forces (f : ι → E) :
     f ∈ LinearMap.range F.forces ↔ ∀ u, F.compat u = 0 → ∑ i, ⟪f i, u i⟫_ℝ = 0 := by
   classical
   constructor

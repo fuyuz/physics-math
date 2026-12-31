@@ -91,6 +91,51 @@ private theorem isProjFrame_inversion (hI : IsInversionSymmetric W Par P) {a b :
   have h := (hV.frame x y hy).unitary_conj hPar
   rwa [hI.isHermitian.eq, hI.symm] at h
 
+/-- A logarithm `L` of a loop `f` with `f(-x) f(x) = 1` satisfies `L(π) = L(0) + i π m`, where
+`m` is the winding number of the loop. -/
+private theorem exists_log_of_mul_neg_eq_one {f : ℝ → ℂ} (hf : IsLoop f)
+    (h : ∀ x, f (-x) * f x = 1) :
+    ∃ L : ℝ → ℂ, Continuous L ∧ (∀ x, exp (L x) = f x)
+      ∧ L π = L 0 + loopWinding f * (π * I) := by
+  obtain ⟨L, hL, he, hper⟩ := hf.exists_log
+  refine ⟨L, hL, he, ?_⟩
+  -- `L (-x) + L x` is constant
+  have hexp : ∀ x, exp (L (-x) + L x) = exp (2 * L 0) := by
+    have hsq : ∀ x, exp (L (-x) + L x) = 1 := fun x => by rw [exp_add, he, he, h]
+    intro x
+    have h0 := hsq 0
+    rw [neg_zero, ← two_mul] at h0
+    rw [hsq, h0]
+  have hsum := eq_add_of_exp_eq (L := fun x => L (-x) + L x) (M := fun _ => 2 * L 0)
+    ((hL.comp continuous_neg).add hL) continuous_const hexp π 0
+  rw [neg_zero] at hsum
+  have h1 := hper (-π)
+  rw [show -π + 2 * π = π by ring] at h1
+  linear_combination (1 / 2 : ℂ) * h1 + (1 / 2 : ℂ) * hsum
+
+/-- **An inversion symmetric momentum**: there `q = V† Π V` is a Hermitian involution, the number
+`N` of odd states is even, the Pfaffians of `w = q v` and of `v` differ by `(-1)^{N/2}`, and
+`det q = 1`. -/
+private theorem pfaffian_inversion_point (hI : IsInversionSymmetric W Par P) {k : ℝ × ℝ}
+    {U : Matrix n (Fin r × Fin 2) ℂ} (hU : IsProjFrame (P k) U)
+    {q v w : Matrix (Fin r × Fin 2) (Fin r × Fin 2) ℂ} (hq : q = Uᴴ * Par * U)
+    (hqu : qᴴ * q = 1) (hvu : vᴴ * v = 1) (hva : vᵀ = -v) (hw : w = q * v) (hwa : wᵀ = -w)
+    {N : ℕ} (hN : oddStates Par P k = N) :
+    Even N ∧ pfaffian w = (-1) ^ (N / 2) * pfaffian v ∧ q.det = 1 := by
+  have hqh : qᴴ = q := by
+    rw [hq, conjTranspose_mul, conjTranspose_mul, conjTranspose_conjTranspose,
+      hI.isHermitian.eq, Matrix.mul_assoc]
+  have hq2 : q * q = 1 := by
+    conv_lhs => arg 1; rw [← hqh]
+    exact hqu
+  have htr : ((2 : ℂ)⁻¹ • (1 - q)).trace = N := by
+    have e : (2 : ℂ)⁻¹ • (1 - q) = Uᴴ * ((2 : ℂ)⁻¹ • (1 - Par)) * U := by
+      rw [Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_one,
+        hU.isometry, hq]
+    rw [e, trace_mul_comm, ← Matrix.mul_assoc, hU.proj, ← hN, oddStates]
+  obtain ⟨h1, h2, h3⟩ := pfaffian_involution_mul hqh hq2 hvu hva (hw ▸ hwa) htr
+  exact ⟨h1, by rw [hw, h2], h3⟩
+
 /-- **One line** `k₂ = y ∈ {0, π}`: the numbers `N`, `N'` of odd states at its two inversion
 symmetric momenta are even, the winding number `m` of `det (V(-k)† Π V(k))` along the line is even,
 and the sign of the line is `(-1)^{N/2} (-1)^{N'/2} e^{-imπ/2}`. -/
@@ -165,24 +210,11 @@ private theorem fuKane_line (hP : IsKramersFamily W P) (hI : IsInversionSymmetri
     simp only [hq, hV.periodic_neg, hV.periodic]
   have hδ : IsLoop fun x => (q x).det :=
     ⟨hqc.matrix_det, fun x => by simp only [hqp], fun x => det_ne_zero_of_left_inverse (hqu x)⟩
-  obtain ⟨L, hL, he, hper⟩ := hδ.exists_log
+  obtain ⟨L, hL, he, hLπ⟩ := exists_log_of_mul_neg_eq_one hδ fun x => by
+    have h := congrArg det (hqu x)
+    rw [det_mul, det_one] at h
+    rwa [hqadj, det_conjTranspose, ← det_conjTranspose]
   set m := loopWinding (fun x => (q x).det) with hm
-  -- `L (-x) + L x` is constant
-  have hsum : ∀ x, L (-x) + L x = 2 * L 0 := by
-    intro x
-    have hexp : ∀ x, exp (L (-x) + L x) = exp (2 * L 0) := by
-      have hsq : ∀ x, exp (L (-x) + L x) = 1 := fun x => by
-        rw [exp_add, he, he, hqadj, det_conjTranspose]
-        have h := congrArg det (hqu x)
-        rwa [det_mul, det_conjTranspose, det_one] at h
-      intro x
-      have h0 := hsq 0
-      rw [neg_zero, ← two_mul] at h0
-      rw [hsq, h0]
-    have h := eq_add_of_exp_eq (L := fun x => L (-x) + L x) (M := fun _ => 2 * L 0)
-      ((hL.comp continuous_neg).add hL) continuous_const hexp x 0
-    rw [neg_zero] at h
-    linear_combination h
   set s : ℝ → ℂ := fun x => pfaffian (v (x, y)) * exp (L x / 2) with hs
   have hsc : Continuous s := (hPfc.comp (by fun_prop)).mul (continuous_exp.comp (hL.div_const _))
   have hs2 : ∀ x, s x ^ 2 = (sewing W V y x).det := fun x => by
@@ -195,40 +227,19 @@ private theorem fuKane_line (hP : IsKramersFamily W P) (hI : IsInversionSymmetri
       Even N ∧ pfaffian (sewing W V y x) = (-1) ^ (N / 2) * pfaffian (v (x, y))
         ∧ (q x).det = 1 := by
     intro x hx N hN
-    have h := hV.frame x y hy'
-    have hqx : q x = (V (x, y))ᴴ * Par * V (x, y) := by simp only [hq, hx]
-    have hqh : (q x)ᴴ = q x := by
-      rw [hqx, conjTranspose_mul, conjTranspose_mul, conjTranspose_conjTranspose,
-        hI.isHermitian.eq, Matrix.mul_assoc]
-    have hq2 : q x * q x = 1 := by
-      conv_lhs => arg 1; rw [← hqh]
-      exact hqu x
-    have hqv : (q x * v (x, y))ᵀ = -(q x * v (x, y)) := by
-      rw [← hwqv]
+    have hwp : sewing W V y (-x) = sewing W V y x := by simp only [sewing, neg_neg, hx]
+    have hwa : (sewing W V y x)ᵀ = -sewing W V y x := by
       have h := hw.neg x
-      have hwp : sewing W V y (-x) = sewing W V y x := by
-        simp only [sewing, neg_neg, hx]
       rw [hwp] at h
       conv_rhs => rw [h, neg_neg]
-    have htr : ((2 : ℂ)⁻¹ • (1 - q x)).trace = N := by
-      have e : (2 : ℂ)⁻¹ • (1 - q x)
-          = (V (x, y))ᴴ * ((2 : ℂ)⁻¹ • (1 - Par)) * V (x, y) := by
-        rw [Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_one,
-          h.isometry, hqx]
-      rw [e, trace_mul_comm, ← Matrix.mul_assoc, h.proj, ← hN, oddStates]
-    obtain ⟨h1, h2, h3⟩ := pfaffian_involution_mul hqh hq2 (hvu x y hy') (hva _) hqv htr
-    exact ⟨h1, by rw [hwqv, h2], h3⟩
+    exact pfaffian_inversion_point hI (hV.frame x y hy') (by simp only [hq, hx]) (hqu x)
+      (hvu x y hy') (hva _) (hwqv x) hwa hN
   have hx0 : V (-0, y) = V (0, y) := by rw [neg_zero]
   have hxπ : V (-π, y) = V (π, y) := by
     have h := hV.periodic (-π) y
     rwa [show -π + 2 * π = π by ring, eq_comm] at h
   obtain ⟨hN0, hpf0, hd0⟩ := point 0 hx0 N hN
   obtain ⟨hNπ, hpfπ, hdπ⟩ := point π hxπ N' hN'
-  have hLπ : L π = L 0 + m * (π * I) := by
-    have h1 := hper (-π)
-    rw [show -π + 2 * π = π by ring] at h1
-    have h2 := hsum π
-    linear_combination (1 / 2 : ℂ) * h1 + (1 / 2 : ℂ) * h2
   have hL0 : exp (L 0) = 1 := by rw [he, hd0]
   have hmeven : Even m := by
     have h : exp (m * (π * I)) = 1 := by

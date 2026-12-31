@@ -179,6 +179,49 @@ private theorem norm_sq_fderiv_exp_le (ψ : ℂ → ℂ) (z : ℂ) (θ : ℝ) :
   have h1 := Real.cos_sq_add_sin_sq θ
   nlinarith [sq_nonneg (|Real.cos θ| * ‖fderiv ℝ ψ z I‖ - |Real.sin θ| * ‖fderiv ℝ ψ z 1‖)]
 
+/-- A function on the line that vanishes beyond the radius `R` has compact support. -/
+private theorem hasCompactSupport_of_lt_abs {β : Type*} [Zero β] {g : ℝ → β} {R : ℝ}
+    (hg : ∀ r : ℝ, R < |r| → g r = 0) : HasCompactSupport g :=
+  HasCompactSupport.intro (isCompact_Icc (a := -R) (b := R)) fun r hr =>
+    hg r (lt_of_not_ge fun hle => hr (abs_le.1 hle))
+
+/-- The radial bound on the ray with the angle `θ`. -/
+private theorem ray_bound (h : ContDiff ℝ 1 ψ) {R : ℝ}
+    (hzero : ∀ z : ℂ, R < ‖z‖ → ψ z = 0 ∧ fderiv ℝ ψ z = 0) (α θ : ℝ) :
+    α * ∫ r in Ioi (0 : ℝ), ‖ψ (r * (Real.cos θ + Real.sin θ * I))‖ ^ 2
+      ≤ ∫ r in Ioi (0 : ℝ), r * (planeGradientSq ψ (r * (Real.cos θ + Real.sin θ * I))
+        + α ^ 2 * ‖ψ (r * (Real.cos θ + Real.sin θ * I))‖ ^ 2) := by
+  set e : ℂ := Real.cos θ + Real.sin θ * I with he
+  have hd : ∀ r : ℝ, HasDerivAt (fun r : ℝ => ψ (r * e)) (fderiv ℝ ψ (r * e) e) r := fun r => by
+    have h1 : HasDerivAt (fun r : ℝ => (r : ℂ) * e) e r := by
+      simpa using (hasDerivAt_id r).ofReal_comp.mul_const e
+    exact (h.differentiable one_ne_zero _).hasFDerivAt.comp_hasDerivAt r h1
+  have far : ∀ r : ℝ, R < |r| → ψ (r * e) = 0 ∧ fderiv ℝ ψ (r * e) = 0 := fun r hr => by
+    refine hzero _ (hr.trans_eq ?_)
+    rw [he, norm_mul, norm_real, Real.norm_eq_abs, ofReal_cos, ofReal_sin, ← exp_mul_I,
+      norm_exp_ofReal_mul_I, mul_one]
+  have hdc : Continuous fun r : ℝ => fderiv ℝ ψ (r * e) e :=
+    ((h.continuous_fderiv one_ne_zero).comp (by fun_prop)).clm_apply continuous_const
+  have hψc : Continuous fun r : ℝ => ψ (r * e) := h.continuous.comp (by fun_prop)
+  have hb := radial_bound hd hdc
+    (hasCompactSupport_of_lt_abs fun r hr => (far r hr).1)
+    (hasCompactSupport_of_lt_abs (R := R) fun r hr => by rw [(far r hr).2, zero_apply]) α
+  have hi1 : Integrable fun r : ℝ => r * (‖fderiv ℝ ψ (r * e) e‖ ^ 2
+      + α ^ 2 * ‖ψ (r * e)‖ ^ 2) :=
+    (continuous_id.mul ((hdc.norm.pow 2).add (continuous_const.mul
+      (hψc.norm.pow 2)))).integrable_of_hasCompactSupport
+      (hasCompactSupport_of_lt_abs (R := R) fun r hr => by
+        simp [(far r hr).1, (far r hr).2])
+  have hi2 : Integrable fun r : ℝ => r * (planeGradientSq ψ (r * e)
+      + α ^ 2 * ‖ψ (r * e)‖ ^ 2) :=
+    (continuous_id.mul (((continuous_planeGradientSq h).comp (by fun_prop)).add
+      (continuous_const.mul (hψc.norm.pow 2)))).integrable_of_hasCompactSupport
+      (hasCompactSupport_of_lt_abs (R := R) fun r hr => by
+        simp [planeGradientSq, (far r hr).1, (far r hr).2])
+  refine hb.trans (setIntegral_mono_on hi1.integrableOn hi2.integrableOn measurableSet_Ioi
+    fun r hr => mul_le_mul_of_nonneg_left (add_le_add ?_ le_rfl) (le_of_lt hr))
+  exact norm_sq_fderiv_exp_le ψ _ θ
+
 /-- **The radial bound**: `α ∫ |ψ|²/r ≤ ∫ |∇ψ|² + α² ∫ |ψ|²` for `ψ ∈ C¹` of compact support. -/
 theorem mul_integral_inv_norm_le (h : ContDiff ℝ 1 ψ) (hc : HasCompactSupport ψ) (α : ℝ) :
     α * ∫ z, ‖ψ z‖ ^ 2 / ‖z‖ ≤ (∫ z, planeGradientSq ψ z) + α ^ 2 * ∫ z, ‖ψ z‖ ^ 2 := by
@@ -235,42 +278,10 @@ theorem mul_integral_inv_norm_le (h : ContDiff ℝ 1 ψ) (hc : HasCompactSupport
     integral_prod_symm _ hi2']
   refine integral_mono_ae hi1'.integral_prod_right hi2'.integral_prod_right
     (Eventually.of_forall fun θ => ?_)
-  set e : ℂ := Real.cos θ + Real.sin θ * I with he
-  have hd : ∀ r : ℝ, HasDerivAt (fun r : ℝ => ψ (r * e)) (fderiv ℝ ψ (r * e) e) r := fun r => by
-    have h1 : HasDerivAt (fun r : ℝ => (r : ℂ) * e) e r := by
-      simpa using (hasDerivAt_id r).ofReal_comp.mul_const e
-    exact (h.differentiable one_ne_zero _).hasFDerivAt.comp_hasDerivAt r h1
-  have hcs : ∀ g : ℝ → ℂ, Continuous g → (∀ r : ℝ, R < |r| → g r = 0) → HasCompactSupport g := by
-    intro g _ hg
-    refine HasCompactSupport.intro (isCompact_Icc (a := -R) (b := R)) fun r hr => hg r ?_
-    exact lt_of_not_ge fun hle => hr (abs_le.1 hle)
-  have hre : ∀ r : ℝ, R < |r| → R < ‖(r : ℂ) * e‖ := fun r hr => by
-    have : ‖(r : ℂ) * e‖ = |r| := hcn (r, θ)
-    rwa [this]
-  have hdc : Continuous fun r : ℝ => fderiv ℝ ψ (r * e) e :=
-    ((h.continuous_fderiv one_ne_zero).comp (by fun_prop)).clm_apply continuous_const
-  have hb := radial_bound hd hdc
-    (hcs _ (h.continuous.comp (by fun_prop)) fun r hr => (hzero _ (hre r hr)).1)
-    (hcs _ hdc fun r hr => by rw [(hzero _ (hre r hr)).2, zero_apply]) α
-  change ∫ r in Ioi (0 : ℝ), α * ‖ψ (r * e)‖ ^ 2 ≤ ∫ r in Ioi (0 : ℝ), r * F (r * e)
+  have hb := ray_bound h hzero α θ
+  change ∫ r in Ioi (0 : ℝ), α * ‖ψ (r * (Real.cos θ + Real.sin θ * I))‖ ^ 2
+    ≤ ∫ r in Ioi (0 : ℝ), r * F (r * (Real.cos θ + Real.sin θ * I))
   rw [integral_const_mul]
-  have hcont : Continuous fun r : ℝ => r * F (r * e) :=
-    continuous_id.mul (hFc.comp (by fun_prop))
-  have hsupp : HasCompactSupport fun r : ℝ => r * F (r * e) := by
-    refine HasCompactSupport.intro (isCompact_Icc (a := -R) (b := R)) fun r hr => ?_
-    have h' := hzero _ (hre r (lt_of_not_ge fun hle => hr (abs_le.1 hle)))
-    simp [hF, planeGradientSq, h'.1, h'.2]
-  have hdn : HasCompactSupport fun r : ℝ => r * (‖fderiv ℝ ψ (r * e) e‖ ^ 2
-      + α ^ 2 * ‖ψ (r * e)‖ ^ 2) := by
-    refine HasCompactSupport.intro (isCompact_Icc (a := -R) (b := R)) fun r hr => ?_
-    have h' := hzero _ (hre r (lt_of_not_ge fun hle => hr (abs_le.1 hle)))
-    simp [h'.1, h'.2]
-  refine hb.trans (setIntegral_mono_on ?_ (hcont.integrable_of_hasCompactSupport
-    hsupp).integrableOn measurableSet_Ioi fun r hr => ?_)
-  · exact ((continuous_id.mul ((hdc.norm.pow 2).add (continuous_const.mul
-      ((h.continuous.comp (by fun_prop)).norm.pow 2)))).integrable_of_hasCompactSupport
-      hdn).integrableOn
-  refine mul_le_mul_of_nonneg_left (add_le_add ?_ le_rfl) (le_of_lt hr)
-  exact norm_sq_fderiv_exp_le ψ _ θ
+  exact hb
 
 end PhysicsMath.Mathematics

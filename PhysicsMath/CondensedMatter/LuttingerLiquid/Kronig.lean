@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.AntisymmetricSum
 public import PhysicsMath.CondensedMatter.LuttingerLiquid.NumberEnergy
 
 /-!
@@ -102,17 +103,6 @@ private theorem sum_sub_add (g : ℤ → V) (k Q : ℤ) :
     omega
   rw [sum_add_distrib, h1, h2, h3, sum_union h4]
 
-private theorem sum_antisymm (F : ℤ → ℤ → V) (hF : ∀ a b, F a b = -F b a) (s : Finset ℤ) :
-    ∑ a ∈ s, ∑ b ∈ s, F a b = 0 := by
-  have h : ∑ a ∈ s, ∑ b ∈ s, F a b = -∑ a ∈ s, ∑ b ∈ s, F a b := by
-    conv_lhs => rw [sum_comm]
-    rw [← sum_neg_distrib]
-    refine sum_congr rfl fun a _ => ?_
-    rw [← sum_neg_distrib]
-    exact sum_congr rfl fun b _ => hF b a
-  rw [eq_neg_iff_add_eq_zero, ← two_smul ℂ] at h
-  exact (smul_eq_zero.1 h).resolve_left two_ne_zero
-
 /-- `[∑_q ρ(q) ρ(-q), c'_k] = k c'_k - c'_k (N + 1)`. -/
 theorem wave_creation (h : IsSeaFermions c c') (k : ℤ) (v : V) :
     waveEnergy h (c' k v)
@@ -181,7 +171,8 @@ theorem wave_creation (h : IsSeaFermions c c') (k : ℤ) (v : V) :
         = F a k + ∑ b ∈ (Icc (k - Q) (k + Q)).erase k, F a b := by
       intro a ha
       rw [← sum_sdiff hsub, sum_eq_zero (hrest a ha), zero_add, add_sum_erase _ _ hkmem]
-    rw [sum_congr rfl split, sum_add_distrib, sum_antisymm F hanti, add_zero]
+    rw [sum_congr rfl split, sum_add_distrib,
+      sum_sum_antisymm_finset ℂ F (fun a b => hanti b a), add_zero]
     exact sum_congr rfl hk'
   have hocc : ∑ a ∈ (Icc (k - Q) (k + Q)).erase k, occupation c c' a v
       = number h v + ((1 - (k - Q) : ℤ) : ℂ) • v - occupation c c' k v := by

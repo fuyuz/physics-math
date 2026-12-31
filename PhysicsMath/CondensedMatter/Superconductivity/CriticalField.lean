@@ -29,8 +29,8 @@ field along the third axis in the symmetric gauge; other directions are related 
 are not treated.
 
 ## Main results
-- `le_integral_kineticEnergy`: `ħ|q||B| ∫|ψ|² ≤ ∫|Πψ|²`
-- `normal_state_stable`
+- `le_integral_kineticEnergy`: `ħ|q||B| ∫|ψ|² ≤ ∫|Πψ|²` (in `CriticalField/LowestLandauLevel.lean`)
+- `normal_state_stable` (in the same file)
 - `exists_lower_than_normal_state`
 - `upperCriticalField_eq`: `H_c2 = √2 κ H_c`, `criticalField_lt_upperCriticalField_iff`
 

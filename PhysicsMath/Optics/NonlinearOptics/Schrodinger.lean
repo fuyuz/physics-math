@@ -169,27 +169,17 @@ theorem IsNLS.galilean {σ : ℝ} (hσ : σ ^ 2 = 1) {A : ℝ → ℝ → ℂ} (
 noncomputable def standingSoliton (η z t : ℝ) : ℂ :=
   ((η * (Real.cosh (η * t))⁻¹ : ℝ) : ℂ) * exp (I * (η ^ 2 * z / 2 : ℝ))
 
-private theorem hasDerivAt_sech_mul (η t : ℝ) :
-    HasDerivAt (fun t => η * (Real.cosh (η * t))⁻¹)
-      (-(η ^ 2 * Real.tanh (η * t) * (Real.cosh (η * t))⁻¹)) t := by
-  have u : HasDerivAt (fun t => η * t) η t := by simpa using (hasDerivAt_id t).const_mul η
-  refine (((hasDerivAt_inv_cosh _).comp t u).const_mul η).congr_deriv ?_
-  ring
-
 private theorem hasDerivAt_sech_mul' (η t : ℝ) :
     HasDerivAt (fun t => -(η ^ 2 * Real.tanh (η * t) * (Real.cosh (η * t))⁻¹))
       (η ^ 2 * (η * (Real.cosh (η * t))⁻¹) - 2 * (η * (Real.cosh (η * t))⁻¹) ^ 3) t := by
-  have u : HasDerivAt (fun t => η * t) η t := by simpa using (hasDerivAt_id t).const_mul η
-  have a := (hasDerivAt_tanh_one_sub_sq _).comp t u
-  have b := (hasDerivAt_inv_cosh _).comp t u
-  refine ((a.const_mul (η ^ 2)).mul b).neg.congr_deriv ?_
-  have c := (Real.cosh_pos (η * t)).ne'
-  have id : Real.tanh (η * t) ^ 2 = 1 - (Real.cosh (η * t))⁻¹ ^ 2 := by
-    rw [Real.tanh_eq_sinh_div_cosh]
-    field_simp
-    linear_combination -Real.cosh_sq_sub_sinh_sq (η * t)
-  simp only [Function.comp_apply]
-  linear_combination 2 * η ^ 3 * (Real.cosh (η * t))⁻¹ * id
+  simp only [sq η]
+  refine (hasDerivAt_deriv_mul_inv_cosh_mul η η t).congr_deriv ?_
+  ring
+
+private theorem hasDerivAt_sech_mul (η t : ℝ) :
+    HasDerivAt (fun t => η * (Real.cosh (η * t))⁻¹)
+      (-(η ^ 2 * Real.tanh (η * t) * (Real.cosh (η * t))⁻¹)) t := by
+  simpa only [sq] using hasDerivAt_mul_inv_cosh_mul η η t
 
 /-- **The standing soliton** solves the equation with `σ = 1`. -/
 theorem isNLS_standingSoliton (η : ℝ) : IsNLS 1 (standingSoliton η) := by
@@ -280,6 +270,31 @@ theorem IsNLS.profile_equation {κ : ℝ} {f : ℝ → ℝ} (hf : ContDiff ℝ 2
     linear_combination 2 * eq - 2 * (f t : ℂ) * κ * I_sq
   exact_mod_cast this
 
+/-- The first integral `f'² = 2κf² - f⁴` of a profile that tends to zero together with its
+derivative at one end. -/
+private theorem sq_deriv_eq_of_profile {κ : ℝ} {f : ℝ → ℝ} (hf : ContDiff ℝ 2 f)
+    (eq : ∀ s, deriv (deriv f) s = 2 * κ * f s - 2 * f s ^ 3) {l : Filter ℝ}
+    (hl : l = atTop ∨ l = atBot) (h0 : Tendsto f l (𝓝 0)) (h1 : Tendsto (deriv f) l (𝓝 0))
+    (s : ℝ) : deriv f s ^ 2 = 2 * κ * f s ^ 2 - f s ^ 4 := by
+  have d1 : ∀ s, HasDerivAt f (deriv f s) s := fun s =>
+    (hf.differentiable two_ne_zero s).hasDerivAt
+  have d2 : ∀ s, HasDerivAt (deriv f) (2 * κ * f s - 2 * f s ^ 3) s := fun s =>
+    eq s ▸ ((hf.deriv' (n := 1)).differentiable one_ne_zero s).hasDerivAt
+  have d : ∀ s, HasDerivAt (fun s => deriv f s ^ 2 - 2 * κ * f s ^ 2 + f s ^ 4) 0 s := by
+    intro s
+    refine ((((d2 s).pow 2).sub (((d1 s).pow 2).const_mul (2 * κ))).add
+      ((d1 s).pow 4)).congr_deriv ?_
+    push_cast
+    ring
+  have c : ∀ u, deriv f u ^ 2 - 2 * κ * f u ^ 2 + f u ^ 4
+      = deriv f s ^ 2 - 2 * κ * f s ^ 2 + f s ^ 4 := fun u =>
+    is_const_of_deriv_eq_zero (fun z => (d z).differentiableAt) (fun z => (d z).deriv) u s
+  have lim : Tendsto (fun u => deriv f u ^ 2 - 2 * κ * f u ^ 2 + f u ^ 4) l (𝓝 0) := by
+    simpa using ((h1.pow 2).sub ((h0.pow 2).const_mul (2 * κ))).add (h0.pow 4)
+  have : l.NeBot := by rcases hl with rfl | rfl <;> infer_instance
+  have z := tendsto_nhds_unique (lim.congr c) tendsto_const_nhds
+  linarith
+
 /-- **All stationary profiles**: a real profile `f` of a stationary solution that tends to zero
 together with its derivative at one end is zero, or `κ > 0` and `f = ±η sech(η(t - t₀))` with
 `η = √(2κ)`. -/
@@ -295,22 +310,7 @@ theorem eq_soliton_of_stationary {κ : ℝ} {f : ℝ → ℝ} (hf : ContDiff ℝ
     eq s ▸ ((hf.deriv' (n := 1)).differentiable one_ne_zero s).hasDerivAt
   have flow : ∀ s, HasDerivAt (fun s => (f s, deriv f s))
       (profileField κ (f s, deriv f s)) s := fun s => (d1 s).prodMk (d2 s)
-  have first : ∀ s, deriv f s ^ 2 = 2 * κ * f s ^ 2 - f s ^ 4 := by
-    have d : ∀ s, HasDerivAt (fun s => deriv f s ^ 2 - 2 * κ * f s ^ 2 + f s ^ 4) 0 s := by
-      intro s
-      refine ((((d2 s).pow 2).sub (((d1 s).pow 2).const_mul (2 * κ))).add
-        ((d1 s).pow 4)).congr_deriv ?_
-      push_cast
-      ring
-    intro s
-    have c : ∀ u, deriv f u ^ 2 - 2 * κ * f u ^ 2 + f u ^ 4
-        = deriv f s ^ 2 - 2 * κ * f s ^ 2 + f s ^ 4 := fun u =>
-      is_const_of_deriv_eq_zero (fun z => (d z).differentiableAt) (fun z => (d z).deriv) u s
-    have lim : Tendsto (fun u => deriv f u ^ 2 - 2 * κ * f u ^ 2 + f u ^ 4) l (𝓝 0) := by
-      simpa using ((h1.pow 2).sub ((h0.pow 2).const_mul (2 * κ))).add (h0.pow 4)
-    have : l.NeBot := by rcases hl with rfl | rfl <;> infer_instance
-    have z := tendsto_nhds_unique (lim.congr c) tendsto_const_nhds
-    linarith
+  have first := sq_deriv_eq_of_profile hf eq hl h0 h1
   -- a zero of `f` makes it vanish everywhere
   by_cases hz : ∃ s, f s = 0
   · obtain ⟨s, hs⟩ := hz
@@ -357,59 +357,18 @@ theorem eq_soliton_of_stationary {κ : ℝ} {f : ℝ → ℝ} (hf : ContDiff ℝ
     rw [hu, mul_pow, hε2, one_mul, hη2]
     exact hsq 0
   -- choose the centre of the soliton from the value and the slope at `0`
-  set x := Real.arcosh (η / u) with hx
-  have h1x : 1 ≤ η / u := (one_le_div pos).2 huη
-  have cx : Real.cosh x = η / u := Real.cosh_arcosh h1x
-  have x0 : 0 ≤ x := Real.arcosh_nonneg h1x
-  set x' : ℝ := if 0 ≤ ε * deriv f 0 then -x else x with hx'
-  have cx' : Real.cosh x' = η / u := by
-    rw [hx']
-    split <;> simp [cx]
+  have hε3 : ε ^ 4 = 1 := by rw [show 4 = 2 * 2 from rfl, pow_mul, hε2, one_pow]
+  obtain ⟨x', cx, sx⟩ := exists_sech_value_slope (w := ε * deriv f 0) pos huη (by
+    rw [hu, mul_pow, mul_pow, mul_pow, hε2, hε3, first 0, hη2, one_mul, one_mul, one_mul])
   refine ⟨hκ, -x' / η, ε, hε1, ?_⟩
   have arg : ∀ t, η * (t - -x' / η) = η * t + x' := by
     intro t
     field_simp
     ring
   have val : ε * (η * (Real.cosh x')⁻¹) = f 0 := by
-    have : η * (Real.cosh x')⁻¹ = u := by
-      rw [cx']
-      field_simp
-    rw [this, hu, ← mul_assoc, ← sq, hε2, one_mul]
+    rw [cx, hu, ← mul_assoc, ← sq, hε2, one_mul]
   have slope : ε * -(η ^ 2 * Real.tanh x' * (Real.cosh x')⁻¹) = deriv f 0 := by
-    have c := (Real.cosh_pos x').ne'
-    have sqs : (ε * -(η ^ 2 * Real.tanh x' * (Real.cosh x')⁻¹)) ^ 2 = deriv f 0 ^ 2 := by
-      have t2 : Real.tanh x' ^ 2 = 1 - (Real.cosh x')⁻¹ ^ 2 := by
-        rw [Real.tanh_eq_sinh_div_cosh]
-        field_simp
-        linear_combination -Real.cosh_sq_sub_sinh_sq x'
-      have vsq : (η * (Real.cosh x')⁻¹) ^ 2 = f 0 ^ 2 := by
-        rw [← val, mul_pow ε, hε2, one_mul]
-      rw [first 0, ← hη2, ← vsq, show f 0 ^ 4 = (f 0 ^ 2) ^ 2 by ring, ← vsq, mul_pow ε, hε2,
-        one_mul, neg_sq, mul_pow, mul_pow, t2]
-      ring
-    have sign : 0 ≤ (ε * -(η ^ 2 * Real.tanh x' * (Real.cosh x')⁻¹)) * deriv f 0 := by
-      have e : (ε * -(η ^ 2 * Real.tanh x' * (Real.cosh x')⁻¹)) * deriv f 0
-          = η ^ 2 * (Real.cosh x')⁻¹ * (-Real.tanh x' * (ε * deriv f 0)) := by ring
-      rw [e]
-      refine mul_nonneg (mul_nonneg (sq_nonneg _) (inv_nonneg.2 (Real.cosh_pos _).le)) ?_
-      have tx : 0 ≤ Real.tanh x := by
-        rw [Real.tanh_eq_sinh_div_cosh]
-        exact div_nonneg (Real.sinh_nonneg_iff.2 x0) (Real.cosh_pos _).le
-      rw [hx']
-      split
-      · rename_i hd
-        rw [Real.tanh_neg, neg_neg]
-        exact mul_nonneg tx hd
-      · rename_i hd
-        exact mul_nonneg_of_nonpos_of_nonpos (neg_nonpos.2 tx) (le_of_not_ge hd)
-    rcases sq_eq_sq_iff_eq_or_eq_neg.1 sqs with e | e
-    · exact e
-    · rw [e, neg_mul] at sign
-      have : deriv f 0 = 0 := by
-        have h2 : deriv f 0 ^ 2 = 0 :=
-          le_antisymm (by rw [sq]; linarith) (sq_nonneg _)
-        exact pow_eq_zero_iff two_ne_zero |>.1 h2
-      rw [e, this, neg_zero]
+    rw [sx, ← mul_assoc, ← sq, hε2, one_mul]
   set g : ℝ → ℝ := fun t => ε * (η * (Real.cosh (η * t + x'))⁻¹) with hg
   have gflow : ∀ t, HasDerivAt
       (fun t => (g t, ε * -(η ^ 2 * Real.tanh (η * t + x') * (Real.cosh (η * t + x'))⁻¹)))

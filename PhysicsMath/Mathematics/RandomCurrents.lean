@@ -303,6 +303,83 @@ private theorem cluster_add_eq_iff {C : Finset V} {z : V} (hz : z ∈ C) {m k : 
     refine ⟨fun hv => (hstay v hv).1, fun hv => ?_⟩
     exact (h v hv).mono subset_rfl fun e _ h0 => by rw [Pi.add_apply]; lia
 
+/-- A current inside `C` and one inside `Cᶜ` are recovered from their sum. -/
+private theorem restrict_add_inner {C : Finset V} {m k : E → ℕ}
+    (hm : ∀ e, m e ≠ 0 → e ∈ innerEdges ends C) (hk : ∀ e, k e ≠ 0 → e ∈ innerEdges ends Cᶜ) :
+    (fun e => if e ∈ innerEdges ends C then (m + k) e else 0) = m
+      ∧ (fun e => if e ∈ innerEdges ends C then 0 else (m + k) e) = k := by
+  have h : ∀ e, e ∈ innerEdges ends C → k e = 0 := fun e he => by_contra fun h =>
+    mem_compl.mp (mem_innerEdges.mp (hk e h)).1 (mem_innerEdges.mp he).1
+  constructor <;> funext e <;> by_cases he : e ∈ innerEdges ends C
+  · simp [he, h e he]
+  · simp only [he, ↓reduceIte]
+    exact by_contra fun h' => he (hm e (Ne.symm h'))
+  · simp [he, h e he]
+  · have hm0 : m e = 0 := by_contra fun h' => he (hm e h')
+    simp [he, hm0]
+
+omit [DecidableEq E] in
+/-- The sources of a current inside `C` plus one inside `Cᶜ` split accordingly. -/
+private theorem sources_add_inner_iff {C : Finset V} {m k : E → ℕ}
+    (hm : ∀ e, m e ≠ 0 → e ∈ innerEdges ends C) (hk : ∀ e, k e ≠ 0 → e ∈ innerEdges ends Cᶜ)
+    (S : Finset V) :
+    sources ends (m + k) = S ↔ sources ends m = S ∩ C ∧ sources ends k = S \ C := by
+  have h1 := sources_subset_of_inner hm
+  have h2 := sources_subset_of_inner hk
+  rw [sources_add]
+  constructor
+  · rintro rfl
+    constructor <;> ext v <;> have a := @h1 v <;> have b := @h2 v <;>
+      simp only [mem_compl] at b <;> simp only [mem_inter, mem_sdiff, mem_symmDiff] <;> tauto
+  · rintro ⟨ha, hb⟩
+    rw [ha, hb]
+    ext v
+    simp only [mem_inter, mem_sdiff, mem_symmDiff]
+    tauto
+
+/-- **A pair of currents whose sum has the cluster `C`** splits into a pair inside `C`, which
+connects all of `C` to `z`, and a pair inside `Cᶜ`. -/
+private theorem exists_split_of_cluster_eq {C : Finset V} {z : V} (hz : z ∈ C) {n1 n2 : E → ℕ}
+    (hcl : cluster ends (n1 + n2) z = C) :
+    ∃ m1 m2 k1 k2 : E → ℕ, m1 + k1 = n1 ∧ m2 + k2 = n2
+      ∧ (∀ e, m1 e ≠ 0 → e ∈ innerEdges ends C) ∧ (∀ e, m2 e ≠ 0 → e ∈ innerEdges ends C)
+      ∧ (∀ e, k1 e ≠ 0 → e ∈ innerEdges ends Cᶜ) ∧ (∀ e, k2 e ≠ 0 → e ∈ innerEdges ends Cᶜ)
+      ∧ ∀ v ∈ C, Connected ends univ (m1 + m2) z v := by
+  have hcross : ∀ e, n1 e + n2 e ≠ 0 → e ∈ innerEdges ends C ∨ e ∈ innerEdges ends Cᶜ := by
+    intro e he
+    have hiff : (ends e).1 ∈ C ↔ (ends e).2 ∈ C := by
+      rw [← hcl]
+      simp only [mem_cluster]
+      exact ⟨fun h => h.tail ⟨e, mem_univ _, he, .inl rfl⟩,
+        fun h => h.tail ⟨e, mem_univ _, he, .inr rfl⟩⟩
+    rw [mem_innerEdges, mem_innerEdges, mem_compl, mem_compl]
+    tauto
+  set p : (E → ℕ) → E → ℕ := fun n e => if e ∈ innerEdges ends C then n e else 0 with hp
+  set q : (E → ℕ) → E → ℕ := fun n e => if e ∈ innerEdges ends C then 0 else n e with hq
+  have hpq : ∀ n, p n + q n = n := fun n => by
+    funext e; simp only [hp, hq, Pi.add_apply]; split <;> simp
+  have hpin : ∀ n e, p n e ≠ 0 → e ∈ innerEdges ends C := fun n e he => by
+    by_contra h'; exact he (ite_eq_right h')
+  have hqout : ∀ n : E → ℕ, (∀ e, n e ≠ 0 → n1 e + n2 e ≠ 0) →
+      ∀ e, q n e ≠ 0 → e ∈ innerEdges ends Cᶜ := fun n hn e he => by
+    simp only [hq] at he
+    split at he
+    · exact absurd rfl he
+    next h' => exact (hcross e (hn e he)).resolve_left h'
+  have hq1 := hqout n1 fun e h => by lia
+  have hq2 := hqout n2 fun e h => by lia
+  refine ⟨p n1, p n2, q n1, q n2, hpq n1, hpq n2, hpin n1, hpin n2, hq1, hq2, ?_⟩
+  refine (cluster_add_eq_iff hz (k := q n1 + q n2) (fun e he => ?_) fun e he => ?_).mp ?_
+  · by_contra h'
+    exact he (by simp [hp, h'])
+  · rcases Nat.eq_zero_or_pos (q n1 e) with h0 | h0
+    · exact hq2 e (by simpa [h0] using he)
+    · exact hq1 e h0.ne'
+  · have h' : p n1 + p n2 + (q n1 + q n2) = n1 + n2 := by
+      conv_rhs => rw [← hpq n1, ← hpq n2]
+      abel
+    rw [h', hcl]
+
 open Classical in
 /-- **The sum over two currents whose sum has a given cluster factorizes** into the currents inside
 the cluster and those inside its complement. -/
@@ -339,53 +416,22 @@ theorem pairSum_cluster (J : E → ℝ≥0) (A B : Finset V) {C : Finset V} {z :
     simp only [hf, hg, ne_eq, ite_eq_right_iff, Classical.not_imp, mul_eq_zero, not_or] at h1 h2
     exact ⟨currentWeight_inner_eq_zero h1.2.1.1, currentWeight_inner_eq_zero h1.2.1.2,
       currentWeight_inner_eq_zero h2.2.1.1, currentWeight_inner_eq_zero h2.2.1.2⟩
-  have hdisj : ∀ (m k : E → ℕ), (∀ e, m e ≠ 0 → e ∈ innerEdges ends C) →
-      (∀ e, k e ≠ 0 → e ∈ innerEdges ends Cᶜ) →
-      (fun e => if e ∈ innerEdges ends C then (m + k) e else 0) = m
-      ∧ (fun e => if e ∈ innerEdges ends C then 0 else (m + k) e) = k := by
-    intro m k hm hk
-    have h : ∀ e, e ∈ innerEdges ends C → k e = 0 := fun e he => by_contra fun h =>
-      mem_compl.mp (mem_innerEdges.mp (hk e h)).1 (mem_innerEdges.mp he).1
-    constructor <;> funext e <;> by_cases he : e ∈ innerEdges ends C
-    · simp [he, h e he]
-    · simp only [he, ↓reduceIte]
-      exact by_contra fun h' => he (hm e (Ne.symm h'))
-    · simp [he, h e he]
-    · have hm0 : m e = 0 := by_contra fun h' => he (hm e h')
-      simp [he, hm0]
-  -- The sources split between `C` and its complement.
-  have hsplit : ∀ (m k : E → ℕ), (∀ e, m e ≠ 0 → e ∈ innerEdges ends C) →
-      (∀ e, k e ≠ 0 → e ∈ innerEdges ends Cᶜ) → ∀ S : Finset V,
-      sources ends (m + k) = S ↔ sources ends m = S ∩ C ∧ sources ends k = S \ C := by
-    intro m k hm hk S
-    have h1 := sources_subset_of_inner hm
-    have h2 := sources_subset_of_inner hk
-    rw [sources_add]
-    constructor
-    · rintro rfl
-      constructor <;> ext v <;> have a := @h1 v <;> have b := @h2 v <;>
-        simp only [mem_compl] at b <;> simp only [mem_inter, mem_sdiff, mem_symmDiff] <;> tauto
-    · rintro ⟨ha, hb⟩
-      rw [ha, hb]
-      ext v
-      simp only [mem_inter, mem_sdiff, mem_symmDiff]
-      tauto
   refine tsum_eq_tsum_of_ne_zero_bij (fun r => (r.1.1.1 + r.1.2.1, r.1.1.2 + r.1.2.2)) ?_ ?_ ?_
   · rintro ⟨r, hr⟩ ⟨r', hr'⟩ h
     obtain ⟨a1, a2, a3, a4⟩ := hsupp r hr
     obtain ⟨b1, b2, b3, b4⟩ := hsupp r' hr'
     simp only [Prod.mk.injEq] at h
-    have h11 := (hdisj _ _ a1 a3).1
-    have h12 := (hdisj _ _ a1 a3).2
-    have h21 := (hdisj _ _ a2 a4).1
-    have h22 := (hdisj _ _ a2 a4).2
+    have h11 := (restrict_add_inner a1 a3).1
+    have h12 := (restrict_add_inner a1 a3).2
+    have h21 := (restrict_add_inner a2 a4).1
+    have h22 := (restrict_add_inner a2 a4).2
     rw [h.1] at h11 h12
     rw [h.2] at h21 h22
     refine Subtype.ext (Prod.ext (Prod.ext ?_ ?_) (Prod.ext ?_ ?_))
-    · exact h11.symm.trans (hdisj _ _ b1 b3).1
-    · exact h21.symm.trans (hdisj _ _ b2 b4).1
-    · exact h12.symm.trans (hdisj _ _ b1 b3).2
-    · exact h22.symm.trans (hdisj _ _ b2 b4).2
+    · exact h11.symm.trans (restrict_add_inner b1 b3).1
+    · exact h21.symm.trans (restrict_add_inner b2 b4).1
+    · exact h12.symm.trans (restrict_add_inner b1 b3).2
+    · exact h22.symm.trans (restrict_add_inner b2 b4).2
   · rintro ⟨n1, n2⟩ h
     simp only [Function.mem_support, ne_eq, ite_eq_right_iff, Classical.not_imp] at h
     obtain ⟨⟨hs1, hs2⟩, h⟩ := h
@@ -393,54 +439,18 @@ theorem pairSum_cluster (J : E → ℝ≥0) (A B : Finset V) {C : Finset V} {z :
       by_contra hc
       simp [hc] at h
     rw [ite_eq_left hcl, mul_one] at h
-    have hcross : ∀ e, n1 e + n2 e ≠ 0 → e ∈ innerEdges ends C ∨ e ∈ innerEdges ends Cᶜ := by
-      intro e he
-      have hiff : (ends e).1 ∈ C ↔ (ends e).2 ∈ C := by
-        rw [← hcl]
-        simp only [mem_cluster]
-        exact ⟨fun h => h.tail ⟨e, mem_univ _, he, .inl rfl⟩,
-          fun h => h.tail ⟨e, mem_univ _, he, .inr rfl⟩⟩
-      rw [mem_innerEdges, mem_innerEdges, mem_compl, mem_compl]
-      tauto
-    set p : (E → ℕ) → E → ℕ := fun n e => if e ∈ innerEdges ends C then n e else 0 with hp
-    set q : (E → ℕ) → E → ℕ := fun n e => if e ∈ innerEdges ends C then 0 else n e with hq
-    have hpq : ∀ n, p n + q n = n := fun n => by
-      funext e; simp only [hp, hq, Pi.add_apply]; split <;> simp
-    have hpin : ∀ n e, p n e ≠ 0 → e ∈ innerEdges ends C := fun n e he => by
-      by_contra h'; exact he (ite_eq_right h')
-    have hqout : ∀ n : E → ℕ, (∀ e, n e ≠ 0 → n1 e + n2 e ≠ 0) →
-        ∀ e, q n e ≠ 0 → e ∈ innerEdges ends Cᶜ := fun n hn e he => by
-      simp only [hq] at he
-      split at he
-      · exact absurd rfl he
-      next h' => exact (hcross e (hn e he)).resolve_left h'
-    have hq1 := hqout n1 fun e h => by lia
-    have hq2 := hqout n2 fun e h => by lia
-    obtain ⟨s11, s12⟩ := (hsplit _ _ (hpin n1) hq1 A).mp (by rw [hpq, hs1])
-    obtain ⟨s21, s22⟩ := (hsplit _ _ (hpin n2) hq2 B).mp (by rw [hpq, hs2])
-    have hconn : ∀ v ∈ C, Connected ends univ (p n1 + p n2) z v := by
-      refine (cluster_add_eq_iff hz (k := q n1 + q n2) (fun e he => ?_) fun e he => ?_).mp ?_
-      · by_contra h'
-        exact he (by simp [hp, h'])
-      · rcases Nat.eq_zero_or_pos (q n1 e) with h0 | h0
-        · exact hq2 e (by simpa [h0] using he)
-        · exact hq1 e h0.ne'
-      · have h' : p n1 + p n2 + (q n1 + q n2) = n1 + n2 := by
-          conv_rhs => rw [← hpq n1, ← hpq n2]
-          abel
-        rw [h', hcl]
-    refine ⟨⟨((p n1, p n2), (q n1, q n2)), ?_⟩, ?_⟩
-    · have hfg : f (p n1, p n2) * g (q n1, q n2)
-          = currentWeight J n1 * currentWeight J n2 := by
-        simp only [hf, hg]
-        rw [ite_eq_left (And.intro s11 s21), ite_eq_left hconn, ite_eq_left (And.intro s12 s22),
-          mul_one, mul_one]
-        conv_rhs => rw [← hpq n1, ← hpq n2, currentWeight_split J (hpin n1) hq1,
-          currentWeight_split J (hpin n2) hq2]
-        ring
-      change f (p n1, p n2) * g (q n1, q n2) ≠ 0
-      rwa [hfg]
-    · simp only [hpq]
+    obtain ⟨m1, m2, k1, k2, rfl, rfl, a1, a2, a3, a4, hconn⟩ := exists_split_of_cluster_eq hz hcl
+    obtain ⟨s11, s12⟩ := (sources_add_inner_iff a1 a3 A).mp hs1
+    obtain ⟨s21, s22⟩ := (sources_add_inner_iff a2 a4 B).mp hs2
+    refine ⟨⟨((m1, m2), (k1, k2)), ?_⟩, rfl⟩
+    have hfg : f (m1, m2) * g (k1, k2)
+        = currentWeight J (m1 + k1) * currentWeight J (m2 + k2) := by
+      simp only [hf, hg]
+      rw [ite_eq_left (And.intro s11 s21), ite_eq_left hconn, ite_eq_left (And.intro s12 s22),
+        mul_one, mul_one, currentWeight_split J a1 a3, currentWeight_split J a2 a4]
+      ring
+    change f (m1, m2) * g (k1, k2) ≠ 0
+    rwa [hfg]
   · rintro ⟨⟨⟨m1, m2⟩, ⟨k1, k2⟩⟩, hr⟩
     have hne : f (m1, m2) * g (k1, k2) ≠ 0 := hr
     obtain ⟨a1, a2, a3, a4⟩ := hsupp _ hr
@@ -462,7 +472,8 @@ theorem pairSum_cluster (J : E → ℝ≥0) (A B : Finset V) {C : Finset V} {z :
         · exact a4 e (by simpa [h0] using he)
         · exact a3 e h0.ne'
     simp only [hf, hg]
-    rw [ite_eq_left ⟨(hsplit _ _ a1 a3 A).mpr ⟨s11, s12⟩, (hsplit _ _ a2 a4 B).mpr ⟨s21, s22⟩⟩,
+    rw [ite_eq_left ⟨(sources_add_inner_iff a1 a3 A).mpr ⟨s11, s12⟩,
+        (sources_add_inner_iff a2 a4 B).mpr ⟨s21, s22⟩⟩,
       ite_eq_left hcl, ite_eq_left (And.intro s11 s21), ite_eq_left hconn,
       ite_eq_left (And.intro s12 s22),
       currentWeight_split J a1 a3, currentWeight_split J a2 a4]

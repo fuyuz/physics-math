@@ -398,23 +398,14 @@ theorem integral_sum_sq_transverseProjection (hM : M.IsSymm) (htr : M.trace = 0)
   -- the second and fourth moments
   have h2 : ∫ n, (M *ᵥ n) ⬝ᵥ (M *ᵥ n) ∂sphereMeasure 3 = 4 * π / 3 * S := by
     have e : ∀ n : Fin 3 → ℝ, (M *ᵥ n) ⬝ᵥ (M *ᵥ n)
-        = ∑ i, ∑ j, ∑ k, M i j * M i k * (n j * n k) := fun n => by
-      simp only [dotProduct, mulVec, Finset.sum_mul_sum]
-      exact Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ =>
-        Finset.sum_congr rfl fun k _ => by ring
-    have hi : ∀ i j k : Fin 3, Integrable (fun n : Fin 3 → ℝ => M i j * M i k * (n j * n k))
-        (sphereMeasure 3) := fun i j k => (integrable_sphereMeasure_mul j k).const_mul _
+        = ∑ i, (n ⬝ᵥ fun j => M i j) * (n ⬝ᵥ fun j => M i j) := fun n =>
+      Finset.sum_congr rfl fun i _ => by rw [mulVec, dotProduct_comm]
     simp only [e]
-    rw [integral_finsetSum _ fun i _ => integrable_finsetSum _ fun j _ =>
-      integrable_finsetSum _ fun k _ => hi i j k, hS, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [integral_finsetSum _ fun j _ => integrable_finsetSum _ fun k _ => hi i j k,
+    rw [integral_finsetSum _ fun i _ => integrable_sphereMeasure_dotProduct_mul _ _, hS,
       Finset.mul_sum]
-    refine Finset.sum_congr rfl fun j _ => ?_
-    rw [integral_finsetSum _ fun k _ => hi i j k]
-    simp only [integral_const_mul, integral_sphereMeasure_mul, mul_ite, mul_zero,
-      Finset.sum_ite_eq, Finset.mem_univ, ite_true]
-    ring
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [integral_sphereMeasure_dotProduct_mul]
+    simp only [dotProduct, sq]
   have h4 : ∫ n, (n ⬝ᵥ (M *ᵥ n)) ^ 2 ∂sphereMeasure 3 = 8 * π / 15 * S := by
     have e : ∀ n : Fin 3 → ℝ, (n ⬝ᵥ (M *ᵥ n)) ^ 2
         = ∑ i, ∑ j, ∑ k, ∑ l, M i j * M k l * (n i * n j * n k * n l) := fun n => by

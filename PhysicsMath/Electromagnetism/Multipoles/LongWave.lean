@@ -423,13 +423,13 @@ private theorem integral_radiusSq_cross_mulVec {Q : Matrix (Fin 3) (Fin 3) ℝ} 
     integrable_sphereMeasure_of_continuous ((continuous_quadraticForm Q).pow 2)
   have h3 : ∀ i : Fin 3, ∫ n, ∑ k, ∑ l, Q i k * Q i l * (n k * n l) ∂sphereMeasure 3
       = 4 * π / 3 * ∑ k, Q i k ^ 2 := fun i => by
-    rw [integral_finsetSum _ fun k _ => integrable_sphereMeasure_of_continuous (by fun_prop),
-      Finset.mul_sum]
-    refine Finset.sum_congr rfl fun k _ => ?_
-    rw [integral_finsetSum _ fun l _ => integrable_sphereMeasure_of_continuous (by fun_prop)]
-    simp only [integral_const_mul, integral_sphereMeasure_mul, mul_ite, mul_zero,
-      Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
-    ring
+    have e3 : ∀ n : Space, ∑ k, ∑ l, Q i k * Q i l * (n k * n l)
+        = (n ⬝ᵥ fun k => Q i k) * (n ⬝ᵥ fun k => Q i k) := fun n => by
+      rw [dotProduct, Finset.sum_mul_sum]
+      exact Finset.sum_congr rfl fun k _ => Finset.sum_congr rfl fun l _ => by ring
+    simp only [e3]
+    rw [integral_sphereMeasure_dotProduct_mul]
+    simp only [dotProduct, sq]
   rw [integral_congr_ae e, integral_sub (integrable_finsetSum _ fun i _ => im i) iq,
     integral_finsetSum _ fun i _ => im i, integral_quadraticForm_sq hQ, ht]
   simp only [h3, ← Finset.mul_sum]

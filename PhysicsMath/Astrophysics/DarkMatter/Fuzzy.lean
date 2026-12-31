@@ -72,34 +72,6 @@ noncomputable def fuzzyJeansNumber (G ρ m ħ : ℝ) : ℝ := √√(16 * π * G
 
 variable {G ρ m ħ : ℝ} {q : Fin 3 → ℝ} {f g h : ℝ → ℝ}
 
-private theorem contDiff_time {n : ℕ∞ω} (hf : ContDiff ℝ n f) :
-    ContDiff ℝ n fun x : Event => f (x 0) :=
-  hf.comp (contDiff_apply ℝ (fun _ : Fin 4 => ℝ) 0)
-
-/-- The derivatives of `f(t) F(q·x)`. -/
-private theorem partialDeriv_amplitude {F : ℝ → ℝ} {F' : ℝ} {x : Event}
-    (hf : DifferentiableAt ℝ f (x 0))
-    (hF : HasDerivAt F F' (wavePhase q 0 x)) (c : Fin 4) :
-    partialDeriv c (fun y => f (y 0) * F (wavePhase q 0 y)) x
-      = (if c = 0 then deriv f (x 0) else 0) * F (wavePhase q 0 x)
-        + f (x 0) * (F' * wavePhase q 0 (Pi.single c 1)) := by
-  have h1 : DifferentiableAt ℝ (fun y : Event => f (y 0)) x :=
-    hf.comp x (differentiableAt_apply 0 x)
-  have h2 : DifferentiableAt ℝ (fun y => F (wavePhase q 0 y)) x :=
-    (hF.comp_hasFDerivAt x (wavePhase q 0).hasFDerivAt).differentiableAt
-  have h3 : partialDeriv c (fun y => f (y 0)) x = if c = 0 then deriv f (x 0) else 0 := by
-    have h4 : HasFDerivAt (fun y : Event => f (y 0)) (deriv f (x 0)
-        • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 4 => ℝ) 0) x :=
-      hf.hasDerivAt.comp_hasFDerivAt (f := fun y : Event => y 0) x
-        (hasFDerivAt_apply (𝕜 := ℝ) (0 : Fin 4) x)
-    rw [partialDeriv, h4.fderiv]
-    simp [Pi.single_apply, eq_comm]
-  have h5 : partialDeriv c (fun y => F (wavePhase q 0 y)) x
-      = F' * wavePhase q 0 (Pi.single c 1) := by
-    simpa using partialDeriv_wave hF 1 c
-  rw [partialDeriv_mul h1 h2, h3, h5]
-
-/-- The time derivative and the Laplacian of `f(t) cos(q·x)`. -/
 private theorem operators_waveDensity (hf : Differentiable ℝ f) (x : Event) :
     partialDeriv 0 (waveDensity q f) x = deriv f (x 0) * cos (wavePhase q 0 x)
       ∧ spatialLaplacian (waveDensity q f) x
@@ -107,7 +79,7 @@ private theorem operators_waveDensity (hf : Differentiable ℝ f) (x : Event) :
   have h0 : ∀ (y : Event) (c : Fin 4), partialDeriv c (waveDensity q f) y
       = (if c = 0 then deriv f (y 0) else 0) * cos (wavePhase q 0 y)
         + f (y 0) * (-sin (wavePhase q 0 y) * wavePhase q 0 (Pi.single c 1)) := fun y c =>
-    partialDeriv_amplitude (hf _) (hasDerivAt_cos _) c
+    partialDeriv_time_mul_wave (hf _) (hasDerivAt_cos _) c
   refine ⟨by rw [h0, ite_eq_left rfl, wavePhase_single_zero]; ring, ?_⟩
   have h1 : ∀ i : Fin 3, partialDeriv i.succ (waveDensity q f)
       = fun y => (fun t => -(f t * q i)) (y 0) * sin (wavePhase q 0 y) := fun i => by
@@ -116,7 +88,7 @@ private theorem operators_waveDensity (hf : Differentiable ℝ f) (x : Event) :
     ring
   have h2 : ∀ i : Fin 3, partialDeriv i.succ (partialDeriv i.succ (waveDensity q f)) x
       = -(q i ^ 2 * f (x 0)) * cos (wavePhase q 0 x) := fun i => by
-    rw [h1, partialDeriv_amplitude (f := fun t => -(f t * q i)) ((hf _).mul_const _).fun_neg
+    rw [h1, partialDeriv_time_mul_wave (f := fun t => -(f t * q i)) ((hf _).mul_const _).fun_neg
       (hasDerivAt_sin _), ite_eq_right (Fin.succ_ne_zero i), wavePhase_single_succ]
     ring
   simp only [spatialLaplacian, h2, Finset.sum_mul, ← Finset.sum_neg_distrib]
@@ -168,19 +140,15 @@ theorem isLinearizedWave_wave_iff (hq : q ≠ 0) (hf : ContDiff ℝ 1 f) (hg : C
       exact eq_neg_of_add_eq_zero_left h3
   · intro H
     refine
-      { contDiff_re := (contDiff_time hf).mul contDiff_wavePhase.cos
-        contDiff_im := (contDiff_time hg).mul contDiff_wavePhase.cos
-        contDiff_potential := (contDiff_time hh).mul contDiff_wavePhase.cos
+      { contDiff_re := (hf.comp contDiff_time).mul contDiff_wavePhase.cos
+        contDiff_im := (hg.comp contDiff_time).mul contDiff_wavePhase.cos
+        contDiff_potential := (hh.comp contDiff_time).mul contDiff_wavePhase.cos
         imaginary := fun x => ?_
         real := fun x => ?_
         poisson := fun x => ?_ }
     · rw [← sub_eq_zero, e1, (H (x 0)).1, sub_self, zero_mul]
     · rw [← sub_eq_zero, e2, (H (x 0)).2.1, sub_self, zero_mul]
     · rw [← sub_eq_zero, e3, (H (x 0)).2.2, neg_add_cancel, neg_zero, zero_mul]
-
-private theorem sum_sq_pos (hq : q ≠ 0) : 0 < ∑ i, q i ^ 2 := by
-  obtain ⟨i, hi⟩ := Function.ne_iff.1 hq
-  exact Finset.sum_pos' (fun _ _ => sq_nonneg _) ⟨i, Finset.mem_univ i, sq_pos_iff.2 hi⟩
 
 /-- **The equation of the density amplitude of a solution**: `f'' = -ω² f`. -/
 theorem amplitude_deriv_deriv (hq : q ≠ 0) (hm : m ≠ 0) (hħ : ħ ≠ 0) (hf : ContDiff ℝ 1 f)

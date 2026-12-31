@@ -4,6 +4,7 @@ public import Mathlib.Analysis.Calculus.ContDiff.Deriv
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 public import PhysicsMath.CondensedMatter.BoseCondensate.GrossPitaevskii.Basic
 public import PhysicsMath.Mathematics.ComplexFields
+public import PhysicsMath.Mathematics.Tanhc
 
 /-!
 # Solitons of a condensate in one dimension
@@ -225,28 +226,15 @@ theorem solvesGrossPitaevskii_brightSoliton (hħ : 0 < ħ) (hm : 0 < m) (hg : g 
     rw [hκ, div_pow, mul_pow, h, abs_of_nonpos hg]
     field_simp
   rw [brightSoliton, ← hκ]
-  set C : ℝ → ℝ := fun ξ => Real.cosh (ξ * κ) with hC
-  set S : ℝ → ℝ := fun ξ => Real.sinh (ξ * κ) with hS
+  set C : ℝ → ℝ := fun ξ => Real.cosh (κ * ξ) with hC
   have hC0 : ∀ ξ, C ξ ≠ 0 := fun ξ => (Real.cosh_pos _).ne'
-  have hx : ∀ ξ : ℝ, HasDerivAt (fun s : ℝ => s * κ) κ ξ := fun ξ => by
-    simpa using (hasDerivAt_id ξ).mul_const κ
-  have hCd : ∀ ξ, HasDerivAt C (S ξ * κ) ξ := fun ξ => (hx ξ).cosh
-  have hSd : ∀ ξ, HasDerivAt S (C ξ * κ) ξ := fun ξ => (hx ξ).sinh
-  have h1 : ∀ ξ, HasDerivAt (fun s => a * (C s)⁻¹) (-(a * κ * S ξ / C ξ ^ 2)) ξ := by
-    intro ξ
-    refine (((hCd ξ).fun_inv (hC0 ξ)).const_mul a).congr_deriv ?_
-    ring
-  have h2 : ∀ ξ, HasDerivAt (fun s => -(a * κ * S s / C s ^ 2))
-      (a * κ ^ 2 * (C ξ)⁻¹ * (1 - 2 * (C ξ)⁻¹ ^ 2)) ξ := by
-    intro ξ
-    refine ((((hSd ξ).const_mul (a * κ)).fun_div ((hCd ξ).fun_pow 2)
-      (pow_ne_zero 2 (hC0 ξ))).fun_neg).congr_deriv ?_
-    have hsq : S ξ ^ 2 = C ξ ^ 2 - 1 := Real.sinh_sq _
-    have := hC0 ξ
-    field_simp
-    push_cast
-    linear_combination (2 * a * κ ^ 2 * C ξ) * hsq
-  have hCc : Continuous C := Real.continuous_cosh.comp (continuous_id.mul continuous_const)
+  simp only [mul_comm _ κ]
+  have h1 : ∀ ξ, HasDerivAt (fun s => a * (C s)⁻¹) (-(a * κ * Real.tanh (κ * ξ) * (C ξ)⁻¹)) ξ :=
+    hasDerivAt_mul_inv_cosh_mul a κ
+  have h2 : ∀ ξ, HasDerivAt (fun s => -(a * κ * Real.tanh (κ * s) * (C s)⁻¹))
+      (a * κ ^ 2 * (C ξ)⁻¹ * (1 - 2 * (C ξ)⁻¹ ^ 2)) ξ :=
+    hasDerivAt_deriv_mul_inv_cosh_mul a κ
+  have hCc : Continuous C := Real.continuous_cosh.comp (continuous_const.mul continuous_id)
   have h3 : Continuous fun ξ => ((a * κ ^ 2 * (C ξ)⁻¹ * (1 - 2 * (C ξ)⁻¹ ^ 2) : ℝ) : ℂ) :=
     Complex.continuous_ofReal.comp ((continuous_const.mul (hCc.inv₀ hC0)).mul
       (continuous_const.sub (continuous_const.mul ((hCc.inv₀ hC0).pow 2))))
@@ -256,7 +244,7 @@ theorem solvesGrossPitaevskii_brightSoliton (hħ : 0 < ħ) (hm : 0 < m) (hg : g 
   have hm' : (m : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hm.ne'
   have hC' : (C ξ : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 (hC0 ξ)
   have hgc : (ħ : ℂ) ^ 2 * κ ^ 2 = -(m * g * a ^ 2) := by exact_mod_cast hκ2
-  have hCξ : Real.cosh (ξ * κ) = C ξ := by rw [hC]
+  have hCξ : Real.cosh (κ * ξ) = C ξ := by rw [hC]
   simp only [hCξ]
   rw [Complex.norm_real, Real.norm_eq_abs, sq_abs, abs_of_nonpos hg]
   push_cast

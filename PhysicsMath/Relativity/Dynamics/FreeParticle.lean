@@ -41,9 +41,10 @@ namespace PhysicsMath.Relativity.Dynamics
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
-/-- The Lagrangian `L = -m c² √(1 - ‖v‖²/c²)` of a **free relativistic particle** of mass `m > 0`,
-where `c > 0` is the speed of light. Its domain consists of the states slower than light. -/
-noncomputable def freeParticle (m c : ℝ) (_hm : 0 < m) (_hc : 0 < c) : Lagrangian E where
+/-- The Lagrangian `L = -m c² √(1 - ‖v‖²/c²)` of a **free relativistic particle** of mass `m`,
+where `c` is the speed of light; physically `m > 0` and `c > 0`. Its domain consists of the states
+slower than light. -/
+noncomputable def freeParticle (m c : ℝ) : Lagrangian E where
   toFun := fun _ _ v => kineticLagrangian m c v
   domain := {p | ‖p.2.2‖ < c}
   isOpen_domain := isOpen_lt (continuous_norm.comp (continuous_snd.comp continuous_snd))
@@ -51,20 +52,21 @@ noncomputable def freeParticle (m c : ℝ) (_hm : 0 < m) (_hc : 0 < c) : Lagrang
   contDiffOn :=
     (contDiffOn_kineticLagrangian m).comp contDiff_snd.snd.contDiffOn fun _ hp => hp
 
-variable {m c : ℝ} {hm : 0 < m} {hc : 0 < c} {v : E}
+variable {m c : ℝ} {v : E}
 
 /-- The momentum of the free particle is `γ m v`, seen as a covector. -/
 theorem momentum_freeParticle (t : ℝ) (x : E) (hv : ‖v‖ < c) :
-    (freeParticle m c hm hc).momentum t x v = innerSL ℝ (relativisticMomentum m c v) :=
+    (freeParticle m c).momentum t x v = innerSL ℝ (relativisticMomentum m c v) :=
   (hasFDerivAt_kineticLagrangian m hv).fderiv
 
 /-- A free particle experiences no force. -/
-theorem force_freeParticle (t : ℝ) (x v : E) : (freeParticle m c hm hc).force t x v = 0 :=
+theorem force_freeParticle (t : ℝ) (x v : E) : (freeParticle m c).force t x v = 0 :=
   fderiv_const_apply _
 
 /-- **The energy of a free relativistic particle** is `γ m c²`. -/
 theorem energyFunction_freeParticle (t : ℝ) (x : E) (hv : ‖v‖ < c) :
-    (freeParticle m c hm hc).energyFunction t x v = gamma c v * m * c ^ 2 := by
+    (freeParticle m c).energyFunction t x v = gamma c v * m * c ^ 2 := by
+  have hc : c ≠ 0 := ((norm_nonneg v).trans_lt hv).ne'
   have h := one_sub_sq_div_pos hv
   have hr : √(1 - ‖v‖ ^ 2 / c ^ 2) ≠ 0 := (Real.sqrt_pos.2 h).ne'
   rw [Lagrangian.energyFunction, momentum_freeParticle t x hv, innerSL_apply_apply,
@@ -82,13 +84,13 @@ theorem energyFunction_freeParticle (t : ℝ) (x : E) (hv : ‖v‖ < c) :
 
 /-- **Energy–momentum relation** `E² = (‖p‖ c)² + (m c²)²` of the free particle. -/
 theorem energyFunction_freeParticle_sq (t : ℝ) (x : E) (hv : ‖v‖ < c) :
-    (freeParticle m c hm hc).energyFunction t x v ^ 2
+    (freeParticle m c).energyFunction t x v ^ 2
       = (‖relativisticMomentum m c v‖ * c) ^ 2 + (m * c ^ 2) ^ 2 := by
   rw [energyFunction_freeParticle t x hv, energy_sq m hv]
 
 /-- **Rest energy**: a particle at rest has the energy `m c²`. -/
-theorem energyFunction_freeParticle_zero (t : ℝ) (x : E) :
-    (freeParticle m c hm hc).energyFunction t x 0 = m * c ^ 2 := by
+theorem energyFunction_freeParticle_zero (hc : 0 < c) (t : ℝ) (x : E) :
+    (freeParticle m c).energyFunction t x 0 = m * c ^ 2 := by
   rw [energyFunction_freeParticle t x (by simpa using hc), gamma_zero, one_mul]
 
 end PhysicsMath.Relativity.Dynamics

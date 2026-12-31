@@ -29,8 +29,8 @@ noncomputable def halfVelocity : EuclideanSpace ℝ (Fin 3) := EuclideanSpace.si
 
 /-- Uniform motion with half the speed of light is stationary. -/
 theorem isStationary_halfLightSpeed :
-    IsStationary (freeParticle 1 1 one_pos one_pos) fun t : ℝ => t • halfVelocity := by
-  refine isStationary_freeParticle_iff_uniform.2 ⟨0, halfVelocity, ?_, by simp⟩
+    IsStationary (freeParticle 1 1) fun t : ℝ => t • halfVelocity := by
+  refine (isStationary_freeParticle_iff_uniform one_ne_zero).2 ⟨0, halfVelocity, ?_, by simp⟩
   rw [halfVelocity, PiLp.norm_single]
   norm_num
 

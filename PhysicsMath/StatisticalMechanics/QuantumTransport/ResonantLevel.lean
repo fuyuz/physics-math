@@ -26,7 +26,8 @@ The stationary Schrödinger equation of the tight-binding chain; the hoppings an
 describe the system.
 
 Not covered: energies outside the band, bound states, waves from the right, more than one level,
-interactions (Coulomb blockade).
+interactions (the Coulomb blockade, without coherent transport, is in
+`CondensedMatter/CoulombBlockade/`).
 
 ## Main definitions
 - `IsBondChainSolution τ e E ψ`, `IsResonantScattering`, `resonanceWidth`, `resonanceDetuning`

@@ -35,24 +35,24 @@ open PhysicsMath.ClassicalMechanics PhysicsMath.ClassicalMechanics.Lagrangian
 namespace PhysicsMath.Relativity.Dynamics
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-variable {m c : ℝ} {hm : 0 < m} {hc : 0 < c} {x : ℝ → E}
+variable {m c : ℝ} {x : ℝ → E}
 
 /-- **The free relativistic particle moves with constant velocity**: a path is stationary if and
 only if it is `C²`, stays below the speed of light and has the same velocity at all times. -/
-theorem isStationary_freeParticle_iff :
-    IsStationary (freeParticle m c hm hc) x ↔
+theorem isStationary_freeParticle_iff (hm : m ≠ 0) :
+    IsStationary (freeParticle m c) x ↔
       ContDiff ℝ 2 x ∧ (∀ t, ‖deriv x t‖ < c) ∧ ∀ s t, deriv x s = deriv x t := by
   rw [isStationary_iff_solvesEulerLagrange]
   constructor
   · intro h
     have hlt : ∀ t, ‖deriv x t‖ < c := h.mem_domain
-    refine ⟨h.contDiff, hlt, fun s t => relativisticMomentum_inj hm.ne' (hlt s) (hlt t) ?_⟩
+    refine ⟨h.contDiff, hlt, fun s t => relativisticMomentum_inj hm (hlt s) (hlt t) ?_⟩
     have hp := differentiable_relativisticMomentum_comp m h.contDiff.differentiable_deriv_two
       hlt
     have hzero (t : ℝ) : deriv (fun s => relativisticMomentum m c (deriv x s)) t = 0 := by
       have h1 := (innerSL ℝ (E := E)).hasFDerivAt.comp_hasDerivAt t (hp t).hasDerivAt
       have h2 := h.equation t
-      simp only [fun s => momentum_freeParticle (hm := hm) (hc := hc) s (x s) (hlt s),
+      simp only [fun s => momentum_freeParticle (m := m) (c := c) s (x s) (hlt s),
         force_freeParticle] at h2
       have h3 := DFunLike.congr_fun (h1.unique h2)
         (deriv (fun s => relativisticMomentum m c (deriv x s)) t)
@@ -61,7 +61,7 @@ theorem isStationary_freeParticle_iff :
     exact is_const_of_deriv_eq_zero hp hzero s t
   · rintro ⟨hx, hlt, hconst⟩
     refine ⟨hx, hlt, fun t => ?_⟩
-    have heq : (fun s => (freeParticle m c hm hc).momentum s (x s) (deriv x s))
+    have heq : (fun s => (freeParticle m c).momentum s (x s) (deriv x s))
         = fun _ => innerSL ℝ (relativisticMomentum m c (deriv x 0)) := funext fun s => by
       rw [momentum_freeParticle s (x s) (hlt s), hconst s 0]
     rw [heq, force_freeParticle]
@@ -69,10 +69,10 @@ theorem isStationary_freeParticle_iff :
 
 /-- The stationary paths of the free relativistic particle are exactly the uniform motions
 `x(t) = x₀ + t v₀` slower than light. -/
-theorem isStationary_freeParticle_iff_uniform :
-    IsStationary (freeParticle m c hm hc) x ↔
+theorem isStationary_freeParticle_iff_uniform (hm : m ≠ 0) :
+    IsStationary (freeParticle m c) x ↔
       ∃ x₀ v₀ : E, ‖v₀‖ < c ∧ x = fun t => x₀ + t • v₀ := by
-  rw [isStationary_freeParticle_iff]
+  rw [isStationary_freeParticle_iff hm]
   constructor
   · rintro ⟨hx, hlt, hconst⟩
     refine ⟨x 0, deriv x 0, hlt 0, funext fun t => ?_⟩
@@ -93,10 +93,10 @@ theorem isStationary_freeParticle_iff_uniform :
 /-- **Conservation of momentum**: along a stationary path `γ m v` is the same at any two times. It
 follows from the invariance of `L` under translations. -/
 theorem momentum_eq_of_isStationary_freeParticle
-    (hx : IsStationary (freeParticle m c hm hc) x) (t₁ t₂ : ℝ) :
+    (hx : IsStationary (freeParticle m c) x) (t₁ t₂ : ℝ) :
     relativisticMomentum m c (deriv x t₁) = relativisticMomentum m c (deriv x t₂) := by
   refine ext_inner_right ℝ fun e => ?_
-  have h := momentum_apply_eq_of_translation_invariant (L := freeParticle m c hm hc) (e := e)
+  have h := momentum_apply_eq_of_translation_invariant (L := freeParticle m c) (e := e)
     (fun _ _ _ _ _ _ => rfl) hx.solvesEulerLagrange t₁ t₂
   rw [momentum_freeParticle _ _ (hx.mem_domain t₁),
     momentum_freeParticle _ _ (hx.mem_domain t₂)] at h
@@ -105,9 +105,9 @@ theorem momentum_eq_of_isStationary_freeParticle
 /-- **Conservation of energy**: along a stationary path `γ m c²` is the same at any two times. It
 follows from the invariance of `L` under time translations. -/
 theorem energy_eq_of_isStationary_freeParticle
-    (hx : IsStationary (freeParticle m c hm hc) x) (t₁ t₂ : ℝ) :
+    (hx : IsStationary (freeParticle m c) x) (t₁ t₂ : ℝ) :
     gamma c (deriv x t₁) * m * c ^ 2 = gamma c (deriv x t₂) * m * c ^ 2 := by
-  have h := energyFunction_eq (L := freeParticle m c hm hc) (fun _ _ _ _ _ _ => rfl)
+  have h := energyFunction_eq (L := freeParticle m c) (fun _ _ _ _ _ _ => rfl)
     hx.solvesEulerLagrange t₁ t₂
   rwa [energyFunction_freeParticle _ _ (hx.mem_domain t₁),
     energyFunction_freeParticle _ _ (hx.mem_domain t₂)] at h

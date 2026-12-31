@@ -246,6 +246,114 @@ private theorem sq_mul_le_bidiagonalDet (hh : 0 < h) (hlt : h < J) (N : ℕ) (t 
   field_simp
   ring
 
+/-- The scale `s = h^(N+1) t / J^N` on which the determinants vary tends to zero. -/
+private theorem tendsto_criticalScale (hh : 0 < h) (hlt : h < J) (t : ℝ) :
+    Tendsto (fun N => h ^ (N + 1) / J ^ N * t) atTop (𝓝 0) := by
+  have hJ : 0 < J := hh.trans hlt
+  have h1 := ((tendsto_pow_atTop_nhds_zero_of_lt_one (div_nonneg hh.le hJ.le)
+    ((div_lt_one hJ).mpr hlt)).const_mul h).mul_const t
+  rw [mul_zero, zero_mul] at h1
+  refine h1.congr fun N => ?_
+  rw [div_pow, pow_succ']
+  ring
+
+/-- `(x₊ / J²)^N → 1` on that scale, because `N s² → 0`. -/
+private theorem tendsto_rootP_div_pow (hh : 0 < h) (hlt : h < J) (t : ℝ) :
+    Tendsto (fun N => (rootP h J (h ^ (N + 1) / J ^ N * t) / J ^ 2) ^ (N + 1)) atTop (𝓝 1) := by
+  have hJ : 0 < J := hh.trans hlt
+  have hJh : 0 < J ^ 2 - h ^ 2 := sub_pos.mpr (pow_lt_pow_left₀ hlt hh.le two_ne_zero)
+  set s : ℕ → ℝ := fun N => h ^ (N + 1) / J ^ N * t with hs
+  change Tendsto (fun N => (rootP h J (s N) / J ^ 2) ^ (N + 1)) atTop (𝓝 1)
+  have hxplim : Tendsto (fun N => rootP h J (s N)) atTop (𝓝 (J ^ 2)) := by
+    have hxp0 : rootP h J 0 = J ^ 2 := by
+      rw [rootP, recDisc_zero hh hlt]
+      ring
+    have hxpc : Continuous (rootP h J) := by
+      unfold rootP recDisc
+      fun_prop
+    exact hxp0 ▸ (hxpc.tendsto 0).comp (tendsto_criticalScale hh hlt t)
+  have hNs : Tendsto (fun N : ℕ => (N + 1 : ℕ) * s N ^ 2) atTop (𝓝 0) := by
+    have h1 := ((tendsto_self_mul_const_pow_of_lt_one (r := (h / J) ^ 2) (sq_nonneg _)
+      (pow_lt_one₀ (div_nonneg hh.le hJ.le) ((div_lt_one hJ).mpr hlt)
+        two_ne_zero)).comp (tendsto_add_atTop_nat 1)).const_mul (J ^ 2 * t ^ 2)
+    rw [mul_zero] at h1
+    refine h1.congr fun N => ?_
+    have e : s N ^ 2 = J ^ 2 * t ^ 2 * ((h / J) ^ 2) ^ (N + 1) := by
+      have e' : s N = J * t * (h / J) ^ (N + 1) := by
+        simp only [hs]
+        rw [div_pow, pow_succ J]
+        have := (pow_pos hJ N).ne'
+        field_simp
+      rw [e', ← pow_mul, mul_comm 2, pow_mul]
+      ring
+    rw [Function.comp_apply, e]
+    ring
+  have hy : Tendsto (fun N : ℕ => (N + 1 : ℕ) * ((rootP h J (s N) - J ^ 2) / J ^ 2))
+      atTop (𝓝 0) := by
+    have h1 := hNs.mul (hxplim.div ((hxplim.sub_const (h ^ 2)).mul_const (J ^ 2))
+      (mul_ne_zero hJh.ne' (pow_ne_zero 2 hJ.ne')))
+    rw [zero_mul] at h1
+    refine h1.congr fun N => ?_
+    have e : rootP h J (s N) - J ^ 2
+        = s N ^ 2 * rootP h J (s N) / (rootP h J (s N) - h ^ 2) := by
+      rw [eq_div_iff (rootP_sub_sq_pos hh hlt _).ne']
+      exact rootP_gap h J _
+    rw [Pi.div_apply, e, div_mul_eq_div_div]
+    ring
+  have hexp := (Real.continuous_exp.tendsto 0).comp hy
+  rw [exp_zero] at hexp
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hexp
+    (fun N => ?_) fun N => ?_
+  · exact one_le_pow₀ ((one_le_div (pow_pos hJ 2)).mpr (sq_le_rootP hh hlt _))
+  · rw [Function.comp_apply, exp_natCast_mul]
+    refine pow_le_pow_left₀ (div_nonneg (rootP_pos hh hlt _).le (sq_nonneg J)) ?_ _
+    have e : rootP h J (s N) / J ^ 2 = (rootP h J (s N) - J ^ 2) / J ^ 2 + 1 := by
+      have := (pow_pos hJ 2).ne'
+      field_simp
+      ring
+    rw [e]
+    exact add_one_le_exp _
+
+/-- The rescaled determinant on that scale, through the roots `x₊` and `x₋`. -/
+private theorem bidiagonalDet_div_pow_eq (hh : 0 < h) (hlt : h < J) (t : ℝ) (N : ℕ) {s : ℝ}
+    (hs : s = h ^ (N + 1) / J ^ N * t) :
+    bidiagonalDet h J s (N + 1) / h ^ (2 * (N + 1))
+      = (t ^ 2 * J ^ 2 * rootP h J s / ((rootP h J s - h ^ 2) * recDisc h J s))
+          * (rootP h J s / J ^ 2) ^ (N + 1)
+        + (J ^ 2 - rootM h J s) / recDisc h J s * ((rootP h J s / J ^ 2) ^ (N + 1))⁻¹ := by
+  have hJ : 0 < J := hh.trans hlt
+  have hr := recDisc_pos hh hlt s
+  have hxp := rootP_pos hh hlt s
+  have hxph := rootP_sub_sq_pos hh hlt s
+  have hg : rootP h J s - J ^ 2 = s ^ 2 * rootP h J s / (rootP h J s - h ^ 2) := by
+    rw [eq_div_iff hxph.ne']
+    exact rootP_gap h J s
+  have hxm : rootM h J s = (h * J) ^ 2 / rootP h J s := by
+    rw [eq_div_iff hxp.ne', mul_comm]
+    exact rootP_mul_rootM h J s
+  have h2 : bidiagonalDet h J s (N + 1)
+      = ((rootP h J s - J ^ 2) * rootP h J s ^ (N + 1)
+        + (J ^ 2 - rootM h J s) * rootM h J s ^ (N + 1)) / recDisc h J s := by
+    rw [← recDisc_mul_bidiagonalDet h J s (N + 1), mul_div_cancel_left₀ _ hr.ne']
+  have h3 : rootM h J s ^ (N + 1)
+      = h ^ (2 * (N + 1)) * ((rootP h J s / J ^ 2) ^ (N + 1))⁻¹ := by
+    rw [pow_mul, ← inv_pow, ← mul_pow, inv_div, hxm]
+    congr 1
+    ring
+  have h4 : s ^ 2 = h ^ (2 * (N + 1)) * (t ^ 2 * J ^ 2 / (J ^ 2) ^ (N + 1)) := by
+    rw [hs]
+    have := (pow_pos hJ N).ne'
+    rw [show (h ^ (2 * (N + 1))) = (h ^ (N + 1)) ^ 2 by rw [← pow_mul, mul_comm],
+      pow_succ (J ^ 2), ← pow_mul J 2 N, mul_comm 2 N, pow_mul J N 2]
+    field_simp
+  have h5 : h ^ (2 * (N + 1)) ≠ 0 := (pow_pos hh _).ne'
+  rw [h2, hg, h3, h4, div_pow (rootP h J s)]
+  have := hr.ne'
+  have := hxph.ne'
+  have := (pow_pos hxp (N + 1)).ne'
+  have := (pow_pos (pow_pos hJ 2) (N + 1)).ne'
+  field_simp
+
 /-- The pointwise limit of the integrand. -/
 private theorem tendsto_div_bidiagonalDet (hh : 0 < h) (hlt : h < J) (t : ℝ) :
     Tendsto (fun N => h ^ (2 * (N + 1))
@@ -256,16 +364,8 @@ private theorem tendsto_div_bidiagonalDet (hh : 0 < h) (hlt : h < J) (t : ℝ) :
   set r : ℝ → ℝ := recDisc h J with hr
   set xp : ℝ → ℝ := rootP h J with hxp
   set xm : ℝ → ℝ := rootM h J with hxm
-  set κ : ℕ → ℝ := fun N => h ^ (N + 1) / J ^ N with hκ
-  change Tendsto (fun N => h ^ (2 * (N + 1)) / bidiagonalDet h J (κ N * t) (N + 1)) atTop _
-  have hrpos : ∀ s, 0 < r s := recDisc_pos hh hlt
-  have hbin : ∀ s n, r s * bidiagonalDet h J s n
-      = (xp s - J ^ 2) * xp s ^ n + (J ^ 2 - xm s) * xm s ^ n := recDisc_mul_bidiagonalDet h J
-  have hprod : ∀ s, xp s * xm s = (h * J) ^ 2 := rootP_mul_rootM h J
-  have hxpJ' : ∀ s, J ^ 2 ≤ xp s := sq_le_rootP hh hlt
-  have hxp_pos : ∀ s, 0 < xp s := rootP_pos hh hlt
-  have hxph : ∀ s, 0 < xp s - h ^ 2 := rootP_sub_sq_pos hh hlt
-  have hgap : ∀ s, (xp s - J ^ 2) * (xp s - h ^ 2) = s ^ 2 * xp s := rootP_gap h J
+  set s : ℕ → ℝ := fun N => h ^ (N + 1) / J ^ N * t with hs
+  change Tendsto (fun N => h ^ (2 * (N + 1)) / bidiagonalDet h J (s N) (N + 1)) atTop _
   have hr0 : r 0 = J ^ 2 - h ^ 2 := recDisc_zero hh hlt
   have hxp0 : xp 0 = J ^ 2 := by
     change (h ^ 2 + J ^ 2 + 0 ^ 2 + r 0) / 2 = J ^ 2
@@ -275,18 +375,7 @@ private theorem tendsto_div_bidiagonalDet (hh : 0 < h) (hlt : h < J) (t : ℝ) :
     change (h ^ 2 + J ^ 2 + 0 ^ 2 - r 0) / 2 = h ^ 2
     rw [hr0]
     ring
-  have hκlim : Tendsto κ atTop (𝓝 0) := by
-    have h1 := ((tendsto_pow_atTop_nhds_zero_of_lt_one (div_nonneg hh.le hJ.le)
-      ((div_lt_one hJ).mpr hlt)).const_mul h)
-    rw [mul_zero] at h1
-    refine h1.congr fun N => ?_
-    simp only [hκ]
-    rw [div_pow, pow_succ']
-    ring
-  set s : ℕ → ℝ := fun N => κ N * t with hs
-  have hslim : Tendsto s atTop (𝓝 0) := by
-    have := hκlim.mul_const t
-    rwa [zero_mul] at this
+  have hslim : Tendsto s atTop (𝓝 0) := tendsto_criticalScale hh hlt t
   have hrc : Continuous r := by
     change Continuous fun s => √(((h - J) ^ 2 + s ^ 2) * ((h + J) ^ 2 + s ^ 2))
     fun_prop
@@ -302,82 +391,13 @@ private theorem tendsto_div_bidiagonalDet (hh : 0 < h) (hlt : h < J) (t : ℝ) :
     hxm0 ▸ (hxmc.tendsto 0).comp hslim
   have hrlim : Tendsto (fun N => r (s N)) atTop (𝓝 (J ^ 2 - h ^ 2)) :=
     hr0 ▸ (hrc.tendsto 0).comp hslim
-  -- `(x₊ / J²)^N → 1` because `N s_N² → 0`
-  have hNs : Tendsto (fun N : ℕ => (N + 1 : ℕ) * s N ^ 2) atTop (𝓝 0) := by
-    have h1 := ((tendsto_self_mul_const_pow_of_lt_one (r := (h / J) ^ 2) (sq_nonneg _)
-      (pow_lt_one₀ (div_nonneg hh.le hJ.le) ((div_lt_one hJ).mpr hlt)
-        two_ne_zero)).comp (tendsto_add_atTop_nat 1)).const_mul (J ^ 2 * t ^ 2)
-    rw [mul_zero] at h1
-    refine h1.congr fun N => ?_
-    have e : s N ^ 2 = J ^ 2 * t ^ 2 * ((h / J) ^ 2) ^ (N + 1) := by
-      have e' : s N = J * t * (h / J) ^ (N + 1) := by
-        simp only [hs, hκ]
-        rw [div_pow, pow_succ J]
-        have := (pow_pos hJ N).ne'
-        field_simp
-      rw [e', ← pow_mul, mul_comm 2, pow_mul]
-      ring
-    rw [Function.comp_apply, e]
-    ring
-  have hpow : Tendsto (fun N => (xp (s N) / J ^ 2) ^ (N + 1)) atTop (𝓝 1) := by
-    have hy : Tendsto (fun N : ℕ => (N + 1 : ℕ) * ((xp (s N) - J ^ 2) / J ^ 2))
-        atTop (𝓝 0) := by
-      have h1 := hNs.mul (hxplim.div ((hxplim.sub_const (h ^ 2)).mul_const (J ^ 2))
-        (mul_ne_zero hJh.ne' (pow_ne_zero 2 hJ.ne')))
-      rw [zero_mul] at h1
-      refine h1.congr fun N => ?_
-      have e : xp (s N) - J ^ 2 = s N ^ 2 * xp (s N) / (xp (s N) - h ^ 2) := by
-        rw [eq_div_iff (hxph _).ne']
-        exact hgap _
-      rw [Pi.div_apply, e, div_mul_eq_div_div]
-      ring
-    have hexp := (Real.continuous_exp.tendsto 0).comp hy
-    rw [exp_zero] at hexp
-    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hexp
-      (fun N => ?_) fun N => ?_
-    · exact one_le_pow₀ ((one_le_div (pow_pos hJ 2)).mpr (hxpJ' _))
-    · rw [Function.comp_apply, exp_natCast_mul]
-      refine pow_le_pow_left₀ (div_nonneg (hxp_pos _).le (sq_nonneg J)) ?_ _
-      have e : xp (s N) / J ^ 2 = (xp (s N) - J ^ 2) / J ^ 2 + 1 := by
-        have := (pow_pos hJ 2).ne'
-        field_simp
-        ring
-      rw [e]
-      exact add_one_le_exp _
+  have hpow : Tendsto (fun N => (xp (s N) / J ^ 2) ^ (N + 1)) atTop (𝓝 1) :=
+    tendsto_rootP_div_pow hh hlt t
   have hD : ∀ N, bidiagonalDet h J (s N) (N + 1) / h ^ (2 * (N + 1))
       = (t ^ 2 * J ^ 2 * xp (s N) / ((xp (s N) - h ^ 2) * r (s N)))
           * (xp (s N) / J ^ 2) ^ (N + 1)
-        + (J ^ 2 - xm (s N)) / r (s N) * ((xp (s N) / J ^ 2) ^ (N + 1))⁻¹ := by
-    intro N
-    have h1 := hbin (s N) (N + 1)
-    have hg : xp (s N) - J ^ 2 = s N ^ 2 * xp (s N) / (xp (s N) - h ^ 2) := by
-      rw [eq_div_iff (hxph _).ne']
-      exact hgap _
-    have hxm' : xm (s N) = (h * J) ^ 2 / xp (s N) := by
-      rw [eq_div_iff (hxp_pos _).ne', mul_comm]
-      exact hprod _
-    have h2 : bidiagonalDet h J (s N) (N + 1)
-        = ((xp (s N) - J ^ 2) * xp (s N) ^ (N + 1)
-          + (J ^ 2 - xm (s N)) * xm (s N) ^ (N + 1)) / r (s N) := by
-      rw [← h1, mul_div_cancel_left₀ _ (hrpos _).ne']
-    have h3 : xm (s N) ^ (N + 1)
-        = h ^ (2 * (N + 1)) * ((xp (s N) / J ^ 2) ^ (N + 1))⁻¹ := by
-      rw [pow_mul, ← inv_pow, ← mul_pow, inv_div, hxm']
-      congr 1
-      ring
-    have h4 : s N ^ 2 = h ^ (2 * (N + 1)) * (t ^ 2 * J ^ 2 / (J ^ 2) ^ (N + 1)) := by
-      simp only [hs, hκ]
-      have := (pow_pos hJ N).ne'
-      rw [show (h ^ (2 * (N + 1))) = (h ^ (N + 1)) ^ 2 by rw [← pow_mul, mul_comm],
-        pow_succ (J ^ 2), ← pow_mul J 2 N, mul_comm 2 N, pow_mul J N 2]
-      field_simp
-    have h5 : h ^ (2 * (N + 1)) ≠ 0 := (pow_pos hh _).ne'
-    rw [h2, hg, h3, h4, div_pow (xp (s N))]
-    have := (hrpos (s N)).ne'
-    have := (hxph (s N)).ne'
-    have := (pow_pos (hxp_pos (s N)) (N + 1)).ne'
-    have := (pow_pos (pow_pos hJ 2) (N + 1)).ne'
-    field_simp
+        + (J ^ 2 - xm (s N)) / r (s N) * ((xp (s N) / J ^ 2) ^ (N + 1))⁻¹ := fun N =>
+    bidiagonalDet_div_pow_eq hh hlt t N rfl
   have h1 : Tendsto (fun N => bidiagonalDet h J (s N) (N + 1) / h ^ (2 * (N + 1))) atTop
       (𝓝 ((t ^ 2 * J ^ 2 * J ^ 2 / ((J ^ 2 - h ^ 2) * (J ^ 2 - h ^ 2))) * 1
         + (J ^ 2 - h ^ 2) / (J ^ 2 - h ^ 2) * (1 : ℝ)⁻¹)) := by

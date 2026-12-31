@@ -9,9 +9,9 @@ public import PhysicsMath.StatisticalMechanics.LinearResponse.Evolution
 /-!
 # The propagator as a function of a parameter of the Hamiltonian
 
-The Hamiltonian `H(x, t)` depends on a parameter `x`, for instance on the crystal momentum. Then the
-propagator `U_x(t)` depends on `x` continuously, and differentiably if `H` is continuously
-differentiable:
+The Hamiltonian `H(x, t)` depends on a parameter `x`, for instance on the crystal momentum. If `H`
+is continuously differentiable, then the propagator `U_x(t)` depends on `x` continuously and
+differentiably:
 
 `∂_x U(t) = U(t) ∫₀ᵗ U(s)† (-(i/ħ) ∂_x H(x, s)) U(s) ds`.
 

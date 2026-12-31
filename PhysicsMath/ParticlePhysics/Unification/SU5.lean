@@ -36,7 +36,8 @@ a model. For `sin² θ_W`: that the gauge fields of `SU(2)` and `U(1)` couple wi
 
 ## Not covered
 The masses of the fermions and right-handed neutrinos. The breaking of `SU(5)` by an adjoint Higgs
-field and its additional gauge bosons are in `BaryonNumber/GrandUnification.lean`.
+field and its additional gauge bosons are in `BaryonNumber/HeavyBosons.lean`, their couplings to
+the fermions in `BaryonNumber/GrandUnification.lean`.
 
 ## References
 - H. Georgi, S. L. Glashow, *Unity of all elementary-particle forces*, Phys. Rev. Lett. 32, 438
@@ -271,15 +272,6 @@ theorem generationSign_mul_self (x : Generation 3) :
   · exact one_mul 1
   · fin_cases a <;> simp [generationSign]
   · exact one_mul 1
-
-private theorem antisymmSquare_apply (M : CMatrix 5) (x y : OrderedPairs 5) :
-    antisymmSquare M x y
-      = M x.1.1 y.1.1 * (if x.1.2 = y.1.2 then 1 else 0)
-        + (if x.1.1 = y.1.1 then 1 else 0) * M x.1.2 y.1.2
-        - (M x.1.1 y.1.2 * (if x.1.2 = y.1.1 then 1 else 0)
-          + (if x.1.1 = y.1.2 then 1 else 0) * M x.1.2 y.1.1) := by
-  simp only [antisymmSquare, of_apply, Matrix.add_apply, kroneckerMap_apply]
-  simp only [Matrix.one_apply, Prod.fst_swap, Prod.snd_swap]
 
 /-- **One generation of the Standard Model is `5̄ ⊕ 10`**: the representation of
 `su(3) ⊕ su(2) ⊕ u(1)` obtained from `su(5)` is the one of the fields, with the hypercharges of

@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.AntisymmetricSum
 public import Mathlib.Analysis.Calculus.Deriv.Prod
 public import Mathlib.Analysis.SpecialFunctions.Complex.Arg
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
@@ -180,12 +181,13 @@ noncomputable def kuramotoPotential (ω : ι → ℝ) (K : ℝ) (x : ι → ℝ)
 /-- Symmetrization of a sum with antisymmetric coefficients. -/
 theorem sum_mul_sum_antisymm (a : ι → ℝ) {g : ι → ι → ℝ} (hg : ∀ i j, g j i = -g i j) :
     ∑ i, ∑ j, (a i - a j) * g i j = 2 * ∑ i, a i * ∑ j, g i j := by
-  have h : ∑ i, ∑ j, a j * g i j = -∑ i, ∑ j, a i * g i j := by
-    rw [Finset.sum_comm, ← Finset.sum_neg_distrib]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [← Finset.sum_neg_distrib]
-    exact Finset.sum_congr rfl fun j _ => by rw [hg, mul_neg]
-  simp only [sub_mul, Finset.sum_sub_distrib, h, sub_neg_eq_add, ← Finset.mul_sum, two_mul]
+  have h : ∑ i, ∑ j, (a i + a j) * g i j = 0 :=
+    Mathematics.sum_sum_antisymm (M := ℝ) _ fun i j => by rw [hg, mul_neg, add_comm]
+  have e : ∑ i, ∑ j, (a i - a j) * g i j
+      = 2 * (∑ i, a i * ∑ j, g i j) - ∑ i, ∑ j, (a i + a j) * g i j := by
+    simp only [Finset.mul_sum, ← Finset.sum_sub_distrib]
+    exact Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by ring
+  rw [e, h, sub_zero]
 
 /-- **The motion is a gradient flow**: the potential decreases at the rate `∑ i (θ i')²`. -/
 theorem IsKuramotoSolution.hasDerivAt_potential (h : IsKuramotoSolution ω K θ) (t : ℝ) :

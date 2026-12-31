@@ -69,11 +69,11 @@ def Blockaded (EC ng gL gR : ℝ) (n : ℤ) (μL μR : ℝ) : Prop :=
   gL * max 0 (-entryCost EC ng n μL) = 0 ∧ gL * max 0 (-exitCost EC ng n μL) = 0 ∧
     gR * max 0 (-entryCost EC ng n μR) = 0 ∧ gR * max 0 (-exitCost EC ng n μR) = 0
 
-private theorem mem_window_iff {g μ : ℝ} (hg : 0 < g) :
+private theorem mem_window_iff {g μ : ℝ} (hg : g ≠ 0) :
     (g * max 0 (-entryCost EC ng n μ) = 0 ∧ g * max 0 (-exitCost EC ng n μ) = 0) ↔
       μ ∈ Icc (chargingEnergy EC ng n - chargingEnergy EC ng (n - 1))
         (chargingEnergy EC ng (n + 1) - chargingEnergy EC ng n) := by
-  simp only [mul_eq_zero, hg.ne', false_or, max_eq_left_iff, neg_nonpos, entryCost, exitCost,
+  simp only [mul_eq_zero, hg, false_or, max_eq_left_iff, neg_nonpos, entryCost, exitCost,
     mem_Icc]
   constructor
   · rintro ⟨h1, h2⟩
@@ -82,7 +82,7 @@ private theorem mem_window_iff {g μ : ℝ} (hg : 0 < g) :
     exact ⟨by linarith, by linarith⟩
 
 /-- **The diamonds of the Coulomb blockade.** -/
-theorem blockaded_iff (hL : 0 < gL) (hR : 0 < gR) :
+theorem blockaded_iff (hL : gL ≠ 0) (hR : gR ≠ 0) :
     Blockaded EC ng gL gR n μL μR ↔
       μL ∈ Icc (chargingEnergy EC ng n - chargingEnergy EC ng (n - 1))
           (chargingEnergy EC ng (n + 1) - chargingEnergy EC ng n) ∧
@@ -90,7 +90,7 @@ theorem blockaded_iff (hL : 0 < gL) (hR : 0 < gR) :
           (chargingEnergy EC ng (n + 1) - chargingEnergy EC ng n) := by
   rw [Blockaded, ← and_assoc, mem_window_iff hL, mem_window_iff hR]
 
-private theorem blockaded_symm_iff (hL : 0 < gL) (hR : 0 < gR) (n : ℤ) (v : ℝ) :
+private theorem blockaded_symm_iff (hL : gL ≠ 0) (hR : gR ≠ 0) (n : ℤ) (v : ℝ) :
     Blockaded EC ng gL gR n (v / 2) (-(v / 2)) ↔
       |v| / 2 ≤ EC * (2 * (n - ng) + 1) ∧ |v| / 2 ≤ EC * (1 - 2 * (n - ng)) := by
   have h1 := chargingEnergy_add_one_sub EC ng n
@@ -107,7 +107,7 @@ private theorem blockaded_symm_iff (hL : 0 < gL) (hR : 0 < gR) (n : ℤ) (v : �
 
 /-- **The largest voltage without current** for the symmetric bias `μ_L = v/2 = -μ_R`:
 `2 E_C (1 - 2 |n_g - round n_g|)`. It is `2 E_C` for integer and `0` for half-integer `n_g`. -/
-theorem isGreatest_blockade_voltage (hEC : 0 < EC) (hL : 0 < gL) (hR : 0 < gR) (ng : ℝ) :
+theorem isGreatest_blockade_voltage (hEC : 0 < EC) (hL : gL ≠ 0) (hR : gR ≠ 0) (ng : ℝ) :
     IsGreatest {v | ∃ n, Blockaded EC ng gL gR n (v / 2) (-(v / 2))}
       (2 * EC * (1 - 2 * |ng - round ng|)) := by
   have hr := abs_sub_round ng
