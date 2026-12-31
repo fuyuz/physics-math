@@ -332,7 +332,8 @@ theorem spinSquare_eq (χ : Matrix (Fin 2) (Fin 2) ℂ) :
     ∑ i, spinTotal i (spinTotal i χ) = χ + χᵀ := by
   ext a b
   fin_cases a <;> fin_cases b <;>
-    simp [spinTotal, pauliSigma, Fin.sum_univ_three, Matrix.mul_apply, Fin.sum_univ_two] <;> ring_nf <;> simp [I_sq] <;> ring
+    simp [spinTotal, pauliSigma, Fin.sum_univ_three, Matrix.mul_apply, Fin.sum_univ_two] <;>
+      ring_nf <;> simp [I_sq] <;> ring
 
 /-- The amplitude `∑ χ_st v̄_t γ⁵ u_s` for the spin state `χ` of the pair at rest. -/
 noncomputable def annihilationOfState (m : ℝ) (χ : Matrix (Fin 2) (Fin 2) ℂ) : ℂ :=

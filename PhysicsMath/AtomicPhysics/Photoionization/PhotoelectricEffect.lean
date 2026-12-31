@@ -263,7 +263,8 @@ theorem isGoldenRate_photo_total_iff {α m a ω σ : ℝ} (hm : 0 < m) (ha : 0 <
   constructor <;> intro h <;> rw [h] <;> ring
 
 /-- **Below the threshold there is no electron**, at any intensity of the light. -/
-theorem isGoldenRate_photo_below {α m a ω : ℝ} (hm : 0 < m) (ha : 0 < a) (hω : ω - (2 * m * a ^ 2)⁻¹ < 0)
+theorem isGoldenRate_photo_below {α m a ω : ℝ} (hm : 0 < m) (ha : 0 < a)
+    (hω : ω - (2 * m * a ^ 2)⁻¹ < 0)
     (ε : Momentum) :
     IsGoldenRate 2 1 (ω - (2 * m * a ^ 2)⁻¹) (fun p : Momentum => ‖p‖ ^ 2 / (2 * m))
       (photoDensity α m ω a ε) 0 := by
