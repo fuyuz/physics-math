@@ -234,7 +234,7 @@ theorem HasCodeDistance.exists_recovery_one_qubit [Nonempty E] {P : QubitOp E}
 omit [Fintype E] in
 /-- A Pauli operator on at most two qubits is, up to a factor, a product of two Pauli operators on
 one qubit. -/
-private theorem exists_two_singles {S : Finset E} [Nonempty E] (hS : #S < 3) {a b : E → ZMod 2}
+theorem exists_two_singles {S : Finset E} [Nonempty E] (hS : #S < 3) {a b : E → ZMod 2}
     (ha : VanishesOn a S) (hb : VanishesOn b S) :
     ∃ q r : E, a = Pi.single q (a q) + Pi.single r (if q = r then 0 else a r)
       ∧ b = Pi.single q (b q) + Pi.single r (if q = r then 0 else b r) := by
