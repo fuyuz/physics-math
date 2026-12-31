@@ -16,7 +16,7 @@ assumption is used.
 - `wirtinger_periodic`
 
 ## References
-- G. H. Hardy, J. E. Littlewood, G. Pólya, *Inequalities* (1934), Theorem 258
+- G. H. Hardy, J. E. Littlewood, G. Pólya, *Inequalities* (1934)
 -/
 
 @[expose] public section

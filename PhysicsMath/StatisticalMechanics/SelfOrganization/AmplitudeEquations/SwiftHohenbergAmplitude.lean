@@ -20,8 +20,9 @@ Slightly above the onset of the Swift–Hohenberg equation `∂ₜu = εu - (1 +
 pattern `e^{ix}` has an amplitude that varies slowly, `A(X, T)` with `X = √ε x`, `T = εt`. The
 function
 `u = √ε (A e^{ix} + c.c.) - ε^{3/2} (A³ e^{3ix}/64 + c.c.)`
-satisfies the equation up to terms of order `ε²`, uniformly in `x` and `t`, exactly if `A` obeys
-`∂_T A = A + 4 ∂_X² A - 3 |A|² A`; for any other `A` the difference is of the order `ε^{3/2}`.
+satisfies the equation up to terms of order `ε²`, uniformly in `x` and `t`, if `A` obeys
+`∂_T A = A + 4 ∂_X² A - 3 |A|² A`. For other `A` there is in addition the term
+`ε^{3/2} 2 Re(D e^{ix})`, where `D` is the difference of the two sides of this equation.
 
 This is the **consistency** of the approximation: it does not say that solutions of the two
 equations stay close to each other (proved by Collet and Eckmann, not covered here).

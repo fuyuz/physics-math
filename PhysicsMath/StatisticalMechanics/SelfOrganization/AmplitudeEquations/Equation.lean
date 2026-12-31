@@ -28,8 +28,8 @@ None.
 - `IsLinearizedGinzburgLandau b c q R w`: the equation linearized at a plane wave
 
 ## Main results
-- `isGinzburgLandauSolution_planeWave_iff`: `R e^{i(qx - Ωt)}` is a solution exactly if `R = 0`
-  and nothing else is asked, or `R² = 1 - q²` and `Ω = c + (b - c) q²`
+- `isGinzburgLandauSolution_planeWave_iff`: `R e^{i(qx - Ωt)}` is a solution exactly if `R = 0`,
+  or `R² = 1 - q²` and `Ω = c + (b - c) q²`
 - `isGinzburgLandauSolution_realPlaneWave_iff`: the band of stationary patterns of the real
   equation, `R² = 1 - q²`
 - `hasDerivAt_dispersion`: the group velocity `2 (b - c) q`
