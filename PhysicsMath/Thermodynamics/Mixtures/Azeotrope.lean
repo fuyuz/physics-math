@@ -12,8 +12,8 @@ For a binary solution with an ideal vapour whose partial pressures obey the equa
 Margules, the total pressure has `dp/dx = p (d ln p₁/dx) (y - x)/(1 - x)`, with the mole fraction
 `y` of the vapour. So the pressure is stationary where the vapour has the composition of the liquid
 (an azeotrope), and if `d ln p₁/dx > 0` the vapour is richer than the liquid in the substance whose
-addition raises the pressure. The regular solution has an azeotrope exactly if
-`|ln (p₂*/p₁*)| < |χ|`, and no sequence of equilibrium stages passes it.
+addition raises the pressure. The regular solution with `χ ≠ 0` has an azeotrope exactly if
+`|ln (p₂*/p₁*)| < |χ|`, and for `χ < 2` no sequence of equilibrium stages passes it.
 
 ## Physical assumptions
 - **Ideal vapour**: the partial pressures add up to the total pressure.
