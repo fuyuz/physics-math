@@ -34,8 +34,8 @@ theorem isSelfAdjoint_vadd {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoint A) {B : H 
     rwa [isSelfAdjoint_def.mp hA] at h
   have hsymm : ((B : H →ₗ[ℂ] H) +ᵥ A).IsFormalAdjoint ((B : H →ₗ[ℂ] H) +ᵥ A) := by
     intro x y
-    rw [LinearPMap.vadd_apply, LinearPMap.vadd_apply, inner_add_left, inner_add_right, ContinuousLinearMap.coe_coe,
-      hBs, hAs x y]
+    rw [LinearPMap.vadd_apply, LinearPMap.vadd_apply, inner_add_left, inner_add_right,
+      ContinuousLinearMap.coe_coe,       hBs, hAs x y]
   have hle := hsymm.le_adjoint hd
   have hdom : ((B : H →ₗ[ℂ] H) +ᵥ A).adjoint.domain ≤ ((B : H →ₗ[ℂ] H) +ᵥ A).domain := by
     intro y hy

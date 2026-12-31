@@ -15,8 +15,8 @@ The ground state energy is `-2μκ²/ħ²`, four times that in space
 
 ## Physical assumptions
 - Electron and hole are particles with effective masses and a Coulomb attraction `κ/r`
-  (`κ = e²/4πε` with the dielectric constant of the material), that is, the approximation of Wannier.
-  The exchange interaction and the finite thickness of the layer are neglected.
+  (`κ = e²/4πε` with the dielectric constant of the material), that is, the approximation of
+  Wannier. The exchange interaction and the finite thickness of the layer are neglected.
 - The energy of a state `ψ` of compact support is `∫ ψ̄ H ψ`.
 
 ## Main results

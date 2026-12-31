@@ -292,8 +292,8 @@ theorem exists_expectation_eq_twoStateLower (EC EJ ng : ℝ) :
     rfl
   have hcoeff : ∀ n : ℤ, φ n
       = (x : ℂ) * (if n = 0 then 1 else 0) + (y : ℂ) * (if n = 1 then 1 else 0) := fun n => by
-    simp only [hφ, chargeBasis_apply, FunLike.coe_add, FunLike.coe_smul, Pi.add_apply, Pi.smul_apply,
-      lp.single_apply, Pi.single_apply, smul_eq_mul]
+    simp only [hφ, chargeBasis_apply, FunLike.coe_add, FunLike.coe_smul, Pi.add_apply,
+      Pi.smul_apply,       lp.single_apply, Pi.single_apply, smul_eq_mul]
   refine ⟨⟨φ, hmem⟩, ?_, ?_⟩
   · have h : (‖φ‖ : ℂ) ^ 2 = 1 := by
       have e := inner_self_eq_norm_sq_to_K (𝕜 := ℂ) φ

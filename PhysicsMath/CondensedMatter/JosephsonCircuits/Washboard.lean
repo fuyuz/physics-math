@@ -119,7 +119,8 @@ theorem isMaxOn_washboard_barrier (hEJ : 0 ≤ EJ) (hs : 0 ≤ s) (hs1 : s ≤ 1
     rcases le_total x (π / 2) with h | h
     · exact sin_le_sin_of_le_of_le_pi_div_two (by linarith [pi_pos]) h hx.1
     rw [← sin_pi_sub x]
-    exact sin_le_sin_of_le_of_le_pi_div_two (by linarith [pi_pos]) (by linarith) (by linarith [hx.2])
+    exact sin_le_sin_of_le_of_le_pi_div_two (by linarith [pi_pos]) (by linarith)
+      (by linarith [hx.2])
   have hsin' : ∀ x ∈ Icc (π - a) (a + 2 * π), sin x ≤ s := fun x hx => by
     rcases le_total x π with h | h
     · rw [← sin_pi_sub x, ← hsa]

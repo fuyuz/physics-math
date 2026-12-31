@@ -47,7 +47,8 @@ noncomputable def excitonCoordinates (me mh : ℝ) : E × E →L[ℝ] E × E :=
 
 private theorem second_comp (hf : ContDiff ℝ 2 f) (L : E × E →L[ℝ] E × E) (p u : E × E) :
     iteratedFDeriv ℝ 2 (f ∘ L) p ![u, u] = iteratedFDeriv ℝ 2 f (L p) ![L u, L u] := by
-  rw [L.iteratedFDeriv_comp_right hf p le_rfl, ContinuousMultilinearMap.compContinuousLinearMap_apply]
+  rw [L.iteratedFDeriv_comp_right hf p le_rfl,
+    ContinuousMultilinearMap.compContinuousLinearMap_apply]
   congr 1
   ext i : 1
   fin_cases i <;> rfl
