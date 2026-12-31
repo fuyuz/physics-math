@@ -66,7 +66,7 @@ structure IsSecondHarmonic (κ Δ : ℝ) (A₁ A₂ : ℝ → ℂ) : Prop where
 variable {κ Δ : ℝ} {A₁ A₂ : ℝ → ℂ}
 
 /-- The derivative of `|f|²` is `2 Re (f̄ f')`. -/
-private theorem hasDerivAt_normSq {f : ℝ → ℂ} {f' : ℂ} {z : ℝ} (hf : HasDerivAt f f' z) :
+theorem hasDerivAt_normSq_comp {f : ℝ → ℂ} {f' : ℂ} {z : ℝ} (hf : HasDerivAt f f' z) :
     HasDerivAt (fun z => normSq (f z)) (2 * (conj (f z) * f').re) z := by
   have hre := reCLM.hasFDerivAt.comp_hasDerivAt z hf
   have him := imCLM.hasFDerivAt.comp_hasDerivAt z hf
@@ -81,8 +81,8 @@ theorem IsSecondHarmonic.energy_eq (h : IsSecondHarmonic κ Δ A₁ A₂) (z w :
     normSq (A₁ z) + normSq (A₂ z) = normSq (A₁ w) + normSq (A₂ w) := by
   have hd : ∀ z, HasDerivAt (fun z => normSq (A₁ z) + normSq (A₂ z)) 0 z := by
     intro z
-    refine ((hasDerivAt_normSq (h.fundamental z)).add
-      (hasDerivAt_normSq (h.harmonic z))).congr_deriv ?_
+    refine ((hasDerivAt_normSq_comp (h.fundamental z)).add
+      (hasDerivAt_normSq_comp (h.harmonic z))).congr_deriv ?_
     have e : conj (A₁ z) * (Complex.I * κ * A₂ z * conj (A₁ z) * conj (mismatchPhase Δ z))
         = -conj (conj (A₂ z) * (Complex.I * κ * A₁ z ^ 2 * mismatchPhase Δ z)) := by
       simp only [map_mul, map_pow, conj_conj, conj_I, conj_ofReal]
@@ -104,7 +104,7 @@ theorem IsSecondHarmonic.hamiltonian_eq (h : IsSecondHarmonic κ Δ A₁ A₂) (
     have h2 := conjCLE.toContinuousLinearMap.hasFDerivAt.comp_hasDerivAt z (h.harmonic z)
     have hw := (((h.fundamental z).pow 2).mul h2).mul (hasDerivAt_mismatchPhase Δ z)
     have hr := reCLM.hasFDerivAt.comp_hasDerivAt z hw
-    have hf := (hr.const_mul κ).sub ((hasDerivAt_normSq (h.harmonic z)).const_mul (Δ / 2))
+    have hf := (hr.const_mul κ).sub ((hasDerivAt_normSq_comp (h.harmonic z)).const_mul (Δ / 2))
     refine hf.congr_deriv ?_
     simp only [Function.comp_apply, Pi.mul_apply, Pi.pow_apply, ContinuousLinearEquiv.coe_coe,
       conjCLE_apply, reCLM_apply]
