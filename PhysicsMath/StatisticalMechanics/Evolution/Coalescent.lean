@@ -91,6 +91,11 @@ private theorem solvesBackwardEquation_coalescent (n : ℕ) :
   field_simp
   ring
 
+private theorem start_nonneg (h0 : p 0 = Pi.single (Fin.last n) 1) (i : Fin (n + 1)) :
+    0 ≤ p 0 i := by
+  rw [h0]
+  exact (Pi.single_nonneg.2 zero_le_one : (0 : Fin (n + 1) → ℝ) ≤ Pi.single (Fin.last n) 1) i
+
 /-- **The mean time to the common ancestor** of `n` individuals is `2 (1 - 1/n)`. -/
 theorem integral_coalescent_survival
     (hp : SolvesMasterEquation (fun _ => absorbingRates {i : Fin (n + 1) | (i : ℕ) ≤ 1}
@@ -100,11 +105,60 @@ theorem integral_coalescent_survival
       ∫ t in Ioi 0, survivalProbability {i : Fin (n + 1) | (i : ℕ) ≤ 1} p t
         = coalescentTime n := by
   have h := integral_survivalProbability (isRateMatrix_coalescent n) hp
-    (solvesBackwardEquation_coalescent n) fun i => by
-      rw [h0]
-      exact (Pi.single_nonneg.2 zero_le_one : (0 : Fin (n + 1) → ℝ) ≤ Pi.single (Fin.last n) 1) i
+    (solvesBackwardEquation_coalescent n) (start_nonneg h0)
   refine ⟨h.1, h.2.trans ?_⟩
   simp [h0, Pi.single_apply]
+
+/-- In the end there are fewer than `k ≥ 2` lineages. -/
+private theorem tendsto_fewer_lineages
+    (hp : SolvesMasterEquation (fun _ => absorbingRates (merged n) (coalescentRates n)) p (Ici 0))
+    (h0 : p 0 = Pi.single (Fin.last n) 1) {k : Fin (n + 1)} (hk : 2 ≤ (k : ℕ)) :
+    Tendsto (fun t => ∑ i, p t i * if (i : ℕ) < k then 1 else 0) atTop (𝓝 1) := by
+  have hr := isRateMatrix_coalescent n
+  have hp0 := start_nonneg h0
+  have hnn : ∀ t, 0 ≤ t → ∀ i, 0 ≤ p t i := fun t ht i => nonneg_of_solves_Ici hr hp hp0 ht i
+  have htot : ∀ t, 0 ≤ t → ∑ i, p t i = 1 := fun t ht => by
+    have hd1 : ∀ s ∈ Ici (0 : ℝ),
+        HasDerivWithinAt (fun u => ∑ i, p u i * 1) 0 (Ici 0) s := fun s hs => by
+      simpa using hasDerivWithinAt_expectation hp hs fun _ => (1 : ℝ)
+    have h := (convex_Ici (0 : ℝ)).is_const_of_fderivWithin_eq_zero (𝕜 := ℝ)
+      (fun s hs => (hd1 s hs).differentiableWithinAt) (fun s hs => by
+        rw [(hd1 s hs).hasFDerivWithinAt.fderivWithin (uniqueDiffOn_Ici 0 s hs)]
+        simp) ht self_mem_Ici
+    simp only [mul_one] at h
+    rw [h, h0]
+    simp
+  obtain ⟨C, κ, hκ, hexp⟩ :=
+    exists_survivalProbability_le_exp (solvesBackwardEquation_coalescent n) hr
+  have hS0 : Tendsto (survivalProbability (merged n) p) atTop (𝓝 0) := by
+    refine squeeze_zero' (g := fun t => C * survivalProbability (merged n) p 0 * exp (-κ * t))
+      ?_ ?_ ?_
+    · filter_upwards [eventually_ge_atTop 0] with t ht
+      exact Finset.sum_nonneg fun i _ => hnn t ht i
+    · filter_upwards [eventually_ge_atTop 0] with t ht
+      exact hexp p hp hp0 t ht
+    · have h := (tendsto_exp_atBot.comp
+        (tendsto_id.const_mul_atTop_of_neg (neg_lt_zero.2 hκ))).const_mul
+          (C * survivalProbability (merged n) p 0)
+      rwa [mul_zero] at h
+  have hrest : Tendsto (fun t => ∑ i, p t i * (1 - if (i : ℕ) < k then 1 else 0)) atTop (𝓝 0) := by
+    have h : ∀ i : Fin (n + 1),
+        Tendsto (fun t => p t i * (1 - if (i : ℕ) < k then 1 else 0)) atTop (𝓝 0) := fun i => by
+      by_cases hi : (i : ℕ) < k
+      · simp only [ite_eq_left hi, sub_self, mul_zero, tendsto_const_nhds]
+      have hiA : i ∈ (merged n)ᶜ := by
+        simp only [merged, Finset.mem_compl, Finset.mem_filter_univ]; omega
+      simp only [ite_eq_right hi, sub_zero, mul_one]
+      refine squeeze_zero' ?_ ?_ hS0
+      · filter_upwards [eventually_ge_atTop 0] with t ht using hnn t ht i
+      · filter_upwards [eventually_ge_atTop 0] with t ht
+        exact Finset.single_le_sum (fun j _ => hnn t ht j) hiA
+    simpa using tendsto_finsetSum Finset.univ fun i _ => h i
+  have h := hrest.const_sub 1
+  rw [sub_zero] at h
+  refine h.congr' ?_
+  filter_upwards [eventually_ge_atTop 0] with t ht
+  simp only [mul_sub, mul_one, Finset.sum_sub_distrib, htot t ht, sub_sub_cancel]
 
 /-- **The mean time with `k` lineages**, `2 ≤ k ≤ n`, is `2/(k (k - 1))`, the inverse of the rate
 of the next merger. -/
@@ -116,10 +170,8 @@ theorem integral_coalescent_lineages
       ∫ t in Ioi 0, p t k = 2 / ((k : ℕ) * ((k : ℕ) - 1)) := by
   set A : Finset (Fin (n + 1)) := {i | (i : ℕ) ≤ 1} with hA
   have hr : IsRateMatrix (absorbingRates A (coalescentRates n)) := isRateMatrix_coalescent n
-  have hp0 : ∀ i, 0 ≤ p 0 i := fun i => by
-    rw [h0]
-    exact (Pi.single_nonneg.2 zero_le_one : (0 : Fin (n + 1) → ℝ) ≤ Pi.single (Fin.last n) 1) i
-  have hnn : ∀ t, 0 ≤ t → ∀ i, 0 ≤ p t i := fun t ht i => nonneg_of_solves_Ici hr hp hp0 ht i
+  have hnn : ∀ t, 0 ≤ t → ∀ i, 0 ≤ p t i := fun t ht i =>
+    nonneg_of_solves_Ici hr hp (start_nonneg h0) ht i
   have hkA : k ∈ Aᶜ := by simp only [hA, Finset.mem_compl, Finset.mem_filter_univ]; omega
   have hle : ∀ t, 0 ≤ t → ∀ i ∈ Aᶜ, p t i ≤ survivalProbability A p t := fun t ht i hi =>
     Finset.single_le_sum (fun j _ => hnn t ht j) hi
@@ -157,48 +209,8 @@ theorem integral_coalescent_lineages
         simp only [hg, this, sub_self, mul_zero]
       · rw [zero_mul]
     · exact fun h => absurd (Finset.mem_univ _) h
-  have htot : ∀ t, 0 ≤ t → ∑ i, p t i = 1 := fun t ht => by
-    have hd1 : ∀ s ∈ Ici (0 : ℝ),
-        HasDerivWithinAt (fun u => ∑ i, p u i * 1) 0 (Ici 0) s := fun s hs => by
-      simpa using hasDerivWithinAt_expectation hp hs fun _ => (1 : ℝ)
-    have h := (convex_Ici (0 : ℝ)).is_const_of_fderivWithin_eq_zero (𝕜 := ℝ)
-      (fun s hs => (hd1 s hs).differentiableWithinAt) (fun s hs => by
-        rw [(hd1 s hs).hasFDerivWithinAt.fderivWithin (uniqueDiffOn_Ici 0 s hs)]
-        simp) ht self_mem_Ici
-    simp only [mul_one] at h
-    rw [h, h0]
-    simp
   -- in the end there are fewer than `k` lineages
-  have hlim : Tendsto F atTop (𝓝 1) := by
-    obtain ⟨C, κ, hκ, hexp⟩ :=
-      exists_survivalProbability_le_exp (solvesBackwardEquation_coalescent n)
-        (isRateMatrix_coalescent n)
-    have hS0 : Tendsto (survivalProbability A p) atTop (𝓝 0) := by
-      refine squeeze_zero' (g := fun t => C * survivalProbability A p 0 * exp (-κ * t)) ?_ ?_ ?_
-      · filter_upwards [eventually_ge_atTop 0] with t ht
-        exact Finset.sum_nonneg fun i _ => hnn t ht i
-      · filter_upwards [eventually_ge_atTop 0] with t ht
-        exact hexp p hp hp0 t ht
-      · have h := (tendsto_exp_atBot.comp
-          (tendsto_id.const_mul_atTop_of_neg (neg_lt_zero.2 hκ))).const_mul
-            (C * survivalProbability A p 0)
-        rwa [mul_zero] at h
-    have hrest : Tendsto (fun t => ∑ i, p t i * (1 - g i)) atTop (𝓝 0) := by
-      have h : ∀ i, Tendsto (fun t => p t i * (1 - g i)) atTop (𝓝 0) := fun i => by
-        by_cases hi : (i : ℕ) < k
-        · have h1 : g i = 1 := ite_eq_left hi
-          simp [h1]
-        have hiA : i ∈ Aᶜ := by simp only [hA, Finset.mem_compl, Finset.mem_filter_univ]; omega
-        simp only [hg, ite_eq_right hi, sub_zero, mul_one]
-        refine squeeze_zero' ?_ ?_ hS0
-        · filter_upwards [eventually_ge_atTop 0] with t ht using hnn t ht i
-        · filter_upwards [eventually_ge_atTop 0] with t ht using hle t ht i hiA
-      simpa using tendsto_finsetSum Finset.univ fun i _ => h i
-    have h := hrest.const_sub 1
-    rw [sub_zero] at h
-    refine h.congr' ?_
-    filter_upwards [eventually_ge_atTop 0] with t ht
-    simp only [hF, mul_sub, mul_one, Finset.sum_sub_distrib, htot t ht, sub_sub_cancel]
+  have hlim : Tendsto F atTop (𝓝 1) := tendsto_fewer_lineages hp h0 hk
   have hF0 : F 0 = 0 := by
     have : ¬ n < (k : ℕ) := not_lt.2 (Nat.lt_succ_iff.1 k.2)
     refine Finset.sum_eq_zero fun i _ => ?_

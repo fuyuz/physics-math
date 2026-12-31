@@ -59,7 +59,8 @@ noncomputable def bindingProb (c : Fin (n + 1) → ℝ) (x : ℝ) (i : Fin (n + 
   c i * x ^ (i : ℕ) / bindingPolynomial c x
 
 /-- The mean number `⟨N⟩` of occupied sites. -/
-noncomputable def meanBound (c : Fin (n + 1) → ℝ) (x : ℝ) : ℝ := ∑ i : Fin (n + 1), (i : ℝ) * bindingProb c x i
+noncomputable def meanBound (c : Fin (n + 1) → ℝ) (x : ℝ) : ℝ :=
+  ∑ i : Fin (n + 1), (i : ℝ) * bindingProb c x i
 
 /-- The variance `Var(N)` of the number of occupied sites. -/
 noncomputable def boundVariance (c : Fin (n + 1) → ℝ) (x : ℝ) : ℝ :=

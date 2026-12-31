@@ -272,8 +272,7 @@ theorem hasDerivWithinAt_meanFitness (h : SolvesReplicator (fun _ => g) x)
   refine (HasDerivWithinAt.fun_sum fun i _ => (h.component ht i).mul_const (g i)).congr_deriv ?_
   refine (sum_replicatorField_mul (f := fun _ => g) (x := fun _ => x t) hs g).trans
     (Finset.sum_congr rfl fun i _ => ?_)
-  rw [sq]
-  rfl
+  simp only [sq, meanFitness]
 
 /-- The fitness `∑ j, A i j x j` of a game with the payoffs `A`. -/
 def linearFitness (A : ι → ι → ℝ) (x : ι → ℝ) (i : ι) : ℝ := ∑ j, A i j * x j
@@ -305,9 +304,8 @@ theorem hasDerivWithinAt_meanFitness_symmetric {A : ι → ι → ℝ} (hA : ∀
   have hvar : ∑ i, replicatorField (linearFitness A) (x t) i * linearFitness A (x t) i
       = fitnessVariance (linearFitness A) (x t) := by
     refine hv.trans (Finset.sum_congr rfl fun i _ => ?_)
-    rw [sq]
-    rfl
+    simp only [sq, meanFitness]
   rw [Finset.sum_add_distrib, hswap, two_mul, ← hvar]
-  rfl
+  simp only [replicatorField]
 
 end PhysicsMath.StatisticalMechanics.Evolution

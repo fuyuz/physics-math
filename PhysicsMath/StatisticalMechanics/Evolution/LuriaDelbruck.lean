@@ -6,6 +6,7 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Probability.Distributions.Poisson.PoissonLimitThm
 public import Mathlib.RingTheory.PowerSeries.Derivative
+public import PhysicsMath.Mathematics.ExponentialMoments
 
 /-!
 # The fluctuation test of Luria and Delbrück
@@ -35,7 +36,7 @@ describe the model; no further postulate is used.
 - `cloneProb k`, `cloneSum j n`, `mutantProb m n`
 
 ## Main results
-- `tendsto_binomial_poisson`, `hasSum_poisson_mean`, `hasSum_poisson_variance`
+- `tendsto_binomial_poisson`, `hasSum_poisson_variance`
 - `hasDerivAt_yule`: the equations of the pure birth process
 - `integral_age_yule`: **the clone has `k` members with the probability `1/(k (k + 1))`**
 - `mutantProb_zero`, `mutantProb_recursion`: **Lea and Coulson**
@@ -57,15 +58,15 @@ open scoped Topology Nat
 
 namespace PhysicsMath.StatisticalMechanics.Evolution
 
+open Mathematics
+
 /-! ### Mutation in response: Poisson's distribution -/
 
 /-- Poisson's probability `e^{-m} m^n / n!`. -/
 noncomputable def poissonProb (m : ℝ) (n : ℕ) : ℝ := exp (-m) * m ^ n / n !
 
-theorem hasSum_poissonProb (m : ℝ) : HasSum (poissonProb m) 1 := by
-  have h := (NormedSpace.expSeries_div_hasSum_exp m).mul_left (exp (-m))
-  rw [← Real.exp_eq_exp_ℝ, ← exp_add, neg_add_cancel, exp_zero] at h
-  exact h.congr_fun fun n => mul_div_assoc _ _ _
+/-- Poisson's probabilities add up to `1`. -/
+theorem hasSum_poissonProb (m : ℝ) : HasSum (poissonProb m) 1 := hasSum_poisson m
 
 /-- **Many bacteria, each with a small probability**: the binomial distribution of the number of
 mutants tends to Poisson's. -/
@@ -86,29 +87,18 @@ private theorem succ_mul_poissonProb (m : ℝ) (n : ℕ) :
   push_cast
   field_simp
 
-/-- The mean of Poisson's distribution is `m`. -/
-theorem hasSum_poisson_mean (m : ℝ) : HasSum (fun n : ℕ => n * poissonProb m n) m := by
-  refine (hasSum_nat_add_iff' 1).1 ?_
-  rw [sum_range_one, Nat.cast_zero, zero_mul, sub_zero]
-  have h := (hasSum_poissonProb m).mul_left m
-  rw [mul_one] at h
-  refine h.congr_fun fun n => ?_
-  rw [Nat.cast_add_one, succ_mul_poissonProb]
-
 /-- **The variance of Poisson's distribution equals its mean.** -/
 theorem hasSum_poisson_variance (m : ℝ) :
     HasSum (fun n : ℕ => (n - m) ^ 2 * poissonProb m n) m := by
-  have h2 : HasSum (fun n : ℕ => (n : ℝ) ^ 2 * poissonProb m n) (m * (m + 1)) := by
-    refine (hasSum_nat_add_iff' 1).1 ?_
-    rw [sum_range_one, Nat.cast_zero, zero_pow two_ne_zero, zero_mul, sub_zero]
-    refine (((hasSum_poisson_mean m).add (hasSum_poissonProb m)).mul_left m).congr_fun fun n => ?_
-    rw [Nat.cast_add_one, sq, mul_assoc, succ_mul_poissonProb]
-    ring
+  have h2 : HasSum (fun n : ℕ => (n : ℝ) ^ 2 * poissonProb m n) (m ^ 2 + m) :=
+    ((hasSum_poisson_pair m).add (hasSum_poisson_mean m)).congr_fun fun n => by
+      rw [poissonProb]
+      ring
   have h := (h2.sub ((hasSum_poisson_mean m).mul_left (2 * m))).add
     ((hasSum_poissonProb m).mul_left (m ^ 2))
-  have e : m * (m + 1) - 2 * m * m + m ^ 2 * 1 = m := by ring
+  have e : m ^ 2 + m - 2 * m * m + m ^ 2 * 1 = m := by ring
   rw [e] at h
-  exact h.congr_fun fun n => by ring
+  exact h.congr_fun fun n => by rw [poissonProb]; ring
 
 /-! ### The size of a clone -/
 

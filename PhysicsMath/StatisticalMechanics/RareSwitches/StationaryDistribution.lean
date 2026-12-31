@@ -33,7 +33,7 @@ jumps up from there.
 - `tendstoUniformlyOn_log_volumeWeight`: **`-(1/V) log π ⌊xV⌋ → φ x`**
 - `volumeDistribution_eq_stationaryDistribution`
 - `tendstoUniformlyOn_log_volumeDistribution`: **`-(1/V) log p ⌊xV⌋ → φ x - min φ`**
-- `hasDerivAt_quasiPotential`, `antitoneOn_quasiPotential_comp`,
+- `hasDerivAt_quasiPotential`, `antitone_quasiPotential_comp`,
   `deriv_quasiPotential_comp_eq_zero_iff`
 
 Not covered: the prefactor, several species, jumps by more than one.

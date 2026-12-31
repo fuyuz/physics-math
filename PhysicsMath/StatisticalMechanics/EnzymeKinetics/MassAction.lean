@@ -98,6 +98,35 @@ theorem enzyme_conserved (hc : (enzymeNetwork k₁ km k₂ hk₁ hkm hk₂).Obey
       fin_cases r <;> simp [Network.reactionVector, enzymeNetwork, Fin.sum_univ_four]) ht
   simpa [Fin.sum_univ_four, h0, enzymeStart] using h
 
+/-- The bound `k₁ e₀²` on the term that drives the complex away from its quasi-stationary value,
+for a rate `g` of change of the substrate with `-k₁ e₀ s ≤ g ≤ k₋₁ e₀`. -/
+private theorem abs_forcing_le {k₁ km K e₀ s g : ℝ} (hk₁ : 0 < k₁) (hK0 : 0 < K)
+    (hkmK : km ≤ k₁ * K) (he : 0 ≤ e₀) (hs : 0 ≤ s) (hup : g ≤ km * e₀)
+    (hlo : -(k₁ * e₀ * s) ≤ g) : |(-(e₀ * K * g / (K + s) ^ 2))| ≤ k₁ * e₀ ^ 2 := by
+  have hD : 0 < (K + s) ^ 2 := by positivity
+  have hb1 : K * (km * e₀) ≤ k₁ * e₀ * (K + s) ^ 2 := by
+    have h1 : K * (km * e₀) ≤ K * (k₁ * K * e₀) :=
+      mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right hkmK he) hK0.le
+    have h2 : K ^ 2 ≤ (K + s) ^ 2 := pow_le_pow_left₀ hK0.le (le_add_of_nonneg_right hs) 2
+    have h3 := mul_le_mul_of_nonneg_left h2 (mul_nonneg hk₁.le he)
+    linear_combination h1 + h3
+  have hb2 : K * (k₁ * e₀ * s) ≤ k₁ * e₀ * (K + s) ^ 2 := by
+    have h1 : K * s ≤ (K + s) ^ 2 := by
+      have h2 : 0 ≤ K * s := mul_nonneg hK0.le hs
+      linear_combination h2 + sq_nonneg K + sq_nonneg s
+    have h3 := mul_le_mul_of_nonneg_left h1 (mul_nonneg hk₁.le he)
+    linear_combination h3
+  have habs : K * |g| ≤ k₁ * e₀ * (K + s) ^ 2 := by
+    rcases abs_cases g with ⟨h, -⟩ | ⟨h, -⟩
+    · rw [h]
+      exact (mul_le_mul_of_nonneg_left hup hK0.le).trans hb1
+    · rw [h]
+      exact (mul_le_mul_of_nonneg_left (neg_le.1 hlo) hK0.le).trans hb2
+  rw [abs_neg, abs_div, abs_of_pos hD, abs_mul, abs_mul, abs_of_nonneg he, abs_of_pos hK0,
+    div_le_iff₀ hD]
+  have h := mul_le_mul_of_nonneg_left habs he
+  linear_combination h
+
 /-- **The complex stays near its quasi-stationary value**: for all `t ≥ 0`,
 `|c - e₀ s/(K_M + s)| ≤ e₀ e^{-(k₋₁ + k₂) t} + e₀²/K_M`, where `s` is the concentration of
 substrate at the time `t`. -/
@@ -138,46 +167,22 @@ theorem complex_sub_le (hc : (enzymeNetwork k₁ km k₂ hk₁ hkm hk₂).ObeysM
     ring
   have hforce : ∀ u ∈ Ici (0 : ℝ), |(-(e₀ * K * g u / (K + c u 1) ^ 2))| ≤ k₁ * e₀ ^ 2 := by
     intro u hu
-    have hs1 := hnn u hu 1
-    have hD : 0 < (K + c u 1) ^ 2 := by positivity
-    have hE := hnn u hu 0
-    have hC := hnn u hu 2
     have hcons := enzyme_conserved hc h0 hu
-    have hup : g u ≤ km * e₀ := by
-      have h1 : 0 ≤ k₁ * c u 0 * c u 1 := by positivity
-      have h2 : km * c u 2 ≤ km * e₀ := mul_le_mul_of_nonneg_left (by linarith) hkm.le
+    have hC := hnn u hu 2
+    refine abs_forcing_le (km := km) hk₁ hK0 (by linarith) he (hnn u hu 1) ?_ ?_
+    · have h1 : 0 ≤ k₁ * c u 0 * c u 1 := by
+        have := hnn u hu 0
+        have := hnn u hu 1
+        positivity
+      have h2 : km * c u 2 ≤ km * e₀ :=
+        mul_le_mul_of_nonneg_left (by linarith [hnn u hu 0]) hkm.le
       simp only [hg]
       linarith
-    have hlo : -(k₁ * e₀ * c u 1) ≤ g u := by
-      have h1 : k₁ * c u 0 * c u 1 ≤ k₁ * e₀ * c u 1 :=
-        mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left (by linarith) hk₁.le) hs1
+    · have h1 : k₁ * c u 0 * c u 1 ≤ k₁ * e₀ * c u 1 :=
+        mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left (by linarith) hk₁.le) (hnn u hu 1)
       have h2 : 0 ≤ km * c u 2 := mul_nonneg hkm.le hC
       simp only [hg]
       linarith
-    have hkmK : km ≤ k₁ * K := by linarith
-    have hb1 : K * (km * e₀) ≤ k₁ * e₀ * (K + c u 1) ^ 2 := by
-      have h1 : K * (km * e₀) ≤ K * (k₁ * K * e₀) :=
-        mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right hkmK he) hK0.le
-      have h2 : K ^ 2 ≤ (K + c u 1) ^ 2 :=
-        pow_le_pow_left₀ hK0.le (le_add_of_nonneg_right hs1) 2
-      have h3 := mul_le_mul_of_nonneg_left h2 (mul_nonneg hk₁.le he)
-      linear_combination h1 + h3
-    have hb2 : K * (k₁ * e₀ * c u 1) ≤ k₁ * e₀ * (K + c u 1) ^ 2 := by
-      have h1 : K * c u 1 ≤ (K + c u 1) ^ 2 := by
-        have h2 : 0 ≤ K * c u 1 := mul_nonneg hK0.le hs1
-        linear_combination h2 + sq_nonneg K + sq_nonneg (c u 1)
-      have h3 := mul_le_mul_of_nonneg_left h1 (mul_nonneg hk₁.le he)
-      linear_combination h3
-    have habs : K * |g u| ≤ k₁ * e₀ * (K + c u 1) ^ 2 := by
-      rcases abs_cases (g u) with ⟨h, -⟩ | ⟨h, -⟩
-      · rw [h]
-        exact (mul_le_mul_of_nonneg_left hup hK0.le).trans hb1
-      · rw [h]
-        exact (mul_le_mul_of_nonneg_left (neg_le.1 hlo) hK0.le).trans hb2
-    rw [abs_neg, abs_div, abs_of_pos hD, abs_mul, abs_mul, abs_of_nonneg he, abs_of_pos hK0,
-      div_le_iff₀ hD]
-    have h := mul_le_mul_of_nonneg_left habs he
-    linear_combination h
   have h := abs_le_of_hasDerivWithinAt_neg_mul_add (y := z) (lam := km + k₂)
     (add_pos hkm hk₂) hzd (fun u hu => by
       rw [mul_add, hkK]

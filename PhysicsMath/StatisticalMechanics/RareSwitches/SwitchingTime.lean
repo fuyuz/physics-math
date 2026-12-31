@@ -21,7 +21,7 @@ Those of `StationaryDistribution.lean`. The state `0` is reflecting.
 - `largestRise φ x y`
 
 ## Main results
-- `tendsto_log_chainPassageTime`: **the limit of `(1/V) log T`**
+- `tendsto_log_switchingTime`: **the limit of `(1/V) log T`**
 - `tendsto_log_integral_survivalProbability`: the same for solutions of the master equation
 - `largestRise_bistable`: the value `φ x₂ - φ x₁`
 - `quasiPotential_barrier_pos`: the barrier is positive
@@ -84,6 +84,30 @@ private theorem term_eq {p q c : ℝ} (hp : 0 < p) (hq : 0 < q) (V : ℝ) :
   refine ⟨?_, fun hV => by field_simp; ring⟩
   rw [exp_sub, exp_log hp, exp_log hq, div_div]
 
+/-- The number of terms and the prefactor do not contribute to the exponential rate. -/
+private theorem tendsto_count_div {b w : ℝ} (hb : 0 < b) (hw : 0 < w) :
+    Tendsto (fun V : ℝ => (log (b * V + 1) * 2 - log (V * w)) / V) atTop (𝓝 0) := by
+  have hl : ∀ c d : ℝ, 0 < c → Tendsto (fun V : ℝ => log (c * V + d) / V) atTop (𝓝 0) := by
+    intro c d hc
+    have h1 : Tendsto (fun V : ℝ => c * V + d) atTop atTop :=
+      tendsto_atTop_add_const_right _ _ (tendsto_id.const_mul_atTop hc)
+    have h2 : Tendsto (fun z : ℝ => log z / z) atTop (𝓝 0) := by
+      simpa using tendsto_pow_log_div_mul_add_atTop 1 0 1 one_ne_zero
+    have h3 : Tendsto (fun V : ℝ => c + d / V) atTop (𝓝 (c + 0)) :=
+      tendsto_const_nhds.add (tendsto_const_nhds.div_atTop tendsto_id)
+    have := (h2.comp h1).mul h3
+    rw [zero_mul] at this
+    refine this.congr' ?_
+    filter_upwards [eventually_gt_atTop 0, h1.eventually_gt_atTop 0] with V hV hV'
+    have := hV'.ne'
+    simp only [Function.comp_def]
+    field_simp
+  have := ((hl b 1 hb).mul_const 2).sub (hl w 0 hw)
+  rw [zero_mul, sub_zero] at this
+  refine this.congr fun V => ?_
+  rw [add_zero, mul_comm w]
+  ring
+
 /-- The upper bound: all terms are at most `e^{V (M + ε)}/(V min w₊)`. -/
 private theorem eventually_switchingTime_le (h : AdmissibleRates wUp wDown b) (hx : 0 ≤ x)
     (hxy : x < y) (hy : y ≤ b) {M ε : ℝ} (hε : 0 < ε)
@@ -96,28 +120,7 @@ private theorem eventually_switchingTime_le (h : AdmissibleRates wUp wDown b) (h
   have hw0 : 0 < wUp z₀ := h.up_pos _ hz₀
   have hW := tendstoUniformlyOn_log_volumeWeight h
   rw [Metric.tendstoUniformlyOn_iff] at hW
-  have hcount : Tendsto (fun V : ℝ => (log (b * V + 1) * 2 - log (V * wUp z₀)) / V) atTop (𝓝 0) := by
-    have hb0 : 0 < b := hx.trans_lt (hxy.trans_le hy)
-    have hl : ∀ c d : ℝ, 0 < c → Tendsto (fun V : ℝ => log (c * V + d) / V) atTop (𝓝 0) := by
-      intro c d hc
-      have h1 : Tendsto (fun V : ℝ => c * V + d) atTop atTop :=
-        tendsto_atTop_add_const_right _ _ (tendsto_id.const_mul_atTop hc)
-      have h2 : Tendsto (fun z : ℝ => log z / z) atTop (𝓝 0) := by
-        simpa using tendsto_pow_log_div_mul_add_atTop 1 0 1 one_ne_zero
-      have h3 : Tendsto (fun V : ℝ => c + d / V) atTop (𝓝 (c + 0)) :=
-        tendsto_const_nhds.add (tendsto_const_nhds.div_atTop tendsto_id)
-      have := (h2.comp h1).mul h3
-      rw [zero_mul] at this
-      refine this.congr' ?_
-      filter_upwards [eventually_gt_atTop 0, h1.eventually_gt_atTop 0] with V hV hV'
-      have := hV'.ne'
-      simp only [Function.comp_def]
-      field_simp
-    have := ((hl b 1 hb0).mul_const 2).sub (hl (wUp z₀) 0 hw0)
-    rw [zero_mul, sub_zero] at this
-    refine this.congr fun V => ?_
-    rw [add_zero, mul_comm (wUp z₀)]
-    ring
+  have hcount := tendsto_count_div (hx.trans_lt (hxy.trans_le hy)) hw0
   -- the primitive is uniformly continuous, for the first term, which may lie below `x`
   obtain ⟨δ, hδ, huc⟩ := Metric.uniformContinuousOn_iff.1
     (isCompact_Icc.uniformContinuousOn_of_continuous (h.continuousOn_quasiPotential hb))
@@ -360,7 +363,7 @@ theorem tendsto_log_integral_survivalProbability (h : AdmissibleRates wUp wDown 
       rw [volumeWeight, volumeWeight, Finset.prod_range_succ, Nat.cast_add_one]
       field_simp)
     (hp V hV) (h0 V hV ⟨_, hX⟩ rfl)).2]
-  rfl
+  simp only [switchingTime]
 
 /-! ### Bistability -/
 
@@ -376,7 +379,7 @@ theorem largestRise_bistable {x₁ x₂ x₃ : ℝ} (h1 : 0 ≤ x₁) (h12 : x�
     · exact hm ⟨hv.1, h⟩ (right_mem_Icc.2 h12) h
     · exact hd (left_mem_Icc.2 h23) ⟨h, hv.2⟩ h
   have h0 : φ x₁ ≤ φ x₂ := hm (left_mem_Icc.2 h12) (right_mem_Icc.2 h12) h12
-  change φ v - φ u ≤ φ x₂ - φ x₁
+  dsimp only
   rcases le_total u x₁ with h | h
   · have := ha ⟨hu, h⟩ (right_mem_Icc.2 h1) h
     linarith

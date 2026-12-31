@@ -254,30 +254,67 @@ private theorem lipschitzWith_min_exp {M : ℝ} (hM : 0 < M) :
     exact key u v h
   · exact key v u h
 
+/-- A level above `x₀` and `y₀` at which each of the two parts of the conserved quantity exceeds a
+given value. -/
+private theorem exists_level (X Y : ℝ) (hb : 0 < b) (hc : 0 < c) (x₀ y₀ : ℝ) :
+    ∃ M : ℝ, 1 < M ∧ x₀ < M ∧ y₀ < M ∧ X < c * M - d * log M ∧ Y < b * M - a * log M := by
+  have hlim : ∀ p q : ℝ, 0 < p → Tendsto (fun M => p * M - q * log M) atTop atTop := by
+    intro p q hp
+    have h1 : Tendsto (fun M : ℝ => p - q * (log M / M)) atTop (𝓝 (p - q * 0)) := by
+      have h2 : Tendsto (fun y : ℝ => log y / y) atTop (𝓝 0) := by
+        simpa using tendsto_pow_log_div_mul_add_atTop 1 0 1 one_ne_zero
+      exact tendsto_const_nhds.sub (h2.const_mul q)
+    rw [mul_zero, sub_zero] at h1
+    refine (tendsto_id.atTop_mul_pos hp h1).congr' ?_
+    filter_upwards [eventually_gt_atTop 0] with M hM
+    have := hM.ne'
+    simp only [id_eq]
+    field_simp
+  exact ((eventually_gt_atTop 1).and ((eventually_gt_atTop x₀).and ((eventually_gt_atTop y₀).and
+    (((hlim c d hc).eventually_gt_atTop X).and
+      ((hlim b a hb).eventually_gt_atTop Y))))).exists
+
+/-- Continuous `u`, `v` that start below `log M` stay there, if the conserved quantity is larger
+whenever one of them reaches it. -/
+private theorem max_lt_of_conserved (ha : 0 < a) (hb : 0 < b) (hc : 0 < c) (hd : 0 < d) {u v : ℝ → ℝ}
+    (huc : Continuous u) (hvc : Continuous v) {M H : ℝ} (hM : 0 < M) (hu0 : u 0 < log M)
+    (hv0 : v 0 < log M) (hM1 : H - (a - a * log (a / b)) < c * M - d * log M)
+    (hM2 : H - (d - d * log (d / c)) < b * M - a * log M)
+    (hcons : ∀ t, u t ≤ log M → v t ≤ log M →
+      c * exp (u t) - d * u t + (b * exp (v t) - a * v t) = H) {t : ℝ} (ht : 0 ≤ t) :
+    max (u t) (v t) < log M := by
+  by_contra hcon
+  have h00 : max (u 0) (v 0) < log M := max_lt hu0 hv0
+  obtain ⟨T, -, hT⟩ := intermediate_value_Icc ht (huc.max hvc).continuousOn
+    ⟨h00.le, not_lt.1 hcon⟩
+  have hKT := hcons T ((le_max_left _ _).trans_eq hT) ((le_max_right _ _).trans_eq hT)
+  -- the smallest value of each of the two parts
+  have hmin : ∀ {p q w : ℝ}, 0 < p → 0 < q → q - q * log (q / p) ≤ p * exp w - q * w := by
+    intro p q w hp hq
+    have h1 := mul_le_mul_of_nonneg_left (add_one_le_exp (w - log (q / p))) hq.le
+    have e : q * exp (w - log (q / p)) = p * exp w := by
+      rw [exp_sub, exp_log (div_pos hq hp)]
+      field_simp
+    rw [e, mul_add, mul_sub, mul_one] at h1
+    linarith
+  rcases max_choice (u T) (v T) with h | h
+  · have hu' : u T = log M := h.symm.trans hT
+    have := hmin (w := v T) hb ha
+    rw [hu', exp_log hM] at hKT
+    linarith
+  · have hv' : v T = log M := h.symm.trans hT
+    have := hmin (w := u T) hc hd
+    rw [hv', exp_log hM] at hKT
+    linarith
+
 /-- **Solutions exist for all times** from every positive start. -/
 theorem exists_solvesLotkaVolterra (ha : 0 < a) (hb : 0 < b) (hc : 0 < c) (hd : 0 < d) {x₀ y₀ : ℝ}
     (hx₀ : 0 < x₀) (hy₀ : 0 < y₀) :
     ∃ x y : ℝ → ℝ, x 0 = x₀ ∧ y 0 = y₀ ∧ SolvesLotkaVolterra a b c d x y := by
   -- a level `M` that neither population reaches
   set H := lotkaVolterraInvariant a b c d x₀ y₀ with hH
-  obtain ⟨M, h1M, hMx, hMy, hM1, hM2⟩ : ∃ M : ℝ, 1 < M ∧ x₀ < M ∧ y₀ < M
-      ∧ H - (a - a * log (a / b)) < c * M - d * log M
-      ∧ H - (d - d * log (d / c)) < b * M - a * log M := by
-    have hlim : ∀ p q : ℝ, 0 < p → Tendsto (fun M => p * M - q * log M) atTop atTop := by
-      intro p q hp
-      have h1 : Tendsto (fun M : ℝ => p - q * (log M / M)) atTop (𝓝 (p - q * 0)) := by
-        have h2 : Tendsto (fun y : ℝ => log y / y) atTop (𝓝 0) := by
-          simpa using tendsto_pow_log_div_mul_add_atTop 1 0 1 one_ne_zero
-        exact tendsto_const_nhds.sub (h2.const_mul q)
-      rw [mul_zero, sub_zero] at h1
-      refine (tendsto_id.atTop_mul_pos hp h1).congr' ?_
-      filter_upwards [eventually_gt_atTop 0] with M hM
-      have := hM.ne'
-      simp only [id_eq]
-      field_simp
-    exact ((eventually_gt_atTop 1).and ((eventually_gt_atTop x₀).and ((eventually_gt_atTop y₀).and
-      (((hlim c d hc).eventually_gt_atTop _).and
-        ((hlim b a hb).eventually_gt_atTop _))))).exists
+  obtain ⟨M, h1M, hMx, hMy, hM1, hM2⟩ := exists_level (a := a) (d := d)
+    (H - (a - a * log (a / b))) (H - (d - d * log (d / c))) hb hc x₀ y₀
   have hM : 0 < M := hx₀.trans hMx
   set P : ℝ → ℝ := fun u => min (exp u) M with hP
   have hPl := lipschitzWith_min_exp hM
@@ -337,37 +374,11 @@ theorem exists_solvesLotkaVolterra (ha : 0 < a) (hb : 0 < b) (hc : 0 < c) (hd : 
       rw [hEexp _ (by rw [exp_log hy₀]; exact hMy.le), exp_log hy₀]
     simp only [hK, hu0, hv0, h1, h2, hH, lotkaVolterraInvariant]
   -- neither logarithm reaches `log M`
-  have hbelow : ∀ t, 0 ≤ t → max (u t) (v t) < log M := by
-    intro t ht
-    by_contra hcon
-    have h00 : max (u 0) (v 0) < log M := by
-      rw [hu0, hv0]
-      exact max_lt (log_lt_log hx₀ hMx) (log_lt_log hy₀ hMy)
-    obtain ⟨T, -, hT⟩ := intermediate_value_Icc ht (huc.max hvc).continuousOn
-      ⟨h00.le, not_lt.1 hcon⟩
-    have huT : u T ≤ log M := (le_max_left _ _).trans_eq hT
-    have hvT : v T ≤ log M := (le_max_right _ _).trans_eq hT
-    have hKT : c * exp (u T) - d * u T + (b * exp (v T) - a * v T) = H := by
-      have h := (hKc T).trans hK0
-      simpa only [hK, hEexp _ (hlog huT), hEexp _ (hlog hvT)] using h
-    -- the smallest value of each of the two parts
-    have hmin : ∀ {p q w : ℝ}, 0 < p → 0 < q → q - q * log (q / p) ≤ p * exp w - q * w := by
-      intro p q w hp hq
-      have h1 := mul_le_mul_of_nonneg_left (add_one_le_exp (w - log (q / p))) hq.le
-      have e : q * exp (w - log (q / p)) = p * exp w := by
-        rw [exp_sub, exp_log (div_pos hq hp)]
-        field_simp
-      rw [e, mul_add, mul_sub, mul_one] at h1
-      linarith
-    rcases max_choice (u T) (v T) with h | h
-    · have hu' : u T = log M := h.symm.trans hT
-      have := hmin (w := v T) hb ha
-      rw [hu', exp_log hM] at hKT
-      linarith
-    · have hv' : v T = log M := h.symm.trans hT
-      have := hmin (w := u T) hc hd
-      rw [hv', exp_log hM] at hKT
-      linarith
+  have hbelow : ∀ t, 0 ≤ t → max (u t) (v t) < log M := fun _ ht =>
+    max_lt_of_conserved ha hb hc hd huc hvc hM (hu0 ▸ log_lt_log hx₀ hMx)
+      (hv0 ▸ log_lt_log hy₀ hMy) hM1 hM2 (fun t huT hvT => by
+        have h := (hKc t).trans hK0
+        simpa only [hK, hEexp _ (hlog huT), hEexp _ (hlog hvT)] using h) ht
   have hPu : ∀ t, 0 ≤ t → P (u t) = exp (u t) ∧ P (v t) = exp (v t) := fun t ht =>
     ⟨min_eq_left (hlog ((le_max_left _ _).trans (hbelow t ht).le)),
       min_eq_left (hlog ((le_max_right _ _).trans (hbelow t ht).le))⟩
