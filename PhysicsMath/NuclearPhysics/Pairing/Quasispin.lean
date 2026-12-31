@@ -290,7 +290,8 @@ theorem pairQuasispin_sq (f : ModeSet Ω → ℂ) :
     rw [h, Complex.ofReal_one, one_smul]
     abel
   rw [h2, pairQuasispin_raise, pairQuasispin_lower, sub_apply, add_apply, mul_apply_eq_comp,
-    mul_apply_eq_comp, toEuclideanCLM_toLp, toEuclideanCLM_toLp, pairQuasispin_third, pairQuasispin_third,
+    mul_apply_eq_comp, toEuclideanCLM_toLp, toEuclideanCLM_toLp, pairQuasispin_third,
+    pairQuasispin_third,
     ← mulVec_mulVec]
   rfl
 

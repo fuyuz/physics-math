@@ -65,7 +65,8 @@ noncomputable def twoNeutrinoSpectrum (Q K : ℝ) : ℝ :=
   K * (K ^ 4 + 10 * K ^ 3 + 40 * K ^ 2 + 60 * K + 30) * (Q - K) ^ 5 / 900
 
 /-- The integral over the energies of the neutrinos. -/
-private theorem integral_neutrinos (L : ℝ) : ∫ w in (0 : ℝ)..L, w ^ 2 * (L - w) ^ 2 = L ^ 5 / 30 := by
+private theorem integral_neutrinos (L : ℝ) : ∫ w in (0 : ℝ)..L, w ^ 2 * (L - w) ^ 2
+    = L ^ 5 / 30 := by
   have h : ∀ w : ℝ, HasDerivAt (fun w => L ^ 2 * w ^ 3 / 3 - L * w ^ 4 / 2 + w ^ 5 / 5)
       (w ^ 2 * (L - w) ^ 2) w := by
     intro w
