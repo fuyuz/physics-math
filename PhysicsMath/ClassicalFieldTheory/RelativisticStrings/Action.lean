@@ -43,9 +43,10 @@ the conformal gauge for a given surface.
 
 ## References
 - T. Gotō, *Relativistic Quantum Mechanics of One-Dimensional Mechanical Continuum and Subsidiary
-  Condition of Dual Resonance Model*, Prog. Theor. Phys. **46**, 1560 (1971)
+  Condition of Dual Resonance Model*, Prog. Theor. Phys. **46**, 1560 (1971),
+  doi 10.1143/PTP.46.1560
 - P. Goddard, J. Goldstone, C. Rebbi, C. B. Thorn, *Quantum dynamics of a massless relativistic
-  string*, Nucl. Phys. B **56**, 109 (1973)
+  string*, Nucl. Phys. B **56**, 109 (1973), doi 10.1016/0550-3213(73)90223-X
 -/
 
 @[expose] public noncomputable section

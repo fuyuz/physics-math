@@ -42,9 +42,10 @@ representations for `c < 1` (Friedan, Qiu, Shenker).
 
 ## References
 - A. A. Belavin, A. M. Polyakov, A. B. Zamolodchikov, *Infinite conformal symmetry in
-  two-dimensional quantum field theory*, Nucl. Phys. B **241**, 333 (1984)
+  two-dimensional quantum field theory*, Nucl. Phys. B **241**, 333 (1984),
+  doi 10.1016/0550-3213(84)90052-X
 - D. Friedan, Z. Qiu, S. Shenker, *Conformal Invariance, Unitarity, and Critical Exponents in Two
-  Dimensions*, Phys. Rev. Lett. **52**, 1575 (1984)
+  Dimensions*, Phys. Rev. Lett. **52**, 1575 (1984), doi 10.1103/PhysRevLett.52.1575
 -/
 
 @[expose] public noncomputable section

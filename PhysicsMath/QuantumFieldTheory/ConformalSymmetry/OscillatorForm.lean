@@ -26,7 +26,7 @@ None.
 
 ## References
 - P. Goddard, J. Goldstone, C. Rebbi, C. B. Thorn, *Quantum dynamics of a massless relativistic
-  string*, Nucl. Phys. B **56**, 109 (1973)
+  string*, Nucl. Phys. B **56**, 109 (1973), doi 10.1016/0550-3213(73)90223-X
 -/
 
 @[expose] public noncomputable section

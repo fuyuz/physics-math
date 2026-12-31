@@ -32,8 +32,10 @@ transformation from the spins is not carried out here.
 
 ## References
 - H. W. J. Blöte, J. L. Cardy, M. P. Nightingale, *Conformal invariance, the central charge, and
-  universal finite-size amplitudes at criticality*, Phys. Rev. Lett. **56**, 742 (1986)
-- A. A. Belavin, A. M. Polyakov, A. B. Zamolodchikov, Nucl. Phys. B **241**, 333 (1984)
+  universal finite-size amplitudes at criticality*, Phys. Rev. Lett. **56**, 742 (1986),
+  doi 10.1103/PhysRevLett.56.742
+- I. Affleck, *Universal term in the free energy at a critical point and the conformal anomaly*,
+  Phys. Rev. Lett. **56**, 746 (1986), doi 10.1103/PhysRevLett.56.746
 -/
 
 @[expose] public section

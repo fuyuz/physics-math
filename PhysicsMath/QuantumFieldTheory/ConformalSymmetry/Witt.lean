@@ -41,9 +41,10 @@ The global conformal group, the two copies of the algebra of a theory in two dim
 
 ## References
 - M. A. Virasoro, *Subsidiary Conditions and Ghosts in Dual-Resonance Models*, Phys. Rev. D **1**,
-  2933 (1970)
+  2933 (1970), doi 10.1103/PhysRevD.1.2933
 - A. A. Belavin, A. M. Polyakov, A. B. Zamolodchikov, *Infinite conformal symmetry in
-  two-dimensional quantum field theory*, Nucl. Phys. B **241**, 333 (1984)
+  two-dimensional quantum field theory*, Nucl. Phys. B **241**, 333 (1984),
+  doi 10.1016/0550-3213(84)90052-X
 -/
 
 @[expose] public noncomputable section

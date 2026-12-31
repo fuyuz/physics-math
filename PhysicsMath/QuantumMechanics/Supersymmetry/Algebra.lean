@@ -37,8 +37,10 @@ Spaces of infinite dimension (see `Line.lean` for the particle on a line), and s
 supercharges.
 
 ## References
-- E. Witten, *Constraints on supersymmetry breaking*, Nucl. Phys. B **202**, 253 (1982)
-- E. Witten, *Dynamical breaking of supersymmetry*, Nucl. Phys. B **188**, 513 (1981)
+- E. Witten, *Constraints on supersymmetry breaking*, Nucl. Phys. B **202**, 253 (1982),
+  doi 10.1016/0550-3213(82)90071-2
+- E. Witten, *Dynamical breaking of supersymmetry*, Nucl. Phys. B **188**, 513 (1981),
+  doi 10.1016/0550-3213(81)90006-7
 -/
 
 @[expose] public noncomputable section

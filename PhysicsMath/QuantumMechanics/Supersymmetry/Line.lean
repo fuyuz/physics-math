@@ -47,9 +47,10 @@ The self-adjoint operators on the Hilbert space and the completeness of their sp
 whose superpotential does not have limits.
 
 ## References
-- E. Witten, *Dynamical breaking of supersymmetry*, Nucl. Phys. B **188**, 513 (1981)
+- E. Witten, *Dynamical breaking of supersymmetry*, Nucl. Phys. B **188**, 513 (1981),
+  doi 10.1016/0550-3213(81)90006-7
 - F. Cooper, A. Khare, U. Sukhatme, *Supersymmetry and quantum mechanics*, Phys. Rep. **251**, 267
-  (1995)
+  (1995), doi 10.1016/0370-1573(94)00080-M
 -/
 
 @[expose] public noncomputable section

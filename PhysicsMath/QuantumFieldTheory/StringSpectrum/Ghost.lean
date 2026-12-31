@@ -19,9 +19,10 @@ are such strings.
 - `exists_ghost`: a physical state of negative norm for `D > 26`
 
 ## References
-- C. Lovelace, *Pomeron form factors and dual Regge cuts*, Phys. Lett. B **34**, 500 (1971)
+- C. Lovelace, *Pomeron form factors and dual Regge cuts*, Phys. Lett. B **34**, 500 (1971),
+  doi 10.1016/0370-2693(71)90665-4
 - P. Goddard, J. Goldstone, C. Rebbi, C. B. Thorn, *Quantum dynamics of a massless relativistic
-  string*, Nucl. Phys. B **56**, 109 (1973)
+  string*, Nucl. Phys. B **56**, 109 (1973), doi 10.1016/0550-3213(73)90223-X
 -/
 
 @[expose] public noncomputable section

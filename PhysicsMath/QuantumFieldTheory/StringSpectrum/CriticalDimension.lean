@@ -38,10 +38,11 @@ of Brower), the higher levels, the light cone and the Lorentz algebra.
 
 ## References
 - M. A. Virasoro, *Subsidiary Conditions and Ghosts in Dual-Resonance Models*, Phys. Rev. D **1**,
-  2933 (1970)
-- C. Lovelace, *Pomeron form factors and dual Regge cuts*, Phys. Lett. B **34**, 500 (1971)
+  2933 (1970), doi 10.1103/PhysRevD.1.2933
+- C. Lovelace, *Pomeron form factors and dual Regge cuts*, Phys. Lett. B **34**, 500 (1971),
+  doi 10.1016/0370-2693(71)90665-4
 - P. Goddard, J. Goldstone, C. Rebbi, C. B. Thorn, *Quantum dynamics of a massless relativistic
-  string*, Nucl. Phys. B **56**, 109 (1973)
+  string*, Nucl. Phys. B **56**, 109 (1973), doi 10.1016/0550-3213(73)90223-X
 -/
 
 @[expose] public noncomputable section

@@ -37,7 +37,7 @@ that the vectors form, compactification on tori.
 
 ## References
 - K. Kikkawa, M. Yamasaki, *Casimir effects in superstring theories*, Phys. Lett. B **149**, 357
-  (1984)
+  (1984), doi 10.1016/0370-2693(84)90423-4
 -/
 
 @[expose] public noncomputable section

@@ -35,9 +35,9 @@ Fermionic oscillators.
 
 ## References
 - M. A. Virasoro, *Subsidiary Conditions and Ghosts in Dual-Resonance Models*, Phys. Rev. D **1**,
-  2933 (1970)
+  2933 (1970), doi 10.1103/PhysRevD.1.2933
 - P. Goddard, J. Goldstone, C. Rebbi, C. B. Thorn, *Quantum dynamics of a massless relativistic
-  string*, Nucl. Phys. B **56**, 109 (1973)
+  string*, Nucl. Phys. B **56**, 109 (1973), doi 10.1016/0550-3213(73)90223-X
 -/
 
 @[expose] public noncomputable section

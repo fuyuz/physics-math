@@ -17,7 +17,7 @@ coefficient of `q^N` in `∏ (1 - qⁿ)^(-d)`.
 ## Physical assumptions
 Those of `CriticalDimension`: the model of the string. That the finite part of the regulated sum is
 the zero point energy is a prescription of renormalization; with `24` transverse oscillators it
-gives `-1`, the value of `L_0` used there.
+gives `-1`, the constant in the condition `(L_0 - 1) ψ = 0` used there.
 
 ## Main definitions
 - `levelStates d N`: the occupation numbers of the modes of `d` oscillators with the level `N`
@@ -32,9 +32,10 @@ gives `-1`, the value of `L_0` used there.
 The asymptotic growth of the number of states (Hardy, Ramanujan) and the temperature of Hagedorn.
 
 ## References
-- C. Lovelace, *Pomeron form factors and dual Regge cuts*, Phys. Lett. B **34**, 500 (1971)
+- C. Lovelace, *Pomeron form factors and dual Regge cuts*, Phys. Lett. B **34**, 500 (1971),
+  doi 10.1016/0370-2693(71)90665-4
 - P. Goddard, J. Goldstone, C. Rebbi, C. B. Thorn, *Quantum dynamics of a massless relativistic
-  string*, Nucl. Phys. B **56**, 109 (1973)
+  string*, Nucl. Phys. B **56**, 109 (1973), doi 10.1016/0550-3213(73)90223-X
 -/
 
 @[expose] public noncomputable section
