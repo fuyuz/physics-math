@@ -22,7 +22,7 @@ less volatile substance.
 
 ## Main results
 - `fenske`, `exists_lt_iterate_vapourFraction`
-- `rayleigh_invariant`, `tendsto_residue_fraction`
+- `rayleigh_invariant`, `hasDerivAt_rayleigh_solution`, `tendsto_residue_fraction`
 
 ## References
 - M. R. Fenske, *Fractionation of Straight-Run Pennsylvania Gasoline*, Ind. Eng. Chem. **24**, 482
@@ -106,6 +106,17 @@ theorem rayleigh_invariant {n₁ : ℝ → ℝ} {M a b : ℝ} (h₁ : 0 < p₁) 
     field_simp
     ring
   exact eq_of_hasDerivAt_zero isOpen_Ioo isPreconnected_Ioo h ha hb
+
+/-- Rayleigh's equation has the solutions `n₁ = C m^α`, with any `C ≥ 0`. -/
+theorem hasDerivAt_rayleigh_solution {C m : ℝ} (h₁ : 0 < p₁) (h₂ : 0 < p₂) (hC : 0 ≤ C)
+    (hm : 0 < m) :
+    HasDerivAt (fun m => C * m ^ (p₁ / p₂))
+      (vapourFraction p₁ p₂ (C * m ^ (p₁ / p₂) / (C * m ^ (p₁ / p₂) + m))
+        / (1 - vapourFraction p₁ p₂ (C * m ^ (p₁ / p₂) / (C * m ^ (p₁ / p₂) + m)))) m := by
+  rw [vapourFraction_odds_amounts h₁ h₂ (mul_nonneg hC (rpow_pos_of_pos hm _).le) hm]
+  refine ((hasDerivAt_rpow_const (Or.inl hm.ne')).const_mul C).congr_deriv ?_
+  rw [rpow_sub_one hm.ne']
+  ring
 
 /-- **The residue becomes pure** in the less volatile substance: the mole fraction of the more
 volatile one tends to zero as the residue is used up. -/
