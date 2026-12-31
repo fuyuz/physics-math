@@ -3,18 +3,18 @@ module
 public import Mathlib.Analysis.Calculus.FDeriv.Norm
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.Analysis.InnerProductSpace.Calculus
+public import PhysicsMath.Mathematics.NormDerivative
 
 /-!
 # The Riesz map of a real Hilbert space as a linear map
 
 Over `ℝ` the Riesz map `E ≃ E*` is linear, not only conjugate linear. This gives the derivative of
-a gradient and of the unit vector.
+a gradient and of the unit vector; the derivative of the norm is in `NormDerivative.lean`.
 
 ## Main results
 - `rieszReal`: the Riesz map as a continuous linear equivalence
 - `hasDerivAt_rieszReal_iff`: derivatives of curves in `E` and in its dual
 - `hasFDerivAt_gradient`, `inner_fderiv_gradient`: the derivative of the gradient
-- `hasFDerivAt_norm_of_ne_zero`: the derivative of the norm
 -/
 
 @[expose] public section
@@ -73,18 +73,5 @@ theorem inner_fderiv_gradient {f : E → ℝ} {x : E} (hf : ContDiffAt ℝ 2 f x
     ⟪fderiv ℝ (gradient f) x u, v⟫ = fderiv ℝ (fderiv ℝ f) x u v := by
   rw [(hasFDerivAt_gradient hf).fderiv, ← rieszReal_apply]
   simp
-
-omit [CompleteSpace E] in
-/-- The derivative of the norm away from `0`. -/
-theorem hasFDerivAt_norm_of_ne_zero {v : E} (hv : v ≠ 0) :
-    HasFDerivAt (fun w : E => ‖w‖) (‖v‖⁻¹ • innerSL ℝ v) v := by
-  have h := ((hasStrictFDerivAt_norm_sq v).hasFDerivAt).sqrt
-    (pow_ne_zero 2 (norm_ne_zero_iff.2 hv))
-  simp only [Real.sqrt_sq (norm_nonneg _)] at h
-  refine h.congr_fderiv ?_
-  ext w
-  simp only [one_div, mul_inv, smul_apply, coe_innerSL_apply, nsmul_eq_mul, Nat.cast_ofNat,
-    smul_eq_mul]
-  ring
 
 end PhysicsMath.Mathematics

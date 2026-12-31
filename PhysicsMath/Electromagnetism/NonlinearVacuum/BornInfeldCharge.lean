@@ -4,6 +4,7 @@ public import PhysicsMath.Electromagnetism.Electrostatics.Coulomb
 public import PhysicsMath.Electromagnetism.NonlinearVacuum.BornInfeld
 public import PhysicsMath.Mathematics.QuarticRootIntegral
 public import PhysicsMath.Mathematics.RadialIntegralThree
+public import PhysicsMath.Mathematics.RadialLaplacianPointwise
 
 /-!
 # The point charge in the theory of Born and Infeld
@@ -142,27 +143,16 @@ private theorem displacement_bornInfeldField (hb : 0 < b) (q : ℝ) {x : Space} 
   have := pi_ne_zero
   field_simp
 
-private theorem hasFDerivAt_radius {x : Space} (hx : x ≠ 0) :
-    ∃ R : Space →L[ℝ] ℝ, HasFDerivAt radius R x ∧ ∀ i, R (Pi.single i 1) = x i / radius x := by
-  have h1 : HasFDerivAt (fun y : Space => ∑ i, y i ^ 2)
-      (∑ i, (2 * x i) • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 3 => ℝ) i) x := by
-    refine HasFDerivAt.fun_sum fun i _ => ?_
-    refine ((hasFDerivAt_apply (𝕜 := ℝ) i x).pow 2).congr_fderiv ?_
-    simp
-  have h0 : (∑ i, x i ^ 2) ≠ 0 := (radiusSq_pos hx).ne'
-  have h2 := h1.sqrt h0
-  refine ⟨_, h2, fun i => ?_⟩
-  have e : √(∑ i, x i ^ 2) = radius x := rfl
-  have hr := (radius_pos hx).ne'
-  simp [e, Pi.single_apply]
-  field_simp
+private theorem exists_hasFDerivAt_radius {x : Space} (hx : x ≠ 0) :
+    ∃ R : Space →L[ℝ] ℝ, HasFDerivAt radius R x ∧ ∀ i, R (Pi.single i 1) = x i / radius x :=
+  ⟨_, hasFDerivAt_radius hx, fun i => by
+    simp [Pi.single_apply, div_eq_inv_mul]⟩
 
-/-- A central field `g(r) x` with a differentiable profile has no curl. -/
 private theorem curl_central {g : ℝ → ℝ} {x : Space} (hx : x ≠ 0)
     (hg : DifferentiableAt ℝ g (radius x)) (i j : Fin 3) :
     partialDeriv i (fun y : Space => g (radius y) * y j) x
       = partialDeriv j (fun y : Space => g (radius y) * y i) x := by
-  obtain ⟨R, hR, hRi⟩ := hasFDerivAt_radius hx
+  obtain ⟨R, hR, hRi⟩ := exists_hasFDerivAt_radius hx
   have h : ∀ i j : Fin 3, partialDeriv i (fun y : Space => g (radius y) * y j) x
       = g (radius x) * (Pi.single i 1 : Space) j
         + x j * (deriv g (radius x) * (x i / radius x)) := by
@@ -190,7 +180,7 @@ private theorem differentiableAt_bornInfeldField (hb : 0 < b) (q : ℝ) {x : Spa
       (mul_ne_zero (mul_ne_zero (by positivity) hr.ne') (sqrt_pos.2 hs).ne')
     exact (by fun_prop : DifferentiableAt ℝ (fun r : ℝ => 4 * π * r) (radius x)).mul
       (((differentiableAt_id.pow 4).add_const _).sqrt hs.ne')
-  obtain ⟨R, hR, -⟩ := hasFDerivAt_radius hx
+  obtain ⟨R, hR, -⟩ := exists_hasFDerivAt_radius hx
   refine ⟨?_, fun i j => curl_central hx hgd i j⟩
   exact ((hgd.comp x hR.differentiableAt).smul differentiableAt_id :
     DifferentiableAt ℝ (fun y => g (radius y) • y) x)
@@ -211,7 +201,7 @@ private theorem divergence_coulombField {x : Space} (q : ℝ) (hx : x ≠ 0) :
 
 private theorem differentiableAt_coulombField {x : Space} (q : ℝ) (hx : x ≠ 0) :
     DifferentiableAt ℝ (coulombField q) x := by
-  obtain ⟨R, hR, -⟩ := hasFDerivAt_radius hx
+  obtain ⟨R, hR, -⟩ := exists_hasFDerivAt_radius hx
   have hr := radius_pos hx
   have h0 : DifferentiableAt ℝ (fun y => 4 * π * radius y ^ 3) x :=
     (hR.differentiableAt.fun_pow 3).const_mul (4 * π)

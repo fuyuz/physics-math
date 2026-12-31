@@ -5,6 +5,7 @@ public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
 public import PhysicsMath.Mathematics.MatrixGaussianEnergy
+public import PhysicsMath.Mathematics.NormDerivative
 
 /-!
 # The field of an oscillating dipole at an imaginary frequency
@@ -58,23 +59,12 @@ noncomputable def dipoleTrace (u r : ℝ) : ℝ :=
     * ((u * r) ^ 4 + 2 * (u * r) ^ 3 + 5 * (u * r) ^ 2 + 6 * (u * r) + 3)
     / (8 * π ^ 2 * r ^ 6)
 
-private theorem hasFDerivAt_norm_coord {x : EuclideanSpace ℝ (Fin 3)} (hx : x ≠ 0) :
-    HasFDerivAt (fun y : EuclideanSpace ℝ (Fin 3) => ‖y‖) (‖x‖⁻¹ • innerSL ℝ x) x := by
-  have hr : ‖x‖ ≠ 0 := norm_ne_zero_iff.2 hx
-  have h := (hasStrictFDerivAt_norm_sq x).hasFDerivAt.sqrt (pow_ne_zero 2 hr)
-  simp only [sqrt_sq (norm_nonneg _)] at h
-  refine h.congr_fderiv ?_
-  ext v
-  simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, nsmul_eq_mul, Nat.cast_ofNat,
-    Pi.mul_apply, Pi.ofNat_apply]
-  field_simp
-
 /-- The derivative of a radial function `φ(|x|)` in the direction of the `j`-th axis. -/
 private theorem hasFDerivAt_radial {φ : ℝ → ℝ} {φ' : ℝ} {x : EuclideanSpace ℝ (Fin 3)}
     (hx : x ≠ 0) (hφ : HasDerivAt φ φ' ‖x‖) :
     HasFDerivAt (fun y : EuclideanSpace ℝ (Fin 3) => φ ‖y‖)
       (φ' • ‖x‖⁻¹ • innerSL ℝ x) x :=
-  hφ.comp_hasFDerivAt x (hasFDerivAt_norm_coord hx)
+  hφ.comp_hasFDerivAt x (hasFDerivAt_norm_of_ne_zero hx)
 
 private theorem coordDeriv_yukawaWave (u : ℝ) {x : EuclideanSpace ℝ (Fin 3)} (hx : x ≠ 0)
     (j : Fin 3) :
