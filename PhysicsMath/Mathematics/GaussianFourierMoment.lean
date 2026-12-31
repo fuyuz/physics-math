@@ -30,8 +30,7 @@ theorem integral_gaussian_mul_cexp (hc : 0 < c) (t : ℝ) :
   have h := fourierIntegral_gaussian (b := (c : ℂ)) (by simpa using hc) (t : ℂ)
   have e : ((π : ℂ) / c) ^ (1 / 2 : ℂ) = (Real.sqrt (π / c) : ℂ) := by
     rw [Real.sqrt_eq_rpow, Complex.ofReal_cpow (by positivity)]
-    push_cast
-    rfl
+    rw [Complex.ofReal_div, Complex.ofReal_div, Complex.ofReal_one, Complex.ofReal_ofNat]
   rw [e] at h
   push_cast
   rw [← h]

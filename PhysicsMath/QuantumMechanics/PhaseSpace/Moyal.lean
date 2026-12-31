@@ -212,7 +212,7 @@ private theorem dense_wigner_ne_zero (hħ : 0 < ħ) (hψ : ψ ≠ 0)
     Dense {p : ℝ | wigner ħ ψ x p ≠ 0} := by
   set K : 𝓢(ℝ, ℂ) := pairKernel ψ ψ x with hK
   have hK0 : K ≠ 0 := fun h0 => by
-    have h1 : K 0 = 0 := by rw [h0]; rfl
+    have h1 : K 0 = 0 := by rw [h0, _root_.zero_apply]
     simp [hK, hx] at h1
   obtain ⟨C, c, hc, hb⟩ : ∃ C c : ℝ, 0 < c ∧ ∀ y, ‖K y‖ ≤ C * Real.exp (-c * |y|) := by
     have hd := dense_ne_zero_of_wigner_nonneg ψ hħ hψ h

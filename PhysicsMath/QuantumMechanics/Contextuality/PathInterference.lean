@@ -193,7 +193,7 @@ private theorem re_inner_effect_le (M : EffectMeasurement K (Fin 2)) (a b : K) :
     (M.isPositive 0).isSymmetric
   have hFa : ∀ x y : K, (⟪x, F y⟫_ℂ).re = (⟪x, M.effect 0 y⟫_ℂ).re - (⟪x, y⟫_ℂ).re / 2 := by
     intro x y
-    have e : (2 : ℂ)⁻¹ = ((2⁻¹ : ℝ) : ℂ) := by push_cast; rfl
+    have e : (2 : ℂ)⁻¹ = ((2⁻¹ : ℝ) : ℂ) := by rw [Complex.ofReal_inv, Complex.ofReal_ofNat]
     rw [hF, _root_.sub_apply, _root_.smul_apply, one_apply_eq_self, inner_sub_right,
       inner_smul_right, e, Complex.sub_re, Complex.re_ofReal_mul]
     ring
