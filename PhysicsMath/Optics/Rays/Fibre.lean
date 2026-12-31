@@ -87,8 +87,8 @@ theorem isRayOn_graph {N f f' f'' N' : ℝ → ℝ} {κ : ℝ} {s : Set ℝ} (hs
       • deriv r u) =ᶠ[nhds z] fun u => κ • fibrePoint (f' u) 1 := by
     filter_upwards [hs.mem_nhds hz] with w hw
     rw [hn, hr, inner_single_fibrePoint, hκ w hw, ← hr, hd']
-  refine (((hasDerivAt_fibrePoint (hf' z) (hasDerivAt_const z 1)).const_smul κ).congr_of_eventuallyEq
-    ev).congr_deriv ?_
+  refine (((hasDerivAt_fibrePoint (hf' z) (hasDerivAt_const z 1)).const_smul
+    κ).congr_of_eventuallyEq ev).congr_deriv ?_
   rw [(grad z hz).gradient, hn, smul_smul, ← heq z hz, fibrePoint, zero_smul, add_zero, smul_smul]
 
 /-! ### The profile `n₀ sech αx` -/
