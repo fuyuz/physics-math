@@ -28,7 +28,8 @@ None.
   `ε > 0`
 
 ## Not covered
-Existence of solutions, and the patterns that form.
+Existence of solutions. The slow variations of a pattern slightly above the onset are in
+`AmplitudeEquations/`.
 
 ## References
 - J. Swift, P. C. Hohenberg, *Hydrodynamic fluctuations at the convective instability*,
