@@ -176,6 +176,78 @@ theorem le_of_le_one_add_mul_add {e : ℕ → ℝ} {a b : ℝ} (ha : 0 ≤ a) (h
       linarith
   exact key n le_rfl
 
+/-- The points `k t/n`, `k ≤ n`, lie between `0` and `t`. -/
+private theorem natCast_mul_mem_uIcc {n k : ℕ} {h t : ℝ} (hnh : n * h = t) (hk : k ≤ n) :
+    (k : ℝ) * h ∈ uIcc 0 t := by
+  have hkn : (k : ℝ) ≤ n := by exact_mod_cast hk
+  rw [← hnh]
+  rcases le_total 0 h with h0 | h0
+  · exact Icc_subset_uIcc ⟨mul_nonneg (Nat.cast_nonneg _) h0,
+      mul_le_mul_of_nonneg_right hkn h0⟩
+  · exact Icc_subset_uIcc' ⟨mul_le_mul_of_nonpos_right hkn h0,
+      mul_nonpos_of_nonneg_of_nonpos (Nat.cast_nonneg _) h0⟩
+
+/-- A function whose derivative stays within `δ` of its value at `s` differs from its linear
+approximation by at most `δ |s' - s|`. -/
+private theorem norm_sub_sub_smul_le {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+    {y g : ℝ → G} {s s' δ : ℝ} (hy : ∀ r, HasDerivAt y (g r) r)
+    (h : ∀ r ∈ uIcc s s', ‖g r - g s‖ ≤ δ) :
+    ‖y s' - y s - (s' - s) • g s‖ ≤ δ * |s' - s| := by
+  have hmv : ‖(y s' - s' • g s) - (y s - s • g s)‖ ≤ δ * ‖s' - s‖ := by
+    refine (convex_uIcc s s').norm_image_sub_le_of_norm_hasDerivWithin_le
+      (f := fun r => y r - r • g s) (f' := fun r => g r - g s)
+      (fun r _ => ?_) h left_mem_uIcc right_mem_uIcc
+    have h2 := (hasDerivAt_id r).smul_const (g s)
+    rw [one_smul] at h2
+    exact ((hy r).sub h2).hasDerivWithinAt
+  rw [Real.norm_eq_abs] at hmv
+  refine le_of_eq_of_le (congrArg _ ?_) hmv
+  rw [sub_smul]
+  abel
+
+omit [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E] in
+/-- **Stability of a step**: it depends on the state like the field does. -/
+private theorem norm_eulerStep_sub_le {F : ℝ → E → E} {L : ℝ≥0} {s h T M : ℝ}
+    (hF : LipschitzWith L (F s)) (hhT : |h| ≤ T) (w y : E × E) (hy : ‖y.2‖ ≤ M) :
+    ‖eulerStep F h s w - y - h • (y.2, F s y.1)‖
+      ≤ (1 + |h| * (1 + L + L * T)) * ‖w - y‖ + |h| * (L * |h| * M) := by
+  have heq : eulerStep F h s w - y - h • (y.2, F s y.1)
+      = (w - y) + h • (w.2 - y.2, F s (w.1 + h • w.2) - F s y.1) := by
+    refine Prod.ext ?_ ?_
+    · simp only [eulerStep, Prod.fst_sub, Prod.fst_add, Prod.smul_fst, smul_sub]
+      abel
+    · simp only [eulerStep, Prod.snd_sub, Prod.snd_add, Prod.smul_snd, smul_sub]
+      abel
+  have h3 : ‖w.1 - y.1‖ ≤ ‖w - y‖ := norm_fst_le (w - y)
+  have h4 : ‖w.2 - y.2‖ ≤ ‖w - y‖ := norm_snd_le (w - y)
+  have h5 : ‖w.2‖ ≤ ‖w - y‖ + M := by
+    have := norm_le_norm_add_norm_sub' w.2 y.2
+    linarith
+  have hT : 0 ≤ T := (abs_nonneg h).trans hhT
+  have hM : 0 ≤ M := (norm_nonneg _).trans hy
+  have hL : (0 : ℝ) ≤ L := L.coe_nonneg
+  have h6 : ‖(w.2 - y.2, F s (w.1 + h • w.2) - F s y.1)‖
+      ≤ (1 + L + L * T) * ‖w - y‖ + L * |h| * M := by
+    have h7 : (L : ℝ) * |h| * ‖w - y‖ ≤ L * T * ‖w - y‖ := by gcongr
+    rw [Prod.norm_def]
+    refine max_le ?_ ?_
+    · have : 0 ≤ (L + L * T) * ‖w - y‖ + L * |h| * M := by positivity
+      dsimp only
+      nlinarith
+    · refine (hF.norm_sub_le _ _).trans ?_
+      have h8 : ‖w.1 + h • w.2 - y.1‖ ≤ ‖w - y‖ + |h| * (‖w - y‖ + M) := by
+        rw [add_sub_right_comm]
+        refine (norm_add_le _ _).trans (add_le_add h3 ?_)
+        rw [norm_smul, Real.norm_eq_abs]
+        exact mul_le_mul_of_nonneg_left h5 (abs_nonneg _)
+      refine (mul_le_mul_of_nonneg_left h8 hL).trans ?_
+      nlinarith [norm_nonneg (w - y)]
+  rw [heq]
+  refine (norm_add_le _ _).trans ?_
+  rw [norm_smul, Real.norm_eq_abs]
+  have := mul_le_mul_of_nonneg_left h6 (abs_nonneg h)
+  nlinarith
+
 omit [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E] in
 /-- **The symplectic Euler method converges** to the flow. -/
 theorem tendsto_eulerSteps {F : ℝ → E → E} {L : ℝ≥0}
@@ -214,16 +286,6 @@ theorem tendsto_eulerSteps {F : ℝ → E → E} {L : ℝ≥0}
     field_simp
   have hnh' : n * |h| = |t| := by
     rw [← hnh, abs_mul, Nat.abs_cast]
-  -- the times of the method lie between `0` and `t`
-  have htime : ∀ k : ℕ, k ≤ n → (k : ℝ) * h ∈ uIcc 0 t := by
-    intro k hk
-    have hkn : (k : ℝ) ≤ n := by exact_mod_cast hk
-    rw [← hnh]
-    rcases le_total 0 h with h0 | h0
-    · exact Icc_subset_uIcc ⟨mul_nonneg (Nat.cast_nonneg _) h0,
-        mul_le_mul_of_nonneg_right hkn h0⟩
-    · exact Icc_subset_uIcc' ⟨mul_le_mul_of_nonpos_right hkn h0,
-        mul_nonpos_of_nonneg_of_nonpos (Nat.cast_nonneg _) h0⟩
   set e : ℕ → ℝ := fun k => ‖eulerSteps F h k z - y (k * h)‖ with he
   have he0 : e 0 = 0 := by simp [he, eulerSteps, hy, hZ.zero]
   have hrec : ∀ k < n, e (k + 1)
@@ -231,8 +293,8 @@ theorem tendsto_eulerSteps {F : ℝ → E → E} {L : ℝ≥0}
     intro k hk
     set s : ℝ := k * h with hs
     set s' : ℝ := (k + 1 : ℕ) * h with hs'
-    have hsmem : s ∈ uIcc 0 t := htime k hk.le
-    have hs'mem : s' ∈ uIcc 0 t := htime (k + 1) hk
+    have hsmem : s ∈ uIcc 0 t := natCast_mul_mem_uIcc hnh hk.le
+    have hs'mem : s' ∈ uIcc 0 t := natCast_mul_mem_uIcc hnh hk
     have hss : s' - s = h := by
       simp only [hs, hs']
       push_cast
@@ -241,66 +303,21 @@ theorem tendsto_eulerSteps {F : ℝ → E → E} {L : ℝ≥0}
     have hek : e k = ‖w - y s‖ := rfl
     -- consistency of the flow with a step
     have h1 : ‖y s' - y s - h • b s (y s)‖ ≤ δ * |h| := by
-      have hmv : ‖(y s' - s' • g s) - (y s - s • g s)‖ ≤ δ * ‖s' - s‖ := by
-        refine (convex_uIcc s s').norm_image_sub_le_of_norm_hasDerivWithin_le
-          (f := fun r => y r - r • g s) (f' := fun r => g r - g s)
-          (fun r _ => ?_) (fun r hr => ?_) left_mem_uIcc right_mem_uIcc
-        · have h2 := (hasDerivAt_id r).smul_const (g s)
-          rw [one_smul] at h2
-          exact ((hZ.hasDerivAt z r).sub h2).hasDerivWithinAt
-        · have hrmem : r ∈ uIcc 0 t := uIcc_subset_uIcc hsmem hs'mem hr
-          have hrs : dist r s ≤ η := by
-            rw [Real.dist_eq]
-            refine (abs_sub_left_of_mem_uIcc hr).trans ?_
-            rw [hss]
-            exact hsη.le
-          have := huc r hrmem s hsmem hrs
-          rwa [dist_eq_norm] at this
-      rw [Real.norm_eq_abs, hss] at hmv
-      refine le_of_eq_of_le (congrArg _ ?_) hmv
-      rw [← hss, sub_smul]
-      simp only [hg]
-      abel
-    -- the step depends on the state like the field does
+      rw [← hss]
+      refine norm_sub_sub_smul_le (g := g) (hZ.hasDerivAt z) fun r hr => ?_
+      have hrs : dist r s ≤ η := by
+        rw [Real.dist_eq]
+        refine (abs_sub_left_of_mem_uIcc hr).trans ?_
+        rw [hss]
+        exact hsη.le
+      rw [← dist_eq_norm]
+      exact huc r (uIcc_subset_uIcc hsmem hs'mem hr) s hsmem hrs
+    have hht : |h| ≤ |t| := by
+      rw [← hnh']
+      exact le_mul_of_one_le_left (abs_nonneg _) (by exact_mod_cast hn0)
     have h2 : ‖eulerStep F h s w - y s - h • b s (y s)‖
-        ≤ (1 + |h| * (1 + L + L * |t|)) * ‖w - y s‖ + |h| * (L * |h| * M) := by
-      have heq : eulerStep F h s w - y s - h • b s (y s)
-          = (w - y s) + h • (w.2 - (y s).2, F s (w.1 + h • w.2) - F s (y s).1) := by
-        refine Prod.ext ?_ ?_
-        · simp only [eulerStep, hb, Prod.fst_sub, Prod.fst_add, Prod.smul_fst, smul_sub]
-          abel
-        · simp only [eulerStep, hb, Prod.snd_sub, Prod.snd_add, Prod.smul_snd, smul_sub]
-          abel
-      have h3 : ‖w.1 - (y s).1‖ ≤ ‖w - y s‖ := norm_fst_le (w - y s)
-      have h4 : ‖w.2 - (y s).2‖ ≤ ‖w - y s‖ := norm_snd_le (w - y s)
-      have h5 : ‖w.2‖ ≤ ‖w - y s‖ + M := by
-        have := norm_le_norm_add_norm_sub' w.2 (y s).2
-        linarith [(norm_snd_le (y s)).trans (hM s hsmem)]
-      have h6 : ‖(w.2 - (y s).2, F s (w.1 + h • w.2) - F s (y s).1)‖
-          ≤ (1 + L + L * |t|) * ‖w - y s‖ + L * |h| * M := by
-        have hht : |h| ≤ |t| := by
-          rw [← hnh']
-          exact le_mul_of_one_le_left (abs_nonneg _) (by exact_mod_cast hn0)
-        have hL : (0 : ℝ) ≤ L := L.coe_nonneg
-        have h7 : (L : ℝ) * |h| * ‖w - y s‖ ≤ L * |t| * ‖w - y s‖ := by gcongr
-        rw [Prod.norm_def]
-        refine max_le ?_ ?_
-        · have : 0 ≤ (L + L * |t|) * ‖w - y s‖ + L * |h| * M := by positivity
-          dsimp only
-          nlinarith
-        · refine ((hF s).norm_sub_le _ _).trans ?_
-          have h8 : ‖w.1 + h • w.2 - (y s).1‖ ≤ ‖w - y s‖ + |h| * (‖w - y s‖ + M) := by
-            rw [add_sub_right_comm]
-            refine (norm_add_le _ _).trans (add_le_add h3 ?_)
-            rw [norm_smul, Real.norm_eq_abs]
-            exact mul_le_mul_of_nonneg_left h5 (abs_nonneg _)
-          refine (mul_le_mul_of_nonneg_left h8 hL).trans ?_
-          nlinarith [norm_nonneg (w - y s)]
-      rw [heq]
-      refine (norm_add_le _ _).trans ?_
-      rw [norm_smul, Real.norm_eq_abs]
-      have := mul_le_mul_of_nonneg_left h6 (abs_nonneg h)
-      nlinarith
+        ≤ (1 + |h| * (1 + L + L * |t|)) * ‖w - y s‖ + |h| * (L * |h| * M) :=
+      norm_eulerStep_sub_le (hF s) hht w (y s) ((norm_snd_le (y s)).trans (hM s hsmem))
     have h9 : eulerSteps F h (k + 1) z - y s'
         = (eulerStep F h s w - y s - h • b s (y s)) - (y s' - y s - h • b s (y s)) := by
       change eulerStep F h s w - y s' = _
