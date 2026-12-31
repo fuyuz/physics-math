@@ -1,9 +1,7 @@
 module
 
-public import Mathlib.Analysis.Calculus.ParametricIntervalIntegral
 public import Mathlib.Analysis.Complex.CauchyIntegral
 public import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
-public import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 public import PhysicsMath.ParticlePhysics.VacuumPolarization.RunningCharge
 
 /-!

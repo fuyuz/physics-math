@@ -1,6 +1,5 @@
 module
 
-public import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 public import PhysicsMath.Mathematics.YukawaFourier
 public import PhysicsMath.ParticlePhysics.VacuumPolarization.Dispersion
 public import PhysicsMath.PlasmaPhysics.Screening.Basic
