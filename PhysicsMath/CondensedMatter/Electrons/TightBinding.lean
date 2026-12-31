@@ -20,7 +20,7 @@ Hamiltonian.
 - `range_tightBindingEnergy`: the band is `[-2d|t|, 2d|t|]`
 - `abs_tightBindingEnergy_sub_quadratic`: near `θ = 0` the band is parabolic
 - `groupVelocity_chainBand`: the group velocity `2ta sin (ka)/ħ`
-- `effectiveMass_chainBand`: the effective mass `ħ²/(2ta²)` at the bottom of the band
+- `effectiveMass_chainBand`: the effective mass `ħ²/(2ta²)` at `k = 0`, the bottom of the band for `t > 0`
 
 ## References
 - N. W. Ashcroft, N. D. Mermin, *Solid State Physics*, ch. 10 and 12
@@ -145,7 +145,7 @@ theorem range_tightBindingEnergy (t : ℝ) :
     obtain ⟨φ, -, hφ⟩ := sub hE
     exact ⟨fun _ => φ, (diag φ).trans hφ⟩
 
-/-- **Near the bottom the band is parabolic**: `E(θ) = -2dt + t |θ|² + O(θ⁴)`. -/
+/-- **Near `θ = 0` the band is parabolic**: `E(θ) = -2dt + t |θ|² + O(θ⁴)`. -/
 theorem abs_tightBindingEnergy_sub_quadratic (t : ℝ) {θ : Fin d → ℝ} (hθ : ∀ i, |θ i| ≤ 1) :
     |tightBindingEnergy t θ - (-(2 * d * t) + t * ∑ i, θ i ^ 2)|
       ≤ 5 / 48 * |t| * ∑ i, θ i ^ 4 := by
@@ -181,7 +181,8 @@ theorem groupVelocity_chainBand (ħ t a k : ℝ) :
     groupVelocity ħ (chainBand t a) k = 2 * t * a * Real.sin (k * a) / ħ := by
   rw [groupVelocity, (hasDerivAt_chainBand t a k).deriv]
 
-/-- **The effective mass at the bottom of the band** is `ħ²/(2ta²)`. -/
+/-- **The effective mass at `k = 0`** is `ħ²/(2ta²)`; for `t > 0` this is the bottom of the
+band. -/
 theorem effectiveMass_chainBand (ħ t a : ℝ) :
     effectiveMass ħ (chainBand t a) 0 = ħ ^ 2 / (2 * t * a ^ 2) := by
   have h1 : deriv (chainBand t a) = fun k => 2 * t * a * Real.sin (k * a) :=

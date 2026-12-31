@@ -13,17 +13,18 @@ An electron starts at the site `y` and evolves with the Schrödinger equation. F
 
 `E sup_t p_t(x) ≤ K q^{min (dist x y) (dist y x)}`,
 
-uniformly in the size of the system. The expected value of the *largest* probability over all times
-is exponentially small far from the start: the electron stays near `y` for ever. The same bound
-holds for the modulus of the matrix elements of `e^{-itH/ħ}`, which is what is estimated.
+uniformly in the size of the system. For `q < 1` the expected value of the *largest* probability
+over all times is exponentially small far from the start: the electron stays near `y` for ever. The
+same bound holds for the modulus of the matrix elements of `e^{-itH/ħ}`, which is what is
+estimated.
 
 ## Physical assumptions
 The postulates of quantum mechanics (`IsSchrodingerEvolution`, `IsBornDistribution`). The model is
 that of `Basic`, with a bounded potential `|ω x| ≤ B` and on-site energies at most `τ`.
 
 ## Not covered
-Weak disorder (in two and more dimensions no localization is proved there, and in three extended
-states are expected), many electrons with interaction, unbounded potentials, an infinite lattice.
+Weak disorder, where this method says nothing; many electrons with interaction; unbounded
+potentials; an infinite lattice.
 
 ## Main definitions
 - `amplitude M lam ħ ω t x y`: `⟨x| e^{-itH_ω/ħ} |y⟩`
