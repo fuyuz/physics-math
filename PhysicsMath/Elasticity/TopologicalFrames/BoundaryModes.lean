@@ -56,18 +56,8 @@ theorem halfLineMap_eq_aeval (u : ℕ → ℂ) : halfLineMap c u = aeval shiftEn
   rw [map_mul, aeval_C, map_pow, aeval_X, mul_apply_eq_comp, Module.algebraMap_end_apply,
     Pi.smul_apply, shiftEnd_pow_apply, smul_eq_mul]
 
-theorem coeff_symbol (j : Fin (m + 1)) : (symbol c).coeff j = c j := by
-  rw [symbol, finsetSum_coeff]
-  rw [Finset.sum_eq_single j]
-  · rw [coeff_C_mul_X_pow, ite_eq_left rfl]
-  · intro i _ hi
-    rw [coeff_C_mul_X_pow, ite_eq_right fun h => hi (Fin.ext h).symm]
-  · exact fun h => absurd (Finset.mem_univ j) h
-
-private theorem symbol_ne_zero (h : c 0 ≠ 0) : symbol c ≠ 0 := fun h0 => by
-  have := coeff_symbol c 0
-  rw [h0, coeff_zero] at this
-  exact h this.symm
+private theorem symbol_ne_zero (h : ∀ z : ℂ, ‖z‖ = 1 → (symbol c).eval z ≠ 0) :
+    symbol c ≠ 0 := fun h0 => h 1 norm_one (by rw [h0, eval_zero])
 
 private theorem norm_root_ne_one (h : ∀ z : ℂ, ‖z‖ = 1 → (symbol c).eval z ≠ 0) :
     ∀ z ∈ (symbol c).roots, ‖z‖ ≠ 1 :=
@@ -75,18 +65,16 @@ private theorem norm_root_ne_one (h : ∀ z : ℂ, ‖z‖ = 1 → (symbol c).ev
 
 /-- **The number of boundary modes** that decay away from the end of the half line is the number
 of zeros of the symbol in the open unit disc, with multiplicity. -/
-theorem finrank_boundaryModes (h₀ : c 0 ≠ 0)
-    (h : ∀ z : ℂ, ‖z‖ = 1 → (symbol c).eval z ≠ 0) :
+theorem finrank_boundaryModes (h : ∀ z : ℂ, ‖z‖ = 1 → (symbol c).eval z ≠ 0) :
     finrank ℂ (decayingSolutions (symbol c)) = (symbol c).roots.countP (‖·‖ < 1) :=
-  finrank_decayingSolutions (symbol_ne_zero c h₀) (norm_root_ne_one c h)
+  finrank_decayingSolutions (symbol_ne_zero c h) (norm_root_ne_one c h)
 
 /-- **The number of boundary modes is the winding number** of `k ↦ C (e^{ik})`. -/
-theorem finrank_boundaryModes_eq_loopWinding (h₀ : c 0 ≠ 0)
-    (h : ∀ z : ℂ, ‖z‖ = 1 → (symbol c).eval z ≠ 0) :
+theorem finrank_boundaryModes_eq_loopWinding (h : ∀ z : ℂ, ‖z‖ = 1 → (symbol c).eval z ≠ 0) :
     (finrank ℂ (decayingSolutions (symbol c)) : ℤ)
       = loopWinding (fun k : ℝ => (symbol c).eval (exp (k * I))) := by
-  rw [finrank_boundaryModes c h₀ h,
-    loopWinding_eval_exp (symbol_ne_zero c h₀) (norm_root_ne_one c h)]
+  rw [finrank_boundaryModes c h,
+    loopWinding_eval_exp (symbol_ne_zero c h) (norm_root_ne_one c h)]
 
 /-- The elements of `decayingSolutions` are the zero modes of the half line that tend to zero. -/
 theorem mem_decayingSolutions_iff (u : ℕ → ℂ) :
