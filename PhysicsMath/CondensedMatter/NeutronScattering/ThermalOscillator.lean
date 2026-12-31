@@ -32,6 +32,10 @@ No new postulate.
 The average of the recoil `e^{ikx}` is in `RecoilAverage.lean`.
 
 ## References
+- R. J. Glauber, *Coherent and incoherent states of the radiation field*, Phys. Rev. **131**, 2766
+  (1963), doi 10.1103/PhysRev.131.2766
+- E. C. G. Sudarshan, *Equivalence of semiclassical and quantum mechanical descriptions of
+  statistical light beams*, Phys. Rev. Lett. **10**, 277 (1963), doi 10.1103/PhysRevLett.10.277
 - L. Van Hove, *Correlations in Space and Time and Born Approximation Scattering in Systems of
   Interacting Particles*, Phys. Rev. **95**, 249 (1954), doi 10.1103/PhysRev.95.249
 -/
