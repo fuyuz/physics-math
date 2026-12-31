@@ -20,6 +20,8 @@ an isometry on each system separately is an input that describes the eavesdroppe
 ## Main results
 - `probe_eq_of_inner_ne_zero`: the probe states of two undisturbed non-orthogonal states agree
 - `apply_eq_tmul_of_mem_span`: every superposition of the two leaves the probe in that state
+- `no_information_without_disturbance_qubit`: the same for any two states of a qubit that are
+  neither orthogonal nor equal up to a phase
 - `no_information_without_disturbance_bb84`: an attack that leaves `|0⟩` and `|+⟩` unchanged learns
   nothing
 
@@ -72,13 +74,26 @@ theorem apply_eq_tmul_of_mem_span (U : H →ₗᵢ[ℂ] H ⊗[ℂ] K) {ψ φ χ 
 
 /-- **No information without disturbance**: if an attack leaves two non-orthogonal states
 undisturbed, every superposition of them is undisturbed and leaves the probe in one and the same
-state. For two states of a qubit that are not equal up to a phase these are all states. -/
+state. -/
 theorem no_information_without_disturbance (U : H →ₗᵢ[ℂ] H ⊗[ℂ] K) {ψ φ : State H} {a b : K}
     (hψ : U ψ.vec = ψ.vec ⊗ₜ[ℂ] a) (hφ : U φ.vec = φ.vec ⊗ₜ[ℂ] b)
     (h : ⟪ψ.vec, φ.vec⟫_ℂ ≠ 0) {χ : H} (hχ : χ ∈ Submodule.span ℂ {ψ.vec, φ.vec}) :
     U χ = χ ⊗ₜ[ℂ] a := by
   obtain rfl := probe_eq_of_inner_ne_zero U hψ hφ h
   exact apply_eq_tmul_of_mem_span U hψ hφ hχ
+
+/-- **The same for any two states of a qubit** that are neither orthogonal nor equal up to a phase:
+an attack that leaves them undisturbed leaves the probe in the same state for every input. -/
+theorem no_information_without_disturbance_qubit (U : Spinor →ₗᵢ[ℂ] Spinor ⊗[ℂ] K)
+    {ψ φ : State Spinor} {a b : K} (hψ : U ψ.vec = ψ.vec ⊗ₜ[ℂ] a)
+    (hφ : U φ.vec = φ.vec ⊗ₜ[ℂ] b) (h : ⟪ψ.vec, φ.vec⟫_ℂ ≠ 0)
+    (hne : ∀ c : ℂ, φ.vec ≠ c • ψ.vec) (χ : Spinor) : U χ = χ ⊗ₜ[ℂ] a := by
+  have hψ0 : ψ.vec ≠ 0 := fun h0 => h (by rw [h0, inner_zero_left])
+  have hli : LinearIndependent ℂ ![ψ.vec, φ.vec] :=
+    (LinearIndependent.pair_iff' hψ0).mpr fun c => (hne c).symm
+  have hspan := hli.span_eq_top_of_card_eq_finrank (by simp)
+  rw [Matrix.range_cons_cons_empty] at hspan
+  exact no_information_without_disturbance U hψ hφ h (hspan ▸ Submodule.mem_top)
 
 /-- **An attack on the key distribution of Bennett and Brassard that causes no disturbance learns
 nothing**: if the two states `|0⟩` and `|+⟩` are left unchanged, the probe is left in the same
