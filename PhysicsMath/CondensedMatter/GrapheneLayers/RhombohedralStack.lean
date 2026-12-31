@@ -127,8 +127,13 @@ theorem stackOperator_eq_zero_iff (hb : Function.Injective b) (hc : c ≠ 0) (ψ
 
 /-- **The states of energy zero of the stack are the solutions of `a^J A_0 = 0`.** -/
 theorem nonempty_ker_stackOperator_equiv (hb : Function.Injective b) (hc : c ≠ 0) (hγ : γ ≠ 0)
-    (hJ : 0 < J) :
+    (J : ℕ) :
     Nonempty (LinearMap.ker (stackOperator a b c γ J) ≃ₗ[ℂ] LinearMap.ker (a ^ J)) := by
+  rcases Nat.eq_zero_or_pos J with rfl | hJ
+  · have : Subsingleton (LinearMap.ker (a ^ 0)) := by
+      rw [pow_zero, Module.End.one_eq_id, LinearMap.ker_id]
+      infer_instance
+    exact ⟨LinearEquiv.ofSubsingleton _ _⟩
   set t : ℂ := -c / γ with ht
   have t0 : t ≠ 0 := div_ne_zero (neg_ne_zero.2 hc) hγ
   set f : V →ₗ[ℂ] (Fin J → V × V) :=
@@ -241,13 +246,10 @@ theorem pos_of_flux (h₁ : 0 < L₁) (h₂ : 0 < L₂)
 theorem finrank_ker_stackHamiltonian (h₁ : 0 < L₁) (h₂ : 0 < L₂)
     (hflux : L₁ * L₂ = 2 * π * N * p.magneticLength ^ 2) (hv : v ≠ 0) (hγ : γ ≠ 0) (J : ℕ) :
     finrank ℂ (LinearMap.ker (stackHamiltonian p v γ J L₁ L₂ θ₁ θ₂)) = J * N := by
-  rcases Nat.eq_zero_or_pos J with rfl | hJ
-  · rw [zero_mul]
-    exact finrank_zero_of_subsingleton
   obtain ⟨e⟩ := nonempty_ker_stackOperator_equiv (V := torusStates p L₁ L₂ θ₁ θ₂)
     (a := torusLower p L₁ L₂ θ₁ θ₂) (b := torusRaise p L₁ L₂ θ₁ θ₂)
     (c := (layerCoupling p v : ℂ)) (γ := (γ : ℂ)) (torusRaise_injective h₁ h₂)
-    (layerCoupling_ne_zero hv) (ofReal_ne_zero.2 hγ) hJ
+    (layerCoupling_ne_zero hv) (ofReal_ne_zero.2 hγ) J
   have low : finrank ℂ (LinearMap.ker (torusLower p L₁ L₂ θ₁ θ₂)) = N :=
     finrank_lowestLevel h₁ h₂ hflux
   have h := @finrank_ker_pow_of_ladder (torusStates p L₁ L₂ θ₁ θ₂) (Submodule.addCommGroup _)

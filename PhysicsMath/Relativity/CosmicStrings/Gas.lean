@@ -115,18 +115,25 @@ theorem stringGas_dilution {a : ScaleFactor} {ε : ℝ → ℝ} {s : Set ℝ} {v
 
 /-- **Strings at rest would dominate**: their density, proportional to `a⁻²`, becomes larger than
 any multiple of the density of matter and radiation, `∝ a⁻³` and `a⁻⁴`. -/
-theorem tendsto_strings_over_matter_radiation {Cs Cm Cr : ℝ} (hs : 0 < Cs) (hm : 0 < Cm)
-    (hr : 0 ≤ Cr) :
+theorem tendsto_strings_over_matter_radiation {Cs Cm : ℝ} (hs : 0 < Cs) (hm : 0 < Cm)
+    (Cr : ℝ) :
     Tendsto (fun a : ℝ => Cs / a ^ 2 / (Cm / a ^ 3 + Cr / a ^ 4)) atTop atTop := by
-  have h : Tendsto (fun a : ℝ => Cs / (Cm + Cr) * a) atTop atTop :=
-    tendsto_id.const_mul_atTop (div_pos hs (by linarith))
+  have hsum : 0 < Cm + |Cr| := by positivity
+  have h : Tendsto (fun a : ℝ => Cs / (Cm + |Cr|) * a) atTop atTop :=
+    tendsto_id.const_mul_atTop (div_pos hs hsum)
   refine tendsto_atTop_mono' atTop ?_ h
-  filter_upwards [eventually_ge_atTop 1] with a ha
+  filter_upwards [eventually_ge_atTop 1, eventually_gt_atTop (|Cr| / Cm)] with a ha ha'
   have ha0 : 0 < a := by linarith
+  have hpos : 0 < Cm + Cr / a := by
+    have h1 : |Cr / a| < Cm := by
+      rw [abs_div, abs_of_pos ha0, div_lt_iff₀ ha0, mul_comm]
+      exact (div_lt_iff₀ hm).1 ha'
+    linarith [neg_abs_le (Cr / a)]
+  have hle : Cr / a ≤ |Cr| :=
+    (div_le_div_of_nonneg_right (le_abs_self Cr) ha0.le).trans (div_le_self (abs_nonneg Cr) ha)
   have e : Cs / a ^ 2 / (Cm / a ^ 3 + Cr / a ^ 4) = Cs * a / (Cm + Cr / a) := by
     field_simp
   rw [e, div_mul_eq_mul_div]
-  exact div_le_div_of_nonneg_left (by positivity) (by positivity)
-    (by linarith [div_le_self hr ha])
+  exact div_le_div_of_nonneg_left (by positivity) hpos (by linarith)
 
 end PhysicsMath.Relativity.CosmicStrings

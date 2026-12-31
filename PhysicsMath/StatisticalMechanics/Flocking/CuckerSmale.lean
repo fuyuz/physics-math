@@ -340,7 +340,7 @@ theorem spread_add_integral_le (hK : 0 ≤ K) (hψc : Continuous ψ) (hψ0 : ∀
 /-- **The theorem of Cucker and Smale.** If `W(0) < K ∫_{X(0)}^R ψ(√2 s) ds` for some `R`, that
 is, if `W(0)` is smaller than `K ∫_{X(0)}^∞ ψ(√2 s) ds`, then the spread of the positions stays
 below `R` and the spread of the velocities decays exponentially. -/
-theorem flocking (hK : 0 ≤ K) (hψc : Continuous ψ) (hψ0 : ∀ r, 0 < ψ r)
+theorem flocking (hK : 0 ≤ K) (hψc : Continuous ψ) (hψ0 : ∀ r, 0 ≤ ψ r)
     (hψ : AntitoneOn ψ (Ici 0)) {R : ℝ}
     (hR : spread (v 0) < K * ∫ s in spread (x 0)..R, ψ (√2 * s)) {t : ℝ} (ht : 0 ≤ t) :
     spread (x t) < R ∧ spread (v t) ≤ spread (v 0) * exp (-(K * ψ (√2 * R)) * t) := by
@@ -351,13 +351,13 @@ theorem flocking (hK : 0 ≤ K) (hψc : Continuous ψ) (hψ0 : ∀ r, 0 < ψ r)
     intro s hs
     by_contra hc
     rw [not_lt] at hc
-    have h1 := h.spread_add_integral_le hK hψc (fun r => (hψ0 r).le) hψ hs
+    have h1 := h.spread_add_integral_le hK hψc hψ0 hψ hs
     have h2 : ∫ u in spread (x 0)..R, ψ (√2 * u)
         ≤ ∫ u in spread (x 0)..spread (x s), ψ (√2 * u) := by
       rw [← intervalIntegral.integral_add_adjacent_intervals (hi (spread (x 0)) R)
         (hi R (spread (x s)))]
       exact le_add_of_nonneg_right
-        (intervalIntegral.integral_nonneg hc fun u _ => (hψ0 _).le)
+        (intervalIntegral.integral_nonneg hc fun u _ => hψ0 _)
     have h3 := intervalIntegral.integral_interval_sub_left (hi 0 (spread (x s)))
       (hi 0 (spread (x 0)))
     have h4 := mul_le_mul_of_nonneg_left h2 hK
@@ -477,7 +477,8 @@ theorem IsCuckerSmale.flocking_of_le_half {β : ℝ}
       field_simp
     linarith
   exact ⟨R, K * communicationWeight β (√2 * R), mul_pos hK (communicationWeight_pos _ _),
-    fun t ht => h.flocking hK.le (continuous_communicationWeight β) (communicationWeight_pos β)
+    fun t ht => h.flocking hK.le (continuous_communicationWeight β)
+      (fun r => (communicationWeight_pos β r).le)
       (antitoneOn_communicationWeight hβ) hR ht⟩
 
 end PhysicsMath.StatisticalMechanics.Flocking

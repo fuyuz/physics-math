@@ -329,7 +329,7 @@ theorem growthRate_splay_pos_iff :
 
 /-- **For either sign of the activity the ordered state of a large system is unstable**: for
 `ζ ≠ 0` and `|λ| < 1` there is a direction in which all long waves grow without bound. -/
-theorem exists_growing_wave (hη : 0 < η) (hζ : ζ ≠ 0) (hlam : |lam| < 1) (hD : 0 < D) :
+theorem exists_growing_wave (hη : 0 < η) (hζ : ζ ≠ 0) (hlam : |lam| < 1) :
     ∃ φ q₀ : ℝ, 0 < q₀ ∧ ∀ q, 0 < q → q < q₀ → 0 < growthRate η ζ lam D φ q
       ∧ ∃ θ u w p, IsLinearSuspension η ζ lam D θ u w p
         ∧ ∀ x y : ℝ, Tendsto (fun t => ‖θ t x y‖) atTop atTop := by
@@ -346,10 +346,15 @@ theorem exists_growing_wave (hη : 0 < η) (hζ : ζ ≠ 0) (hlam : |lam| < 1) (
         div_pos (mul_pos h (by linarith)) (mul_pos two_pos hη), fun q => ?_⟩
       rw [growthRate, mul_zero, Real.cos_zero]
       ring
-  refine ⟨φ, √(c / D), Real.sqrt_pos.2 (div_pos hc hD), fun q hq0 hq => ?_⟩
+  have hD : (0 : ℝ) < |D| + 1 := by positivity
+  refine ⟨φ, √(c / (|D| + 1)), Real.sqrt_pos.2 (div_pos hc hD), fun q hq0 hq => ?_⟩
   have hpos : 0 < growthRate η ζ lam D φ q := by
-    rw [hrate, sub_pos, mul_comm, ← lt_div_iff₀ hD]
-    exact (Real.lt_sqrt hq0.le).1 hq
+    have h := (lt_div_iff₀ hD).1 ((Real.lt_sqrt hq0.le).1 hq)
+    have h' : D * q ^ 2 ≤ q ^ 2 * (|D| + 1) := by
+      rw [mul_comm]
+      exact mul_le_mul_of_nonneg_left ((le_abs_self D).trans (by linarith)) (sq_nonneg q)
+    rw [hrate, sub_pos]
+    exact h'.trans_lt h
   obtain ⟨u, w, p, h⟩ := exists_isLinearSuspension_wave (ζ := ζ) (lam := lam) (D := D) hη.ne'
     hq0.ne' φ
   refine ⟨hpos, _, u, w, p, h, fun x y => ?_⟩
