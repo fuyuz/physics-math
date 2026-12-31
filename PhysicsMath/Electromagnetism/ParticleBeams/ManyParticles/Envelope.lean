@@ -109,7 +109,8 @@ theorem isEnvelopeMotion_matched (hk : 0 < k) (hP : 0 ≤ P) (h : 0 < P ∨ ε �
     IsEnvelopeMotion k ε P (fun _ => matchedRadius k ε P) fun _ => 0 := by
   have h0 := matchedRadius_pos hk hP h
   refine ⟨fun _ => h0, fun s => hasDerivAt_const s _, fun s => ?_⟩
-  exact (hasDerivAt_const s (0 : ℝ)).congr_deriv ((envelope_force_eq_zero_iff hk hP h h0).2 rfl).symm
+  exact (hasDerivAt_const s (0 : ℝ)).congr_deriv
+    ((envelope_force_eq_zero_iff hk hP h h0).2 rfl).symm
 
 theorem hasDerivAt_envelopePotential (hx : x ≠ 0) :
     HasDerivAt (envelopePotential k ε P) (-(-k * x + ε ^ 2 / x ^ 3 + P / x)) x := by
@@ -124,11 +125,13 @@ theorem hasDerivAt_envelopePotential (hx : x ≠ 0) :
 
 /-- **Conservation of the effective energy** `R'²/2 + U(R)`. -/
 theorem IsEnvelopeMotion.energy_eq (h : IsEnvelopeMotion k ε P R R') (s t : ℝ) :
-    R' s ^ 2 / 2 + envelopePotential k ε P (R s) = R' t ^ 2 / 2 + envelopePotential k ε P (R t) := by
+    R' s ^ 2 / 2 + envelopePotential k ε P (R s)
+      = R' t ^ 2 / 2 + envelopePotential k ε P (R t) := by
   have hd : ∀ s, HasDerivAt (fun s => R' s ^ 2 / 2 + envelopePotential k ε P (R s)) 0 s :=
     fun s => by
       refine ((((h.hasDerivAt_slope s).pow 2).div_const 2).add
-        ((hasDerivAt_envelopePotential (h.pos s).ne').comp s (h.hasDerivAt_radius s))).congr_deriv ?_
+        ((hasDerivAt_envelopePotential (h.pos s).ne').comp s
+          (h.hasDerivAt_radius s))).congr_deriv ?_
       push_cast
       ring
   exact is_const_of_deriv_eq_zero (fun s => (hd s).differentiableAt) (fun s => (hd s).deriv) s t

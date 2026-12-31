@@ -175,10 +175,10 @@ theorem existsUnique_isTwiss (hd : M.det = 1) (ht : |M.trace| < 2) :
   refine ⟨(μ, α, β, γ), ⟨hsin, hn, hμ, hs0, heq⟩, ?_⟩
   rintro ⟨μ', α', β', γ'⟩ h
   have e := h.eq
-  have e00 : M 0 0 = cos μ' + α' * sin μ' := by rw [e]; rfl
-  have e01 : M 0 1 = β' * sin μ' := by rw [e]; rfl
-  have e10 : M 1 0 = -(γ' * sin μ') := by rw [e]; rfl
-  have e11 : M 1 1 = cos μ' - α' * sin μ' := by rw [e]; rfl
+  have e00 : M 0 0 = cos μ' + α' * sin μ' := by simp [e, oneTurnMatrix]
+  have e01 : M 0 1 = β' * sin μ' := by simp [e, oneTurnMatrix]
+  have e10 : M 1 0 = -(γ' * sin μ') := by simp [e, oneTurnMatrix]
+  have e11 : M 1 1 = cos μ' - α' * sin μ' := by simp [e, oneTurnMatrix]
   have hcos' : cos μ' = cos μ := by
     rw [hcos, hc, e00, e11]
     ring

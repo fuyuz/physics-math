@@ -27,7 +27,7 @@ are both stable exactly for `0 < n < 1`.
 
 ## Main results
 - `isRelativisticChargeMotion_circle`
-- `IsChargeMotion.radial_equations`: the exact equations for `r` and `z`
+- `radial_equations_of_isChargeMotion`: the exact equations for `r` and `z`
 - `IsWeakFocusingMagnet.hasFDerivAt_radial`, `IsWeakFocusingMagnet.hasFDerivAt_vertical`
 - `forall_bounded_weakFocusing_iff`: stable in both directions exactly for `0 < n < 1`
 
@@ -146,7 +146,7 @@ noncomputable def axialAcceleration (k V : ℝ) (br : ℝ → ℝ → ℝ) (p : 
 
 /-- **The exact equations for `r` and `z`** of a motion with speed `V` that turns around the axis
 with negative angular momentum: `r' = u`, `u' = G_r`, `z' = w`, `w' = G_z`. -/
-theorem IsChargeMotion.radial_equations {M : ℝ} (hM : M ≠ 0)
+theorem radial_equations_of_isChargeMotion {M : ℝ} (hM : M ≠ 0)
     (h : IsChargeMotion q M 0 (fun _ => axisymmetricField br bz) x v)
     (hV : ∀ t, v t ⬝ᵥ v t = V ^ 2) (hL : ∀ t, x t 0 * v t 1 - x t 1 * v t 0 < 0) (t : ℝ) :
     let r := fun t => √(x t 0 ^ 2 + x t 1 ^ 2)

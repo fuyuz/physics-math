@@ -236,21 +236,18 @@ theorem exists_isCyclotronSweep (qV m γ₀ T₁ φ₁ : ℝ) :
   · have h := (ContinuousLinearMap.snd ℝ ℝ ℝ).hasFDerivAt.comp_hasDerivAt N (hd N)
     simpa [hb, Function.comp_def] using h
 
-/-- For `γ₀` below the critical value and the start at `φ = π/2`, the energy comes arbitrarily
-close to `2m(γ₀ - 1)`. -/
-private theorem IsCyclotronSweep.exists_gt (h : IsCyclotronSweep qV m γ₀ T φ) (hq : 0 < qV)
+/-- If the energy stays below `2m(γ₀ - 1) - η`, the particle never loses the accelerating
+phase. -/
+private theorem IsCyclotronSweep.cos_phase_pos (h : IsCyclotronSweep qV m γ₀ T φ) (hq : 0 < qV)
     (hm : 0 < m) (hγ : 1 < γ₀) (h0 : T 0 = 0) (hφ : φ 0 = π / 2)
-    (hsub : π / (2 * qV * m * γ₀) * (m * (γ₀ - 1)) ^ 2 < 2) {η : ℝ} (hη : 0 < η) :
-    ∃ N, 0 ≤ N ∧ 2 * (m * (γ₀ - 1)) - η < T N := by
+    (hsub : π / (2 * qV * m * γ₀) * (m * (γ₀ - 1)) ^ 2 < 2) {η : ℝ} (hη : 0 < η)
+    (hc : ∀ N, 0 ≤ N → T N ≤ 2 * (m * (γ₀ - 1)) - η) : ∀ N, 0 < N → 0 < cos (φ N) := by
   set a := m * (γ₀ - 1) with ha
   set K := π / (2 * qV * m * γ₀) with hK
   have hγ0 : 0 < γ₀ := by linarith
-  have ha0 : 0 < a := mul_pos hm (by linarith)
   have hK0 : 0 < K := by positivity
   have hsin : ∀ N, sin (φ N) = 1 + K * (T N ^ 2 - 2 * T N * a) := fun N => by
     rw [h.sin_phase_of_rest hq.ne' hm.ne' hγ0.ne' h0, hφ, sin_pi_div_two]
-  by_contra hc
-  push Not at hc
   have hTc : Continuous T := continuous_iff_continuousAt.2 fun N =>
     (h.hasDerivAt_energy N).continuousAt
   have hφc : Continuous φ := continuous_iff_continuousAt.2 fun N =>
@@ -283,44 +280,71 @@ private theorem IsCyclotronSweep.exists_gt (h : IsCyclotronSweep qV m γ₀ T φ
       (right_mem_Icc.2 hδ0.le) hδ0
     rwa [h0] at this
   -- hence `cos φ` stays positive
-  have hcos : ∀ N, 0 < N → 0 < cos (φ N) := by
-    intro N hN
-    by_contra hneg
-    set S := {x | δ ≤ x ∧ cos (φ x) ≤ 0} with hS
-    have hSne : S.Nonempty :=
-      ⟨N, (lt_of_not_ge fun hle => hneg (hδ N ⟨hN, hle⟩)).le, not_lt.1 hneg⟩
-    have hSbdd : BddBelow S := ⟨δ, fun x hx => hx.1⟩
-    have hScl : IsClosed S := isClosed_Ici.inter (isClosed_le hcc continuous_const)
-    obtain ⟨h1, h2⟩ := hScl.csInf_mem hSne hSbdd
-    set N₁ := sInf S
-    have hbefore : ∀ x ∈ Ioo 0 N₁, 0 < cos (φ x) := by
-      intro x hx
-      rcases le_or_gt x δ with hxd | hxd
-      · exact hδ x ⟨hx.1, hxd⟩
-      · exact lt_of_not_ge fun hle => hx.2.not_ge (csInf_le hSbdd ⟨hxd.le, hle⟩)
-    have hδN : δ < N₁ := lt_of_le_of_ne h1 fun e => h2.not_gt (hδ N₁ ⟨e ▸ hδ0, e ▸ le_rfl⟩)
-    have hzero : cos (φ N₁) = 0 := by
-      refine le_antisymm h2 ?_
-      have hsub : Ioo 0 N₁ ⊆ {x | 0 ≤ cos (φ x)} := fun x hx => (hbefore x hx).le
-      have := closure_minimal hsub (isClosed_le continuous_const hcc)
-      rw [closure_Ioo (hδ0.trans hδN).ne] at this
-      exact this (right_mem_Icc.2 (hδ0.trans hδN).le)
-    have hTN : T δ < T N₁ :=
-      mono N₁ hbefore ⟨hδ0.le, hδN.le⟩ (right_mem_Icc.2 (hδ0.trans hδN).le) hδN
-    have hsq : sin (φ N₁) ^ 2 = 1 := by
-      have := sin_sq_add_cos_sq (φ N₁)
-      rw [hzero] at this
-      linear_combination this
-    have hTa := hc N₁ (hδ0.trans hδN).le
-    have hlt : sin (φ N₁) < 1 := by
-      rw [hsin]
-      have := mul_pos (mul_pos hK0 (hTδ.trans hTN)) (show 0 < 2 * a - T N₁ by linarith)
-      nlinarith
-    have hgt : -1 < sin (φ N₁) := by
-      rw [hsin]
-      have := mul_nonneg hK0.le (sq_nonneg (T N₁ - a))
-      nlinarith
-    exact hsq.not_lt ((sq_lt_one_iff_abs_lt_one _).2 (abs_lt.2 ⟨hgt, hlt⟩))
+  intro N hN
+  by_contra hneg
+  set S := {x | δ ≤ x ∧ cos (φ x) ≤ 0} with hS
+  have hSne : S.Nonempty :=
+    ⟨N, (lt_of_not_ge fun hle => hneg (hδ N ⟨hN, hle⟩)).le, not_lt.1 hneg⟩
+  have hSbdd : BddBelow S := ⟨δ, fun x hx => hx.1⟩
+  have hScl : IsClosed S := isClosed_Ici.inter (isClosed_le hcc continuous_const)
+  obtain ⟨h1, h2⟩ := hScl.csInf_mem hSne hSbdd
+  set N₁ := sInf S
+  have hbefore : ∀ x ∈ Ioo 0 N₁, 0 < cos (φ x) := by
+    intro x hx
+    rcases le_or_gt x δ with hxd | hxd
+    · exact hδ x ⟨hx.1, hxd⟩
+    · exact lt_of_not_ge fun hle => hx.2.not_ge (csInf_le hSbdd ⟨hxd.le, hle⟩)
+  have hδN : δ < N₁ := lt_of_le_of_ne h1 fun e => h2.not_gt (hδ N₁ ⟨e ▸ hδ0, e ▸ le_rfl⟩)
+  have hzero : cos (φ N₁) = 0 := by
+    refine le_antisymm h2 ?_
+    have hsub : Ioo 0 N₁ ⊆ {x | 0 ≤ cos (φ x)} := fun x hx => (hbefore x hx).le
+    have := closure_minimal hsub (isClosed_le continuous_const hcc)
+    rw [closure_Ioo (hδ0.trans hδN).ne] at this
+    exact this (right_mem_Icc.2 (hδ0.trans hδN).le)
+  have hTN : T δ < T N₁ :=
+    mono N₁ hbefore ⟨hδ0.le, hδN.le⟩ (right_mem_Icc.2 (hδ0.trans hδN).le) hδN
+  have hsq : sin (φ N₁) ^ 2 = 1 := by
+    have := sin_sq_add_cos_sq (φ N₁)
+    rw [hzero] at this
+    linear_combination this
+  have hTa := hc N₁ (hδ0.trans hδN).le
+  have hlt : sin (φ N₁) < 1 := by
+    rw [hsin]
+    have := mul_pos (mul_pos hK0 (hTδ.trans hTN)) (show 0 < 2 * a - T N₁ by linarith)
+    nlinarith
+  have hgt : -1 < sin (φ N₁) := by
+    rw [hsin]
+    have := mul_nonneg hK0.le (sq_nonneg (T N₁ - a))
+    nlinarith
+  exact hsq.not_lt ((sq_lt_one_iff_abs_lt_one _).2 (abs_lt.2 ⟨hgt, hlt⟩))
+
+/-- For `γ₀` below the critical value and the start at `φ = π/2`, the energy comes arbitrarily
+close to `2m(γ₀ - 1)`. -/
+private theorem IsCyclotronSweep.exists_gt (h : IsCyclotronSweep qV m γ₀ T φ) (hq : 0 < qV)
+    (hm : 0 < m) (hγ : 1 < γ₀) (h0 : T 0 = 0) (hφ : φ 0 = π / 2)
+    (hsub : π / (2 * qV * m * γ₀) * (m * (γ₀ - 1)) ^ 2 < 2) {η : ℝ} (hη : 0 < η) :
+    ∃ N, 0 ≤ N ∧ 2 * (m * (γ₀ - 1)) - η < T N := by
+  set a := m * (γ₀ - 1) with ha
+  set K := π / (2 * qV * m * γ₀) with hK
+  have hγ0 : 0 < γ₀ := by linarith
+  have ha0 : 0 < a := mul_pos hm (by linarith)
+  have hK0 : 0 < K := by positivity
+  have hsin : ∀ N, sin (φ N) = 1 + K * (T N ^ 2 - 2 * T N * a) := fun N => by
+    rw [h.sin_phase_of_rest hq.ne' hm.ne' hγ0.ne' h0, hφ, sin_pi_div_two]
+  by_contra hc
+  push Not at hc
+  have hTc : Continuous T := continuous_iff_continuousAt.2 fun N =>
+    (h.hasDerivAt_energy N).continuousAt
+  have hφc : Continuous φ := continuous_iff_continuousAt.2 fun N =>
+    (h.hasDerivAt_phase N).continuousAt
+  have hcc : Continuous fun N => cos (φ N) := continuous_cos.comp hφc
+  have mono : ∀ M, (∀ x ∈ Ioo 0 M, 0 < cos (φ x)) → StrictMonoOn T (Icc 0 M) := fun M hM =>
+    strictMonoOn_of_hasDerivWithinAt_pos (convex_Icc 0 M) hTc.continuousOn
+      (fun x _ => (h.hasDerivAt_energy x).hasDerivWithinAt)
+      fun x hx => by
+        rw [interior_Icc] at hx
+        exact mul_pos (mul_pos two_pos hq) (hM x hx)
+  have hcos := h.cos_phase_pos hq hm hγ h0 hφ hsub hη hc
   -- then the gain per turn is bounded below
   have hT1 : 0 < T 1 := by
     have := mono 1 (fun x hx => hcos x hx.1) (left_mem_Icc.2 zero_le_one)

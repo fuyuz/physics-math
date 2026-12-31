@@ -144,8 +144,7 @@ theorem average_oneTurnMatrix_conj (hn : β * γ - α ^ 2 = 1) (hS : S.IsSymm) (
   set A := matchedMoments α β γ (filledEmittance α β γ S) with hA
   have e : ∀ μ, (oneTurnMatrix μ α β γ * S * (oneTurnMatrix μ α β γ)ᵀ) i j
       = A i j + cos (2 * μ) * X i j + sin (2 * μ) * Y i j := fun μ => by
-    rw [h]
-    rfl
+    simp only [h, Matrix.add_apply, Matrix.smul_apply, smul_eq_mul]
   have hc : ∫ μ in (0 : ℝ)..2 * π, cos (2 * μ) = 0 := by
     rw [intervalIntegral.integral_comp_mul_left (fun x => cos x) two_ne_zero, integral_cos,
       mul_zero, sin_zero, show 2 * (2 * π) = (4 : ℕ) * π by push_cast; ring, sin_nat_mul_pi,
@@ -186,8 +185,8 @@ theorem tendsto_average_turns (hn : β * γ - α ^ 2 = 1) (hS : S.IsSymm) (hμ :
   filter_upwards [eventually_ne_atTop 0] with N hN
   have e : ∀ n : ℕ, (oneTurnMatrix μ α β γ ^ n * S * (oneTurnMatrix μ α β γ ^ n)ᵀ) i j
       = A i j + cos (n * (2 * μ)) * X i j + sin (n * (2 * μ)) * Y i j := fun n => by
-    rw [oneTurnMatrix_pow hn, h, show 2 * (n * μ) = n * (2 * μ) by ring]
-    rfl
+    simp only [oneTurnMatrix_pow hn, h, show 2 * (n * μ) = n * (2 * μ) by ring, Matrix.add_apply,
+      Matrix.smul_apply, smul_eq_mul]
   have hN' : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hN
   simp only [e, sum_add_distrib, sum_const, card_range, nsmul_eq_mul, ← sum_mul]
   generalize ∑ n ∈ range N, cos (n * (2 * μ)) = C

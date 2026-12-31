@@ -107,7 +107,7 @@ private theorem gaussianPDFReal_add_sq (a b : ℝ≥0) (d : ℝ) :
       * exp (-d ^ 2 / (2 * ((a : ℝ) ^ 2 + (b : ℝ) ^ 2))) := by
   rw [gaussianPDFReal, sub_zero]
   push_cast
-  rfl
+  ring_nf
 
 /-- **The luminosity** of Gaussian bunches with unequal widths and the offset `d`. -/
 theorem luminosity_eq (h1x : σ₁x ≠ 0) (h1y : σ₁y ≠ 0) (h1z : σ₁z ≠ 0) (h2x : σ₂x ≠ 0)

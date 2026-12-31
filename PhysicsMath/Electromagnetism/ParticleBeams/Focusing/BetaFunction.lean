@@ -131,10 +131,10 @@ theorem periodic_beta (h : IsHillBasis K c c' d d') (hK : Continuous K) (hper : 
   have hc := congrFun (h.eq_add (h.cosine.comp_add_period hper) hK).1 s
   have hd := congrFun (h.eq_add (h.sine.comp_add_period hper) hK).1 s
   simp only [zero_add] at hc hd
-  have e00 : c L = oneTurnMatrix μ α β γ 0 0 := by rw [← ht.eq]; rfl
-  have e01 : d L = oneTurnMatrix μ α β γ 0 1 := by rw [← ht.eq]; rfl
-  have e10 : c' L = oneTurnMatrix μ α β γ 1 0 := by rw [← ht.eq]; rfl
-  have e11 : d' L = oneTurnMatrix μ α β γ 1 1 := by rw [← ht.eq]; rfl
+  have e00 : c L = oneTurnMatrix μ α β γ 0 0 := by simp [← ht.eq, transferMatrix]
+  have e01 : d L = oneTurnMatrix μ α β γ 0 1 := by simp [← ht.eq, transferMatrix]
+  have e10 : c' L = oneTurnMatrix μ α β γ 1 0 := by simp [← ht.eq, transferMatrix]
+  have e11 : d' L = oneTurnMatrix μ α β γ 1 1 := by simp [← ht.eq, transferMatrix]
   have key := ellipse_vecMul (μ := μ) ht.normalized (c s) (d s)
   simp only [← e00, ← e01, ← e10, ← e11] at key
   rw [betaFunction, betaFunction, hc, hd]

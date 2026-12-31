@@ -99,8 +99,7 @@ private theorem force_components (R t θ w : ℝ) :
   simp only [cons_val_zero, cons_val_one, cons_val, hr0] at hB0
   have hb : orbitField α R t = 2 * α t (R ^ 2) 0 + 2 * R ^ 2 *
       fderiv ℝ (fun p : ℝ × ℝ × ℝ => α p.1 p.2.1 p.2.2) (t, R ^ 2, 0) (0, 1, 0) := by
-    rw [orbitField, hB0]
-    rfl
+    simp [orbitField, hB0]
   have hsc := sin_sq_add_cos_sq θ
   constructor
   · simp only [F, orbitPoint, hE, hB, Pi.smul_apply, Pi.add_apply, smul_eq_mul, cross_apply,
@@ -159,9 +158,10 @@ private theorem momentum_on_circle
       linear_combination (-(p s)) * sin_sq_add_cos_sq (θ s)
     rw [e]
     refine (((hPd 0).mul (hθ t).sin.neg).add ((hPd 1).mul (hθ t).cos)).congr_deriv ?_
-    change F 0 * -sin (θ t) + P t 0 * -(cos (θ t) * ω t)
-      + (F 1 * cos (θ t) + P t 1 * (-sin (θ t) * ω t)) = _
-    rw [hP0, hP1]
+    have h0 := hP0 t
+    have h1 := hP1 t
+    simp only [hP] at h0 h1
+    simp only [Pi.neg_apply, h0, h1]
     ring
   have hrad : F 0 * cos (θ t) + F 1 * sin (θ t) = -(p t * ω t) := by
     have h0 : HasDerivAt (fun s => P s 0 * cos (θ s) + P s 1 * sin (θ s)) 0 t := by
@@ -208,6 +208,46 @@ theorem betatron_necessary (hq : q ≠ 0) (hR : R ≠ 0)
   refine ((key t).2.neg.div_const (q * R)).congr_deriv ?_
   rw [hflux]
   field_simp
+
+/-- With the momentum `p = -qRB`, `p' = -qR ∂_tα`, the momentum on the circle obeys Newton's
+equation. -/
+private theorem newton_on_circle (R t : ℝ) {p : ℝ → ℝ} {w : ℝ} {u : Space}
+    (hθ : HasDerivAt θ w t)
+    (hpd : HasDerivAt p (-(q * R *
+      fderiv ℝ (fun p : ℝ × ℝ × ℝ => α p.1 p.2.1 p.2.2) (t, R ^ 2, 0) (1, 0, 0))) t)
+    (hpb : p t = -(q * R * orbitField α R t))
+    (hu : u = ![-(R * w * sin (θ t)), R * w * cos (θ t), 0])
+    (hz : fderiv ℝ (fun p : ℝ × ℝ × ℝ => α p.1 p.2.1 p.2.2) (t, R ^ 2, 0) (0, 0, 1) = 0) :
+    HasDerivAt (fun s => ![p s * -sin (θ s), p s * cos (θ s), 0])
+      (q • (axialElectric α t (orbitPoint R (θ t))
+        + u ⨯₃ axialMagnetic α t (orbitPoint R (θ t)))) t := by
+  subst hu
+  obtain ⟨hEl, hBl⟩ := axialFields_eq hα t (orbitPoint R (θ t))
+  have hr : (R * cos (θ t)) ^ 2 + (R * sin (θ t)) ^ 2 = R ^ 2 := by
+    linear_combination R ^ 2 * sin_sq_add_cos_sq (θ t)
+  have hr0 : R ^ 2 + (0 : ℝ) ^ 2 = R ^ 2 := by ring
+  have hB0 := (axialFields_eq hα t ![R, 0, 0]).2
+  simp only [orbitPoint, cons_val_zero, cons_val_one, cons_val, hr] at hEl hBl
+  simp only [cons_val_zero, cons_val_one, cons_val, hr0] at hB0
+  have hb : orbitField α R t = 2 * α t (R ^ 2) 0 + 2 * R ^ 2 *
+      fderiv ℝ (fun p : ℝ × ℝ × ℝ => α p.1 p.2.1 p.2.2) (t, R ^ 2, 0) (0, 1, 0) := by
+    simp [orbitField, hB0]
+  have hRω : p t * w = -(q * (R * w) * orbitField α R t) := by
+    linear_combination w * hpb
+  refine hasDerivAt_pi.2 fun i => ?_
+  fin_cases i
+  · refine (hpd.mul hθ.sin.neg).congr_deriv ?_
+    simp only [orbitPoint, hEl, hBl, hz, Pi.smul_apply, Pi.add_apply, smul_eq_mul, cross_apply,
+      Fin.zero_eta, cons_val_zero, cons_val_one, cons_val, Pi.neg_apply]
+    rw [← hb]
+    linear_combination (-(cos (θ t))) * hRω
+  · refine (hpd.mul hθ.cos).congr_deriv ?_
+    simp only [orbitPoint, hEl, hBl, hz, Pi.smul_apply, Pi.add_apply, smul_eq_mul, cross_apply,
+      Fin.mk_one, cons_val_zero, cons_val_one, cons_val]
+    rw [← hb]
+    linear_combination (-(sin (θ t))) * hRω
+  · refine (hasDerivAt_const t (0 : ℝ)).congr_deriv ?_
+    simp [orbitPoint, hEl, hBl, hz, cross_apply]
 
 /-- **Wideröe's condition suffices**: if `dB/dt = (1/2πR²) dΦ/dt` and the field has no radial
 component on the circle, the charge with the momentum `p = -qRB` stays on the circle. -/
@@ -286,34 +326,7 @@ theorem betatron_sufficient (hm : 0 < m) (hR : 0 < R)
       · have c : v s 2 = 0 := by simp [v]
         simp [c]
     rw [hmv]
-    obtain ⟨hEl, hBl⟩ := axialFields_eq hα t (orbitPoint R (θ t))
-    have hr : (R * cos (θ t)) ^ 2 + (R * sin (θ t)) ^ 2 = R ^ 2 := by
-      linear_combination R ^ 2 * sin_sq_add_cos_sq (θ t)
-    have hr0 : R ^ 2 + (0 : ℝ) ^ 2 = R ^ 2 := by ring
-    have hB0 := (axialFields_eq hα t ![R, 0, 0]).2
-    simp only [orbitPoint, cons_val_zero, cons_val_one, cons_val, hr] at hEl hBl
-    simp only [cons_val_zero, cons_val_one, cons_val, hr0] at hB0
-    have hb : orbitField α R t = 2 * α t (R ^ 2) 0 + 2 * R ^ 2 *
-        fderiv ℝ (fun p : ℝ × ℝ × ℝ => α p.1 p.2.1 p.2.2) (t, R ^ 2, 0) (0, 1, 0) := by
-      rw [orbitField, hB0]
-      rfl
-    have hpb : p t = -(q * R * orbitField α R t) := rfl
-    have hRω : p t * ω t = -(q * (R * ω t) * orbitField α R t) := by
-      linear_combination (ω t) * hpb
-    refine hasDerivAt_pi.2 fun i => ?_
-    fin_cases i
-    · refine ((hpd t).mul (hθd t).sin.neg).congr_deriv ?_
-      simp only [orbitPoint, hEl, hBl, hz, Pi.smul_apply, Pi.add_apply, smul_eq_mul, cross_apply,
-        v, Fin.zero_eta, cons_val_zero, cons_val_one, cons_val, D, Pi.neg_apply]
-      rw [← hb]
-      linear_combination (-(cos (θ t))) * hRω
-    · refine ((hpd t).mul (hθd t).cos).congr_deriv ?_
-      simp only [orbitPoint, hEl, hBl, hz, Pi.smul_apply, Pi.add_apply, smul_eq_mul, cross_apply,
-        v, Fin.mk_one, cons_val_zero, cons_val_one, cons_val, D]
-      rw [← hb]
-      linear_combination (-(sin (θ t))) * hRω
-    · refine (hasDerivAt_const t (0 : ℝ)).congr_deriv ?_
-      simp [orbitPoint, hEl, hBl, hz, v, cross_apply]
+    exact newton_on_circle hα R t (hθd t) (hpd t) rfl rfl (hz t)
   · rw [(hθd t).deriv]
     exact hmom t
 

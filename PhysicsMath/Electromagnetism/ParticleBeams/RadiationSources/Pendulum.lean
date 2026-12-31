@@ -137,7 +137,8 @@ noncomputable def freeSecond (ν₀ θ : ℝ) : ℝ :=
   ∫ t in (0 : ℝ)..1, -(sin (θ + ν₀ * t) * secondIntegral (fun r => cos (θ + ν₀ * r)) t)
 
 /-- **Expansion of the change of `ν`** to first and to second order in `a`. -/
-theorem IsPendulumMotion.expansion (h : IsPendulumMotion a ψ ν) {θ : ℝ} (hθ : ψ 0 = θ) (hν : ν 0 = ν₀) :
+theorem IsPendulumMotion.expansion (h : IsPendulumMotion a ψ ν) {θ : ℝ} (hθ : ψ 0 = θ)
+    (hν : ν 0 = ν₀) :
     |(ν 1 - ν₀) - a * freeFirst ν₀ θ| ≤ a ^ 2 ∧ |ν 1 - ν₀| ≤ |a| ∧
       |(ν 1 - ν₀) - a * freeFirst ν₀ θ - a ^ 2 * freeSecond ν₀ θ| ≤ 2 * |a| ^ 3 := by
   have hψ : Continuous ψ := continuous_iff_continuousAt.2 fun s =>
@@ -229,7 +230,8 @@ theorem IsPendulumMotion.expansion (h : IsPendulumMotion a ψ ν) {θ : ℝ} (h�
   simpa using this
 
 /-- The change of `ν` depends continuously on the initial phase. -/
-theorem IsPendulumMotion.continuous_final_rate (h : ∀ θ, IsPendulumMotion a (P θ) (N θ)) (hP : ∀ θ, P θ 0 = θ)
+theorem IsPendulumMotion.continuous_final_rate (h : ∀ θ, IsPendulumMotion a (P θ) (N θ))
+    (hP : ∀ θ, P θ 0 = θ)
     (hN : ∀ θ, N θ 0 = ν₀) : Continuous fun θ => N θ 1 := by
   obtain ⟨K, hK⟩ := lipschitz_pendulumField a
   have hsol : ∀ θ t, HasDerivAt (fun t => (P θ t, N θ t)) (pendulumField a (P θ t, N θ t)) t :=

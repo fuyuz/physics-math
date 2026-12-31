@@ -146,6 +146,24 @@ theorem existsUnique_periodic_dispersion (hK : Continuous K) (hKp : Periodic K L
   have := congrFun e.1 s
   simpa [sub_eq_zero] using this
 
+private theorem small_displacement {δ a b B : ℝ} (hB : 0 ≤ B) (hδ : |δ| ≤ (2 * (B + 1))⁻¹)
+    (h : |a| + |b| ≤ B) :
+    1 / 4 ≤ (1 + δ * a) ^ 2 + (δ * b) ^ 2 ∧ |δ * a| ≤ 1 / 2 ∧ |δ * b| ≤ 1 / 2 := by
+  have hr0 : (0 : ℝ) ≤ (2 * (B + 1))⁻¹ := by positivity
+  have hrB : (2 * (B + 1))⁻¹ * B ≤ 1 / 2 := by
+    rw [inv_mul_le_iff₀ (by positivity)]
+    linarith
+  have h1 : |δ * a| ≤ 1 / 2 := by
+    rw [abs_mul]
+    exact (mul_le_mul hδ (by linarith [abs_nonneg b]) (abs_nonneg _) hr0).trans hrB
+  have h2 : |δ * b| ≤ 1 / 2 := by
+    rw [abs_mul]
+    exact (mul_le_mul hδ (by linarith [abs_nonneg a]) (abs_nonneg _) hr0).trans hrB
+  refine ⟨?_, h1, h2⟩
+  have h3 : (1 / 2 : ℝ) ^ 2 ≤ (1 + δ * a) ^ 2 :=
+    pow_le_pow_left₀ (by norm_num) (by linarith [(abs_le.1 h1).1]) 2
+  linarith [sq_nonneg (δ * b)]
+
 /-- The length of the orbit displaced by `δ D` from the design orbit of length `L`. -/
 noncomputable def orbitLength (h D D' : ℝ → ℝ) (L δ : ℝ) : ℝ :=
   ∫ s in (0 : ℝ)..L, √((1 + h s * (δ * D s)) ^ 2 + (δ * D' s) ^ 2)
@@ -174,25 +192,10 @@ theorem hasDerivAt_orbitLength {D D' : ℝ → ℝ} (hh : Continuous h) (hD : Co
       have := hB s hs
       rw [norm_eq_abs, abs_of_nonneg (by positivity)] at this
       exact this.trans (le_abs_self B)
-    have hδ' : |δ| ≤ r := by
-      rw [Metric.mem_ball, dist_zero_right, norm_eq_abs] at hδ
-      exact hδ.le
-    have hrB : r * |B| ≤ 1 / 2 := by
-      rw [hr, inv_mul_le_iff₀ (by positivity)]
-      linarith
-    have h1 : |δ * (h s * D s)| ≤ 1 / 2 := by
-      rw [abs_mul]
-      exact (mul_le_mul hδ' (by linarith [abs_nonneg (D' s)]) (abs_nonneg _) hr0.le).trans hrB
-    have h2 : |δ * D' s| ≤ 1 / 2 := by
-      rw [abs_mul]
-      exact (mul_le_mul hδ' (by linarith [abs_nonneg (h s * D s)]) (abs_nonneg _) hr0.le).trans hrB
-    refine ⟨?_, h1, h2⟩
+    rw [Metric.mem_ball, dist_zero_right, norm_eq_abs] at hδ
     have e : h s * (δ * D s) = δ * (h s * D s) := by ring
-    have := (abs_le.1 h1).1
-    have h3 : (1 / 2 : ℝ) ^ 2 ≤ (1 + δ * (h s * D s)) ^ 2 :=
-      pow_le_pow_left₀ (by norm_num) (by linarith) 2
     simp only [hG, e]
-    linarith [sq_nonneg (δ * D' s)]
+    exact small_displacement (abs_nonneg B) hδ.le hb
   set F' : ℝ → ℝ → ℝ := fun δ s =>
     (2 * (1 + h s * (δ * D s)) * (h s * D s) + 2 * (δ * D' s) * D' s) / (2 * √(G δ s)) with hF'
   have hsqrt : ∀ δ, Continuous fun s => √(G δ s) := fun δ => by
