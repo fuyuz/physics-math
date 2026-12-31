@@ -39,8 +39,8 @@ The measured magic numbers are `2, 8, 20, 28, 50, 82, 126`. The force pushes the
 
 ## Not covered
 The degeneracies of the oscillator derived from its Hamiltonian in three dimensions; the term
-`l²` of Nilsson's model; residual interactions and pairing; deformed nuclei; the origin of the
-spin–orbit force.
+`l²` of Nilsson's model; residual interactions (pairing in one shell is in `Pairing/`); deformed
+nuclei; the origin of the spin–orbit force.
 
 ## References
 - M. Goeppert Mayer, *On closed shells in nuclei. II*, Phys. Rev. **75**, 1969 (1949)

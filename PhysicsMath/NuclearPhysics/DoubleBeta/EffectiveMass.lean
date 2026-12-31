@@ -13,8 +13,8 @@ phases of the `U_ei²` are unknown. For given `|U_ei|` and `m_i` the effective m
 values between `max(0, 2 max_i x_i - ∑ x_i)` and `∑ x_i`, `x_i = |U_ei|² m_i`. For the measured
 values of the oscillation experiments this gives: **in the inverted order (`ν₃` lightest) it is at
 least `0.018 eV`**, whatever the lightest mass and the phases are, while in the normal order it can
-vanish. So an experiment that excludes `0.018 eV` excludes the inverted order for Majorana
-neutrinos.
+vanish. So an experiment that excludes all effective masses from `0.018 eV` on excludes the
+inverted order for Majorana neutrinos with these mixing angles and mass differences.
 
 ## Physical assumptions
 - **Input**: the amplitude of the decay without neutrinos is proportional to `∑ U_ei² m_i` (the

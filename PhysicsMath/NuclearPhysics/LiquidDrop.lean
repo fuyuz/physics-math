@@ -37,8 +37,8 @@ volume, surface, Coulomb repulsion and asymmetry. `A` and `Z` are real numbers h
 - `iron_peak`: with measured coefficients the maximum lies between `A = 55` and `A = 70`
 
 ## Not covered
-Pairing and shell corrections (see `ShellModel.lean`); deformations, and therefore the barrier
-of fission and the condition of Bohr and Wheeler; whole numbers of nucleons.
+Pairing and shell corrections (see `ShellModel.lean` and `Pairing/`); deformations (see `Fission/`
+for ellipsoids and the condition of Bohr and Wheeler); whole numbers of nucleons.
 
 ## References
 - C. F. von Weizsäcker, *Zur Theorie der Kernmassen*, Z. Phys. **96**, 431 (1935)

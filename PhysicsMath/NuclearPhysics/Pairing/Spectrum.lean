@@ -7,10 +7,11 @@ public import PhysicsMath.QuantumMechanics.AngularMomentum.Spectrum
 # The spectrum of the pairing force in one shell
 
 Because the pairing Hamiltonian is made of the quasispin (`Pairing/Quasispin.lean`), **the energies
-are `-(G/4)(N - ν)(2Ω - N - ν + 2)`** with the number `N` of nucleons and the seniority `ν`, the
-number of unpaired nucleons (Racah). The ground state has `ν = 0` for even and `ν = 1` for odd
-`N`, the first excited state of an even nucleus lies `GΩ` higher, and nuclei with even numbers of
-nucleons are more strongly bound.
+are `-(G/4)(N - ν)(2Ω - N - ν + 2)`** with the number `N` of nucleons and the seniority `ν`
+(Racah), which is defined here through the length `(Ω - ν)/2` of the quasispin; the lowest state of
+such a multiplet has `ν` nucleons and no pair that `S₋` could remove. The ground state has `ν = 0`
+for even and `ν = 1` for odd `N`, the first excited state of an even nucleus lies `GΩ` higher, and
+nuclei with even numbers of nucleons are more strongly bound.
 
 ## Physical assumptions
 Those of `Pairing/Quasispin.lean`: fermions, and the model Hamiltonian `-G S₊ S₋` of one shell.
