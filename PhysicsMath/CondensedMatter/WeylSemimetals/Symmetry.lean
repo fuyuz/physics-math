@@ -64,7 +64,7 @@ private theorem vector_eq_of_hamiltonian_eq {k k' : Fin 3 → ℝ} {d₀' : (Fin
   have h00 := congrArg (fun M : Matrix (Fin 2) (Fin 2) ℂ => M 0 0) h
   have h11 := congrArg (fun M : Matrix (Fin 2) (Fin 2) ℂ => M 1 1) h
   have h10 := congrArg (fun M : Matrix (Fin 2) (Fin 2) ℂ => M 1 0) h
-  simp [weylHamiltonian, pauliVector] at h00 h11 h10
+  simp [weylHamiltonian, sigmaDot_eq_of] at h00 h11 h10
   have h0 := congrArg re h10
   have h1 := congrArg im h10
   have h00' := congrArg re h00
@@ -85,7 +85,7 @@ theorem symmetry_timeReversal
       = weylHamiltonian d₀ (fun p => timeReversalSign *ᵥ d p) k := by
     ext i j
     fin_cases i <;> fin_cases j <;>
-      simp [weylHamiltonian, pauliVector, timeReversalSign, mulVec_diagonal, sub_eq_add_neg]
+      simp [weylHamiltonian, sigmaDot_eq_of, timeReversalSign, mulVec_diagonal, sub_eq_add_neg]
   exact vector_eq_of_hamiltonian_eq (d' := fun p => timeReversalSign *ᵥ d p) (k' := k)
     ((h k).trans e)
 
@@ -104,7 +104,7 @@ theorem symmetry_inversion
     rw [key]
     ext i j
     fin_cases i <;> fin_cases j <;>
-      simp [weylHamiltonian, pauliVector, inversionSign, mulVec_diagonal, sub_eq_add_neg,
+      simp [weylHamiltonian, sigmaDot_eq_of, inversionSign, mulVec_diagonal, sub_eq_add_neg,
         add_comm]
   exact vector_eq_of_hamiltonian_eq (d' := fun p => inversionSign *ᵥ d p) (k' := k)
     ((h k).trans e)

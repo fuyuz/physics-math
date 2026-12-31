@@ -278,7 +278,7 @@ the wave vectors (Liouville's theorem), then
 `∫ v f = ∫₀^∞ (ds/τ) e^{-s/τ} ∫ v(Φ_s k) f₀(k)`: every electron starts in the distribution `f₀`
 and moves for the time `s`. -/
 theorem integral_chambers_smul {X V : Type*} [TopologicalSpace X] [MeasurableSpace X]
-    [OpensMeasurableSpace X] [BorelSpace X] [SecondCountableTopology X] [NormedAddCommGroup V]
+    [BorelSpace X] [SecondCountableTopology X] [NormedAddCommGroup V]
     [NormedSpace ℝ V] [CompleteSpace V] {m : Measure X} [SFinite m] {Φ : Flow ℝ X}
     (hΦ : ∀ s, MeasurePreserving (Φ s) m m) {f₀ : X → ℝ} {v : X → V}
     (hint : Integrable (fun p : ℝ × X => (exp (-p.1 / τ) / τ * f₀ p.2) • v (Φ p.1 p.2))

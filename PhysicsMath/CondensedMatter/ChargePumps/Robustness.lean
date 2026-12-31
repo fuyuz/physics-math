@@ -157,11 +157,8 @@ private theorem continuousOn_entry {Y : Type*} [TopologicalSpace Y] {t : Set Y}
   exact ((LinearMap.toContinuousLinearMap L).continuous.comp_continuousOn hM).congr
     fun z _ => (hL (M z)).symm
 
-/-- **Robustness**: along a family of gapped pumps which, together with the first derivatives of the
-Hamiltonian in `(k, λ)`, depends continuously on a parameter in a connected set, the Chern number of
-the filled states is constant. By `exists_abs_transportedCharge_sub_chernNumber_le` this is the
-charge pumped per cycle. -/
-theorem chernNumber_filledBand_eq_of_continuousOn (hs : IsPreconnected s)
+/-- Robustness for a family that has a gap at every parameter. -/
+private theorem chernNumber_filledBand_eq_of_forall (hs : IsPreconnected s)
     (hH : ∀ x, IsGappedHamiltonian (H x) (μ x)) (hμ : ContinuousOn μ s)
     (h0 : ∀ i j, ContinuousOn (fun z : X × (ℝ × ℝ) => H z.1 z.2 i j) (s ×ˢ univ))
     (h1 : ∀ i j, ContinuousOn (fun z : X × (ℝ × ℝ) => matrixDeriv (1, 0) (H z.1) z.2 i j)
@@ -183,5 +180,38 @@ theorem chernNumber_filledBand_eq_of_continuousOn (hs : IsPreconnected s)
       (continuousOn_toOp h0) (continuousOn_toOp hP) (continuousOn_toOp he)
       (fun z _ => toOp_matrixDeriv_filledBand (hH z.1) e z.2)
   exact chernNumber_eq_of_continuousOn hs (fun x _ => (hH x).isBand) hP (hd _ h1) (hd _ h2) ha hb
+
+/-- **Robustness**: along a family of gapped pumps which, together with the first derivatives of the
+Hamiltonian in `(k, λ)`, depends continuously on a parameter in a connected set, the Chern number of
+the filled states is constant. By `exists_abs_transportedCharge_sub_chernNumber_le` this is the
+charge pumped per cycle. -/
+theorem chernNumber_filledBand_eq_of_continuousOn (hs : IsPreconnected s)
+    (hH : ∀ x ∈ s, IsGappedHamiltonian (H x) (μ x)) (hμ : ContinuousOn μ s)
+    (h0 : ∀ i j, ContinuousOn (fun z : X × (ℝ × ℝ) => H z.1 z.2 i j) (s ×ˢ univ))
+    (h1 : ∀ i j, ContinuousOn (fun z : X × (ℝ × ℝ) => matrixDeriv (1, 0) (H z.1) z.2 i j)
+      (s ×ˢ univ))
+    (h2 : ∀ i j, ContinuousOn (fun z : X × (ℝ × ℝ) => matrixDeriv (0, 1) (H z.1) z.2 i j)
+      (s ×ˢ univ))
+    {a b : X} (ha : a ∈ s) (hb : b ∈ s) :
+    chernNumber (hH a ha).filledBand = chernNumber (hH b hb).filledBand := by
+  -- the family restricted to `s`
+  have : PreconnectedSpace s := Subtype.preconnectedSpace hs
+  have hc : Continuous fun z : s × (ℝ × ℝ) => ((z.1 : X), z.2) := by fun_prop
+  have hm : MapsTo (fun z : s × (ℝ × ℝ) => ((z.1 : X), z.2)) (univ ×ˢ univ) (s ×ˢ univ) :=
+    fun z _ => ⟨z.1.2, mem_univ _⟩
+  have key : ∀ (H' : s → ℝ × ℝ → Matrix n n ℂ) (μ' : s → ℝ)
+      (hH' : ∀ x, IsGappedHamiltonian (H' x) (μ' x)), Continuous μ' →
+      (∀ i j, ContinuousOn (fun z : s × (ℝ × ℝ) => H' z.1 z.2 i j) (univ ×ˢ univ)) →
+      (∀ i j, ContinuousOn (fun z : s × (ℝ × ℝ) => matrixDeriv (1, 0) (H' z.1) z.2 i j)
+        (univ ×ˢ univ)) →
+      (∀ i j, ContinuousOn (fun z : s × (ℝ × ℝ) => matrixDeriv (0, 1) (H' z.1) z.2 i j)
+        (univ ×ˢ univ)) →
+      ∀ x y, chernNumber (hH' x).filledBand = chernNumber (hH' y).filledBand :=
+    fun _ _ hH' hμ' h0' h1' h2' x y =>
+      chernNumber_filledBand_eq_of_forall isPreconnected_univ hH' hμ'.continuousOn h0' h1' h2'
+        (mem_univ x) (mem_univ y)
+  exact key (fun x => H x) (fun x => μ x) (fun x => hH x x.2) hμ.domRestrict
+    (fun i j => (h0 i j).comp hc.continuousOn hm) (fun i j => (h1 i j).comp hc.continuousOn hm)
+    (fun i j => (h2 i j).comp hc.continuousOn hm) ⟨a, ha⟩ ⟨b, hb⟩
 
 end PhysicsMath.CondensedMatter.ChargePumps

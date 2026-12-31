@@ -75,84 +75,97 @@ private theorem sum_comp_preimage {α β : Type*} [Fintype α] [DecidableEq α] 
   rw [sum_congr rfl fun T hT => show g (r T) = g U by rw [(mem_filter.mp hT).2], sum_const,
     nsmul_eq_mul, hcard]
 
+/-- The expectation of a function of the spins at some of the sites, in a state that depends
+only on those spins, is the expectation in the smaller system. -/
+private theorem diagonalExpect_comp_preimage {n N : ℕ} {e : Fin n → Fin N}
+    (he : Function.Injective e) (χ f : Finset (Fin n) → ℝ) :
+    diagonalExpect (fun T : Finset (Fin N) => χ (univ.filter fun a => e a ∈ T))
+        (fun T => f (univ.filter fun a => e a ∈ T))
+      = diagonalExpect χ f := by
+  have hnum := sum_comp_preimage he fun U => f U * χ U ^ 2
+  have hden := sum_comp_preimage he fun U => χ U ^ 2
+  simp only [diagonalExpect]
+  rw [hnum, hden, mul_div_mul_left]
+  refine Nat.cast_ne_zero.mpr (card_ne_zero.mpr ⟨∅, mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩⟩)
+  simp
+
 variable {N : ℕ} [NeZero N] {J h : ℝ}
 
-/-- **The correlation in the ring dominates the end-to-end correlation of the open chain** on the
-sites from `i` to `j`. -/
-theorem polarCorner_le_ringCorrelation (hh : 0 < h) (hJ : 0 ≤ J) {φ : Finset (Fin N) → ℝ}
-    (hφ : IsChainGroundState (fun _ => J) (fun _ => h) φ) (i j : Fin N) :
-    polarCorner h J ((j - i).val + 1)
-      ≤ diagonalExpect φ (fun T => rowSpin T i * rowSpin T j) := by
-  set d := (j - i).val with hd
-  have hdN : d + 1 ≤ N := (j - i).isLt
-  set e : Fin (d + 1) → Fin N := fun m => i + Fin.castLE hdN m with he
-  have hinj : Function.Injective e := fun a b hab =>
-    Fin.castLE_injective hdN (add_left_cancel hab)
-  have he0 : e 0 = i := by
-    have : Fin.castLE hdN 0 = 0 := Fin.ext (by simp)
-    rw [he]
-    dsimp only
-    rw [this, add_zero]
-  have helast : e (Fin.last d) = j := by
-    have : Fin.castLE hdN (Fin.last d) = j - i := Fin.ext (by simp [hd])
-    rw [he]
-    dsimp only
-    rw [this, add_sub_cancel]
-  set r : Finset (Fin N) → Finset (Fin (d + 1)) := fun T => univ.filter fun m => e m ∈ T with hr
-  -- the chain whose bonds outside the segment are removed
-  set Js : Fin N → ℝ := fun k => if (k - i).val < d then J else 0 with hJs
-  obtain ⟨χ, hχ, hχg, -⟩ := exists_pos_groundState (N := d + 1) (openCouplings J)
-    (h := fun _ => h) fun _ => hh
-  set φs : Finset (Fin N) → ℝ := fun T => χ (r T) with hφs
-  have hspin : ∀ T m, rowSpin (r T) m = rowSpin T (e m) := by
-    intro T m
-    simp only [rowSpin, hr, mem_filter, Finset.mem_univ, true_and]
+/-- The sites of the ring from `i` to `i + d`, as the sites of an open chain. -/
+private def segment {d : ℕ} (hdN : d + 1 ≤ N) (i : Fin N) (m : Fin (d + 1)) : Fin N :=
+  i + Fin.castLE hdN m
+
+omit [NeZero N] in
+private theorem segment_injective {d : ℕ} (hdN : d + 1 ≤ N) (i : Fin N) :
+    Function.Injective (segment hdN i) := fun _ _ hab =>
+  Fin.castLE_injective hdN (add_left_cancel hab)
+
+/-- **The ring whose bonds outside a segment are removed** has the bond energy of the open chain
+on the segment. -/
+private theorem bondEnergy_cut {d : ℕ} (hdN : d + 1 ≤ N) (i : Fin N) (J : ℝ)
+    (T : Finset (Fin N)) :
+    bondEnergy (fun k => if (k - i).val < d then J else 0) T
+      = bondEnergy (openCouplings (N := d + 1) J)
+          (univ.filter fun m => segment hdN i m ∈ T) := by
+  set e := segment hdN i with he
+  have hinj : Function.Injective e := segment_injective hdN i
+  have hspin : ∀ m, rowSpin (univ.filter fun m => e m ∈ T) m = rowSpin T (e m) := by
+    intro m
+    simp only [rowSpin, mem_filter, Finset.mem_univ, true_and]
   have hrange : ∀ k : Fin N, (k - i).val < d + 1 → ∃ m, e m = k := by
     intro k hk
     refine ⟨⟨(k - i).val, hk⟩, ?_⟩
     have : Fin.castLE hdN ⟨(k - i).val, hk⟩ = k - i := Fin.ext rfl
-    rw [he]
-    dsimp only
-    rw [this, add_sub_cancel]
-  have hbond : ∀ T, bondEnergy Js T = bondEnergy (openCouplings (N := d + 1) J) (r T) := by
-    intro T
-    rw [bondEnergy, bondEnergy]
-    congr 1
-    have hsucc : ∀ m : Fin (d + 1), m ≠ Fin.last d → e (m + 1) = e m + 1 := by
-      intro m hm
-      have h1 : ((m + 1 : Fin (d + 1)) : ℕ) = m + 1 :=
-        Fin.val_add_one_of_lt (Fin.lt_last_iff_ne_last.mpr hm)
-      have h2 : (m : ℕ) + 1 < N := by
-        have := Fin.val_lt_last hm
-        omega
-      have : Fin.castLE hdN (m + 1) = Fin.castLE hdN m + 1 := by
-        refine Fin.ext ?_
-        rw [Fin.val_castLE, h1, Fin.val_add, Fin.val_castLE, Fin.val_one', Nat.add_mod_mod,
-          Nat.mod_eq_of_lt h2]
-      simp only [he, this, add_assoc]
-    have hval : ∀ m : Fin (d + 1), (e m - i).val = m := by
-      intro m
-      simp only [he, add_sub_cancel_left, Fin.val_castLE]
-    have hlt : ∀ m : Fin (d + 1), (m : ℕ) < d ↔ m ≠ Fin.last d := by
-      intro m
-      rw [Ne, Fin.ext_iff, Fin.val_last]
-      have := m.isLt
+    rw [he, segment, this, add_sub_cancel]
+  rw [bondEnergy, bondEnergy]
+  congr 1
+  have hsucc : ∀ m : Fin (d + 1), m ≠ Fin.last d → e (m + 1) = e m + 1 := by
+    intro m hm
+    have h1 : ((m + 1 : Fin (d + 1)) : ℕ) = m + 1 :=
+      Fin.val_add_one_of_lt (Fin.lt_last_iff_ne_last.mpr hm)
+    have h2 : (m : ℕ) + 1 < N := by
+      have := Fin.val_lt_last hm
       omega
-    refine (Fintype.sum_of_injective e hinj _ _ (fun k hk => ?_) fun m => ?_).symm
-    · have h1 : ¬(k - i).val < d := fun h1 => hk (hrange k (by omega))
-      simp only [hJs, ite_eq_right h1, zero_mul]
-    · by_cases hm : m = Fin.last d
-      · have h1 : ¬(e m - i).val < d := by
-          rw [hval, hlt]
-          exact not_not_intro hm
-        have h2 : openCouplings (N := d + 1) J m = 0 := by
-          rw [openCouplings, hm, Fin.last_add_one, ite_eq_left rfl]
-        simp only [hJs, ite_eq_right h1, h2, zero_mul]
-      · have h1 : (e m - i).val < d := by rwa [hval, hlt]
-        have h2 : m + 1 ≠ 0 := fun h0 => hm (by
-          rw [← Fin.last_add_one d] at h0
-          exact add_right_cancel h0)
-        simp only [hJs, ite_eq_left h1, openCouplings, ite_eq_right h2, hspin, hsucc m hm]
+    have : Fin.castLE hdN (m + 1) = Fin.castLE hdN m + 1 := by
+      refine Fin.ext ?_
+      rw [Fin.val_castLE, h1, Fin.val_add, Fin.val_castLE, Fin.val_one', Nat.add_mod_mod,
+        Nat.mod_eq_of_lt h2]
+    simp only [he, segment, this, add_assoc]
+  have hval : ∀ m : Fin (d + 1), (e m - i).val = m := by
+    intro m
+    simp only [he, segment, add_sub_cancel_left, Fin.val_castLE]
+  have hlt : ∀ m : Fin (d + 1), (m : ℕ) < d ↔ m ≠ Fin.last d := by
+    intro m
+    rw [Ne, Fin.ext_iff, Fin.val_last]
+    have := m.isLt
+    omega
+  refine (Fintype.sum_of_injective e hinj _ _ (fun k hk => ?_) fun m => ?_).symm
+  · have h1 : ¬(k - i).val < d := fun h1 => hk (hrange k (by omega))
+    simp only [ite_eq_right h1, zero_mul]
+  · by_cases hm : m = Fin.last d
+    · have h1 : ¬(e m - i).val < d := by
+        rw [hval, hlt]
+        exact not_not_intro hm
+      have h2 : openCouplings (N := d + 1) J m = 0 := by
+        rw [openCouplings, hm, Fin.last_add_one, ite_eq_left rfl]
+      simp only [ite_eq_right h1, h2, zero_mul]
+    · have h1 : (e m - i).val < d := by rwa [hval, hlt]
+      have h2 : m + 1 ≠ 0 := fun h0 => hm (by
+        rw [← Fin.last_add_one d] at h0
+        exact add_right_cancel h0)
+      simp only [ite_eq_left h1, openCouplings, ite_eq_right h2, hspin, hsucc m hm]
+
+/-- A positive ground state of the open chain on a segment, extended to the ring independently
+of the other spins, is a ground state of the ring whose bonds outside the segment are removed. -/
+private theorem isChainGroundState_cut {d : ℕ} (hdN : d + 1 ≤ N) (i : Fin N) (hh : 0 < h)
+    {χ : Finset (Fin (d + 1)) → ℝ} (hχ : ∀ U, 0 < χ U)
+    (hχg : IsChainGroundState (openCouplings J) (fun _ => h) χ) :
+    IsChainGroundState (fun k : Fin N => if (k - i).val < d then J else 0) (fun _ => h)
+      (fun T => χ (univ.filter fun m => segment hdN i m ∈ T)) := by
+  set e := segment hdN i with he
+  have hinj : Function.Injective e := segment_injective hdN i
+  set r : Finset (Fin N) → Finset (Fin (d + 1)) := fun T => univ.filter fun m => e m ∈ T with hr
+  set φs : Finset (Fin N) → ℝ := fun T => χ (r T) with hφs
   have hflipin : ∀ T m, r (flipSite (e m) T) = flipSite m (r T) := by
     intro T m
     ext a
@@ -173,28 +186,44 @@ theorem polarCorner_le_ringCorrelation (hh : 0 < h) (hJ : 0 ≤ J) {φ : Finset 
         rw [hflipout T k fun m hm => (mem_compl.mp hk) (mem_image.mpr ⟨m, Finset.mem_univ m, hm⟩)],
         sum_const, nsmul_eq_mul, card_compl, card_image_of_injective _ hinj, card_univ,
         Fintype.card_fin, Fintype.card_fin]
-  have hφsg : IsChainGroundState Js (fun _ => h) φs := by
-    refine isChainGroundState_of_pos (fun _ => hh) (fun T => hχ _)
-      (μ := chainGroundEnergy (openCouplings (N := d + 1) J) (fun _ => h)
-        - ((N - (d + 1) : ℕ) : ℝ) * h) ?_
-    funext T
-    have h1 := congrFun hχg.eigen (r T)
-    rw [chainHamiltonian_mulVec, Pi.smul_apply, smul_eq_mul] at h1
-    rw [chainHamiltonian_mulVec, hflipsum, hbond, Pi.smul_apply, smul_eq_mul]
-    simp only [hφs]
-    linear_combination h1
+  refine isChainGroundState_of_pos (fun _ => hh) (fun T => hχ _)
+    (μ := chainGroundEnergy (openCouplings (N := d + 1) J) (fun _ => h)
+      - ((N - (d + 1) : ℕ) : ℝ) * h) ?_
+  funext T
+  have h1 := congrFun hχg.eigen (r T)
+  rw [chainHamiltonian_mulVec, Pi.smul_apply, smul_eq_mul] at h1
+  rw [chainHamiltonian_mulVec, hflipsum, bondEnergy_cut hdN i, Pi.smul_apply, smul_eq_mul]
+  simp only [hφs, hr, he] at h1 ⊢
+  linear_combination h1
+
+/-- **The correlation in the ring dominates the end-to-end correlation of the open chain** on the
+sites from `i` to `j`. -/
+theorem polarCorner_le_ringCorrelation (hh : 0 < h) (hJ : 0 ≤ J) {φ : Finset (Fin N) → ℝ}
+    (hφ : IsChainGroundState (fun _ => J) (fun _ => h) φ) (i j : Fin N) :
+    polarCorner h J ((j - i).val + 1)
+      ≤ diagonalExpect φ (fun T => rowSpin T i * rowSpin T j) := by
+  set d := (j - i).val with hd
+  have hdN : d + 1 ≤ N := (j - i).isLt
+  have he0 : segment hdN i 0 = i := by
+    have : Fin.castLE hdN 0 = 0 := Fin.ext (by simp)
+    rw [segment, this, add_zero]
+  have helast : segment hdN i (Fin.last d) = j := by
+    have : Fin.castLE hdN (Fin.last d) = j - i := Fin.ext (by simp [hd])
+    rw [segment, this, add_sub_cancel]
+  obtain ⟨χ, hχ, hχg, -⟩ := exists_pos_groundState (N := d + 1) (openCouplings J)
+    (h := fun _ => h) fun _ => hh
+  have hφsg := isChainGroundState_cut hdN i hh hχ hχg
+  set φs : Finset (Fin N) → ℝ :=
+    fun T => χ (univ.filter fun m => segment hdN i m ∈ T) with hφs
   have hexp : diagonalExpect φs (fun T => rowSpin T i * rowSpin T j) = polarCorner h J (d + 1) := by
-    rw [← openChain_endCorrelation hh hχg]
-    have hf : ∀ T, rowSpin T i * rowSpin T j = rowSpin (r T) 0 * rowSpin (r T) (Fin.last d) := by
-      intro T
-      rw [hspin, hspin, he0, helast]
-    have hnum := sum_comp_preimage hinj
-      fun U => rowSpin U 0 * rowSpin U (Fin.last d) * χ U ^ 2
-    have hden := sum_comp_preimage hinj fun U => χ U ^ 2
-    simp only [diagonalExpect, hf, hφs, hr]
-    rw [hnum, hden, mul_div_mul_left]
-    refine Nat.cast_ne_zero.mpr (card_ne_zero.mpr ⟨∅, mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩⟩)
-    simp
+    have hf : (fun T => rowSpin T i * rowSpin T j)
+        = fun T => rowSpin (univ.filter fun m => segment hdN i m ∈ T) 0
+          * rowSpin (univ.filter fun m => segment hdN i m ∈ T) (Fin.last d) := by
+      funext T
+      simp only [rowSpin, mem_filter, Finset.mem_univ, true_and, he0, helast]
+    rw [← openChain_endCorrelation hh hχg, hf]
+    exact diagonalExpect_comp_preimage (segment_injective hdN i) χ
+      (fun U => rowSpin U 0 * rowSpin U (Fin.last d))
   rw [← hexp]
   by_cases hij : i = j
   · have h1 : ∀ (J' : Fin N → ℝ) (ψ : Finset (Fin N) → ℝ),
@@ -209,11 +238,9 @@ theorem polarCorner_le_ringCorrelation (hh : 0 < h) (hJ : 0 ≤ J) {φ : Finset 
       rw [prod_pair hij]
     rw [hpair]
     refine correlation_chain_mono (fun k => ?_) (fun k => ?_) (fun _ => hh) hφsg hφ _
-    · simp only [hJs]
-      split_ifs
+    · split_ifs
       exacts [hJ, le_rfl]
-    · simp only [hJs]
-      split_ifs
+    · split_ifs
       exacts [le_rfl, hJ]
 
 /-- **Long-range order**: for `0 < h < J` the correlations in the ground state of the ring are

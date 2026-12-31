@@ -46,32 +46,21 @@ open Matrix Set Complex
 open PhysicsMath.Mathematics
 open scoped Real ComplexConjugate ContDiff Topology
 
-/-- The matrix `v · σ = v₁σ_x + v₂σ_y + v₃σ_z`. -/
-noncomputable def pauliVector (v : Fin 3 → ℝ) : Matrix (Fin 2) (Fin 2) ℂ :=
-  !![(v 2 : ℂ), v 0 - I * v 1; v 0 + I * v 1, -(v 2 : ℂ)]
-
-/-- `v · σ` is the matrix `sigmaDot v` of `Mathematics/SigmaDot.lean`. -/
-theorem pauliVector_eq_sigmaDot (v : Fin 3 → ℝ) : pauliVector v = sigmaDot v := by
+/-- The matrix `sigmaDot v = v₁σ_x + v₂σ_y + v₃σ_z` of `Mathematics/SigmaDot.lean`, written
+out. -/
+theorem sigmaDot_eq_of (v : Fin 3 → ℝ) :
+    sigmaDot v = !![(v 2 : ℂ), v 0 - I * v 1; v 0 + I * v 1, -(v 2 : ℂ)] := by
   ext i j
   fin_cases i <;> fin_cases j <;>
-    simp [sigmaDot, pauliVector, pauliSigma, Fin.sum_univ_three, mul_comm I, sub_eq_add_neg]
+    simp [sigmaDot, pauliSigma, Fin.sum_univ_three, mul_comm I, sub_eq_add_neg]
 
-/-- `v · σ` in terms of the Pauli matrices `pauliSigma` of `Mathematics/PauliMatrices.lean`. -/
-theorem pauliVector_eq_sum (v : Fin 3 → ℝ) : pauliVector v = ∑ i, (v i : ℂ) • pauliSigma i :=
-  pauliVector_eq_sigmaDot v
-
-theorem isHermitian_pauliVector (v : Fin 3 → ℝ) : (pauliVector v).IsHermitian := by
-  rw [pauliVector_eq_sigmaDot]
-  exact conjTranspose_sigmaDot v
-
-theorem pauliVector_mul_self (v : Fin 3 → ℝ) :
-    pauliVector v * pauliVector v = ((∑ i, v i ^ 2 : ℝ) : ℂ) • 1 := by
-  rw [pauliVector_eq_sigmaDot, sigmaDot_mul_self, radiusSq]
+theorem isHermitian_sigmaDot (v : Fin 3 → ℝ) : (sigmaDot v).IsHermitian :=
+  conjTranspose_sigmaDot v
 
 /-- The **two-band Bloch Hamiltonian** `H(k) = d(k) · σ`. -/
 noncomputable def twoBandHamiltonian (d : ℝ × ℝ → Fin 3 → ℝ) (k : ℝ × ℝ) :
     Matrix (Fin 2) (Fin 2) ℂ :=
-  pauliVector (d k)
+  sigmaDot (d k)
 
 /-- The length `|d(k)|`. The energies of `d(k) · σ` are `±|d(k)|`. -/
 noncomputable def dNorm (d : ℝ × ℝ → Fin 3 → ℝ) (k : ℝ × ℝ) : ℝ := √(∑ i, d k i ^ 2)
@@ -86,7 +75,7 @@ noncomputable def unitVectorDeriv (d : ℝ × ℝ → Fin 3 → ℝ) (e k : ℝ 
 
 /-- The projection `P = (1 - n · σ) / 2` on the band of energy `-|d|`. -/
 noncomputable def lowerBand (d : ℝ × ℝ → Fin 3 → ℝ) (k : ℝ × ℝ) : Matrix (Fin 2) (Fin 2) ℂ :=
-  (2 : ℂ)⁻¹ • (1 - pauliVector (unitVector d k))
+  (2 : ℂ)⁻¹ • (1 - sigmaDot (unitVector d k))
 
 /-- A gapped two-band model: `d(k)` is `C²`, has period `2π` and never vanishes. -/
 structure IsGappedTwoBand (d : ℝ × ℝ → Fin 3 → ℝ) : Prop where
@@ -138,7 +127,7 @@ theorem unitVectorDeriv_apply (e : ℝ × ℝ) (i : Fin 3) :
 
 /-- `∂P = -(∂n)·σ / 2` for the projection on the lower band. -/
 theorem matrixDeriv_lowerBand_of_differentiableAt (e : ℝ × ℝ) :
-    matrixDeriv e (lowerBand d) k = -(2 : ℂ)⁻¹ • pauliVector (unitVectorDeriv d e k) := by
+    matrixDeriv e (lowerBand d) k = -(2 : ℂ)⁻¹ • sigmaDot (unitVectorDeriv d e k) := by
   ext a b
   have h : HasFDerivAt (fun q => lowerBand d q a b)
       ((2 : ℂ)⁻¹ • -(∑ j, (pauliSigma j a b) •
@@ -151,9 +140,9 @@ theorem matrixDeriv_lowerBand_of_differentiableAt (e : ℝ × ℝ) :
           (differentiableAt_unitVector hd h0 j).hasFDerivAt).mul_const _
     refine ((hs.const_sub ((1 : Matrix (Fin 2) (Fin 2) ℂ) a b)).const_mul
       (2 : ℂ)⁻¹).congr_of_eventuallyEq (.of_forall fun q => ?_)
-    simp only [lowerBand, pauliVector_eq_sum, Matrix.smul_apply, Matrix.sub_apply,
+    simp only [lowerBand, sigmaDot, Matrix.smul_apply, Matrix.sub_apply,
       Matrix.sum_apply, smul_eq_mul]
-  rw [matrixDeriv_apply, h.fderiv, pauliVector_eq_sum]
+  rw [matrixDeriv_apply, h.fderiv, sigmaDot]
   simp only [unitVectorDeriv, _root_.smul_apply, _root_.neg_apply, _root_.sum_apply,
     ContinuousLinearMap.comp_apply, ofRealCLM_apply, Matrix.smul_apply, Matrix.sum_apply,
     smul_eq_mul]
@@ -170,7 +159,7 @@ theorem berryCurvature_lowerBand :
   generalize unitVector d k = v
   generalize unitVectorDeriv d (1, 0) k = a
   generalize unitVectorDeriv d (0, 1) k = b
-  simp [Matrix.trace_fin_two, Matrix.mul_apply, Fin.sum_univ_two, pauliVector, cross_apply,
+  simp [Matrix.trace_fin_two, Matrix.mul_apply, Fin.sum_univ_two, sigmaDot_eq_of, cross_apply,
     dotProduct, Fin.sum_univ_three]
   ring_nf
 
@@ -200,7 +189,8 @@ theorem smooth_lowerBand (hd : IsGappedTwoBand d) (k : ℝ × ℝ) :
     SmoothMatrixAt 2 (lowerBand d) k := by
   have h : ∀ i, ContDiffAt ℝ 2 (fun q => (unitVector d q i : ℂ)) k := fun i =>
     ofRealCLM.contDiff.contDiffAt.comp k (hd.contDiff_unitVector i).contDiffAt
-  have hp : SmoothMatrixAt 2 (fun q => pauliVector (unitVector d q)) k := by
+  have hp : SmoothMatrixAt 2 (fun q => sigmaDot (unitVector d q)) k := by
+    simp only [sigmaDot_eq_of]
     intro i j
     fin_cases i <;> fin_cases j
     · exact h 2
@@ -214,8 +204,8 @@ theorem smooth_lowerBand (hd : IsGappedTwoBand d) (k : ℝ × ℝ) :
 theorem isBand (hd : IsGappedTwoBand d) : IsBand (lowerBand d) where
   smooth := hd.smooth_lowerBand
   idem k := by
-    have h : pauliVector (unitVector d k) * pauliVector (unitVector d k) = 1 := by
-      rw [pauliVector_mul_self, hd.sum_unitVector_sq, ofReal_one, one_smul]
+    have h : sigmaDot (unitVector d k) * sigmaDot (unitVector d k) = 1 := by
+      rw [sigmaDot_mul_self, radiusSq, hd.sum_unitVector_sq, ofReal_one, one_smul]
     rw [lowerBand, Matrix.smul_mul, Matrix.mul_smul, smul_smul, Matrix.sub_mul, Matrix.mul_sub,
       Matrix.mul_sub, Matrix.one_mul, Matrix.one_mul, Matrix.mul_one, h]
     module
@@ -231,24 +221,24 @@ theorem isBand (hd : IsGappedTwoBand d) : IsBand (lowerBand d) where
     rw [lowerBand, lowerBand, h]
   isHermitian k := by
     rw [Matrix.IsHermitian, lowerBand, Matrix.conjTranspose_smul,
-      (isHermitian_one.sub (isHermitian_pauliVector _)).eq]
+      (isHermitian_one.sub (isHermitian_sigmaDot _)).eq]
     simp
 
 /-- The states of the lower band have the energy `-|d|`. -/
 theorem twoBandHamiltonian_mul_lowerBand (hd : IsGappedTwoBand d) (k : ℝ × ℝ) :
     twoBandHamiltonian d k * lowerBand d k = -(dNorm d k : ℂ) • lowerBand d k := by
-  have h : twoBandHamiltonian d k = (dNorm d k : ℂ) • pauliVector (unitVector d k) := by
+  have h : twoBandHamiltonian d k = (dNorm d k : ℂ) • sigmaDot (unitVector d k) := by
     have h0 : (dNorm d k : ℂ) ≠ 0 := by exact_mod_cast (hd.dNorm_pos k).ne'
     ext i j
     fin_cases i <;> fin_cases j <;>
-      simp [twoBandHamiltonian, pauliVector, unitVector] <;> field_simp
-  have h2 : pauliVector (unitVector d k) * pauliVector (unitVector d k) = 1 := by
-    rw [pauliVector_mul_self, hd.sum_unitVector_sq, ofReal_one, one_smul]
+      simp [twoBandHamiltonian, sigmaDot_eq_of, unitVector] <;> field_simp
+  have h2 : sigmaDot (unitVector d k) * sigmaDot (unitVector d k) = 1 := by
+    rw [sigmaDot_mul_self, radiusSq, hd.sum_unitVector_sq, ofReal_one, one_smul]
   rw [h, lowerBand, Matrix.smul_mul, Matrix.mul_smul, Matrix.mul_sub, Matrix.mul_one, h2]
   module
 
 theorem matrixDeriv_lowerBand (hd : IsGappedTwoBand d) (e k : ℝ × ℝ) :
-    matrixDeriv e (lowerBand d) k = -(2 : ℂ)⁻¹ • pauliVector (unitVectorDeriv d e k) :=
+    matrixDeriv e (lowerBand d) k = -(2 : ℂ)⁻¹ • sigmaDot (unitVectorDeriv d e k) :=
   matrixDeriv_lowerBand_of_differentiableAt
     (fun i => (hd.smooth i).differentiable two_ne_zero k) (hd.ne_zero k) e
 
@@ -349,7 +339,7 @@ noncomputable def northFrame (hd : IsGappedTwoBand d) :
         exact mul_ne_zero (mul_ne_zero two_ne_zero h0) h1
       rw [div_eq_iff h2]
       fin_cases i <;> fin_cases j <;>
-        simp [northState, lowerBand, pauliVector, unitVector] <;> field_simp <;> ring_nf
+        simp [northState, lowerBand, sigmaDot_eq_of, unitVector] <;> field_simp <;> ring_nf
       rw [I_sq, h']
       ring)
 
@@ -387,7 +377,7 @@ noncomputable def southFrame (hd : IsGappedTwoBand d) :
         exact mul_ne_zero (mul_ne_zero two_ne_zero h0) h1
       rw [div_eq_iff h2]
       fin_cases i <;> fin_cases j <;>
-        simp [southState, lowerBand, pauliVector, unitVector] <;> field_simp <;> ring_nf
+        simp [southState, lowerBand, sigmaDot_eq_of, unitVector] <;> field_simp <;> ring_nf
       rw [I_sq, h']
       ring)
 
@@ -456,10 +446,11 @@ theorem exists_gap_closing {d : ℝ → ℝ × ℝ → Fin 3 → ℝ}
         fun z hz => pow_ne_zero 3 (hN0 z hz))
   have hpauli : ∀ {v : ℝ × (ℝ × ℝ) → Fin 3 → ℝ},
       (∀ i, ContinuousOn (fun z => v z i) (Icc 0 1 ×ˢ univ)) →
-      ∀ a b, ContinuousOn (fun z => pauliVector (v z) a b) (Icc 0 1 ×ˢ univ) := by
+      ∀ a b, ContinuousOn (fun z => sigmaDot (v z) a b) (Icc 0 1 ×ˢ univ) := by
     intro v hv a b
     have h : ∀ i, ContinuousOn (fun z => (v z i : ℂ)) (Icc 0 1 ×ˢ univ) := fun i =>
       continuous_ofReal.comp_continuousOn (hv i)
+    simp only [sigmaDot_eq_of]
     fin_cases a <;> fin_cases b
     · exact h 2
     · exact (h 0).sub (continuousOn_const.mul (h 1))

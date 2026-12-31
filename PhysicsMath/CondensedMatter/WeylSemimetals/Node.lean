@@ -50,11 +50,11 @@ open PhysicsMath.Mathematics PhysicsMath.CondensedMatter.ChernInsulators
 /-- The two-band Bloch Hamiltonian `H(k) = d₀(k) + d(k)·σ` of a three-dimensional crystal. -/
 noncomputable def weylHamiltonian (d₀ : (Fin 3 → ℝ) → ℝ) (d : (Fin 3 → ℝ) → Fin 3 → ℝ)
     (k : Fin 3 → ℝ) : Matrix (Fin 2) (Fin 2) ℂ :=
-  (d₀ k : ℂ) • 1 + pauliVector (d k)
+  (d₀ k : ℂ) • 1 + sigmaDot (d k)
 
 theorem isHermitian_weylHamiltonian (d₀ : (Fin 3 → ℝ) → ℝ) (d : (Fin 3 → ℝ) → Fin 3 → ℝ)
     (k : Fin 3 → ℝ) : (weylHamiltonian d₀ d k).IsHermitian := by
-  refine IsHermitian.add ?_ (isHermitian_pauliVector _)
+  refine IsHermitian.add ?_ (isHermitian_sigmaDot _)
   rw [IsHermitian, conjTranspose_smul, conjTranspose_one, Complex.star_def, conj_ofReal]
 
 /-- **The energies of the two bands are `d₀ ± |d|`.** -/
@@ -69,7 +69,7 @@ theorem exists_eigenvector_weylHamiltonian_iff (d₀ : (Fin 3 → ℝ) → ℝ)
   have hdet : (weylHamiltonian d₀ d k - (E : ℂ) • 1).det
       = (((d₀ k - E) ^ 2 - radius (d k) ^ 2 : ℝ) : ℂ) := by
     rw [radius_sq, radiusSq, Fin.sum_univ_three, det_fin_two]
-    simp only [weylHamiltonian, pauliVector, Matrix.sub_apply, Matrix.add_apply,
+    simp only [weylHamiltonian, sigmaDot_eq_of, Matrix.sub_apply, Matrix.add_apply,
       Matrix.smul_apply, one_apply_eq, one_apply_ne (zero_ne_one (α := Fin 2)),
       one_apply_ne (one_ne_zero (α := Fin 2)), of_apply, cons_val', cons_val_zero,
       cons_val_one, cons_val_fin_one, smul_eq_mul]

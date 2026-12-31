@@ -64,7 +64,8 @@ noncomputable def conjChain : ChainSpace ≃ₗᵢ⋆[ℂ] ChainSpace where
   norm_map' x := by
     rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), WithLp.prod_norm_sq_eq_of_L2,
       WithLp.prod_norm_sq_eq_of_L2]
-    change ‖star x.fst‖ ^ 2 + ‖star x.snd‖ ^ 2 = ‖x.fst‖ ^ 2 + ‖x.snd‖ ^ 2
+    simp only [LinearEquiv.coe_mk, LinearMap.coe_mk, AddHom.coe_mk, WithLp.toLp_fst,
+      WithLp.toLp_snd]
     rw [norm_star, norm_star]
 
 theorem conjChain_conjChain (x : ChainSpace) : conjChain (conjChain x) = x :=
@@ -97,7 +98,8 @@ noncomputable def edgeTimeReversal : SpinfulChain ≃ₗᵢ⋆[ℂ] SpinfulChain
   norm_map' x := by
     have e := WithLp.prod_norm_sq_eq_of_L2 (α := ChainSpace) (β := ChainSpace)
     rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), e, e]
-    change ‖-conjChain x.snd‖ ^ 2 + ‖conjChain x.fst‖ ^ 2 = ‖x.fst‖ ^ 2 + ‖x.snd‖ ^ 2
+    simp only [LinearEquiv.coe_mk, LinearMap.coe_mk, AddHom.coe_mk, WithLp.toLp_fst,
+      WithLp.toLp_snd]
     rw [norm_neg, conjChain.norm_map, conjChain.norm_map, add_comm]
 
 theorem edgeTimeReversal_sq (x : SpinfulChain) : edgeTimeReversal (edgeTimeReversal x) = -x := by

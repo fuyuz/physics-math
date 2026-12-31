@@ -47,7 +47,7 @@ theorem dimer_ground_unique {τ : ℝ} (hτ : τ ≠ 0) (U : ℝ) {ψ : ModeSet 
   set φ := ψ - c • dimerGround τ U with hφ
   have hφs : IsSupported (fun S : ModeSet 2 => S.card = 2) φ := by
     refine hψ.sub (IsSupported.smul c ?_)
-    exact dimer_isLeastEnergy_support τ U
+    exact isSupported_dimerGround τ U
   have hφH : hubbard (dimerHopping τ) U *ᵥ φ = (dimerEnergy τ U : ℂ) • φ := by
     rw [hφ, mulVec_sub, mulVec_smul, h, hubbard_mulVec_dimerGround, smul_sub, smul_comm]
   have hφ0 : φ (pairSet {0} {0}) = 0 := by
@@ -100,13 +100,19 @@ theorem dimer_ground_unique {τ : ℝ} (hτ : τ ≠ 0) (U : ℝ) {ψ : ModeSet 
   exact (sqNorm_pos hne).ne' hn
 
 /-- **The ground state is a singlet**: the spins of the two electrons are antiparallel. -/
-theorem dimer_ground_singlet {τ : ℝ} (hτ : τ ≠ 0) (U : ℝ) :
-    electronSpinSq 2 *ᵥ dimerGround τ U = 0 := by
+theorem dimer_ground_singlet (τ U : ℝ) : electronSpinSq 2 *ᵥ dimerGround τ U = 0 := by
+  rcases eq_or_ne τ 0 with rfl | hτ
+  · -- Without hopping the amplitude is a multiple of the identity.
+    have h : dimerAmplitude 0 U = (-(dimerEnergy 0 U : ℂ)) • 1 := by
+      ext i j
+      fin_cases i <;> fin_cases j <;> simp [dimerAmplitude]
+    rw [dimerGround, h, oneEach_smul, map_smul, mulVec_smul, oneEach_one_eq_diagonal,
+      electronSpinSq_mulVec_ofPairs_diagonal, smul_zero]
   have hE := (dimerEnergy_neg hτ U).1
   refine mulVec_eq_zero_of_unique_of_overlap (p := fun S : ModeSet 2 => S.card = 2)
     (M := hubbard (dimerHopping τ) U) (E := dimerEnergy τ U) (φ := ofPairs (oneEach 1))
     isHermitian_electronSpinSq ?_ (commute_hubbard_electronSpinSq _ _)
-    (dimer_isLeastEnergy_support τ U) (hubbard_mulVec_dimerGround τ U)
+    (isSupported_dimerGround τ U) (hubbard_mulVec_dimerGround τ U)
     (fun u hu h => dimer_ground_unique hτ U hu h) ?_ ?_
   · simpa only [← card_eq_card_spinSet] using
       preservesSupport_electronSpinSq (N := 2) fun a b => a + b = 2

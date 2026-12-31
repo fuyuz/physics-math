@@ -7,7 +7,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 
 Two mechanisms of scattering with the rates `r₁(x) = 1/τ₁(x)` and `r₂(x) = 1/τ₂(x)`, which
 depend on the state `x`, act together with the rate `r₁ + r₂`. If the conductivity is
-`σ = ∫ τ dm` with a finite measure `m` of the states (for a band `m` has the density
+`σ = ∫ τ dm` over a measure `m` of the states, with `τ` integrable (for a band `m` has the density
 `2e² v² (-f₀')`, see `bandConductivity`), then the resistivity `ρ = 1/σ` satisfies
 
 `ρ ≥ ρ₁ + ρ₂`,
@@ -107,10 +107,12 @@ private theorem resistivity_sum {S U I : ℝ} (hS : 0 < S) (hU : 0 < U) (hI : 0 
 
 /-- **Matthiessen's inequality**: with both mechanisms the resistivity is at least the sum of the
 resistivities with one of them. -/
-theorem matthiessen_le (hm : m ≠ 0) (h1 : ∀ x, 0 < r₁ x) (h2 : ∀ x, 0 < r₂ x)
+theorem matthiessen_le (h1 : ∀ x, 0 < r₁ x) (h2 : ∀ x, 0 < r₂ x)
     (i1 : Integrable (fun x => (r₁ x)⁻¹) m) (i2 : Integrable (fun x => (r₂ x)⁻¹) m) :
     resistivityOfRate m r₁ + resistivityOfRate m r₂
       ≤ resistivityOfRate m fun x => r₁ x + r₂ x := by
+  rcases eq_or_ne m 0 with rfl | hm
+  · simp [resistivityOfRate]
   obtain ⟨S0, U0, I0, -, val⟩ := gap hm h1 h2 i1 i2
   refine (resistivity_sum S0 U0 I0).1.2 (sub_nonneg.1 (val ▸ integral_nonneg fun x => ?_))
   have := (inv_pos.2 (h1 x)).le
@@ -119,11 +121,13 @@ theorem matthiessen_le (hm : m ≠ 0) (h1 : ∀ x, 0 < r₁ x) (h2 : ∀ x, 0 < 
 
 /-- **Matthiessen's rule** `ρ = ρ₁ + ρ₂` holds exactly if the two relaxation times are
 proportional almost everywhere. -/
-theorem matthiessen_eq_iff (hm : m ≠ 0) (h1 : ∀ x, 0 < r₁ x) (h2 : ∀ x, 0 < r₂ x)
+theorem matthiessen_eq_iff (h1 : ∀ x, 0 < r₁ x) (h2 : ∀ x, 0 < r₂ x)
     (i1 : Integrable (fun x => (r₁ x)⁻¹) m) (i2 : Integrable (fun x => (r₂ x)⁻¹) m) :
     resistivityOfRate m (fun x => r₁ x + r₂ x)
         = resistivityOfRate m r₁ + resistivityOfRate m r₂
       ↔ ∃ c : ℝ, ∀ᵐ x ∂m, (r₁ x)⁻¹ = c * (r₂ x)⁻¹ := by
+  rcases eq_or_ne m 0 with rfl | hm
+  · simp [resistivityOfRate]
   obtain ⟨S0, U0, I0, iD, val⟩ := gap hm h1 h2 i1 i2
   have D0 : ∀ x, 0 ≤ ((∫ x, (r₂ x)⁻¹ ∂m) * (r₁ x)⁻¹ - (∫ x, (r₁ x)⁻¹ ∂m) * (r₂ x)⁻¹) ^ 2
       / (((∫ x, (r₁ x)⁻¹ ∂m) + ∫ x, (r₂ x)⁻¹ ∂m) ^ 2 * ((r₁ x)⁻¹ + (r₂ x)⁻¹)) := by

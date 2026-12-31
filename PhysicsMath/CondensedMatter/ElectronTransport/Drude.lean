@@ -16,9 +16,9 @@ public import PhysicsMath.CondensedMatter.ElectronTransport.Boltzmann
 # Drude's law from the Boltzmann equation
 
 Carriers of charge `q` with the parabolic band `ε = ħ²k²/2m` in constant fields `E`, `B`:
-`ħk̇ = q (E + v × B)`, `v = ħk/m`. For every even distribution `f₀` the current of the stationary
-solution of the Boltzmann equation is `j = q n u`, where `n` is the density and `u` the unique
-solution of
+`ħk̇ = q (E + v × B)`, `v = ħk/m`. For every even distribution `f₀` with a finite density `n`
+and a finite mean of `|k|`, the current of the stationary solution of the Boltzmann equation is
+`j = q n u`, where `u` is the unique solution of
 
 `m u/τ = q (E + u × B)`,
 
@@ -234,7 +234,7 @@ theorem IsLorentzFlow.norm_apply_zero_le (hΦ : IsLorentzFlow q m ħ E B Φ) (h�
   simpa only [Φ.map_zero_apply, sub_zero] using h
 
 /-- The equation `m u/τ = q (E + u × B)` of the drift velocity has at most one solution. -/
-theorem drift_unique (hm : 0 < m) (hτ : 0 < τ) {u u' : Vec3}
+theorem drift_unique (hm : m ≠ 0) (hτ : τ ≠ 0) {u u' : Vec3}
     (hu : (m / τ) • u = q • (E + cross u B)) (hu' : (m / τ) • u' = q • (E + cross u' B)) :
     u = u' := by
   have h : (m / τ) • (u - u') = q • cross (u - u') B := by
@@ -243,7 +243,7 @@ theorem drift_unique (hm : 0 < m) (hτ : 0 < τ) {u u' : Vec3}
     abel
   have h2 := congrArg (fun v => ⟪u - u', v⟫) h
   simp only [real_inner_smul_right, inner_cross_self, mul_zero] at h2
-  have h3 : ⟪u - u', u - u'⟫ = 0 := (mul_eq_zero.1 h2).resolve_left (div_pos hm hτ).ne'
+  have h3 : ⟪u - u', u - u'⟫ = 0 := (mul_eq_zero.1 h2).resolve_left (div_ne_zero hm hτ)
   exact sub_eq_zero.1 (inner_self_eq_zero.1 h3)
 
 /-- A bound `C s` on a continuous function makes it integrable with the weight `e^{-s/τ}/τ`. -/
@@ -259,7 +259,7 @@ private theorem integrableOn_exp_div_smul {V : ℝ → Vec3} (hτ : 0 < τ) (con
 
 /-- **Integration by parts**: the mean over the times `s` with the weight `e^{-s/τ}/τ` of a
 velocity `V` with `V' = (q/m)(E + V × B)` and `V 0 = 0` obeys Drude's equation. -/
-private theorem drift_mean_eq {V : ℝ → Vec3} (hτ : 0 < τ) (hm : 0 < m)
+private theorem drift_mean_eq {V : ℝ → Vec3} (hτ : 0 < τ) (hm : m ≠ 0)
     (dV : ∀ s, HasDerivAt V ((q / m) • (E + cross (V s) B)) s) (V0 : V 0 = 0) {C : ℝ}
     (boundV : ∀ s, 0 ≤ s → ‖V s‖ ≤ C * s) :
     (m / τ) • (∫ s in Ioi (0 : ℝ), (exp (-s / τ) / τ) • V s)
@@ -332,21 +332,6 @@ private theorem IsLorentzFlow.integral_smul_apply (hΦ : IsLorentzFlow q m ħ E 
     have e := norm_eq_of_hasDerivAt_cross h s
     simp only [Φ.map_zero_apply, sub_zero, add_neg_cancel, norm_zero] at e
     exact norm_eq_zero.1 e
-  have normle : ∀ s, 0 ≤ s → ∀ k, ‖Φ s k‖ ≤ ‖(q / ħ) • E‖ * s + ‖k‖ := by
-    intro s hs k
-    have h := (hΦ.isometry hħ s).dist_eq k 0
-    rw [dist_eq_norm, dist_eq_norm, sub_zero] at h
-    have t := norm_add_le (Φ s k - Φ s 0) (Φ s 0)
-    rw [sub_add_cancel, h] at t
-    linarith [hΦ.norm_apply_zero_le hħ hs]
-  have int1 : ∀ s, 0 ≤ s → Integrable (fun k => f₀ k • Φ s k) μ := by
-    intro s hs
-    refine Integrable.mono' ((h0.norm.const_mul (‖(q / ħ) • E‖ * s)).add h1.norm)
-      (h0.aestronglyMeasurable.smul
-        (Φ.continuous continuous_const continuous_id).aestronglyMeasurable)
-      (ae_of_all _ fun k => ?_)
-    rw [norm_smul, Pi.add_apply, Real.norm_eq_abs, norm_mul, norm_norm, Real.norm_eq_abs]
-    exact (mul_le_mul_of_nonneg_left (normle s hs k) (abs_nonneg _)).trans_eq (by ring)
   have int1 : Integrable (fun k => f₀ k • Φ s k) μ := by
     refine Integrable.mono' ((h0.norm.const_mul (‖(q / ħ) • E‖ * s)).add h1.norm)
       (h0.aestronglyMeasurable.smul
@@ -383,7 +368,7 @@ private theorem IsLorentzFlow.integral_smul_apply (hΦ : IsLorentzFlow q m ħ E 
 /-- The integrand of the current in Chambers' distribution is integrable over times and wave
 vectors. -/
 private theorem IsLorentzFlow.integrable_chambers (hΦ : IsLorentzFlow q m ħ E B Φ) (hτ : 0 < τ)
-    (hm : 0 < m) (hħ : 0 < ħ) {f₀ : Vec3 → ℝ} (h0 : Integrable f₀ (stateMeasure Vec3 3))
+    (hħ : ħ ≠ 0) {f₀ : Vec3 → ℝ} (h0 : Integrable f₀ (stateMeasure Vec3 3))
     (h1 : Integrable (fun k => ‖k‖ * f₀ k) (stateMeasure Vec3 3)) :
     Integrable (fun p : ℝ × Vec3 => (exp (-p.1 / τ) / τ * f₀ p.2) • (ħ / m) • Φ p.1 p.2)
       ((volume.restrict (Ioi 0)).prod (stateMeasure Vec3 3)) := by
@@ -396,7 +381,7 @@ private theorem IsLorentzFlow.integrable_chambers (hΦ : IsLorentzFlow q m ħ E 
       ((volume.restrict (Ioi 0)).prod μ) := (integrableOn_mul_exp_div hτ).mul_prod h0.norm
   have b : Integrable (fun p : ℝ × Vec3 => (exp (-p.1 / τ) / τ) * ‖‖p.2‖ * f₀ p.2‖)
       ((volume.restrict (Ioi 0)).prod μ) := wint.mul_prod h1.norm
-  refine Integrable.mono' (((a.const_mul ‖(q / ħ) • E‖).add b).const_mul (ħ / m)) ?_ ?_
+  refine Integrable.mono' (((a.const_mul ‖(q / ħ) • E‖).add b).const_mul |ħ / m|) ?_ ?_
   · refine AEStronglyMeasurable.smul (AEStronglyMeasurable.mul
       (by fun_prop : Continuous fun p : ℝ × Vec3 => exp (-p.1 / τ) / τ).aestronglyMeasurable
       h0.aestronglyMeasurable.comp_snd) ?_
@@ -405,15 +390,15 @@ private theorem IsLorentzFlow.integrable_chambers (hΦ : IsLorentzFlow q m ħ E 
       Measure.quasiMeasurePreserving_fst.ae (ae_restrict_mem measurableSet_Ioi)
     refine pos.mono fun p hp => ?_
     have w0 : 0 ≤ exp (-p.1 / τ) / τ := div_nonneg (exp_pos _).le hτ.le
-    rw [norm_smul, norm_smul, norm_mul, norm_of_nonneg w0, norm_of_nonneg (div_pos hħ hm).le,
+    rw [norm_smul, norm_smul, norm_mul, norm_of_nonneg w0, Real.norm_eq_abs (ħ / m),
       Pi.add_apply, norm_mul ‖p.2‖, norm_norm]
-    refine (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left (hΦ.norm_apply_le hħ.ne' hp.le p.2)
-      (div_pos hħ hm).le) (mul_nonneg w0 (norm_nonneg _))).trans_eq ?_
+    refine (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left (hΦ.norm_apply_le hħ hp.le p.2)
+      (abs_nonneg (ħ / m))) (mul_nonneg w0 (norm_nonneg _))).trans_eq ?_
     ring
 
 /-- **Drude's law** from the Boltzmann equation: the current of the stationary solution for an even
 distribution `f₀` of density `n` is `j = q n u`, where `u` solves `m u/τ = q (E + u × B)`. -/
-theorem drude_law (hτ : 0 < τ) (hm : 0 < m) (hħ : 0 < ħ) (hΦ : IsLorentzFlow q m ħ E B Φ)
+theorem drude_law (hτ : 0 < τ) (hm : m ≠ 0) (hħ : ħ ≠ 0) (hΦ : IsLorentzFlow q m ħ E B Φ)
     {f₀ : Vec3 → ℝ} (heven : ∀ k, f₀ (-k) = f₀ k) (h0 : Integrable f₀ (stateMeasure Vec3 3))
     (h1 : Integrable (fun k => ‖k‖ * f₀ k) (stateMeasure Vec3 3)) :
     ∃ u : Vec3, (m / τ) • u = q • (E + cross u B) ∧
@@ -423,7 +408,7 @@ theorem drude_law (hτ : 0 < τ) (hm : 0 < m) (hħ : 0 < ħ) (hΦ : IsLorentzFlo
   have : SFinite μ := by
     rw [hμ, stateMeasure]
     infer_instance
-  have liou : ∀ s, MeasurePreserving (Φ s) μ μ := fun s => hΦ.measurePreserving hħ.ne' s
+  have liou : ∀ s, MeasurePreserving (Φ s) μ μ := fun s => hΦ.measurePreserving hħ s
   -- the velocity of a carrier that started at rest
   set V : ℝ → Vec3 := fun s => (ħ / m) • Φ s 0 with hV
   have dV : ∀ s, HasDerivAt V ((q / m) • (E + cross (V s) B)) s := by
@@ -432,25 +417,24 @@ theorem drude_law (hτ : 0 < τ) (hm : 0 < m) (hħ : 0 < ħ) (hΦ : IsLorentzFlo
     have e : ħ / m * (q / ħ) = q / m := by
       field_simp
     rw [smul_smul, e]
-  set C : ℝ := ħ / m * ‖(q / ħ) • E‖ with hC
+  set C : ℝ := |ħ / m| * ‖(q / ħ) • E‖ with hC
   have boundV : ∀ s, 0 ≤ s → ‖V s‖ ≤ C * s := by
     intro s hs
     rw [hV, hC]
-    rw [norm_smul, norm_of_nonneg (div_pos hħ hm).le, mul_assoc]
-    exact mul_le_mul_of_nonneg_left (hΦ.norm_apply_zero_le hħ.ne' hs) (div_pos hħ hm).le
-  have C0 : 0 ≤ C := mul_nonneg (div_pos hħ hm).le (norm_nonneg _)
+    rw [norm_smul, Real.norm_eq_abs, mul_assoc]
+    exact mul_le_mul_of_nonneg_left (hΦ.norm_apply_zero_le hħ hs) (abs_nonneg _)
   set u := ∫ s in Ioi (0 : ℝ), (exp (-s / τ) / τ) • V s with hu
   have eq : (m / τ) • u = q • (E + cross u B) :=
     drift_mean_eq hτ hm dV (by simp [hV]) boundV
   refine ⟨u, eq, ?_⟩
-  rw [currentDensity, integral_chambers_smul liou (hΦ.integrable_chambers hτ hm hħ h0 h1)]
+  rw [currentDensity, integral_chambers_smul liou (hΦ.integrable_chambers hτ hħ h0 h1)]
   have inner : ∫ s in Ioi (0 : ℝ), (exp (-s / τ) / τ) • ∫ k, f₀ k • (ħ / m) • Φ s k ∂μ
       = (∫ k, f₀ k ∂μ) • u := by
     rw [hu, ← integral_smul]
     refine setIntegral_congr_fun measurableSet_Ioi fun s (hs : 0 < s) => ?_
     have mean : ∫ k, f₀ k • (ħ / m) • Φ s k ∂μ = (∫ k, f₀ k ∂μ) • V s := by
       simp only [smul_comm _ (ħ / m)]
-      rw [integral_smul, hΦ.integral_smul_apply hħ.ne' heven h0 h1 hs.le, hV]
+      rw [integral_smul, hΦ.integral_smul_apply hħ heven h0 h1 hs.le, hV]
       exact smul_comm _ _ _
     rw [mean]
     exact smul_comm _ _ _

@@ -9,10 +9,10 @@ public import PhysicsMath.Mathematics.SupportedBasis
 The model of `FlatBand/Lattice.lean` on a finite connected graph with the vertices `V`, filled with
 `|V|` electrons: as many as the flat band has one-particle states. For `τ, U > 0` the
 lowest energy is `0`, and for `ν ≠ 0` **every ground state has the largest total spin** `|V|/2`:
-the ground states form one multiplet of dimension `|V| + 1`, for **every** repulsion `U > 0`. For
-`ν = 0` the spins of the vertices are independent of each other. Without
-repulsion there are also ground states with a smaller spin: the ferromagnetism comes from the
-interaction.
+the ground states form one multiplet of dimension `|V| + 1`, for **every** repulsion `U > 0`. The
+condition `ν ≠ 0` is needed, because for `ν = 0` nothing couples the spins of different vertices
+(this case is not treated here). Without repulsion there are also ground states with a smaller spin:
+the ferromagnetism comes from the interaction.
 
 The proof: a state of zero energy is annihilated by every `b_{eσ}` and by every
 `c_{x↓} c_{x↑}`. The first condition determines it by its amplitudes with all electrons on the
@@ -200,8 +200,9 @@ private theorem ground_states_aux (hG : G.Preconnected) {τ ν U : ℝ} (hτ : 0
   rw [hψ', mulVec_sum, smul_sum]
   exact sum_congr rfl fun k _ => by rw [mulVec_smul, hφS, smul_comm]
 
-/-- **Ferromagnetism in a flat band**: the ground states of `|V|` electrons form a space of the
-dimension `|V| + 1`, one spin multiplet, for every repulsion `U > 0`. -/
+/-- **Ferromagnetism in a flat band**: on a connected graph with `τ > 0` and `ν ≠ 0`, the ground
+states of `|V|` electrons form a space of the dimension `|V| + 1`, one spin multiplet, for every
+repulsion `U > 0`. -/
 theorem finrank_flatGroundSpace (hG : G.Preconnected) {τ ν U : ℝ} (hτ : 0 < τ) (hU : 0 < U)
     (hν : ν ≠ 0) :
     Module.finrank ℂ (flatGroundSpace G ε τ ν U) = Fintype.card V + 1 :=
@@ -237,8 +238,8 @@ private theorem spinRaise_mulVec_orbitalState_pair (ν : ℝ) (p : V) (l : List 
     rw [← conjTranspose_mul, smear_mul_self, conjTranspose_zero]
   rw [hφ₁, orbitalState, mulVec_mulVec, hsq, zero_mulVec]
 
-/-- **The magnetism comes from the repulsion**: for `U = 0` and `|V| ≥ 2` there are ground states
-of `|V|` electrons with the smaller spin `|V|/2 - 1`. -/
+/-- **The magnetism comes from the repulsion**: for `U = 0` and `|V| ≥ 2` there are states of zero
+energy of `|V|` electrons with the smaller spin `|V|/2 - 1`. For `τ ≥ 0` they are ground states. -/
 theorem exists_ground_state_smaller_spin (hV : 1 < Fintype.card V) (τ ν : ℝ) :
     ∃ ψ, ψ ≠ 0 ∧ ψ ∈ flatGroundSpace G ε τ ν 0 ∧ electronSpinSq N *ᵥ ψ
       = ((Fintype.card V / 2 - 1 : ℂ) * (Fintype.card V / 2)) • ψ := by

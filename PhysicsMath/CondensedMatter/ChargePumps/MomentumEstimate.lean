@@ -188,49 +188,84 @@ theorem tr_mul_deriv_K (q : ℝ × ℝ) :
   change traceCLM (P1 * (K q : H →L[ℂ] H) + P q * K1) = _
   rw [map_add, traceCLM_apply, traceCLM_apply, h0, zero_add]
 
-/-- The derivative of the expectation value of the interband operator along the path. -/
-private theorem hasDerivAt_tr_mul_interband {ħ T k : ℝ} {R : ℝ → H →L[ℂ] H}
-    (hR : IsVonNeumannEvolution ħ (pumpHamiltonian K T k) R) (t : ℝ) :
-    HasDerivAt (fun t => tr (R t * interband P (k, 2 * π * t / T)))
-      (Complex.I / ħ
-          * tr (R t * ((K (k, 2 * π * t / T) : H →L[ℂ] H) * interband P (k, 2 * π * t / T)
-            - interband P (k, 2 * π * t / T) * (K (k, 2 * π * t / T) : H →L[ℂ] H)))
-        + (2 * π / T : ℝ) * tr (R t * fderiv ℝ (interband P) (k, 2 * π * t / T) (0, 1))) t := by
-  set X : ℝ → H →L[ℂ] H := fun y => interband P (k, y) with hX
-  set X' : ℝ → H →L[ℂ] H := fun y => fderiv ℝ (interband P) (k, y) (0, 1) with hX'
-  change HasDerivAt (fun t => tr (R t * X (2 * π * t / T)))
-    (Complex.I / ħ * tr (R t * ((K (k, 2 * π * t / T) : H →L[ℂ] H) * X (2 * π * t / T)
-        - X (2 * π * t / T) * (K (k, 2 * π * t / T) : H →L[ℂ] H)))
-      + (2 * π / T : ℝ) * tr (R t * X' (2 * π * t / T))) t
-  have hτd : HasDerivAt (fun t : ℝ => 2 * π * t / T) (2 * π / T) t := by
-    simpa using ((hasDerivAt_id t).const_mul (2 * π)).div_const T
-  have hXd : HasDerivAt X (X' (2 * π * t / T)) (2 * π * t / T) :=
+/-- The derivative of the expectation value of the interband operator along the path, the state
+taken at the time `y T/2π` at which the parameter is `y`. -/
+private theorem hasDerivAt_tr_mul_interband {ħ T k : ℝ} (hT : 0 < T) {R : ℝ → H →L[ℂ] H}
+    (hR : IsVonNeumannEvolution ħ (pumpHamiltonian K T k) R) (y : ℝ) :
+    HasDerivAt (fun y => tr (R (y * T / (2 * π)) * interband P (k, y)))
+      ((T / (2 * π * ħ) : ℝ) * (Complex.I * tr (R (y * T / (2 * π))
+          * ((K (k, y) : H →L[ℂ] H) * interband P (k, y)
+            - interband P (k, y) * (K (k, y) : H →L[ℂ] H))))
+        + tr (R (y * T / (2 * π)) * fderiv ℝ (interband P) (k, y) (0, 1))) y := by
+  have hTne := hT.ne'
+  have hτd : HasDerivAt (fun y : ℝ => y * T / (2 * π)) (T / (2 * π)) y := by
+    simpa using ((hasDerivAt_id y).mul_const T).div_const (2 * π)
+  have hXd : HasDerivAt (fun y => interband P (k, y))
+      (fderiv ℝ (interband P) (k, y) (0, 1)) y :=
     ((contDiff_interband h).differentiable one_ne_zero _).hasFDerivAt.comp_hasDerivAt
-      (f := fun y : ℝ => (k, y)) _
-      ((hasDerivAt_const (2 * π * t / T) k).prodMk (hasDerivAt_id _))
-  have hd := ((traceCLM (H := H)).restrictScalars ℝ).hasFDerivAt.comp_hasDerivAt t
-    ((hR.hasDerivAt t).mul (hXd.scomp t hτd))
+      (f := fun y : ℝ => (k, y)) _ ((hasDerivAt_const y k).prodMk (hasDerivAt_id _))
+  have hd := ((traceCLM (H := H)).restrictScalars ℝ).hasFDerivAt.comp_hasDerivAt y
+    (((hR.hasDerivAt _).scomp y hτd).mul hXd)
   refine hd.congr_deriv ?_
-  set G := generator ħ (pumpHamiltonian K T k) t with hG
-  set x := X (2 * π * t / T)
-  set x' := X' (2 * π * t / T)
-  have hGK : G = (-(Complex.I / ħ)) • (K (k, 2 * π * t / T) : H →L[ℂ] H) := by
-    rw [hG, generator, pumpHamiltonian, slowHamiltonian, mul_div_assoc]
-  have hcyc : tr (G * R t * x) = tr (R t * (x * G)) := by
-    rw [mul_assoc, tr_mul_comm, mul_assoc]
-  change traceCLM ((G * R t - R t * G) * x + R t * ((2 * π / T : ℝ) • x')) = _
-  have e1 : (G * R t - R t * G) * x = G * R t * x - R t * (G * x) := by
-    rw [sub_mul, mul_assoc (R t)]
-  have e2 : tr (R t * (x * G)) - tr (R t * (G * x))
-      = Complex.I / ħ * tr (R t * ((K (k, 2 * π * t / T) : H →L[ℂ] H) * x
-        - x * (K (k, 2 * π * t / T) : H →L[ℂ] H))) := by
-    have e3 : x * G - G * x = (Complex.I / ħ)
-        • ((K (k, 2 * π * t / T) : H →L[ℂ] H) * x - x * (K (k, 2 * π * t / T) : H →L[ℂ] H)) := by
+  set G := generator ħ (pumpHamiltonian K T k) (y * T / (2 * π)) with hG
+  set r := R (y * T / (2 * π))
+  set x := interband P (k, y)
+  set x' := fderiv ℝ (interband P) (k, y) (0, 1)
+  set k0 := (K (k, y) : H →L[ℂ] H)
+  have hGK : G = (-(Complex.I / ħ)) • k0 := by
+    have hback : 2 * π * (y * T / (2 * π) / T) = y := by field_simp
+    rw [hG, generator, pumpHamiltonian, slowHamiltonian, hback]
+  -- cyclicity of the trace moves the generator from the state to the observable
+  have e : tr ((G * r - r * G) * x) = Complex.I / ħ * tr (r * (k0 * x - x * k0)) := by
+    have hcyc : tr (G * r * x) = tr (r * (x * G)) := by rw [mul_assoc, tr_mul_comm, mul_assoc]
+    have e3 : x * G - G * x = (Complex.I / ħ) • (k0 * x - x * k0) := by
       rw [hGK, mul_smul_comm, smul_mul_assoc, ← smul_sub, neg_smul, ← smul_neg, neg_sub]
-    rw [← traceCLM_apply (R t * (x * G)), ← traceCLM_apply (R t * (G * x)), ← map_sub,
-      ← mul_sub, e3, mul_smul_comm, map_smul, smul_eq_mul, traceCLM_apply]
-  rw [mul_smul_comm, ← Complex.coe_smul (2 * π / T), map_add, map_smul, e1, map_sub,
-    traceCLM_apply, traceCLM_apply, traceCLM_apply, hcyc, e2, smul_eq_mul]
+    rw [sub_mul, mul_assoc r G, ← traceCLM_apply, map_sub, traceCLM_apply, traceCLM_apply, hcyc,
+      ← traceCLM_apply (r * (x * G)), ← traceCLM_apply (r * (G * x)), ← map_sub, ← mul_sub, e3,
+      mul_smul_comm, map_smul, smul_eq_mul, traceCLM_apply]
+  change traceCLM (((T / (2 * π) : ℝ) • (G * r - r * G)) * x + r * x') = _
+  rw [smul_mul_assoc, ← Complex.coe_smul (T / (2 * π)), map_add, map_smul, traceCLM_apply,
+    traceCLM_apply, e, smul_eq_mul]
+  push_cast
+  ring
+
+/-- **The velocity in a state `ρ`**: its adiabatic value `tr (P ∂_k K)`, the block diagonal part
+of `∂_k K` weighted with the deviation `ρ - P`, and the term `tr (ρ [K, X])`, which is the rate of
+change of `tr (ρ X)` that comes from the Hamiltonian. -/
+private theorem tr_mul_velocity (q : ℝ × ℝ) (ρ : H →L[ℂ] H) :
+    tr (ρ * fderiv ℝ (fun q => (K q : H →L[ℂ] H)) q (1, 0))
+      = tr (P q * fderiv ℝ (fun q => (K q : H →L[ℂ] H)) q (1, 0))
+        + tr ((ρ - P q) * (P q * fderiv ℝ (fun q => (K q : H →L[ℂ] H)) q (1, 0) * P q
+          + (1 - P q) * fderiv ℝ (fun q => (K q : H →L[ℂ] H)) q (1, 0) * (1 - P q)))
+        + tr (ρ * ((K q : H →L[ℂ] H) * interband P q - interband P q * (K q : H →L[ℂ] H))) := by
+  set K1 := fderiv ℝ (fun q => (K q : H →L[ℂ] H)) q (1, 0) with hK1
+  set D := P q * K1 * P q + (1 - P q) * K1 * (1 - P q) with hD
+  have hsplit : K1 = D + ((K q : H →L[ℂ] H) * interband P q
+      - interband P q * (K q : H →L[ℂ] H)) := by
+    have e := commutator_commutator_deriv (h.proj q).isIdempotentElem (h.comm q)
+      (h.deriv_comm (1, 0) q)
+    rw [hD, hK1, interband, e, add_sub_cancel]
+  have hPD : tr (P q * D) = tr (P q * K1) := tr_mul_block h q K1
+  have htradd : ∀ A B C : H →L[ℂ] H, tr ((A + B) * C) = tr (A * C) + tr (B * C) := fun A B C => by
+    rw [add_mul]
+    exact map_add (traceCLM (H := H)) _ _
+  rw [← hPD, ← htradd, add_sub_cancel]
+  conv_lhs => rw [hsplit, mul_add]
+  exact map_add (traceCLM (H := H)) _ _
+
+omit [CompleteSpace H] [FiniteDimensional ℂ H] h in
+/-- The time integral up to `l T/2π` of a function of the time `t` and the parameter `2πt/T` as an
+integral over the parameter. -/
+private theorem integral_time_eq_integral_parameter {T : ℝ} (hT : T ≠ 0) (l : ℝ)
+    (f : ℝ → ℝ → ℂ) :
+    ∫ t in (0 : ℝ)..l * T / (2 * π), f t (2 * π * t / T)
+      = (T / (2 * π) : ℝ) * ∫ y in (0 : ℝ)..l, f (y * T / (2 * π)) y := by
+  have hback : ∀ y : ℝ, 2 * π * (y * (T / (2 * π))) / T = y := fun y => by field_simp
+  have e := intervalIntegral.smul_integral_comp_mul_right (a := 0) (b := l)
+    (fun t => f t (2 * π * t / T)) (T / (2 * π))
+  simp only [hback, zero_mul] at e
+  simp only [mul_div_assoc'] at e
+  rw [← e, Complex.real_smul]
 
 /-- The charge of one momentum minus its adiabatic value, in terms of the deviation
 `Δ = ρ - P` of the state from the followed band. -/
@@ -249,16 +284,14 @@ private theorem charge_momentum_sub_eq {ħ T k : ℝ} (hT : 0 < T) {R : ℝ → 
         + (-(Complex.I * tr ((R (l * T / (2 * π)) - P (k, l)) * interband P (k, l)))
           + Complex.I * ∫ y in (0 : ℝ)..l, tr ((R (y * T / (2 * π)) - P (k, y))
               * fderiv ℝ (interband P) (k, y) (0, 1))) := by
-  have hħ : 0 < ħ := hR.hbar_pos
-  have hħc : (ħ : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hħ.ne'
-  have hTc : (T : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hT.ne'
-  have hπc : (π : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
+  have hTne := hT.ne'
   -- the operators along the path
   set K1 : ℝ → H →L[ℂ] H := fun y => fderiv ℝ (fun q => (K q : H →L[ℂ] H)) (k, y) (1, 0) with hK1
   set X : ℝ → H →L[ℂ] H := fun y => interband P (k, y) with hX
   set X' : ℝ → H →L[ℂ] H := fun y => fderiv ℝ (interband P) (k, y) (0, 1) with hX'
   set D : ℝ → H →L[ℂ] H := fun y =>
     P (k, y) * K1 y * P (k, y) + (1 - P (k, y)) * K1 y * (1 - P (k, y)) with hD
+  set Δ : ℝ → H →L[ℂ] H := fun y => R (y * T / (2 * π)) - P (k, y) with hΔ
   have hline : Continuous fun y : ℝ => (k, y) := continuous_const.prodMk continuous_id
   have hPc : Continuous fun y => P (k, y) := h.contDiff_P.continuous.comp hline
   have hKc : Continuous fun y => (K (k, y) : H →L[ℂ] H) := h.contDiff_K.continuous.comp hline
@@ -270,119 +303,100 @@ private theorem charge_momentum_sub_eq {ħ T k : ℝ} (hT : 0 < T) {R : ℝ → 
   have hDc : Continuous D :=
     ((hPc.mul hK1c).mul hPc).add
       (((continuous_const.sub hPc).mul hK1c).mul (continuous_const.sub hPc))
-  have hRc : Continuous R := continuous_iff_continuousAt.2 fun t => (hR.hasDerivAt t).continuousAt
-  have hτc : Continuous fun t : ℝ => 2 * π * t / T := by fun_prop
+  have hRc : Continuous fun y : ℝ => R (y * T / (2 * π)) :=
+    (continuous_iff_continuousAt.2 fun t => (hR.hasDerivAt t).continuousAt).comp
+      (by fun_prop : Continuous fun y : ℝ => y * T / (2 * π))
+  have hΔc : Continuous Δ := hRc.sub hPc
   have htrc : ∀ {A B : ℝ → H →L[ℂ] H}, Continuous A → Continuous B →
       Continuous fun t => tr (A t * B t) := fun hA hB =>
     (traceCLM (H := H)).continuous.comp (hA.mul hB)
-  -- the splitting of the velocity
-  have hsplit : ∀ y, K1 y = D y
-      + ((K (k, y) : H →L[ℂ] H) * X y - X y * (K (k, y) : H →L[ℂ] H)) := fun y => by
-    have e := commutator_commutator_deriv (h.proj (k, y)).isIdempotentElem (h.comm (k, y))
-      (h.deriv_comm (1, 0) (k, y))
-    simp only [hX, hD, hK1, interband]
-    rw [e, add_sub_cancel]
-  -- the derivative of `tr (ρ X)`
-  set Y : ℝ → ℂ := fun t => tr (R t * X (2 * π * t / T)) with hY
-  have hYd : ∀ t, HasDerivAt Y (Complex.I / ħ
-        * tr (R t * ((K (k, 2 * π * t / T) : H →L[ℂ] H) * X (2 * π * t / T)
-            - X (2 * π * t / T) * (K (k, 2 * π * t / T) : H →L[ℂ] H)))
-      + (2 * π / T : ℝ) * tr (R t * X' (2 * π * t / T))) t :=
-    fun t => hasDerivAt_tr_mul_interband h hR t
-  set t1 := l * T / (2 * π) with ht1
-  have hscale : ∀ f : ℝ → ℂ, ∫ t in (0 : ℝ)..t1, f t
-      = (T / (2 * π) : ℝ) * ∫ y in (0 : ℝ)..l, f (y * T / (2 * π)) := fun f => by
-    have e := intervalIntegral.smul_integral_comp_mul_right (a := 0) (b := l) f (T / (2 * π))
-    simp only [zero_mul, mul_div_assoc', zero_div, ← ht1] at e
-    rw [← e, Complex.real_smul]
-  have hback : ∀ y : ℝ, 2 * π * (y * T / (2 * π)) / T = y := fun y => by
-    field_simp
-  set Δ : ℝ → H →L[ℂ] H := fun y => R (y * T / (2 * π)) - P (k, y) with hΔ
-  have hyc : Continuous fun y : ℝ => y * T / (2 * π) := by fun_prop
-  have hΔc : Continuous Δ := (hRc.comp hyc).sub hPc
-  have hsum : ∀ (f g : ℝ → ℂ), Continuous f → Continuous g →
-      ∫ y in (0 : ℝ)..l, (f y + g y) = (∫ y in (0 : ℝ)..l, f y) + ∫ y in (0 : ℝ)..l, g y :=
-    fun f g hf hg => intervalIntegral.integral_add (hf.intervalIntegrable _ _)
-      (hg.intervalIntegrable _ _)
-  -- the block diagonal part
-  have hA : ∫ t in (0 : ℝ)..t1, tr (R t * D (2 * π * t / T))
-      = (T / (2 * π) : ℝ) * ((∫ y in (0 : ℝ)..l, tr (P (k, y) * K1 y))
-        + ∫ y in (0 : ℝ)..l, tr (Δ y * D y)) := by
-    rw [hscale, ← hsum _ _ (htrc hPc hK1c) (htrc hΔc hDc)]
-    congr 1
-    refine intervalIntegral.integral_congr fun y _ => ?_
-    have e : R (y * T / (2 * π)) = P (k, y) + Δ y := by rw [hΔ, add_sub_cancel]
-    simp only [hback]
-    rw [← tr_mul_block h (k, y) (K1 y), e, add_mul]
+  have htradd : ∀ A B C : H →L[ℂ] H, tr ((A + B) * C) = tr (A * C) + tr (B * C) := fun A B C => by
+    rw [add_mul]
     exact map_add (traceCLM (H := H)) _ _
-  -- the interband part
-  have hB : ∫ t in (0 : ℝ)..t1, tr (R t * ((K (k, 2 * π * t / T) : H →L[ℂ] H) * X (2 * π * t / T)
-        - X (2 * π * t / T) * (K (k, 2 * π * t / T) : H →L[ℂ] H)))
-      = -(Complex.I * ħ) * (Y t1 - (∫ y in (0 : ℝ)..l, -operatorCurvature P (k, y))
-        - ∫ y in (0 : ℝ)..l, tr (Δ y * X' y)) := by
-    have hc1 : Continuous fun t => tr (R t * ((K (k, 2 * π * t / T) : H →L[ℂ] H)
-        * X (2 * π * t / T) - X (2 * π * t / T) * (K (k, 2 * π * t / T) : H →L[ℂ] H))) :=
-      htrc hRc (((hKc.comp hτc).mul (hXc.comp hτc)).sub ((hXc.comp hτc).mul (hKc.comp hτc)))
-    have hc2 : Continuous fun t => tr (R t * X' (2 * π * t / T)) := htrc hRc (hX'c.comp hτc)
-    have hFTC := intervalIntegral.integral_eq_sub_of_hasDerivAt (a := 0) (b := t1)
-      (fun t _ => hYd t)
-      (((hc1.const_mul _).add (hc2.const_mul _)).intervalIntegrable _ _)
-    rw [intervalIntegral.integral_add ((hc1.const_mul _).intervalIntegrable _ _)
-      ((hc2.const_mul _).intervalIntegrable _ _), intervalIntegral.integral_const_mul,
-      intervalIntegral.integral_const_mul] at hFTC
-    have hY0 : Y 0 = 0 := by
-      simp only [hY, hX, hR0, mul_zero, zero_div]
-      exact tr_mul_interband h (k, 0)
-    have hPX : Continuous fun y => -operatorCurvature P (k, y) := by
-      have : (fun y => -operatorCurvature P (k, y)) = fun y => tr (P (k, y) * X' y) :=
-        funext fun y => (tr_mul_deriv_interband h (k, y)).symm
-      rw [this]
-      exact htrc hPc hX'c
-    have h2 : ((2 * π / T : ℝ) : ℂ) * ∫ t in (0 : ℝ)..t1, tr (R t * X' (2 * π * t / T))
-        = (∫ y in (0 : ℝ)..l, -operatorCurvature P (k, y))
-          + ∫ y in (0 : ℝ)..l, tr (Δ y * X' y) := by
-      rw [hscale, ← mul_assoc, ← hsum _ _ hPX (htrc hΔc hX'c)]
-      have e : ((2 * π / T : ℝ) : ℂ) * ((T / (2 * π) : ℝ) : ℂ) = 1 := by
-        push_cast
-        field_simp
-      rw [e, one_mul]
-      refine intervalIntegral.integral_congr fun y _ => ?_
-      have e' : R (y * T / (2 * π)) = P (k, y) + Δ y := by rw [hΔ, add_sub_cancel]
-      simp only [hback, hX']
-      rw [← tr_mul_deriv_interband h (k, y), e', add_mul]
-      exact map_add (traceCLM (H := H)) _ _
-    rw [hY0, sub_zero, h2] at hFTC
-    have e : -(Complex.I * ħ) * (Complex.I / ħ) = 1 := by
-      field_simp
-      rw [Complex.I_sq, neg_neg]
-    rw [← hFTC, add_sub_assoc, add_sub_assoc, sub_sub, sub_self, add_zero, ← mul_assoc, e,
-      one_mul]
-  have hYt : Y t1 = tr (Δ l * X l) := by
-    have e : R t1 = P (k, l) + Δ l := by rw [hΔ, ht1, add_sub_cancel]
+  have hRP : ∀ y, R (y * T / (2 * π)) = P (k, y) + Δ y := fun y => by rw [hΔ, add_sub_cancel]
+  -- the derivative of `tr (ρ X)` and its values at the ends
+  set Y : ℝ → ℂ := fun y => tr (R (y * T / (2 * π)) * X y) with hY
+  set Y' : ℝ → ℂ := fun y => (T / (2 * π * ħ) : ℝ) * (Complex.I * tr (R (y * T / (2 * π))
+      * ((K (k, y) : H →L[ℂ] H) * X y - X y * (K (k, y) : H →L[ℂ] H))))
+    + tr (R (y * T / (2 * π)) * X' y) with hY'
+  have hY'c : Continuous Y' :=
+    (continuous_const.mul (continuous_const.mul
+      (htrc hRc ((hKc.mul hXc).sub (hXc.mul hKc))))).add (htrc hRc hX'c)
+  have hFTC : ∫ y in (0 : ℝ)..l, Y' y = Y l - Y 0 :=
+    intervalIntegral.integral_eq_sub_of_hasDerivAt
+      (fun y _ => hasDerivAt_tr_mul_interband h hT hR y) (hY'c.intervalIntegrable _ _)
+  have hY0 : Y 0 = 0 := by
+    simp only [hY, hX, zero_mul, zero_div, hR0]
+    exact tr_mul_interband h (k, 0)
+  have hYl : Y l = tr (Δ l * X l) := by
     have e0 : tr (P (k, l) * X l) = 0 := tr_mul_interband h (k, l)
-    simp only [hY, ht1, hback]
-    rw [← ht1, e, add_mul, ← traceCLM_apply, map_add, traceCLM_apply, traceCLM_apply, e0,
-      zero_add]
-  have hq : ∫ t in (0 : ℝ)..t1, tr (R t * K1 (2 * π * t / T))
-      = (∫ t in (0 : ℝ)..t1, tr (R t * D (2 * π * t / T)))
-        + ∫ t in (0 : ℝ)..t1, tr (R t * ((K (k, 2 * π * t / T) : H →L[ℂ] H) * X (2 * π * t / T)
-          - X (2 * π * t / T) * (K (k, 2 * π * t / T) : H →L[ℂ] H))) := by
-    rw [← intervalIntegral.integral_add]
-    · refine intervalIntegral.integral_congr fun t _ => ?_
-      rw [hsplit (2 * π * t / T), mul_add]
-      exact map_add (traceCLM (H := H)) _ _
-    · exact (htrc hRc (hDc.comp hτc)).intervalIntegrable _ _
-    · exact (htrc hRc (((hKc.comp hτc).mul (hXc.comp hτc)).sub
-        ((hXc.comp hτc).mul (hKc.comp hτc)))).intervalIntegrable _ _
-  have hdiff : (ħ : ℂ)⁻¹ * (∫ t in (0 : ℝ)..t1, tr (R t * K1 (2 * π * t / T)))
+    simp only [hY]
+    rw [hRP, htradd, e0, zero_add]
+  have hPX : Continuous fun y => -operatorCurvature P (k, y) := by
+    have : (fun y => -operatorCurvature P (k, y)) = fun y => tr (P (k, y) * X' y) :=
+      funext fun y => (tr_mul_deriv_interband h (k, y)).symm
+    rw [this]
+    exact htrc hPc hX'c
+  -- the current at the parameter `y`: block diagonal part and rate of change of `tr (ρ X)`
+  have point : ∀ y, ((T / (2 * π * ħ) : ℝ) : ℂ) * tr (R (y * T / (2 * π)) * K1 y)
+      = (T / (2 * π * ħ) : ℝ) * (tr (P (k, y) * K1 y) + tr (Δ y * D y))
+        + (-(Complex.I * Y' y)
+          + Complex.I * (-operatorCurvature P (k, y) + tr (Δ y * X' y))) := by
+    intro y
+    have hRK : tr (R (y * T / (2 * π)) * K1 y)
+        = tr (P (k, y) * K1 y) + tr (Δ y * D y) + tr (R (y * T / (2 * π))
+          * ((K (k, y) : H →L[ℂ] H) * X y - X y * (K (k, y) : H →L[ℂ] H))) :=
+      tr_mul_velocity h (k, y) _
+    have hRX : tr (R (y * T / (2 * π)) * X' y)
+        = -operatorCurvature P (k, y) + tr (Δ y * X' y) := by
+      rw [hRP, htradd, tr_mul_deriv_interband h (k, y)]
+    rw [hRK, ← hRX]
+    simp only [hY']
+    linear_combination (((T / (2 * π * ħ) : ℝ) : ℂ) * tr (R (y * T / (2 * π))
+      * ((K (k, y) : H →L[ℂ] H) * X y - X y * (K (k, y) : H →L[ℂ] H)))) * Complex.I_sq
+  -- the time `t` in terms of the parameter `y`
+  have hcharge : (ħ : ℂ)⁻¹ * (∫ t in (0 : ℝ)..l * T / (2 * π), tr (R t * K1 (2 * π * t / T)))
+      = ∫ y in (0 : ℝ)..l,
+        ((T / (2 * π * ħ) : ℝ) : ℂ) * tr (R (y * T / (2 * π)) * K1 y) := by
+    rw [integral_time_eq_integral_parameter hTne l fun t y => tr (R t * K1 y), ← mul_assoc,
+      ← intervalIntegral.integral_const_mul]
+    congr 1
+    funext y
+    push_cast
+    ring
+  have i1 : Continuous fun y => ((T / (2 * π * ħ) : ℝ) : ℂ)
+      * (tr (P (k, y) * K1 y) + tr (Δ y * D y)) :=
+    continuous_const.mul ((htrc hPc hK1c).add (htrc hΔc hDc))
+  have i2 : Continuous fun y => -(Complex.I * Y' y) := (continuous_const.mul hY'c).neg
+  have i3 : Continuous fun y => Complex.I * (-operatorCurvature P (k, y) + tr (Δ y * X' y)) :=
+    continuous_const.mul (hPX.add (htrc hΔc hX'c))
+  have i4 : Continuous fun y => -(Complex.I * Y' y)
+      + Complex.I * (-operatorCurvature P (k, y) + tr (Δ y * X' y)) := i2.add i3
+  have htotal : ∫ y in (0 : ℝ)..l,
+        ((T / (2 * π * ħ) : ℝ) : ℂ) * tr (R (y * T / (2 * π)) * K1 y)
+      = (T / (2 * π * ħ) : ℝ) * ((∫ y in (0 : ℝ)..l, tr (P (k, y) * K1 y))
+            + ∫ y in (0 : ℝ)..l, tr (Δ y * D y))
+        + (-(Complex.I * tr (Δ l * X l))
+          + Complex.I * (-(∫ y in (0 : ℝ)..l, operatorCurvature P (k, y))
+            + ∫ y in (0 : ℝ)..l, tr (Δ y * X' y))) := by
+    rw [intervalIntegral.integral_congr (fun y _ => point y),
+      intervalIntegral.integral_add (i1.intervalIntegrable _ _)
+        (i4.intervalIntegrable _ _),
+      intervalIntegral.integral_add (i2.intervalIntegrable _ _) (i3.intervalIntegrable _ _),
+      intervalIntegral.integral_const_mul, intervalIntegral.integral_neg,
+      intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul,
+      intervalIntegral.integral_add ((htrc hPc hK1c).intervalIntegrable _ _)
+        ((htrc hΔc hDc).intervalIntegrable _ _),
+      intervalIntegral.integral_add (hPX.intervalIntegrable _ _)
+        ((htrc hΔc hX'c).intervalIntegrable _ _),
+      intervalIntegral.integral_neg, hFTC, hY0, sub_zero, hYl]
+  have hdiff : (ħ : ℂ)⁻¹ * (∫ t in (0 : ℝ)..l * T / (2 * π), tr (R t * K1 (2 * π * t / T)))
         - ((T / (2 * π * ħ) : ℝ) * (∫ y in (0 : ℝ)..l, tr (P (k, y) * K1 y))
             - Complex.I * ∫ y in (0 : ℝ)..l, operatorCurvature P (k, y))
       = (T / (2 * π * ħ) : ℝ) * (∫ y in (0 : ℝ)..l, tr (Δ y * D y))
         + (-(Complex.I * tr (Δ l * X l))
           + Complex.I * ∫ y in (0 : ℝ)..l, tr (Δ y * X' y)) := by
-    rw [hq, hA, hB, hYt, intervalIntegral.integral_neg]
-    push_cast
-    field_simp
+    rw [hcharge, htotal]
     ring
   exact hdiff
 

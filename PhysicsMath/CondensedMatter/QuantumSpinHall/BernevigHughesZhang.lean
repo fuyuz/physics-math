@@ -136,8 +136,8 @@ theorem bhzHamiltonian_mul_self (m : ℝ) (k : ℝ × ℝ) :
   simp
 
 theorem isHermitian_bhzHamiltonian (m : ℝ) (k : ℝ × ℝ) : (bhzHamiltonian m k).IsHermitian := by
-  refine IsHermitian.fromBlocks (isHermitian_pauliVector _) conjTranspose_zero ?_
-  exact (isHermitian_pauliVector _).map _ fun _ => rfl
+  refine IsHermitian.fromBlocks (isHermitian_sigmaDot _) conjTranspose_zero ?_
+  exact (isHermitian_sigmaDot _).map _ fun _ => rfl
 
 private theorem det_ne_zero_of_mul_self {ι : Type*} [Fintype ι] [DecidableEq ι]
     {A : Matrix ι ι ℂ} {c : ℂ} (hc : c ≠ 0) (h : A * A = c • 1) : A.det ≠ 0 := by
@@ -155,7 +155,7 @@ include h1 h2 h3
 theorem isGappedHamiltonian_spinDown : IsGappedHamiltonian (spinDown m) 0 := by
   have hd := QiWuZhang.isGapped h1 h2 h3
   have hH := hd.isGappedHamiltonian
-  refine ⟨fun k i j => ?_, fun k => (isHermitian_pauliVector _).map _ fun _ => rfl,
+  refine ⟨fun k i j => ?_, fun k => (isHermitian_sigmaDot _).map _ fun _ => rfl,
     fun k => ?_, fun k => ?_, fun k => ?_⟩
   · exact conjCLE.toContinuousLinearMap.contDiff.contDiffAt.comp k
       ((hH.smooth (-k) i j).comp k contDiff_neg.contDiffAt)
@@ -191,12 +191,12 @@ theorem isGappedHamiltonian_bhz : IsGappedHamiltonian (bhzHamiltonian m) 0 := by
 theorem bhzBand_eq (k : ℝ × ℝ) : bhzBand m k
     = (2 : ℂ)⁻¹ • (1 - (dNorm (d m) k : ℂ)⁻¹ • bhzHamiltonian m k) := by
   have hd := QiWuZhang.isGapped h1 h2 h3
-  have h : ∀ q, pauliVector (unitVector (d m) q) = (dNorm (d m) q : ℂ)⁻¹ • spinUp m q := by
+  have h : ∀ q, sigmaDot (unitVector (d m) q) = (dNorm (d m) q : ℂ)⁻¹ • spinUp m q := by
     intro q
     have h0 : (dNorm (d m) q : ℂ) ≠ 0 := ofReal_ne_zero.2 (hd.dNorm_pos q).ne'
     ext i j
     fin_cases i <;> fin_cases j <;>
-      simp [spinUp, twoBandHamiltonian, pauliVector, unitVector] <;> field_simp
+      simp [spinUp, twoBandHamiltonian, sigmaDot_eq_of, unitVector] <;> field_simp
   have h' : (lowerBand (d m) (-k)).map (starRingEnd ℂ)
       = (2 : ℂ)⁻¹ • (1 - (dNorm (d m) k : ℂ)⁻¹ • spinDown m k) := by
     rw [lowerBand, h, dNorm_neg, spinDown]
@@ -237,7 +237,7 @@ theorem isInversionSymmetric_bhz :
       intro q
       ext i j
       fin_cases i <;> fin_cases j <;>
-        simp [spinUp, twoBandHamiltonian, pauliVector, pauliSigma, d_neg, Matrix.mul_apply,
+        simp [spinUp, twoBandHamiltonian, sigmaDot_eq_of, pauliSigma, d_neg, Matrix.mul_apply,
           Fin.sum_univ_two] <;> ring
     have hw : pauliSigma 2 * spinDown m k * pauliSigma 2 = spinDown m (-k) := by
       rw [spinDown, spinDown, ← hu (-k), Matrix.map_mul, Matrix.map_mul, hzc]
@@ -269,7 +269,7 @@ theorem oddStates_bhz {Γ : ℝ × ℝ} (hs1 : Real.sin Γ.1 = 0) (hs2 : Real.si
     intro q hq0 hq1
     ext i j
     fin_cases i <;> fin_cases j <;>
-      simp [spinUp, twoBandHamiltonian, pauliVector, pauliSigma, hq0, hq1]
+      simp [spinUp, twoBandHamiltonian, sigmaDot_eq_of, pauliSigma, hq0, hq1]
   have hzc : (pauliSigma 2).map (starRingEnd ℂ) = pauliSigma 2 := by
     ext i j
     fin_cases i <;> fin_cases j <;> simp [pauliSigma]

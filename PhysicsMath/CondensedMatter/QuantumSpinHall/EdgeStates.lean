@@ -215,7 +215,7 @@ theorem bulkHamiltonian_eq (m q k : ℝ) :
   rw [h1, h2]
   ext i j
   fin_cases i <;> fin_cases j <;>
-    simp [onSite, edgeHop, pauliSigma, twoBandHamiltonian, pauliVector, d, conjTranspose_apply,
+    simp [onSite, edgeHop, pauliSigma, twoBandHamiltonian, sigmaDot_eq_of, d, conjTranspose_apply,
       inv_I] <;>
     ring_nf <;> simp only [I_sq] <;> ring
 

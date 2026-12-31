@@ -329,20 +329,22 @@ variable {d : ℝ × ℝ → Fin 3 → ℝ}
 
 theorem twoBandHamiltonian_mul_self (k : ℝ × ℝ) :
     twoBandHamiltonian d k * twoBandHamiltonian d k = ((dNorm d k ^ 2 : ℝ) : ℂ) • 1 := by
-  rw [twoBandHamiltonian, pauliVector_mul_self, dNorm_sq]
+  rw [twoBandHamiltonian, sigmaDot_mul_self, radiusSq, dNorm_sq]
 
 /-- A gapped two-band model is a gapped Hamiltonian, with the Fermi energy `0`. -/
 theorem isGappedHamiltonian (hd : IsGappedTwoBand d) :
     IsGappedHamiltonian (twoBandHamiltonian d) 0 where
   smooth k := by
     have h : ∀ i, ContDiffAt ℝ 2 (fun q => (d q i : ℂ)) k := fun i => hd.contDiffAt_ofReal_d i k
+    unfold twoBandHamiltonian
+    simp only [sigmaDot_eq_of]
     intro i j
     fin_cases i <;> fin_cases j
     · exact h 2
     · exact (h 0).sub (contDiffAt_const.mul (h 1))
     · exact (h 0).add (contDiffAt_const.mul (h 1))
     · exact (h 2).neg
-  isHermitian _ := isHermitian_pauliVector _
+  isHermitian _ := isHermitian_sigmaDot _
   periodic_fst k := by rw [twoBandHamiltonian, twoBandHamiltonian, hd.periodic_fst]
   periodic_snd k := by rw [twoBandHamiltonian, twoBandHamiltonian, hd.periodic_snd]
   gap k := by
@@ -400,9 +402,9 @@ theorem filledBand_eq_lowerBand (hd : IsGappedTwoBand d) :
     integral_div_sq_cos_sq_add_sin_sq_of_pos hr0]
   have hπ : (π : ℂ) ≠ 0 := by exact_mod_cast Real.pi_ne_zero
   have h0 : (r : ℂ) ≠ 0 := ofReal_ne_zero.2 hr0.ne'
-  have hu : A i j / r = pauliVector (unitVector d k) i j := by
+  have hu : A i j / r = sigmaDot (unitVector d k) i j := by
     rw [div_eq_iff h0, hA, twoBandHamiltonian]
-    fin_cases i <;> fin_cases j <;> simp [pauliVector, unitVector, ← hr] <;> field_simp
+    fin_cases i <;> fin_cases j <;> simp [sigmaDot_eq_of, unitVector, ← hr] <;> field_simp
   rw [hu, lowerBand, Matrix.smul_apply, Matrix.sub_apply, smul_eq_mul]
   push_cast
   field_simp
