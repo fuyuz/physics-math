@@ -18,7 +18,8 @@ theory of Ginzburg and Landau, with
 `a = 1/G - (1/2) ∑ tanh (ξ_k/2T) / ξ_k` and
 `b = ∑ (tanh (ξ_k/2T) - (ξ_k/2T) / cosh² (ξ_k/2T)) / 4 ξ_k³`
 
-(`1/48 T³` for `ξ_k = 0`). `a` has the sign of `T - T_c`, and `b > 0`.
+(`1/48 T³` for `ξ_k = 0`). If there is a transition, `a` has the sign of `T - T_c`; with at least
+one pair of states `b > 0`.
 
 ## Physical assumptions
 Those of `MeanField.lean`; `k_B = 1`.

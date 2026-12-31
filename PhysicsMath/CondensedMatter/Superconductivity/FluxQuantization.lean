@@ -346,8 +346,9 @@ theorem flux_rectangle (hA : ContDiff ℝ 1 A) :
       ((hAx y₀).intervalIntegrable _ _), rectangleCirculation]
   ring
 
-/-- Along a side of the rectangle without supercurrent the phase follows the potential:
-`exp((iq/ħ) ∫ A_i)` is the ratio of the values of `ψ` at the ends. -/
+/-- Along a side of the rectangle without supercurrent the phase follows the potential: from one
+end to the other the phase of `ψ` changes by `(q/ħ) ∫ A_i`; the second term of the exponent is the
+change of the modulus. -/
 theorem order_eq_mul_exp_of_supercurrent_eq_zero {c : ℝ → Space} {i : Fin 3} {a b : ℝ}
     (hψ : ContDiff ℝ 1 ψ) (hA : Continuous A) (hc : ∀ s, HasDerivAt c (Pi.single i 1) s)
     (hab : a ≤ b) (h0 : ∀ s ∈ Icc a b, ψ (c s) ≠ 0)
