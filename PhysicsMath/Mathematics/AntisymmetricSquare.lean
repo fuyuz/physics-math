@@ -15,7 +15,7 @@ Pure mathematics; no physical assumption is used.
 - `OrderedPairs n`, `antisymmSquare M`
 
 ## Main results
-- `antisymmSquare_add`, `antisymmSquare_smul`, `antisymmSquare_commutator`
+- `antisymmSquare_apply`, `antisymmSquare_add`, `antisymmSquare_sub`, `antisymmSquare_smul`, `antisymmSquare_commutator`
 - `trace_antisymmSquare`, `trace_antisymmSquare_pow_two`, `trace_antisymmSquare_pow_three`
 -/
 
@@ -205,6 +205,16 @@ private theorem sum_kronecker_swap (A B : Matrix (Fin n) (Fin n) R) :
   simp only [Fintype.sum_prod_type, trace, diag_apply, Matrix.mul_apply, kroneckerMap_apply,
     Prod.swap_prod_mk]
 
+/-- The entries of the antisymmetric square. -/
+theorem antisymmSquare_apply (M : Matrix (Fin n) (Fin n) R) (x y : OrderedPairs n) :
+    antisymmSquare M x y
+      = M x.1.1 y.1.1 * (if x.1.2 = y.1.2 then 1 else 0)
+        + (if x.1.1 = y.1.1 then 1 else 0) * M x.1.2 y.1.2
+        - (M x.1.1 y.1.2 * (if x.1.2 = y.1.1 then 1 else 0)
+          + (if x.1.1 = y.1.2 then 1 else 0) * M x.1.2 y.1.1) := by
+  simp only [antisymmSquare, of_apply, Matrix.add_apply, kroneckerMap_apply]
+  simp only [Matrix.one_apply, Prod.fst_swap, Prod.snd_swap]
+
 /-! ### The traces -/
 
 theorem antisymmSquare_add (M N : Matrix (Fin n) (Fin n) R) :
@@ -212,6 +222,12 @@ theorem antisymmSquare_add (M N : Matrix (Fin n) (Fin n) R) :
   ext x y
   simp only [antisymmSquare, of_apply, Matrix.add_apply, add_kronecker, kronecker_add]
   ring
+
+theorem antisymmSquare_sub (M N : Matrix (Fin n) (Fin n) R) :
+    antisymmSquare (M - N) = antisymmSquare M - antisymmSquare N := by
+  have h := antisymmSquare_add (M - N) N
+  rw [sub_add_cancel] at h
+  exact eq_sub_of_add_eq h.symm
 
 theorem antisymmSquare_smul {S : Type*} [Monoid S] [DistribMulAction S R] [IsScalarTower S R R]
     [SMulCommClass S R R] (c : S) (M : Matrix (Fin n) (Fin n) R) :
