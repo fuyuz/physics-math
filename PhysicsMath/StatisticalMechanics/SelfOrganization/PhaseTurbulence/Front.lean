@@ -41,14 +41,9 @@ noncomputable def kuramotoSivashinskyFront (x : ℝ) : ℝ :=
   15 / 19 * √(11 / 19)
     * (11 * tanh (√(11 / 19) / 2 * x) ^ 3 - 9 * tanh (√(11 / 19) / 2 * x))
 
-private theorem contDiff_tanh' {n : WithTop ℕ∞} : ContDiff ℝ n tanh := by
-  have : tanh = fun x => sinh x / cosh x := funext tanh_eq_sinh_div_cosh
-  rw [this]
-  exact contDiff_sinh.div contDiff_cosh fun x => (cosh_pos x).ne'
-
 private theorem contDiff_front : ContDiff ℝ 4 kuramotoSivashinskyFront := by
   have h : ContDiff ℝ 4 fun x => tanh (√(11 / 19) / 2 * x) :=
-    contDiff_tanh'.comp (contDiff_const.mul contDiff_id)
+    contDiff_tanh.comp (contDiff_const.mul contDiff_id)
   exact contDiff_const.mul ((contDiff_const.mul (h.pow 3)).sub (contDiff_const.mul h))
 
 /-- The front solves the stationary equation `u u' + u'' + u'''' = 0`. -/

@@ -206,12 +206,12 @@ theorem complex_sub_le (hc : (enzymeNetwork k₁ km k₂ hk₁ hkm hk₂).ObeysM
 /-- **The rate of product is that of Michaelis and Menten** up to the same error times `k₂`. -/
 theorem rate_product_sub_le (hc : (enzymeNetwork k₁ km k₂ hk₁ hkm hk₂).ObeysMassAction c)
     (h0 : c 0 = enzymeStart e₀ s₀) (he : 0 ≤ e₀) (hs : 0 ≤ s₀) {t : ℝ} (ht : 0 ≤ t) :
-    ∃ v, HasDerivWithinAt (fun u => c u 3) v (Ici 0) t ∧
-      |v - k₂ * e₀ * c t 1 / (michaelisConstant k₁ km k₂ + c t 1)|
+    HasDerivWithinAt (fun u => c u 3) (k₂ * c t 2) (Ici 0) t ∧
+      |k₂ * c t 2 - k₂ * e₀ * c t 1 / (michaelisConstant k₁ km k₂ + c t 1)|
         ≤ k₂ * (e₀ * exp (-(km + k₂) * t) + e₀ ^ 2 / michaelisConstant k₁ km k₂) := by
   have hd := hasDerivWithinAt_pi.1 (hc t ht) 3
   rw [massActionField_product] at hd
-  refine ⟨_, hd, ?_⟩
+  refine ⟨hd, ?_⟩
   have h : k₂ * c t 2 - k₂ * e₀ * c t 1 / (michaelisConstant k₁ km k₂ + c t 1)
       = k₂ * (c t 2 - e₀ * c t 1 / (michaelisConstant k₁ km k₂ + c t 1)) := by ring
   rw [h, abs_mul, abs_of_pos hk₂]
