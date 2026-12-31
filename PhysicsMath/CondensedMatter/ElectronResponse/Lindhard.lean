@@ -12,7 +12,8 @@ number `k_F`, the susceptibility to a static potential of wave vector `q` is the
 
 `χ(q) = 2 ∫ d^dk/(2π)^d (f_k - f_{k+q})/(ε_{k+q} - ε_k)`,
 
-with the factor `2` of the spin. The integrand is integrable; no principal value is needed.
+with the factor `2` of the spin. In one dimension the integrand is integrable for `q ≠ 2k_F`, and
+in three dimensions for every `q > 0`; no principal value is needed.
 
 In one dimension `χ(q) = (2m/(π ħ² q)) log |(2k_F + q)/(2k_F - q)|`: it diverges at `q = 2k_F`,
 the wave number of Peierls's distortion.
