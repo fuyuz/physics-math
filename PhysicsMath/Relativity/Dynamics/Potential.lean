@@ -44,7 +44,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 /-- The Lagrangian `L = -m c² √(1 - ‖v‖²/c²) - V(x)` of a relativistic particle in the potential of
 the system `S`. -/
-noncomputable def inPotential (S : ConservativeSystem E) (c : ℝ) (_hc : 0 < c)
+noncomputable def inPotential (S : ConservativeSystem E) (c : ℝ)
     (hV : ContDiffOn ℝ 2 S.potential S.domain) : Lagrangian E where
   toFun := fun _ x v => kineticLagrangian S.mass c v - S.potential x
   domain := {p | p.2.1 ∈ S.domain ∧ ‖p.2.2‖ < c}
@@ -57,18 +57,19 @@ noncomputable def inPotential (S : ConservativeSystem E) (c : ℝ) (_hc : 0 < c)
         fun _ hp => hp.2).sub
       (hV.comp contDiff_snd.fst.contDiffOn fun _ hp => hp.1)
 
-variable {S : ConservativeSystem E} {c : ℝ} {hc : 0 < c}
+variable {S : ConservativeSystem E} {c : ℝ}
   {hV : ContDiffOn ℝ 2 S.potential S.domain} {x : ℝ → E} {v : E}
 
 /-- The momentum is `γ m v`, seen as a covector. The potential does not contribute. -/
 theorem momentum_inPotential (t : ℝ) (y : E) (hv : ‖v‖ < c) :
-    (inPotential S c hc hV).momentum t y v = innerSL ℝ (relativisticMomentum S.mass c v) :=
+    (inPotential S c hV).momentum t y v = innerSL ℝ (relativisticMomentum S.mass c v) :=
   ((hasFDerivAt_kineticLagrangian S.mass hv).sub_const (S.potential y)).fderiv
 
 /-- **The energy** is `γ m c² + V(x)`. -/
 theorem energyFunction_inPotential (t : ℝ) (y : E) (hv : ‖v‖ < c) :
-    (inPotential S c hc hV).energyFunction t y v
+    (inPotential S c hV).energyFunction t y v
       = gamma c v * S.mass * c ^ 2 + S.potential y := by
+  have hc : c ≠ 0 := ((norm_nonneg v).trans_lt hv).ne'
   have h := one_sub_sq_div_pos hv
   have hr : √(1 - ‖v‖ ^ 2 / c ^ 2) ≠ 0 := (Real.sqrt_pos.2 h).ne'
   rw [Lagrangian.energyFunction, momentum_inPotential t y hv, innerSL_apply_apply,
@@ -86,11 +87,11 @@ theorem energyFunction_inPotential (t : ℝ) (y : E) (hv : ‖v‖ < c) :
 
 /-- **Conservation of energy**: along a stationary path `γ m c² + V(x)` is the same at any two
 times. -/
-theorem energy_eq_of_isStationary_inPotential (hx : IsStationary (inPotential S c hc hV) x)
+theorem energy_eq_of_isStationary_inPotential (hx : IsStationary (inPotential S c hV) x)
     (t₁ t₂ : ℝ) :
     gamma c (deriv x t₁) * S.mass * c ^ 2 + S.potential (x t₁)
       = gamma c (deriv x t₂) * S.mass * c ^ 2 + S.potential (x t₂) := by
-  have h := energyFunction_eq (L := inPotential S c hc hV) (fun _ _ _ _ _ _ => rfl)
+  have h := energyFunction_eq (L := inPotential S c hV) (fun _ _ _ _ _ _ => rfl)
     hx.solvesEulerLagrange t₁ t₂
   rwa [energyFunction_inPotential _ _ (hx.mem_domain t₁).2,
     energyFunction_inPotential _ _ (hx.mem_domain t₂).2] at h
@@ -100,10 +101,10 @@ theorem energy_eq_of_isStationary_inPotential (hx : IsStationary (inPotential S 
 theorem momentum_eq_of_isStationary_inPotential {e : E}
     (hS : ∀ (s : ℝ) (y : E), y ∈ S.domain → y + s • e ∈ S.domain →
       S.potential (y + s • e) = S.potential y)
-    (hx : IsStationary (inPotential S c hc hV) x) (t₁ t₂ : ℝ) :
+    (hx : IsStationary (inPotential S c hV) x) (t₁ t₂ : ℝ) :
     ⟪relativisticMomentum S.mass c (deriv x t₁), e⟫_ℝ
       = ⟪relativisticMomentum S.mass c (deriv x t₂), e⟫_ℝ := by
-  have h := momentum_apply_eq_of_translation_invariant (L := inPotential S c hc hV) (e := e)
+  have h := momentum_apply_eq_of_translation_invariant (L := inPotential S c hV) (e := e)
     (fun s _ y _ hy hy' => by simp only [inPotential, hS s y hy.1 hy'.1])
     hx.solvesEulerLagrange t₁ t₂
   rw [momentum_inPotential _ _ (hx.mem_domain t₁).2,
@@ -114,7 +115,7 @@ variable [CompleteSpace E]
 
 /-- The force of the Lagrangian is `-∇V(x)`, seen as a covector. -/
 theorem force_inPotential (t : ℝ) (y v : E) :
-    (inPotential S c hc hV).force t y v = innerSL ℝ (S.force y) := by
+    (inPotential S c hV).force t y v = innerSL ℝ (S.force y) := by
   change fderiv ℝ (fun z => kineticLagrangian S.mass c v - S.potential z) y = _
   rw [fderiv_const_sub]
   ext w
@@ -123,7 +124,7 @@ theorem force_inPotential (t : ℝ) (y v : E) :
 /-- **Relativistic equation of motion**: a path is stationary if and only if it is `C²`, stays in
 the domain of the potential and below the speed of light, and `d/dt (γ m v) = -∇V(x)`. -/
 theorem isStationary_inPotential_iff :
-    IsStationary (inPotential S c hc hV) x ↔
+    IsStationary (inPotential S c hV) x ↔
       ContDiff ℝ 2 x ∧ (∀ t, x t ∈ S.domain) ∧ (∀ t, ‖deriv x t‖ < c) ∧
         ∀ t, HasDerivAt (fun s => relativisticMomentum S.mass c (deriv x s))
           (S.force (x t)) t := by
@@ -136,7 +137,7 @@ theorem isStationary_inPotential_iff :
       h.contDiff.differentiable_deriv_two hlt t).hasDerivAt
     have h1 := (innerSL ℝ (E := E)).hasFDerivAt.comp_hasDerivAt t hp
     have h2 := h.equation t
-    simp only [fun s => momentum_inPotential (S := S) (hc := hc) (hV := hV) s (x s) (hlt s),
+    simp only [fun s => momentum_inPotential (S := S) (hV := hV) s (x s) (hlt s),
       force_inPotential] at h2
     have heq : deriv (fun s => relativisticMomentum S.mass c (deriv x s)) t = S.force (x t) := by
       refine ext_inner_right ℝ fun w => ?_
@@ -144,7 +145,7 @@ theorem isStationary_inPotential_iff :
     rwa [heq] at hp
   · rintro ⟨hx, hmem, hlt, h⟩
     refine ⟨hx, fun t => ⟨hmem t, hlt t⟩, fun t => ?_⟩
-    simp only [fun s => momentum_inPotential (S := S) (hc := hc) (hV := hV) s (x s) (hlt s),
+    simp only [fun s => momentum_inPotential (S := S) (hV := hV) s (x s) (hlt s),
       force_inPotential]
     exact (innerSL ℝ (E := E)).hasFDerivAt.comp_hasDerivAt t (h t)
 

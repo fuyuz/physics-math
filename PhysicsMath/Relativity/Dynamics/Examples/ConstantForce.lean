@@ -39,7 +39,7 @@ noncomputable def hyperbolicMotion (c a t : ℝ) : ℝ := c ^ 2 / a * (√(1 + (
 
 /-- Hyperbolic motion makes the action of the particle with a constant force stationary. -/
 theorem isStationary_hyperbolicMotion {m c a : ℝ} (hm : 0 < m) (hc : 0 < c) (ha : a ≠ 0) :
-    IsStationary (inPotential (constantForce m a hm) c hc (contDiffOn_constantForce m a hm))
+    IsStationary (inPotential (constantForce m a hm) c (contDiffOn_constantForce m a hm))
       (hyperbolicMotion c a) := by
   have hpos (t : ℝ) : 0 < 1 + (a * t / c) ^ 2 := by positivity
   have hderiv : deriv (hyperbolicMotion c a) = fun t => a * t / √(1 + (a * t / c) ^ 2) := by
