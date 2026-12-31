@@ -1874,6 +1874,7 @@ public import PhysicsMath.Mathematics.Wirtinger
 public import PhysicsMath.Mathematics.WirtingerOneEnd
 public import PhysicsMath.Mathematics.Yosida
 public import PhysicsMath.Mathematics.YukawaFourier
+public import PhysicsMath.Mathematics.ZModCharacters
 public import PhysicsMath.Mathematics.ZeroInInteriorHull
 public import PhysicsMath.Mathematics.ZeroWeakGradient
 public import PhysicsMath.NuclearPhysics.AlphaDecay
