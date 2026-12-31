@@ -113,21 +113,25 @@ private theorem continuousOn_rate : ContinuousOn (fun t => ∑ j, (W *ᵥ x t) j
   exact continuousOn_finsetSum _ fun j _ =>
     (continuous_apply j).comp_continuousOn (hL.continuous.comp_continuousOn h.continuousOn)
 
+/-- The fractions keep the sum `1`, whatever the matrix. -/
+theorem sum_eq_one (h0 : ∑ i, x 0 i = 1) {t : ℝ} (ht : 0 ≤ t) : ∑ i, x t i = 1 := by
+  set Φ := fun t => ∑ j, (W *ᵥ x t) j with hΦ
+  have hΦc : ContinuousOn Φ (Ici 0) := h.continuousOn_rate
+  have hd : ∀ s ∈ Ici (0 : ℝ), HasDerivWithinAt (fun u => ∑ i, x u i - 1)
+      (-Φ s * (∑ i, x s i - 1)) (Ici 0) s := fun s hs => by
+    refine ((HasDerivWithinAt.fun_sum fun i _ => hasDerivWithinAt_pi.1 (h s hs) i).sub_const
+      1).congr_deriv ?_
+    simp only [quasispeciesField, Finset.sum_sub_distrib, ← Finset.sum_mul, hΦ]
+    ring
+  have := eq_mul_exp_of_hasDerivWithinAt (c := fun s => -Φ s) hΦc.neg hd ht
+  rwa [h0, sub_self, zero_mul, sub_eq_zero] at this
+
 /-- **The fractions stay a probability distribution.** -/
 theorem isDistribution (hW : IsIrreducibleMetzler W) (h0 : IsDistribution (x 0)) {t : ℝ}
     (ht : 0 ≤ t) : IsDistribution (x t) := by
   set Φ := fun t => ∑ j, (W *ᵥ x t) j with hΦ
   have hΦc : ContinuousOn Φ (Ici 0) := h.continuousOn_rate
-  have hsum : ∑ i, x t i = 1 := by
-    have hd : ∀ s ∈ Ici (0 : ℝ), HasDerivWithinAt (fun u => ∑ i, x u i - 1)
-        (-Φ s * (∑ i, x s i - 1)) (Ici 0) s := fun s hs => by
-      refine ((HasDerivWithinAt.fun_sum fun i _ => hasDerivWithinAt_pi.1 (h s hs) i).sub_const
-        1).congr_deriv ?_
-      simp only [quasispeciesField, Finset.sum_sub_distrib, ← Finset.sum_mul, hΦ]
-      ring
-    have := eq_mul_exp_of_hasDerivWithinAt (c := fun s => -Φ s) hΦc.neg hd ht
-    rwa [h0.sum_eq_one, sub_self, zero_mul, sub_eq_zero] at this
-  refine ⟨?_, hsum⟩
+  refine ⟨?_, h.sum_eq_one h0.sum_eq_one ht⟩
   -- without the loss term the equation is linear
   set E := fun t => ∫ s in (0 : ℝ)..t, Φ (max s 0) with hE
   have hΦm : Continuous fun s => Φ (max s 0) :=
@@ -357,21 +361,21 @@ private theorem master_equation (hQ : ∀ j, ∑ i, Q i j = 1) (hback : ∀ j, j
 `(σ q - 1)/(σ - 1)`. -/
 theorem tendsto_master_fraction (hQ : ∀ j, ∑ i, Q i j = 1) (hback : ∀ j, j ≠ m → Q m j = 0)
     (hq : Q m m = q) (hm : f m = σ) (hf : ∀ j, j ≠ m → f j = 1) (hσ : 1 < σ) (hsq : 1 < σ * q)
-    (h : SolvesQuasispecies (mutationMatrix Q f) x) (h1 : ∀ t, 0 ≤ t → ∑ i, x t i = 1)
+    (h : SolvesQuasispecies (mutationMatrix Q f) x) (h1 : ∑ i, x 0 i = 1)
     (h0 : 0 < x 0 m) :
     Tendsto (fun t => x t m) atTop (𝓝 ((σ * q - 1) / (σ - 1))) :=
   tendsto_logistic_of_pos (sub_pos.2 hsq) (sub_pos.2 hσ) (fun t ht =>
     (hasDerivWithinAt_pi.1 (h t ht) m).congr_deriv
-      (master_equation hQ hback hq hm hf (h1 t ht))) h0
+      (master_equation hQ hback hq hm hf (h.sum_eq_one h1 ht))) h0
 
 /-- **Below the error threshold**, `σ q ≤ 1`, the master dies out. -/
 theorem tendsto_master_extinct (hQ : ∀ j, ∑ i, Q i j = 1) (hback : ∀ j, j ≠ m → Q m j = 0)
     (hq : Q m m = q) (hm : f m = σ) (hf : ∀ j, j ≠ m → f j = 1) (hσ : 1 < σ) (hsq : σ * q ≤ 1)
-    (h : SolvesQuasispecies (mutationMatrix Q f) x) (h1 : ∀ t, 0 ≤ t → ∑ i, x t i = 1)
+    (h : SolvesQuasispecies (mutationMatrix Q f) x) (h1 : ∑ i, x 0 i = 1)
     (h0 : 0 ≤ x 0 m) : Tendsto (fun t => x t m) atTop (𝓝 0) :=
   tendsto_logistic_zero (sub_nonpos.2 hsq) (sub_pos.2 hσ) (fun t ht =>
     (hasDerivWithinAt_pi.1 (h t ht) m).congr_deriv
-      (master_equation hQ hback hq hm hf (h1 t ht))) h0
+      (master_equation hQ hback hq hm hf (h.sum_eq_one h1 ht))) h0
 
 end Threshold
 
