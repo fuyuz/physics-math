@@ -340,81 +340,113 @@ private theorem arsinh_div {a d : ℝ} (ha : 0 < a) (hd : 0 < d) :
   rw [arsinh, h1, ← add_div,
     log_div (add_pos_of_pos_of_nonneg ha (sqrt_nonneg _)).ne' hd.ne']
 
+/-- The part of the curvature integral that stays finite at the critical field. -/
+private noncomputable def curvatureRest (J h : ℝ) : ℝ :=
+  ∫ t in (0 : ℝ)..1,
+    t ^ 2 * (1 - √(1 - t ^ 2)) / √((h - J) ^ 2 + 4 * h * J * t ^ 2) ^ 3
+
+/-- The finite part is continuous at the critical field, by dominated convergence. -/
+private theorem tendsto_curvatureRest (hJ : 0 < J) :
+    Tendsto (curvatureRest J) (𝓝[≠] J) (𝓝 (curvatureRest J J)) := by
+  have hnear : ∀ᶠ h in 𝓝[≠] J, J / 4 ≤ h :=
+    eventually_nhdsWithin_of_eventually_nhds (eventually_ge_nhds (by linarith))
+  refine intervalIntegral.tendsto_integral_filter_of_dominated_convergence (fun _ => 1 / J ^ 3)
+    (Eventually.of_forall fun x => ?_) (hnear.mono fun x hx => ?_) intervalIntegrable_const
+    (Eventually.of_forall fun t ht => ?_)
+  · exact (by fun_prop : Measurable fun t =>
+      t ^ 2 * (1 - √(1 - t ^ 2)) / √((x - J) ^ 2 + 4 * x * J * t ^ 2) ^ 3).aestronglyMeasurable
+  · refine Eventually.of_forall fun t ht => ?_
+    rw [uIoc_of_le zero_le_one] at ht
+    have ht0 : 0 < t := ht.1
+    have hw0 : 0 ≤ 1 - t ^ 2 := sub_nonneg.mpr (pow_le_one₀ ht0.le ht.2)
+    have hsq : 1 - t ^ 2 ≤ √(1 - t ^ 2) := by
+      refine le_sqrt_of_sq_le ?_
+      have : 1 - t ^ 2 ≤ 1 := sub_le_self _ (sq_nonneg t)
+      exact (sq _).trans_le (mul_le_of_le_one_left hw0 this)
+    have hw1 : √(1 - t ^ 2) ≤ 1 := by
+      rw [sqrt_le_one]
+      exact sub_le_self _ (sq_nonneg t)
+    have hlow : J * t ≤ √((x - J) ^ 2 + 4 * x * J * t ^ 2) := by
+      refine le_sqrt_of_sq_le ?_
+      have h1 : J * J ≤ 4 * x * J := mul_le_mul_of_nonneg_right (by linarith [hx]) hJ.le
+      have h2 := mul_le_mul_of_nonneg_right h1 (sq_nonneg t)
+      linear_combination h2 + sq_nonneg (x - J)
+    have hJt : 0 < J * t := mul_pos hJ ht0
+    rw [Real.norm_of_nonneg (div_nonneg (mul_nonneg (sq_nonneg _) (sub_nonneg.mpr hw1))
+      (pow_nonneg (sqrt_nonneg _) _))]
+    refine (div_le_div₀ (pow_nonneg ht0.le 3) ?_ (pow_pos hJt 3)
+      (pow_le_pow_left₀ hJt.le hlow 3)).trans_eq (by rw [mul_pow]; field_simp)
+    have h3 : 1 - √(1 - t ^ 2) ≤ t := by
+      have : t ^ 2 ≤ t := by
+        rw [sq]
+        exact mul_le_of_le_one_left ht0.le ht.2
+      linarith
+    exact (mul_le_mul_of_nonneg_left h3 (sq_nonneg t)).trans_eq (by ring)
+  · rw [uIoc_of_le zero_le_one] at ht
+    have hne : √((J - J) ^ 2 + 4 * J * J * t ^ 2) ^ 3 ≠ 0 := by
+      refine pow_ne_zero _ (sqrt_pos.mpr ?_).ne'
+      rw [sub_self, zero_pow two_ne_zero, zero_add]
+      have := ht.1
+      positivity
+    exact ((by fun_prop : ContinuousAt (fun _ : ℝ => t ^ 2 * (1 - √(1 - t ^ 2))) J).div
+      (by fun_prop : ContinuousAt
+        (fun x : ℝ => √((x - J) ^ 2 + 4 * x * J * t ^ 2) ^ 3) J) hne).tendsto.mono_left
+      nhdsWithin_le_nhds
+
+/-- **The curvature integral in closed form**, up to the finite part. -/
+private theorem curvatureIntegral_eq_log (hJ : 0 < J) (hh : 0 < h) (hne : h ≠ J) :
+    curvatureIntegral J h
+      = 8 * J ^ 2 / √(4 * h * J) ^ 3 * (log (√(4 * h * J) + (h + J)) - log |h - J|)
+        - 2 * J / (h * (h + J)) - 8 * J ^ 2 * curvatureRest J h := by
+  have hd : 0 < |h - J| := abs_pos.mpr (sub_ne_zero.mpr hne)
+  have hA : 0 < √(4 * h * J) := sqrt_pos.mpr (by positivity)
+  have hA2 : √(4 * h * J) ^ 2 = 4 * h * J := sq_sqrt (by positivity)
+  have hR : √(|h - J| ^ 2 + √(4 * h * J) ^ 2) = h + J := by
+    rw [sq_abs, hA2, show (h - J) ^ 2 + 4 * h * J = (h + J) ^ 2 by ring,
+      sqrt_sq (add_pos hh hJ).le]
+  have hsplit : curvatureIntegral J h = 8 * J ^ 2
+      * ((∫ t in (0 : ℝ)..1, t ^ 2 / √(|h - J| ^ 2 + √(4 * h * J) ^ 2 * t ^ 2) ^ 3)
+        - curvatureRest J h) := by
+    rw [curvatureIntegral_eq hJ hh.le hne]
+    have hne' : ∀ t : ℝ, √((h - J) ^ 2 + 4 * h * J * t ^ 2) ^ 3 ≠ 0 := fun t =>
+      pow_ne_zero _ (sqrt_pos.mpr (add_pos_of_pos_of_nonneg
+        (sq_pos_of_ne_zero (sub_ne_zero.mpr hne))
+        (mul_nonneg (mul_nonneg (mul_nonneg (by norm_num) hh.le) hJ.le) (sq_nonneg t)))).ne'
+    rw [curvatureRest]
+    simp only [sq_abs, hA2]
+    rw [← intervalIntegral.integral_sub]
+    · congr 1
+      exact intervalIntegral.integral_congr fun t _ => by ring
+    · exact (Continuous.div (by fun_prop) (by fun_prop) hne').intervalIntegrable _ _
+    · exact (Continuous.div (by fun_prop) (by fun_prop) hne').intervalIntegrable _ _
+  have hlast : 8 * J ^ 2 * (1 / (√(4 * h * J) ^ 2 * (h + J))) = 2 * J / (h * (h + J)) := by
+    have := hJ.ne'
+    have := hh.ne'
+    rw [hA2]
+    field_simp
+    ring
+  rw [hsplit, integral_sq_div_sqrt_cube hA hd, arsinh_div hA hd, hR, ← hlast]
+  ring
+
 /-- The curvature integral diverges as `(1/J) log (J / |h - J|)`. -/
 private theorem exists_tendsto_curvatureIntegral_sub_log (hJ : 0 < J) :
     ∃ c : ℝ, Tendsto (fun h => curvatureIntegral J h - log (J / |h - J|) / J) (𝓝[≠] J) (𝓝 c) := by
-  set A : ℝ → ℝ := fun h => √(4 * h * J) with hA
-  set k : ℝ → ℝ := fun h => 8 * J ^ 2 / A h ^ 3 with hk
-  set rest : ℝ → ℝ := fun h => ∫ t in (0 : ℝ)..1,
-    t ^ 2 * (1 - √(1 - t ^ 2)) / √((h - J) ^ 2 + 4 * h * J * t ^ 2) ^ 3 with hrest
-  have hAc : Continuous A := by
-    rw [hA]
-    fun_prop
-  have hAJ : A J = 2 * J := by
-    rw [hA]
-    dsimp only
-    rw [show 4 * J * J = (2 * J) ^ 2 by ring, sqrt_sq (by positivity)]
+  set k : ℝ → ℝ := fun h => 8 * J ^ 2 / √(4 * h * J) ^ 3 with hk
+  have hA : 0 < √(4 * J * J) := sqrt_pos.mpr (by positivity)
   have hkJ : k J = 1 / J := by
     rw [hk]
     dsimp only
-    rw [hAJ]
+    rw [show 4 * J * J = (2 * J) ^ 2 by ring, sqrt_sq (by positivity)]
     field_simp
     ring
-  have hnear : ∀ᶠ h in 𝓝[≠] J, h ≠ J ∧ J / 4 ≤ h := by
-    refine eventually_mem_nhdsWithin.and (eventually_nhdsWithin_of_eventually_nhds ?_)
-    exact eventually_ge_nhds (by linarith)
-  -- the part that stays finite
-  have hrestlim : Tendsto rest (𝓝[≠] J) (𝓝 (∫ t in (0 : ℝ)..1,
-      t ^ 2 * (1 - √(1 - t ^ 2)) / √((J - J) ^ 2 + 4 * J * J * t ^ 2) ^ 3)) := by
-    refine intervalIntegral.tendsto_integral_filter_of_dominated_convergence (fun _ => 1 / J ^ 3)
-      (Eventually.of_forall fun x => ?_) (hnear.mono fun x hx => ?_) intervalIntegrable_const
-      (Eventually.of_forall fun t ht => ?_)
-    · exact (by fun_prop : Measurable fun t =>
-        t ^ 2 * (1 - √(1 - t ^ 2)) / √((x - J) ^ 2 + 4 * x * J * t ^ 2) ^ 3).aestronglyMeasurable
-    · refine Eventually.of_forall fun t ht => ?_
-      rw [uIoc_of_le zero_le_one] at ht
-      have ht0 : 0 < t := ht.1
-      have hw0 : 0 ≤ 1 - t ^ 2 := sub_nonneg.mpr (pow_le_one₀ ht0.le ht.2)
-      have hsq : 1 - t ^ 2 ≤ √(1 - t ^ 2) := by
-        refine le_sqrt_of_sq_le ?_
-        have : 1 - t ^ 2 ≤ 1 := sub_le_self _ (sq_nonneg t)
-        exact (sq _).trans_le (mul_le_of_le_one_left hw0 this)
-      have hw1 : √(1 - t ^ 2) ≤ 1 := by
-        rw [sqrt_le_one]
-        exact sub_le_self _ (sq_nonneg t)
-      have hlow : J * t ≤ √((x - J) ^ 2 + 4 * x * J * t ^ 2) := by
-        refine le_sqrt_of_sq_le ?_
-        have h1 : J * J ≤ 4 * x * J := mul_le_mul_of_nonneg_right (by linarith [hx.2]) hJ.le
-        have h2 := mul_le_mul_of_nonneg_right h1 (sq_nonneg t)
-        linear_combination h2 + sq_nonneg (x - J)
-      have hJt : 0 < J * t := mul_pos hJ ht0
-      rw [Real.norm_of_nonneg (div_nonneg (mul_nonneg (sq_nonneg _) (sub_nonneg.mpr hw1))
-        (pow_nonneg (sqrt_nonneg _) _))]
-      refine (div_le_div₀ (pow_nonneg ht0.le 3) ?_ (pow_pos hJt 3)
-        (pow_le_pow_left₀ hJt.le hlow 3)).trans_eq (by rw [mul_pow]; field_simp)
-      have h3 : 1 - √(1 - t ^ 2) ≤ t := by
-        have : t ^ 2 ≤ t := by
-          rw [sq]
-          exact mul_le_of_le_one_left ht0.le ht.2
-        linarith
-      exact (mul_le_mul_of_nonneg_left h3 (sq_nonneg t)).trans_eq (by ring)
-    · rw [uIoc_of_le zero_le_one] at ht
-      have hne : √((J - J) ^ 2 + 4 * J * J * t ^ 2) ^ 3 ≠ 0 := by
-        refine pow_ne_zero _ (sqrt_pos.mpr ?_).ne'
-        rw [sub_self, zero_pow two_ne_zero, zero_add]
-        have := ht.1
-        positivity
-      exact ((by fun_prop : ContinuousAt (fun _ : ℝ => t ^ 2 * (1 - √(1 - t ^ 2))) J).div
-        (by fun_prop : ContinuousAt
-          (fun x : ℝ => √((x - J) ^ 2 + 4 * x * J * t ^ 2) ^ 3) J) hne).tendsto.mono_left
-        nhdsWithin_le_nhds
-  -- the logarithm
+  have hkd : DifferentiableAt ℝ k J := by
+    rw [hk]
+    have h4 : 4 * J * J ≠ 0 := by positivity
+    exact (differentiableAt_const _).div
+      (((differentiableAt_id.const_mul 4).mul_const J).sqrt h4 |>.pow 3)
+      (pow_ne_zero _ hA.ne')
+  -- the logarithm of `|h - J|` is multiplied by a factor that tends to `1/J` fast enough
   have hklog : Tendsto (fun h => (k h - 1 / J) * log |h - J|) (𝓝[≠] J) (𝓝 0) := by
-    have hkd : DifferentiableAt ℝ k J := by
-      rw [hk, hA]
-      have h4 : 4 * J * J ≠ 0 := by positivity
-      refine (differentiableAt_const _).div (((differentiableAt_id.const_mul 4).mul_const J).sqrt
-        h4 |>.pow 3) (pow_ne_zero _ (sqrt_pos.mpr (by positivity)).ne')
     have h1 := hasDerivAt_iff_tendsto_slope.mp hkd.hasDerivAt
     have h2 : Tendsto (fun h : ℝ => (h - J) * log (h - J)) (𝓝[≠] J) (𝓝 0) := by
       have h3 : Continuous fun h : ℝ => (h - J) * log (h - J) :=
@@ -429,58 +461,20 @@ private theorem exists_tendsto_curvatureIntegral_sub_log (hJ : 0 < J) :
     dsimp only
     rw [slope_def_field, hkJ, log_abs]
     field_simp
-  have hmain : Tendsto (fun h => k h * log (A h + √(|h - J| ^ 2 + A h ^ 2))
-        - (k h - 1 / J) * log |h - J| - log J / J
-        - 8 * J ^ 2 / (A h ^ 2 * √(|h - J| ^ 2 + A h ^ 2)) - 8 * J ^ 2 * rest h) (𝓝[≠] J)
-      (𝓝 (1 / J * log (2 * J + √(|J - J| ^ 2 + (2 * J) ^ 2)) - 0 - log J / J
-        - 8 * J ^ 2 / ((2 * J) ^ 2 * √(|J - J| ^ 2 + (2 * J) ^ 2))
-        - 8 * J ^ 2 * ∫ t in (0 : ℝ)..1,
-          t ^ 2 * (1 - √(1 - t ^ 2)) / √((J - J) ^ 2 + 4 * J * J * t ^ 2) ^ 3)) := by
-    have hsq : √(|J - J| ^ 2 + (2 * J) ^ 2) = 2 * J := by
-      rw [sub_self, abs_zero, zero_pow two_ne_zero, zero_add, sqrt_sq (by positivity)]
-    have hA' : Tendsto A (𝓝[≠] J) (𝓝 (2 * J)) := hAJ ▸ (hAc.tendsto J).mono_left
-      nhdsWithin_le_nhds
-    have hR : Tendsto (fun h => √(|h - J| ^ 2 + A h ^ 2)) (𝓝[≠] J)
-        (𝓝 √(|J - J| ^ 2 + (2 * J) ^ 2)) := by
-      have h1 : Continuous fun h => √(|h - J| ^ 2 + A h ^ 2) := by fun_prop
-      have := (h1.tendsto J).mono_left (nhdsWithin_le_nhds (s := {J}ᶜ))
-      rwa [hAJ] at this
-    have hk' : Tendsto k (𝓝[≠] J) (𝓝 (1 / J)) := by
-      rw [← hkJ]
-      refine (tendsto_const_nhds.div ((hAc.tendsto J).pow 3) ?_).mono_left nhdsWithin_le_nhds
-      rw [hAJ]
-      positivity
-    have h2J : (2 * J) ^ 2 * √(|J - J| ^ 2 + (2 * J) ^ 2) ≠ 0 := by
-      rw [hsq]
-      positivity
-    have hlogne : 2 * J + √(|J - J| ^ 2 + (2 * J) ^ 2) ≠ 0 := by
-      rw [hsq]
-      positivity
-    exact (((((hk'.mul ((hA'.add hR).log hlogne)).sub hklog).sub tendsto_const_nhds).sub
-      (tendsto_const_nhds.div ((hA'.pow 2).mul hR) h2J)).sub (hrestlim.const_mul _))
-  refine ⟨_, hmain.congr' (hnear.mono fun x hx => ?_)⟩
-  have hx0 : 0 < x := lt_of_lt_of_le (by positivity) hx.2
-  have hd : 0 < |x - J| := abs_pos.mpr (sub_ne_zero.mpr hx.1)
-  have hAx : 0 < A x := sqrt_pos.mpr (by positivity)
-  have hA2 : A x ^ 2 = 4 * x * J := sq_sqrt (by positivity)
-  have hsplit : curvatureIntegral J x = 8 * J ^ 2
-      * ((∫ t in (0 : ℝ)..1, t ^ 2 / √(|x - J| ^ 2 + A x ^ 2 * t ^ 2) ^ 3) - rest x) := by
-    rw [curvatureIntegral_eq hJ hx0.le hx.1]
-    have hne : ∀ t : ℝ, √((x - J) ^ 2 + 4 * x * J * t ^ 2) ^ 3 ≠ 0 := fun t =>
-      pow_ne_zero _ (sqrt_pos.mpr (add_pos_of_pos_of_nonneg
-        (sq_pos_of_ne_zero (sub_ne_zero.mpr hx.1))
-        (mul_nonneg (mul_nonneg (mul_nonneg (by norm_num) hx0.le) hJ.le) (sq_nonneg t)))).ne'
-    rw [hrest]
-    dsimp only
-    simp only [sq_abs, hA2]
-    rw [← intervalIntegral.integral_sub]
-    · congr 1
-      exact intervalIntegral.integral_congr fun t _ => by ring
-    · exact (Continuous.div (by fun_prop) (by fun_prop) hne).intervalIntegrable _ _
-    · exact (Continuous.div (by fun_prop) (by fun_prop) hne).intervalIntegrable _ _
-  dsimp only
-  rw [hsplit, integral_sq_div_sqrt_cube hAx hd, arsinh_div hAx hd, log_div hJ.ne' hd.ne', hk]
-  dsimp only
+  have hreg : ContinuousAt (fun h => k h * log (√(4 * h * J) + (h + J))
+      - 2 * J / (h * (h + J))) J := by
+    refine (hkd.continuousAt.mul (ContinuousAt.log (by fun_prop) ?_)).sub
+      (continuousAt_const.div (by fun_prop) ?_)
+    · positivity
+    · positivity
+  refine ⟨_, ((((hreg.tendsto.mono_left nhdsWithin_le_nhds).sub hklog).sub
+    (tendsto_const_nhds (x := log J / J))).sub
+      ((tendsto_curvatureRest hJ).const_mul (8 * J ^ 2))).congr' ?_⟩
+  have h0 : ∀ᶠ h in 𝓝[≠] J, 0 < h :=
+    eventually_nhdsWithin_of_eventually_nhds (eventually_gt_nhds hJ)
+  filter_upwards [h0, eventually_mem_nhdsWithin] with x hx hne
+  rw [curvatureIntegral_eq_log hJ hx hne, log_div hJ.ne' (abs_pos.mpr (sub_ne_zero.mpr hne)).ne']
+  simp only [hk]
   ring
 
 /-- **The logarithmic singularity** of the second derivative of the energy at `h = J`:
