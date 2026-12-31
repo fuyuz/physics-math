@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.HilbertBasisBounds
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 public import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
@@ -129,6 +130,20 @@ quanta: a Gaussian. -/
 private noncomputable def glauberWeight (ν : ℝ) (β : ℂ) : ℝ :=
   Real.exp (-(‖β‖ ^ 2 / ν)) / (π * ν)
 
+/-- The Gaussian weight is integrable. -/
+private theorem integrable_glauberWeight {ν : ℝ} (hν : 0 < ν) :
+    Integrable fun β : ℂ => glauberWeight ν β := by
+  have h := Complex.integral_exp_neg_mul_rpow (p := 2) (b := ν⁻¹) one_le_two (inv_pos.2 hν)
+  have e : (fun β : ℂ => glauberWeight ν β)
+      = fun β : ℂ => Real.exp (-ν⁻¹ * ‖β‖ ^ (2 : ℝ)) / (π * ν) := by
+    funext β
+    rw [glauberWeight, Real.rpow_two, neg_mul, inv_mul_eq_div]
+  rw [e]
+  refine (Integrable.of_integral_ne_zero ?_).div_const _
+  rw [h]
+  exact mul_ne_zero (mul_ne_zero Real.pi_pos.ne'
+    (Real.rpow_pos_of_pos (inv_pos.2 hν) _).ne') (Real.Gamma_pos_of_pos (by norm_num)).ne'
+
 /-- The thermal weights are those of the coherent states averaged with the Gaussian weight:
 `∫ P(β) ⟨β|n⟩⟨ψ|β⟩ d²β = (1 - q) qⁿ ⟨ψ|n⟩`. -/
 private theorem integral_glauber_inner {q ν : ℝ} (hq : 0 < q) (hq1 : q < 1)
@@ -150,13 +165,6 @@ private theorem integral_glauber_inner {q ν : ℝ} (hq : 0 < q) (hq1 : q < 1)
     exact pow_le_pow_left₀ (mul_nonneg (pow_nonneg hsq.le _) (norm_nonneg _))
       (mul_le_of_le_one_left (norm_nonneg _)
         (pow_le_one₀ hsq.le (Real.sqrt_le_one.2 hq1.le))) 2
-  have horth : Orthonormal ℂ fun m => (memLp_gaussianMonomial m).toLp (gaussianMonomial m) := by
-    refine orthonormal_iff_ite.2 fun a b => ?_
-    rw [L2.inner_def, ← integral_conj_gaussianMonomial_mul a b]
-    refine integral_congr_ae ?_
-    filter_upwards [(memLp_gaussianMonomial a).coeFn_toLp,
-      (memLp_gaussianMonomial b).coeFn_toLp] with x hx hy
-    rw [hx, hy, RCLike.inner_apply, mul_comm]
   -- pointwise convergence
   have hpt : ∀ z : ℂ, HasSum (fun m => c m * gaussianMonomial m z)
       (⟪ψ, coherentVector o ((√q : ℂ) * z)⟫_ℂ
@@ -185,55 +193,9 @@ private theorem integral_glauber_inner {q ν : ℝ} (hq : 0 < q) (hq1 : q < 1)
     ring
   set G : ℂ → ℂ := fun z => ⟪ψ, coherentVector o ((√q : ℂ) * z)⟫_ℂ
     * (Real.exp (-((1 - q) * ‖z‖ ^ 2 / 2)) / √π : ℝ) with hG
-  have hGc : Continuous G := by
-    refine (continuous_const.inner ((continuous_coherentVector o).comp
-      (continuous_const.mul continuous_id))).mul ?_
-    fun_prop
-  -- the coefficient of `gₙ` in `G`
-  have hmem : Memℓp c 2 := by
-    refine memℓp_gen (hcs.congr fun m => ?_)
-    rw [ENNReal.toReal_ofNat, Real.rpow_two]
-  set C : lp (fun _ : ℕ => ℂ) 2 := ⟨c, hmem⟩ with hC
-  set S : Lp ℂ 2 (volume : Measure ℂ) := horth.orthogonalFamily.linearIsometry C with hS
-  have hsum : HasSum (fun m => c m • (memLp_gaussianMonomial m).toLp (gaussianMonomial m)) S :=
-    horth.orthogonalFamily.hasSum_linearIsometry C
-  have hcoeff : ⟪(memLp_gaussianMonomial n).toLp (gaussianMonomial n), S⟫_ℂ = c n := by
-    refine (hsum.mapL (innerSL ℂ ((memLp_gaussianMonomial n).toLp
-      (gaussianMonomial n)))).unique ((hasSum_ite_eq n (c n)).congr_fun fun m => ?_)
-    rw [innerSL_apply_apply, inner_smul_right, orthonormal_iff_ite.1 horth n m]
-    rcases eq_or_ne m n with h | h
-    · rw [ite_eq_left h, ite_eq_left h.symm, mul_one, h]
-    · rw [ite_eq_right h, ite_eq_right h.symm, mul_zero]
-  have hSG : ∀ᵐ z, S z = G z := by
-    have hmeas := tendstoInMeasure_of_tendsto_Lp hsum.tendsto_sum_nat
-    obtain ⟨φ, hφ, hae⟩ := hmeas.exists_seq_tendsto_ae
-    have hpartial : ∀ᵐ z : ℂ, ∀ N : ℕ,
-        (∑ m ∈ Finset.range N, c m • (memLp_gaussianMonomial m).toLp (gaussianMonomial m) :
-          Lp ℂ 2 volume) z = ∑ m ∈ Finset.range N, c m * gaussianMonomial m z := by
-      rw [ae_all_iff]
-      intro N
-      have hterm : ∀ᵐ z : ℂ, ∀ m,
-          (c m • (memLp_gaussianMonomial m).toLp (gaussianMonomial m) : Lp ℂ 2 volume) z
-            = c m * gaussianMonomial m z := by
-        rw [ae_all_iff]
-        intro m
-        filter_upwards [Lp.coeFn_smul (c m)
-          ((memLp_gaussianMonomial m).toLp (gaussianMonomial m)),
-          (memLp_gaussianMonomial m).coeFn_toLp] with z h1 h2
-        rw [h1, Pi.smul_apply, h2, smul_eq_mul]
-      filter_upwards [Lp.coeFn_fun_finsetSum (Finset.range N)
-        fun m => c m • (memLp_gaussianMonomial m).toLp (gaussianMonomial m), hterm] with z h1 h2
-      rw [h1]
-      exact Finset.sum_congr rfl fun m _ => h2 m
-    filter_upwards [hae, hpartial] with z hz hp
-    refine tendsto_nhds_unique hz ?_
-    simp only [hp]
-    exact (hpt z).tendsto_sum_nat.comp hφ.tendsto_atTop
-  have hint : ∫ z, conj (gaussianMonomial n z) * G z = c n := by
-    rw [← hcoeff, L2.inner_def]
-    refine integral_congr_ae ?_
-    filter_upwards [hSG, (memLp_gaussianMonomial n).coeFn_toLp] with z hz hn
-    rw [hz, hn, RCLike.inner_apply, mul_comm]
+  have hint : ∫ z, conj (gaussianMonomial n z) * G z = c n :=
+    integral_conj_mul_of_hasSum_orthonormal memLp_gaussianMonomial
+      integral_conj_gaussianMonomial_mul hcs hpt n
   -- the change of variables `β = √q z`
   set F : ℂ → ℂ := fun β => (glauberWeight ν β : ℂ)
     * (⟪coherentVector o β, eigenbasis o n⟫_ℂ * ⟪ψ, coherentVector o β⟫_ℂ) with hF
@@ -297,17 +259,7 @@ theorem oscillatorThermalMean_eq_integral_coherent (hT : 0 < T)
   have hν0 : 0 < ν := div_pos hq (sub_pos.2 hq1)
   have hw0 : ∀ β, 0 ≤ glauberWeight ν β := fun β =>
     div_nonneg (Real.exp_pos _).le (mul_pos Real.pi_pos hν0).le
-  have hwi : Integrable fun β : ℂ => glauberWeight ν β := by
-    have h := Complex.integral_exp_neg_mul_rpow (p := 2) (b := ν⁻¹) one_le_two (inv_pos.2 hν0)
-    have e : (fun β : ℂ => glauberWeight ν β)
-        = fun β : ℂ => Real.exp (-ν⁻¹ * ‖β‖ ^ (2 : ℝ)) / (π * ν) := by
-      funext β
-      rw [glauberWeight, Real.rpow_two, neg_mul, inv_mul_eq_div]
-    rw [e]
-    refine (Integrable.of_integral_ne_zero ?_).div_const _
-    rw [h]
-    exact mul_ne_zero (mul_ne_zero Real.pi_pos.ne'
-      (Real.rpow_pos_of_pos (inv_pos.2 hν0) _).ne') (Real.Gamma_pos_of_pos (by norm_num)).ne'
+  have hwi : Integrable fun β : ℂ => glauberWeight ν β := integrable_glauberWeight hν0
   set v : ℂ → Lp ℂ 2 (volume : Measure ℝ) := coherentVector o with hv
   have hvn : ∀ β, ‖v β‖ = 1 := fun β => norm_toL2_coherentState o β
   have hvc : Continuous v := continuous_coherentVector o
@@ -325,42 +277,18 @@ theorem oscillatorThermalMean_eq_integral_coherent (hT : 0 < T)
       ((hvc.inner continuous_const).mul (continuous_const.inner (D.continuous.comp hvc)))
   have hbound : ∀ β, ∑' n, ‖f n β‖ₑ ≤ ENNReal.ofReal (glauberWeight ν β * ‖D‖) := by
     intro β
-    have h1 := (eigenbasis o).hasSum_norm_inner_sq (v β)
-    have h2 := (eigenbasis o).hasSum_norm_inner_sq (D (v β))
-    have hb : ∀ n, ‖f n β‖ ≤ glauberWeight ν β / 2
-        * (‖D‖ * ‖⟪eigenbasis o n, v β⟫_ℂ‖ ^ 2
-          + ‖D‖⁻¹ * ‖⟪eigenbasis o n, D (v β)⟫_ℂ‖ ^ 2) := by
-      intro n
-      rw [hf, norm_mul, norm_mul, Complex.norm_real, Real.norm_of_nonneg (hw0 β),
-        norm_inner_symm (v β), div_mul_eq_mul_div, mul_div_assoc]
-      refine mul_le_mul_of_nonneg_left ?_ (hw0 β)
-      rcases eq_or_ne D 0 with hD | hD
-      · simp [hD]
-      have hD0 : 0 < ‖D‖ := norm_pos_iff.2 hD
-      set x := ‖⟪eigenbasis o n, v β⟫_ℂ‖
-      set y := ‖⟪eigenbasis o n, D (v β)⟫_ℂ‖
-      have h : (‖D‖ * x ^ 2 + ‖D‖⁻¹ * y ^ 2) / 2 - x * y
-          = (‖D‖ * x - y) ^ 2 / (2 * ‖D‖) := by
-        field_simp
-        ring
-      have : 0 ≤ (‖D‖ * x - y) ^ 2 / (2 * ‖D‖) := div_nonneg (sq_nonneg _) (by positivity)
-      linarith
-    have hs := ((h1.mul_left ‖D‖).add (h2.mul_left ‖D‖⁻¹)).mul_left (glauberWeight ν β / 2)
-    have hfn : Summable fun n => ‖f n β‖ :=
-      Summable.of_nonneg_of_le (fun _ => norm_nonneg _) hb hs.summable
-    simp only [← ofReal_norm]
-    rw [← ENNReal.ofReal_tsum_of_nonneg (fun _ => norm_nonneg _) hfn]
-    refine ENNReal.ofReal_le_ofReal ((hfn.tsum_le_tsum hb hs.summable).trans ?_)
-    rw [hs.tsum_eq, hvn, one_pow, mul_one]
     have hDv : ‖D (v β)‖ ≤ ‖D‖ := by simpa [hvn] using D.le_opNorm (v β)
-    have h3 : ‖D‖⁻¹ * ‖D (v β)‖ ^ 2 ≤ ‖D‖ := by
-      rcases eq_or_ne D 0 with hD | hD
-      · simp [hD]
-      rw [inv_mul_le_iff₀ (norm_pos_iff.2 hD), ← sq]
-      exact pow_le_pow_left₀ (norm_nonneg _) hDv 2
-    refine (mul_le_mul_of_nonneg_left (add_le_add le_rfl h3)
-      (div_nonneg (hw0 β) zero_le_two)).trans_eq ?_
-    ring
+    have e : ∀ n, ‖f n β‖ₑ = ENNReal.ofReal (glauberWeight ν β)
+        * ‖⟪v β, eigenbasis o n⟫_ℂ * ⟪eigenbasis o n, D (v β)⟫_ℂ‖ₑ := fun n => by
+      simp only [hf]
+      rw [eNorm_mul, ← ofReal_norm (glauberWeight ν β : ℂ), Complex.norm_real,
+        Real.norm_of_nonneg (hw0 β)]
+    simp only [e]
+    rw [ENNReal.tsum_mul_left, ENNReal.ofReal_mul (hw0 β)]
+    gcongr
+    refine (tsum_enorm_inner_mul_inner_le (eigenbasis o) (v β) (D (v β))).trans
+      (ENNReal.ofReal_le_ofReal ?_)
+    rwa [hvn, one_mul]
   have hfin : ∑' n, ∫⁻ β, ‖f n β‖ₑ ≠ ⊤ := by
     rw [← lintegral_tsum fun n => (hfm n).eNorm]
     refine ne_top_of_le_ne_top ?_ (lintegral_mono hbound)

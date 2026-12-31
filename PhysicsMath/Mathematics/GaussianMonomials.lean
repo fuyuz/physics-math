@@ -17,6 +17,7 @@ sum of the squares of the coefficients as the integral of its square. Pure mathe
 ## Main results
 - `integral_conj_gaussianMonomial_mul`: orthonormality
 - `integral_norm_sq_of_hasSum_orthonormal`: Parseval's identity for the pointwise sum
+- `integral_conj_mul_of_hasSum_orthonormal`: the coefficients of the pointwise sum
 -/
 
 @[expose] public section
@@ -26,15 +27,15 @@ open scoped ComplexConjugate InnerProductSpace Topology
 
 namespace PhysicsMath.Mathematics
 
-/-- **Parseval's identity for a pointwise sum**: if the `e n` are orthonormal in `L²(μ)`, the
-coefficients are square summable and `g x = ∑ cₙ eₙ x` for every `x`, then
-`∫ |g|² = ∑ |cₙ|²`. -/
-theorem integral_norm_sq_of_hasSum_orthonormal {X : Type*} [MeasurableSpace X] {μ : Measure X}
+/-- A series with square summable coefficients in an orthonormal system of functions converges in
+`L²(μ)`; if it also converges pointwise, the two limits agree almost everywhere. -/
+private theorem exists_hasSum_toLp_of_hasSum {X : Type*} [MeasurableSpace X] {μ : Measure X}
     {e : ℕ → X → ℂ} (he : ∀ n, MemLp (e n) 2 μ)
     (horth : ∀ m n, ∫ x, conj (e m x) * e n x ∂μ = if m = n then 1 else 0)
     {c : ℕ → ℂ} (hc : Summable fun n => ‖c n‖ ^ 2) {g : X → ℂ}
     (hg : ∀ x, HasSum (fun n => c n * e n x) (g x)) :
-    ∫ x, ‖g x‖ ^ 2 ∂μ = ∑' n, ‖c n‖ ^ 2 := by
+    ∃ S : Lp ℂ 2 μ, S =ᵐ[μ] g ∧ ‖S‖ ^ 2 = ∑' n, ‖c n‖ ^ 2 ∧
+      ∀ n, ⟪(he n).toLp (e n), S⟫_ℂ = c n := by
   set v : ℕ → Lp ℂ 2 μ := fun n => (he n).toLp (e n) with hv
   have hinner : ∀ m n, ⟪v m, v n⟫_ℂ = if m = n then 1 else 0 := by
     intro m n
@@ -65,16 +66,32 @@ theorem integral_norm_sq_of_hasSum_orthonormal {X : Type*} [MeasurableSpace X] {
       with x h1 h2
     rw [h1]
     exact Finset.sum_congr rfl fun n _ => h2 n
-  have hSg : ∀ᵐ x ∂μ, S x = g x := by
-    filter_upwards [hae, hpartial] with x hx hp
+  refine ⟨S, ?_, ?_, fun n => ?_⟩
+  · filter_upwards [hae, hpartial] with x hx hp
     refine tendsto_nhds_unique hx ?_
     simp only [hp]
     exact (hg x).tendsto_sum_nat.comp hφ.tendsto_atTop
-  have hnorm : ‖S‖ ^ 2 = ∑' n, ‖c n‖ ^ 2 := by
-    have h := lp.norm_rpow_eq_tsum (p := 2) (by norm_num) C
+  · have h := lp.norm_rpow_eq_tsum (p := 2) (by norm_num) C
     simp only [ENNReal.toReal_ofNat, Real.rpow_two] at h
     rw [hS, LinearIsometry.norm_map]
     exact h
+  · refine (hsum.mapL (innerSL ℂ (v n))).unique
+      ((hasSum_ite_eq n (c n)).congr_fun fun m => ?_)
+    rw [innerSL_apply_apply, inner_smul_right, hinner n m]
+    rcases eq_or_ne m n with h | h
+    · rw [ite_eq_left h, ite_eq_left h.symm, mul_one, h]
+    · rw [ite_eq_right h, ite_eq_right h.symm, mul_zero]
+
+/-- **Parseval's identity for a pointwise sum**: if the `e n` are orthonormal in `L²(μ)`, the
+coefficients are square summable and `g x = ∑ cₙ eₙ x` for every `x`, then
+`∫ |g|² = ∑ |cₙ|²`. -/
+theorem integral_norm_sq_of_hasSum_orthonormal {X : Type*} [MeasurableSpace X] {μ : Measure X}
+    {e : ℕ → X → ℂ} (he : ∀ n, MemLp (e n) 2 μ)
+    (horth : ∀ m n, ∫ x, conj (e m x) * e n x ∂μ = if m = n then 1 else 0)
+    {c : ℕ → ℂ} (hc : Summable fun n => ‖c n‖ ^ 2) {g : X → ℂ}
+    (hg : ∀ x, HasSum (fun n => c n * e n x) (g x)) :
+    ∫ x, ‖g x‖ ^ 2 ∂μ = ∑' n, ‖c n‖ ^ 2 := by
+  obtain ⟨S, hSg, hnorm, -⟩ := exists_hasSum_toLp_of_hasSum he horth hc hg
   have hint : ((‖S‖ ^ 2 : ℝ) : ℂ) = ((∫ x, ‖g x‖ ^ 2 ∂μ : ℝ) : ℂ) := by
     rw [Complex.ofReal_pow, ← Complex.coe_algebraMap, ← inner_self_eq_norm_sq_to_K,
       L2.inner_def, Complex.coe_algebraMap, ← integral_complex_ofReal]
@@ -84,6 +101,20 @@ theorem integral_norm_sq_of_hasSum_orthonormal {X : Type*} [MeasurableSpace X] {
     simp only [Complex.coe_algebraMap]
   rw [← hnorm]
   exact (Complex.ofReal_injective hint).symm
+
+/-- **The coefficients of a pointwise sum**: if the `e n` are orthonormal in `L²(μ)`, the
+coefficients are square summable and `g x = ∑ cₙ eₙ x` for every `x`, then `∫ ēₙ g = cₙ`. -/
+theorem integral_conj_mul_of_hasSum_orthonormal {X : Type*} [MeasurableSpace X] {μ : Measure X}
+    {e : ℕ → X → ℂ} (he : ∀ n, MemLp (e n) 2 μ)
+    (horth : ∀ m n, ∫ x, conj (e m x) * e n x ∂μ = if m = n then 1 else 0)
+    {c : ℕ → ℂ} (hc : Summable fun n => ‖c n‖ ^ 2) {g : X → ℂ}
+    (hg : ∀ x, HasSum (fun n => c n * e n x) (g x)) (n : ℕ) :
+    ∫ x, conj (e n x) * g x ∂μ = c n := by
+  obtain ⟨S, hSg, -, hcoeff⟩ := exists_hasSum_toLp_of_hasSum he horth hc hg
+  rw [← hcoeff n, L2.inner_def]
+  refine integral_congr_ae ?_
+  filter_upwards [hSg, (he n).coeFn_toLp] with x hz hn
+  rw [hz, hn, RCLike.inner_apply, mul_comm]
 
 /-- The function `zⁿ e^{-|z|²/2}/√(π n!)`. -/
 noncomputable def gaussianMonomial (n : ℕ) (z : ℂ) : ℂ :=
