@@ -67,17 +67,6 @@ theorem neg_le_ginzburgLandauEnergy {v : ℝ → ℂ} (hv : ContDiff ℝ 1 v) (h
 
 /-! ### Decrease along solutions -/
 
-private theorem hasDerivAt_normSq_of {f : ℝ → ℂ} {f' : ℂ} {s : ℝ} (h : HasDerivAt f f' s) :
-    HasDerivAt (fun s => normSq (f s)) (2 * (conj (f s) * f').re) s := by
-  have hr := reCLM.hasFDerivAt.comp_hasDerivAt s h
-  have hi := imCLM.hasFDerivAt.comp_hasDerivAt s h
-  have := (hr.fun_mul hr).fun_add (hi.fun_mul hi)
-  simp only [Function.comp_apply, reCLM_apply, imCLM_apply] at this
-  simp only [normSq_apply]
-  refine this.congr_deriv ?_
-  simp only [mul_re, conj_re, conj_im]
-  ring
-
 /-- **The energy decreases at the rate `2 ∫|∂ₜA|²`** along periodic solutions. -/
 theorem IsForwardGinzburgLandauSolution.hasDerivAt_energy
     (h : IsForwardGinzburgLandauSolution 0 0 A)
@@ -140,8 +129,8 @@ theorem IsForwardGinzburgLandauSolution.hasDerivAt_energy
       simp only [hF']
       fun_prop)
     (fun s x => by
-      refine (((hasDerivAt_normSq_of (dxt s x)).fun_sub (hasDerivAt_normSq_of (dt s x))).fun_add
-        (((hasDerivAt_normSq_of (dt s x)).fun_pow 2).div_const 2)).congr_deriv ?_
+      refine (((hasDerivAt_normSq_comp (dxt s x)).fun_sub (hasDerivAt_normSq_comp (dt s x))).fun_add
+        (((hasDerivAt_normSq_comp (dt s x)).fun_pow 2).div_const 2)).congr_deriv ?_
       simp only [hF']
       push_cast
       ring) t
@@ -162,16 +151,15 @@ theorem IsForwardGinzburgLandauSolution.hasDerivAt_energy
   have cxx : Continuous (iteratedDeriv 2 (A t)) := c2.continuous_iteratedDeriv 2 le_rfl
   have perA : A t L = A t 0 := by simpa using hp t ht 0
   have perx : Dx (t, L) = Dx (t, 0) := by
-    have : Function.Periodic (deriv (A t)) L := fun x => by
-      rw [← deriv_comp_add_const, funext (hp t ht)]
     rw [congrFun e2 L, congrFun e2 0]
-    simpa using this 0
+    simpa using periodic_deriv (hp t ht) 0
   have pert : Dt (t, L) = Dt (t, 0) := by
     have h1 := dt t L
     have h2 : (fun s => A s L) =ᶠ[𝓝[Ici 0] t] fun s => A s 0 := by
       filter_upwards [self_mem_nhdsWithin] with s hs
       simpa using hp s hs 0
-    exact (uniqueDiffOn_Ici 0 t ht).eq_deriv _ h1.hasDerivWithinAt ((dt t 0).hasDerivWithinAt.congr_of_eventuallyEq h2
+    exact (uniqueDiffOn_Ici 0 t ht).eq_deriv _ h1.hasDerivWithinAt
+      ((dt t 0).hasDerivWithinAt.congr_of_eventuallyEq h2
         (by simpa using hp t ht 0))
   have dc : ∀ x, HasDerivAt (fun x => conj (Dx (t, x))) (conj (iteratedDeriv 2 (A t) x)) x :=
     fun x => conjCLE.toContinuousLinearMap.hasFDerivAt.comp_hasDerivAt x (dxx x)

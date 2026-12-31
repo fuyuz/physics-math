@@ -65,10 +65,12 @@ theorem wirtinger_periodic {f : ℝ → ℝ} (hf : ContDiff ℝ 1 f) {L : ℝ} (
         = L * ‖AddCircle.fourierCoeffOn hL g' n‖ := by
       rw [e]
       simp only [one_div, norm_mul, norm_inv, norm_neg, norm_real, Real.norm_of_nonneg pi_pos.le,
-        Real.norm_of_nonneg hL.le, ofReal_zero, sub_zero, Complex.norm_I, mul_one, norm_intCast, RCLike.norm_ofNat]
+        Real.norm_of_nonneg hL.le, ofReal_zero, sub_zero, Complex.norm_I, mul_one, norm_intCast,
+        RCLike.norm_ofNat]
       have : |(n : ℝ)| ≠ 0 := by positivity
       field_simp
-    have le : 2 * π / L * ‖AddCircle.fourierCoeffOn hL g n‖ ≤ ‖AddCircle.fourierCoeffOn hL g' n‖ := by
+    have le : 2 * π / L * ‖AddCircle.fourierCoeffOn hL g n‖
+        ≤ ‖AddCircle.fourierCoeffOn hL g' n‖ := by
       rw [div_mul_eq_mul_div, div_le_iff₀ hL, mul_comm ‖AddCircle.fourierCoeffOn hL g' n‖, ← size,
         mul_comm ‖AddCircle.fourierCoeffOn hL g n‖]
       exact mul_le_mul_of_nonneg_right

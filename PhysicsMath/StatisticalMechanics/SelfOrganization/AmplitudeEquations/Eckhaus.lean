@@ -1,6 +1,7 @@
 module
 
 public import Mathlib.Analysis.Calculus.Deriv.MeanValue
+public import PhysicsMath.Mathematics.NormSqDeriv
 public import PhysicsMath.Mathematics.PlanarLinearSystem
 public import PhysicsMath.StatisticalMechanics.SelfOrganization.AmplitudeEquations.Modes
 
@@ -159,17 +160,9 @@ theorem antitone_eckhaus_disturbance {W₁ W₂ : ℝ → ℂ} (hk : k ≠ 0)
     (hs : 4 * q ^ 2 - 2 * R ^ 2 ≤ k ^ 2) :
     Antitone fun t => normSq (W₁ t) + normSq (W₂ t) := by
   rw [isLinearizedGinzburgLandau_mode_iff hk] at h
-  have dn : ∀ {W : ℝ → ℂ} {W' : ℂ} {t : ℝ}, HasDerivAt W W' t →
-      HasDerivAt (fun t => normSq (W t)) (2 * ((W t).re * W'.re + (W t).im * W'.im)) t := by
-    intro W W' t hW
-    have hr := reCLM.hasFDerivAt.comp_hasDerivAt t hW
-    have hi := imCLM.hasFDerivAt.comp_hasDerivAt t hW
-    have := (hr.fun_mul hr).fun_add (hi.fun_mul hi)
-    simp only [Function.comp_apply, reCLM_apply, imCLM_apply] at this
-    simp only [normSq_apply]
-    exact this.congr_deriv (by ring)
   refine antitone_of_hasDerivAt_nonpos
-    (fun t => (dn (h t).1).fun_add (dn (h t).2)) fun t => ?_
+    (fun t => (hasDerivAt_normSq_comp (h t).1).fun_add (hasDerivAt_normSq_comp (h t).2))
+    fun t => ?_
   simp only [ofReal_zero, mul_zero, add_zero, one_mul, sub_re, sub_im, add_re, add_im, mul_re,
     mul_im, neg_re, neg_im, ofReal_re, ofReal_im, I_re, I_im, conj_re, conj_im, re_ofNat,
     im_ofNat, ← ofReal_pow, zero_mul, sub_zero, mul_one, zero_add, neg_zero, Pi.zero_apply]

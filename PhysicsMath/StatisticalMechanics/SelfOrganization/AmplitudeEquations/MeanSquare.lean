@@ -3,6 +3,8 @@ module
 public import Mathlib.Analysis.Calculus.Deriv.Mul
 public import PhysicsMath.Mathematics.LayerInequalities
 public import PhysicsMath.Mathematics.LogisticComparison
+public import PhysicsMath.Mathematics.NormSqDeriv
+public import PhysicsMath.Mathematics.PeriodicDeriv
 public import PhysicsMath.Mathematics.PlaneDerivatives
 public import PhysicsMath.Mathematics.SecondDerivativeAtMaximum
 public import PhysicsMath.StatisticalMechanics.SelfOrganization.AmplitudeEquations.Equation
@@ -66,17 +68,6 @@ theorem IsGinzburgLandauSolution.forward (h : IsGinzburgLandauSolution b c A)
 noncomputable def meanSquare (L : ℝ) (A : ℝ → ℝ → ℂ) (t : ℝ) : ℝ :=
   (∫ x in (0 : ℝ)..L, normSq (A t x)) / L
 
-private theorem hasDerivAt_normSq_comp {f : ℝ → ℂ} {f' : ℂ} {s : ℝ} (h : HasDerivAt f f' s) :
-    HasDerivAt (fun s => normSq (f s)) (2 * (conj (f s) * f').re) s := by
-  have hr := reCLM.hasFDerivAt.comp_hasDerivAt s h
-  have hi := imCLM.hasFDerivAt.comp_hasDerivAt s h
-  have := (hr.fun_mul hr).fun_add (hi.fun_mul hi)
-  simp only [Function.comp_apply, reCLM_apply, imCLM_apply] at this
-  simp only [normSq_apply]
-  refine this.congr_deriv ?_
-  simp only [mul_re, conj_re, conj_im]
-  ring
-
 namespace IsForwardGinzburgLandauSolution
 
 theorem contDiff_slice (h : IsForwardGinzburgLandauSolution b c A) (t : ℝ) :
@@ -123,9 +114,7 @@ theorem hasDerivAt_integral_normSq (h : IsForwardGinzburgLandauSolution b c A)
   refine d.congr_deriv ?_
   have per : A t L = A t 0 := by simpa using hp t ht 0
   have per' : deriv (A t) L = deriv (A t) 0 := by
-    have : Function.Periodic (deriv (A t)) L := fun x => by
-      rw [← deriv_comp_add_const, funext (hp t ht)]
-    simpa using this 0
+    simpa using periodic_deriv (hp t ht) 0
   -- integration by parts
   have parts : ∫ x in (0 : ℝ)..L, conj (A t x) * iteratedDeriv 2 (A t) x
       = -∫ x in (0 : ℝ)..L, (normSq (deriv (A t) x) : ℂ) := by
