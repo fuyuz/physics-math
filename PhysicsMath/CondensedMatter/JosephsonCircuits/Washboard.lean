@@ -14,8 +14,8 @@ mass `M = (ħ/2e)² C` in `M φ'' = -U'(φ)`. Here `0 ≤ s < 1`.
 
 ## Physical assumptions
 - The junction and its capacitance are a particle of mass `M` in the potential `U` (the resistance
-  is neglected, unlike `Shunted.lean`): the second relation of Josephson and Kirchhoff's rule for the
-  current. An input that describes the circuit.
+  is neglected, unlike `Shunted.lean`): the second relation of Josephson and Kirchhoff's rule for
+  the current. An input that describes the circuit.
 - Classical motion; escape by tunnelling or thermal noise is not treated.
 
 ## Main results
