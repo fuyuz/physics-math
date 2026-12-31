@@ -351,7 +351,7 @@ theorem twoBandHamiltonian_grapheneVector (t M : ℝ) (θ : ℝ × ℝ) :
   rw [h]
   ext i j
   fin_cases i <;> fin_cases j <;>
-    simp [twoBandHamiltonian, pauliVector, massiveChiral, grapheneVector, map_add, map_mul,
+    simp [twoBandHamiltonian, sigmaDot_eq_of, massiveChiral, grapheneVector, map_add, map_mul,
       conj_ofReal]
   all_goals
     simp only [← ofReal_cos, ← ofReal_sin, conj_ofReal]

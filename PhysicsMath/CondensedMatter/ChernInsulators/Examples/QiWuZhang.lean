@@ -65,10 +65,10 @@ theorem lowerBand_add_pi (m : ℝ) (k : ℝ × ℝ) :
   have hu : unitVector (d m) (k + (π, π)) = -unitVector (d (-m)) k := by
     funext i
     simp only [unitVector, h, hn, Pi.neg_apply, neg_div]
-  have hp : ∀ v : Fin 3 → ℝ, pauliVector (-v) = -pauliVector v := by
+  have hp : ∀ v : Fin 3 → ℝ, sigmaDot (-v) = -sigmaDot v := by
     intro v
     ext i j
-    fin_cases i <;> fin_cases j <;> simp [pauliVector] <;> ring
+    fin_cases i <;> fin_cases j <;> simp [sigmaDot_eq_of] <;> ring
   rw [lowerBand, lowerBand, hu, hp]
   module
 

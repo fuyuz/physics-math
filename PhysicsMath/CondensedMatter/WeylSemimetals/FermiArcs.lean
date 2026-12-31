@@ -52,7 +52,7 @@ noncomputable def surfaceHamiltonian (κ k₁ k₂ : ℝ) : ChainSpace →L[ℂ]
 `d(q, k₁, k₂)·σ`. -/
 theorem bulkHamiltonian_surface (κ q k₁ k₂ : ℝ) :
     onSite (mass κ k₂) k₁ + exp (q * I) • edgeHop + exp (-(q * I)) • edgeHopᴴ
-      = pauliVector (d κ ![q, k₁, k₂]) := by
+      = sigmaDot (d κ ![q, k₁, k₂]) := by
   rw [bulkHamiltonian_eq, twoBandHamiltonian, ← d_slicePoint κ k₂]
   simp only [slicePoint_two]
 

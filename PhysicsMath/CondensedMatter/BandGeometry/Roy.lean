@@ -184,9 +184,9 @@ theorem two_pi_mul_norm_chernNumber_le (hP : IsBand P) :
 
 variable {d : ℝ × ℝ → Fin 3 → ℝ}
 
-private theorem trace_pauliVector_mul (a b : Fin 3 → ℝ) :
-    (pauliVector a * pauliVector b).trace = ((2 * (a ⬝ᵥ b) : ℝ) : ℂ) := by
-  simp only [pauliVector, Matrix.trace_fin_two, Matrix.mul_apply, Fin.sum_univ_two, of_apply,
+private theorem trace_sigmaDot_mul_sigmaDot (a b : Fin 3 → ℝ) :
+    (sigmaDot a * sigmaDot b).trace = ((2 * (a ⬝ᵥ b) : ℝ) : ℂ) := by
+  simp only [sigmaDot_eq_of, Matrix.trace_fin_two, Matrix.mul_apply, Fin.sum_univ_two, of_apply,
     cons_val', cons_val_zero, cons_val_one, cons_val_fin_one, empty_val', dotProduct,
     Fin.sum_univ_three]
   push_cast
@@ -198,7 +198,7 @@ theorem quantumMetric_lowerBand (hd : IsGappedTwoBand d) (k : ℝ × ℝ) (i j :
       = (unitVectorDeriv d (direction i) k ⬝ᵥ unitVectorDeriv d (direction j) k) / 4 := by
   rw [quantumMetric_apply, bandDeriv, bandDeriv, hd.matrixDeriv_lowerBand,
     hd.matrixDeriv_lowerBand, Matrix.smul_mul, Matrix.mul_smul, smul_smul, trace_smul,
-    trace_pauliVector_mul, smul_eq_mul,
+    trace_sigmaDot_mul_sigmaDot, smul_eq_mul,
     show (-(2 : ℂ)⁻¹ * -(2 : ℂ)⁻¹) = ((4⁻¹ : ℝ) : ℂ) by push_cast; ring, re_ofReal_mul,
     ofReal_re]
   ring

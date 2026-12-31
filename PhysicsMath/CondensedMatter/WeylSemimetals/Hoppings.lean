@@ -86,7 +86,7 @@ theorem blochHamiltonian_eq_weylHamiltonian (ht : ∀ R, t (-R) = (t R)ᴴ) (k :
   have e10 := re_add_im (blochHamiltonian t k 1 0)
   ext a b
   fin_cases a <;> fin_cases b <;>
-    simp only [weylHamiltonian, hoppingShift, hoppingVector, pauliVector, Matrix.add_apply,
+    simp only [weylHamiltonian, hoppingShift, hoppingVector, sigmaDot_eq_of, Matrix.add_apply,
       Matrix.smul_apply, one_apply_eq, one_apply_ne (zero_ne_one (α := Fin 2)),
       one_apply_ne (one_ne_zero (α := Fin 2)), of_apply, cons_val', cons_val_zero, cons_val_one,
       cons_val, cons_val_fin_one, Fin.zero_eta, Fin.mk_one, smul_eq_mul, mul_one, mul_zero,
