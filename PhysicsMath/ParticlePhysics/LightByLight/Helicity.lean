@@ -60,10 +60,6 @@ def IsSelfDual (lam : ℝ) (F : FieldPair) : Prop := F.2 = -(I * lam) • F.1
 variable {c₁ c₂ ω ω' r lam mu : ℝ} {k k' n m : Space} {ε ε' : Fin 3 → ℂ}
   {F G F₁ F₂ F₃ F₄ : FieldPair}
 
-private theorem ofRealVec_smul (a : ℝ) (x : Space) : ofRealVec (a • x) = (a : ℂ) • ofRealVec x := by
-  funext i
-  simp [ofRealVec]
-
 namespace IsCircularPhoton
 
 private theorem momentum_eq (h : IsCircularPhoton ω k lam ε) : k = ω • (ω⁻¹ • k) := by
@@ -109,19 +105,19 @@ theorem IsSelfDual.pairingP_eq (hF : IsSelfDual lam F) (hG : IsSelfDual mu G) :
   rw [pairingP, hF, hG, smul_dotProduct, dotProduct_smul, smul_eq_mul, smul_eq_mul]
   ring
 
-private theorem sq_cast (h : lam ^ 2 = 1) : (lam : ℂ) ^ 2 = 1 := by exact_mod_cast h
+theorem ofReal_sq_eq_one (h : lam ^ 2 = 1) : (lam : ℂ) ^ 2 = 1 := by exact_mod_cast h
 
 /-- Photons of opposite helicity (as incoming photons) have vanishing invariants. -/
 theorem IsSelfDual.pairing_opposite (h : lam ^ 2 = 1) (hF : IsSelfDual lam F)
     (hG : IsSelfDual (-lam) G) : pairingS F G = 0 ∧ pairingP F G = 0 := by
-  have h' := sq_cast h
+  have h' := ofReal_sq_eq_one h
   rw [hF.pairingS_eq hG, hF.pairingP_eq hG, ofReal_neg]
   exact ⟨by linear_combination (-(F.1 ⬝ᵥ G.1) / 2) * h', by ring⟩
 
 /-- For photons of equal helicity `P = -iλS`. -/
 theorem IsSelfDual.pairingP_eq_pairingS (h : lam ^ 2 = 1) (hF : IsSelfDual lam F)
     (hG : IsSelfDual lam G) : pairingP F G = -(I * lam) * pairingS F G := by
-  have h' := sq_cast h
+  have h' := ofReal_sq_eq_one h
   rw [hF.pairingS_eq hG, hF.pairingP_eq hG]
   linear_combination (I * lam * (F.1 ⬝ᵥ G.1) / 2) * h'
 
@@ -140,7 +136,7 @@ theorem amplitude_two_two (h : lam ^ 2 = 1) (h₁ : IsSelfDual lam F₁) (h₂ :
     fourPhotonAmplitude c₁ c₂ F₁ F₂ F₃ F₄
       = 8 * (c₁ + c₂) * (pairingS F₁ F₂ * pairingS F₃ F₄) := by
   have h' : (-lam) ^ 2 = 1 := by rwa [neg_sq]
-  have hc := sq_cast h
+  have hc := ofReal_sq_eq_one h
   have a := h₁.pairing_opposite h h₃
   have b := h₁.pairing_opposite h h₄
   have c := h₂.pairing_opposite h h₃
@@ -156,22 +152,13 @@ theorem amplitude_equal (h : lam ^ 2 = 1) (h₁ : IsSelfDual lam F₁) (h₂ : I
     fourPhotonAmplitude c₁ c₂ F₁ F₂ F₃ F₄
       = 8 * (c₁ - c₂) * (pairingS F₁ F₂ * pairingS F₃ F₄ + pairingS F₁ F₃ * pairingS F₂ F₄
         + pairingS F₁ F₄ * pairingS F₂ F₃) := by
-  have hc := sq_cast h
+  have hc := ofReal_sq_eq_one h
   have e : (I * (lam : ℂ)) ^ 2 = -1 := by linear_combination (lam : ℂ) ^ 2 * I_sq - hc
   rw [fourPhotonAmplitude, h₁.pairingP_eq_pairingS h h₂, h₃.pairingP_eq_pairingS h h₄,
     h₁.pairingP_eq_pairingS h h₃, h₂.pairingP_eq_pairingS h h₄,
     h₁.pairingP_eq_pairingS h h₄, h₂.pairingP_eq_pairingS h h₃]
   linear_combination (8 * (c₂ : ℂ) * (pairingS F₁ F₂ * pairingS F₃ F₄
     + pairingS F₁ F₃ * pairingS F₂ F₄ + pairingS F₁ F₄ * pairingS F₂ F₃)) * e
-
-/-- The product of two unit vectors lies between `-1` and `1`. -/
-private theorem abs_dot_le (hn : n ⬝ᵥ n = 1) (hm : m ⬝ᵥ m = 1) : -1 ≤ n ⬝ᵥ m ∧ n ⬝ᵥ m ≤ 1 := by
-  have h0 : ∀ v : Space, 0 ≤ v ⬝ᵥ v := fun v => Finset.sum_nonneg fun j _ => mul_self_nonneg (v j)
-  have h1 := h0 (n - m)
-  have h2 := h0 (n + m)
-  simp only [sub_dotProduct, dotProduct_sub, add_dotProduct, dotProduct_add, hn, hm,
-    dotProduct_comm m n] at h1 h2
-  exact ⟨by linarith, by linarith⟩
 
 /-- **`|S_ij| = s_ij/4`**: for two circular photons of the same helicity,
 `|S| = |ωω' - k·k'|/2`, where `s = (k + k')² = 2(ωω' - k·k')`. -/
@@ -182,10 +169,10 @@ theorem norm_pairingS (h : IsCircularPhoton ω k lam ε) (h' : IsCircularPhoton 
     have h1 := h.vec.normSq_dotProduct h'.vec
     rw [← sq lam, hl, one_mul, ← Complex.sq_norm] at h1
     refine (sq_eq_sq₀ (norm_nonneg _) (div_nonneg ?_ zero_le_two)).1 h1
-    have := (abs_dot_le h.vec.unit_dir h'.vec.unit_dir).2
+    have := (dotProduct_mem_Icc_of_unit h.vec.unit_dir h'.vec.unit_dir).2
     linarith
   have e : (1 + (lam : ℂ) * lam) / 2 = 1 := by
-    rw [← sq, sq_cast hl]
+    rw [← sq, ofReal_sq_eq_one hl]
     norm_num
   have h1 : (photonField ω k ε).1 = (I * ω) • ε := rfl
   have h2 : (photonField ω' k' ε').1 = (I * ω') • ε' := rfl
@@ -199,7 +186,7 @@ theorem norm_pairingS (h : IsCircularPhoton ω k lam ε) (h' : IsCircularPhoton 
     have := h'.energy_ne
     field_simp
   have h3 : 0 ≤ 1 - (ω⁻¹ • k) ⬝ᵥ (ω'⁻¹ • k') :=
-    sub_nonneg.2 (abs_dot_le h.vec.unit_dir h'.vec.unit_dir).2
+    sub_nonneg.2 (dotProduct_mem_Icc_of_unit h.vec.unit_dir h'.vec.unit_dir).2
   rw [e2, abs_mul, abs_mul, abs_of_nonneg h3]
   ring
 

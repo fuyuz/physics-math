@@ -281,8 +281,7 @@ theorem pairing_eq_zero_of_splitting {ω : ι → ℝ} {k : ι → Space}
   · have h0 : ∀ o : Option ι,
         photonField (splittingEnergy ω o) (splittingMomentum k o) (ε o) = 0 := by
       rintro (_ | i)
-      · have e : ofRealVec 0 = 0 := funext fun _ => ofReal_zero
-        simp [photonField, splittingEnergy, splittingMomentum, e]
+      · simp [photonField, splittingEnergy, splittingMomentum, ofRealVec_zero]
       · exact isEmptyElim i
     rw [h0, h0]
     simp [pairingS, pairingP]

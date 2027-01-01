@@ -119,17 +119,9 @@ private theorem rotatePol_ofRealVec (R : Matrix (Fin 3) (Fin 3) ℝ) (x : Fin 3 
   funext i
   exact (RingHom.map_mulVec ofRealHom R x i).symm
 
-private theorem ofRealVec_dot (x y : Fin 3 → ℝ) :
-    ofRealVec x ⬝ᵥ ofRealVec y = ((x ⬝ᵥ y : ℝ) : ℂ) := by
-  simp [dotProduct, ofRealVec]
-
-private theorem ofRealVec_neg (x : Fin 3 → ℝ) : ofRealVec (-x) = (-1 : ℂ) • ofRealVec x := by
-  funext i
-  simp [ofRealVec]
-
 private theorem isTransverse_ofRealVec {n x : Fin 3 → ℝ} (h : n ⬝ᵥ x = 0) :
     IsTransverse n (ofRealVec x) := by
-  rw [IsTransverse, ofRealVec_dot, h, ofReal_zero]
+  rw [IsTransverse, ofRealVec_dotProduct, h, ofReal_zero]
 
 private theorem IsTransverse.smul {n : Fin 3 → ℝ} {ε : Fin 3 → ℂ} (h : IsTransverse n ε)
     (c : ℂ) : IsTransverse n (c • ε) := by
@@ -155,13 +147,13 @@ private theorem invariants_frame {f : Fin 3 → Fin 3 → ℝ} (hf : IsRightFram
   have e2 : η = γ • ofRealVec (f 0) + δ • ofRealVec (f 1) := expand η hη
   have horth : ∀ k l, ofRealVec (f k) ⬝ᵥ ofRealVec (f l) = if k = l then 1 else 0 := by
     intro k l
-    rw [ofRealVec_dot, hf.orth]
+    rw [ofRealVec_dotProduct, hf.orth]
     split_ifs <;> simp
   have hc : ofRealVec (f 2) ⬝ᵥ (ofRealVec (f 0) ⨯₃ ofRealVec (f 1)) = 1 := by
     have hcr : ofRealVec (f 0) ⨯₃ ofRealVec (f 1) = ofRealVec (f 0 ⨯₃ f 1) := by
       funext i
       fin_cases i <;> simp [cross_apply, ofRealVec]
-    rw [hcr, ofRealVec_dot, triple_product_permutation, hf.right, ofReal_one]
+    rw [hcr, ofRealVec_dotProduct, triple_product_permutation, hf.right, ofReal_one]
   refine ⟨α, β, γ, δ, e1, e2, ?_, ?_⟩
   · rw [e1, e2]
     simp only [add_dotProduct, dotProduct_add, smul_dotProduct, dotProduct_smul, horth,
@@ -225,7 +217,7 @@ theorem IsScalarDecayAmplitude.exists_eq
   have huv : A (f 2) (ofRealVec (f 1)) (ofRealVec (f 0))
       = -A (f 2) (ofRealVec (f 0)) (ofRealVec (f 1)) := by
     have h1 := h.rotation Q hQ (f 2) _ _ fn f0 f1
-    rw [rotatePol_ofRealVec, rotatePol_ofRealVec, q0, q1, q2, ofRealVec_neg,
+    rw [rotatePol_ofRealVec, rotatePol_ofRealVec, q0, q1, q2, ofRealVec_neg, ← neg_one_smul ℂ (ofRealVec (f 0)),
       h.smul_right _ _ _ _ fn f1 f0] at h1
     linear_combination -h1
   obtain ⟨α, β, γ, δ, e1, e2, i1, i2⟩ := invariants_frame hf hε hη
@@ -292,7 +284,7 @@ theorem isScalarDecayAmplitude_form (a b : ℂ) :
 theorem scalarDecayAmplitude_exchange (a b : ℂ) (n : Fin 3 → ℝ) (ε η : Fin 3 → ℂ) :
     a * (η ⬝ᵥ ε) + b * (ofRealVec (-n) ⬝ᵥ (η ⨯₃ ε))
       = a * (ε ⬝ᵥ η) + b * (ofRealVec n ⬝ᵥ (ε ⨯₃ η)) := by
-  rw [dotProduct_comm η, ofRealVec_neg, neg_one_smul, neg_dotProduct, ← cross_anticomm ε,
+  rw [dotProduct_comm η, ofRealVec_neg, neg_dotProduct, ← cross_anticomm ε,
     dotProduct_neg, neg_neg]
 
 /-! ### Parity and linear polarizations -/
@@ -306,9 +298,9 @@ private theorem values_on_axes {f : Fin 3 → Fin 3 → ℝ} (hf : IsRightFrame 
     funext i
     fin_cases i <;> simp [cross_apply, ofRealVec]
   constructor
-  · rw [cross_self, dotProduct_zero, mul_zero, add_zero, ofRealVec_dot, hf.orth,
+  · rw [cross_self, dotProduct_zero, mul_zero, add_zero, ofRealVec_dotProduct, hf.orth,
       ite_eq_left rfl, ofReal_one, mul_one]
-  · rw [hcr, ofRealVec_dot, ofRealVec_dot, triple_product_permutation, hf.right,
+  · rw [hcr, ofRealVec_dotProduct, ofRealVec_dotProduct, triple_product_permutation, hf.right,
       hf.orth, ite_eq_right (by decide), ofReal_zero, ofReal_one, mul_zero, zero_add,
       mul_one]
 
@@ -344,7 +336,7 @@ private theorem reflection_constants {A : (Fin 3 → ℝ) → (Fin 3 → ℂ) �
   · have h1 := hP R hR hd' _ _ _ fn f0 f0
     rwa [rotatePol_ofRealVec, r0, r2, va] at h1
   · have h1 := hP R hR hd' _ _ _ fn f0 f1
-    rw [rotatePol_ofRealVec, rotatePol_ofRealVec, r0, r1, r2, ofRealVec_neg,
+    rw [rotatePol_ofRealVec, rotatePol_ofRealVec, r0, r1, r2, ofRealVec_neg, ← neg_one_smul ℂ (ofRealVec (f 1)),
       h.smul_right _ _ _ _ fn f0 f1, vb] at h1
     linear_combination -h1
 
@@ -421,7 +413,8 @@ theorem IsVectorDecayAmplitude.exists_eq
         = (ofRealVec (f 0) ⬝ᵥ v) • rotatePol Q (ofRealVec (f 0))
           + (ofRealVec (f 1) ⬝ᵥ v) • rotatePol Q (ofRealVec (f 1)) := by
       simp only [rotatePol, mulVec_add, mulVec_smul]
-    rw [e, rotatePol_ofRealVec, rotatePol_ofRealVec, q0, q1, ofRealVec_neg, ofRealVec_neg]
+    rw [e, rotatePol_ofRealVec, rotatePol_ofRealVec, q0, q1, ofRealVec_neg, ofRealVec_neg,
+      ← neg_one_smul ℂ (ofRealVec (f 0)), ← neg_one_smul ℂ (ofRealVec (f 1))]
     conv_rhs => rw [hv]
     module
   have htr : ∀ v, IsTransverse (f 2) v → rotatePol Q v = (-1 : ℂ) • v := by
@@ -451,11 +444,11 @@ theorem IsVectorDecayAmplitude.eq_zero
   obtain ⟨a, b, hab⟩ := h.exists_eq
   have hn' : (-n) ⬝ᵥ (-n) = 1 := by rwa [neg_dotProduct_neg]
   have htr : ∀ v, IsTransverse n v → IsTransverse (-n) v := fun v hv => by
-    rw [IsTransverse, ofRealVec_neg, neg_one_smul, neg_dotProduct, neg_eq_zero]
+    rw [IsTransverse, ofRealVec_neg, neg_dotProduct, neg_eq_zero]
     exact hv
   have h1 := hB n ε η e hn hε hη
   rw [hab _ _ _ _ hn' (htr η hη) (htr ε hε), scalarDecayAmplitude_exchange a b n,
-    ofRealVec_neg, neg_one_smul, neg_dotProduct, mul_neg, ← hab n ε η e hn hε hη] at h1
+    ofRealVec_neg, neg_dotProduct, mul_neg, ← hab n ε η e hn hε hη] at h1
   linear_combination h1 / 2
 
 /-- **Bose symmetry is what forbids the decay**: `(ε·η)(e·n)` satisfies all other conditions and

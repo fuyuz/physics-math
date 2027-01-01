@@ -48,21 +48,6 @@ open scoped ComplexConjugate
 
 variable {c₁ c₂ ω r lam : ℝ} {n m : Space} {ε : Fin 3 → ℂ}
 
-private theorem sq_cast (h : lam ^ 2 = 1) : (lam : ℂ) ^ 2 = 1 := by exact_mod_cast h
-
-private theorem ofRealVec_smul (a : ℝ) (x : Space) : ofRealVec (a • x) = (a : ℂ) • ofRealVec x := by
-  funext i
-  simp [ofRealVec]
-
-/-- The product of two unit vectors lies between `-1` and `1`. -/
-private theorem abs_dot_le (hn : n ⬝ᵥ n = 1) (hm : m ⬝ᵥ m = 1) : -1 ≤ n ⬝ᵥ m ∧ n ⬝ᵥ m ≤ 1 := by
-  have h0 : ∀ v : Space, 0 ≤ v ⬝ᵥ v := fun v => Finset.sum_nonneg fun j _ => mul_self_nonneg (v j)
-  have h1 := h0 (n - m)
-  have h2 := h0 (n + m)
-  simp only [sub_dotProduct, dotProduct_sub, add_dotProduct, dotProduct_add, hn, hm,
-    dotProduct_comm m n] at h1 h2
-  exact ⟨by linarith, by linarith⟩
-
 /-! ### The centre of momentum frame -/
 
 /-- The energies of the four photons, counted as incoming: two of energy `ω` that collide and two
@@ -180,7 +165,7 @@ theorem norm_cmAmplitude_equal {ε₁ ε₂ ε₃ ε₄ : Fin 3 → ℂ}
       pairingS (photonField a ka x) (photonField b kb y) = -(a * b) * (x ⬝ᵥ y) := by
     intro a b ka kb x y hx hy
     have e : (1 + (lam : ℂ) * lam) / 2 = 1 := by
-      rw [← sq, sq_cast hl]
+      rw [← sq, ofReal_sq_eq_one hl]
       norm_num
     have h1 : (photonField a ka x).1 = (I * a) • x := rfl
     have h2 : (photonField b kb y).1 = (I * b) • y := rfl
@@ -244,7 +229,7 @@ private theorem normSq_eq_helicityTable {ε : Fin 4 → Fin 2 → Fin 3 → ℂ}
   have hm : m ⬝ᵥ m = 1 := by
     have := (h₃ 0).vec.unit_dir
     rwa [inv_neg, neg_smul_neg, inv_smul_smul' hr] at this
-  obtain ⟨hz1, hz2⟩ := abs_dot_le hn hm
+  obtain ⟨hz1, hz2⟩ := dotProduct_mem_Icc_of_unit hn hm
   have hsq := helicitySign_sq a
   have hflip : ∀ a b : Fin 2, a ≠ b → helicitySign b = -helicitySign a := by
     intro a b hab
@@ -430,11 +415,10 @@ theorem sum_normSq_cmAmplitude_linear (c₁ c₂ ω r : ℝ)
         (linearPair m e₃ c) (linearPair (-m) e₄ d)‖ ^ 2
       = 16 * (3 * c₁ ^ 2 - 2 * c₁ * c₂ + 3 * c₂ ^ 2) * ω ^ 4 * r ^ 4
         * (3 + (n ⬝ᵥ m) ^ 2) ^ 2 := by
-  have e0 : ofRealVec 0 = 0 := funext fun _ => Complex.ofReal_zero
   rcases eq_or_ne ω 0 with rfl | hω
-  · simp [cmAmplitude, fourPhotonAmplitude, photonField, pairingS, pairingP, e0]
+  · simp [cmAmplitude, fourPhotonAmplitude, photonField, pairingS, pairingP, ofRealVec_zero]
   rcases eq_or_ne r 0 with rfl | hr
-  · simp [cmAmplitude, fourPhotonAmplitude, photonField, pairingS, pairingP, e0]
+  · simp [cmAmplitude, fourPhotonAmplitude, photonField, pairingS, pairingP, ofRealVec_zero]
   have hnn : (-n) ⬝ᵥ (-n) = 1 := by rwa [neg_dotProduct_neg]
   have hmm : (-m) ⬝ᵥ (-m) = 1 := by rwa [neg_dotProduct_neg]
   have hpol : IsCMPolarization ω r n m ![circularPair (linearPair n e₁),
