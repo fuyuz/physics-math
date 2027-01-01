@@ -175,23 +175,19 @@ theorem firstSoundSq_eq {c : ℕ → ℝ} {pF m mstar ħ : ℝ} (hp : pF ≠ 0) 
 
 /-- **First sound is a wave iff the liquid is stable against compression**: for a positive
 effective mass there are waves with a real frequency at `k ≠ 0` iff `F₀ ≥ -1`. -/
-theorem exists_isSoundWave_real_iff {c : ℕ → ℝ} {pF m mstar ħ k : ℝ} (hp : 0 < pF) (hħ : 0 < ħ)
+theorem exists_isSoundWave_real_iff {c : ℕ → ℝ} {pF m mstar ħ k : ℝ} (hp : pF ≠ 0) (hħ : ħ ≠ 0)
     (hm : 0 < m) (hms : 0 < mstar) (hk : k ≠ 0) :
     (∃ (ω : ℝ) (a b : ℂ), a ≠ 0 ∧ IsSoundWave (fermiNumberDensity pF ħ) m
         ((1 + c 0) / fermiDensityOfStates mstar pF ħ) k ω a b) ↔ -1 ≤ c 0 := by
-  have hn : 0 < fermiNumberDensity pF ħ := by
-    unfold fermiNumberDensity
-    positivity
-  have hN : 0 < fermiDensityOfStates mstar pF ħ := by
-    unfold fermiDensityOfStates
-    positivity
-  have hk2 : 0 < k ^ 2 := by positivity
-  simp only [exists_isSoundWave_iff hn.ne' hm.ne' hk]
+  have hn : fermiNumberDensity pF ħ ≠ 0 :=
+    div_ne_zero (pow_ne_zero 3 hp) (mul_ne_zero (by positivity) (pow_ne_zero 3 hħ))
+  simp only [exists_isSoundWave_iff hn hm.ne' hk]
   have e : fermiNumberDensity pF ħ * ((1 + c 0) / fermiDensityOfStates mstar pF ħ) / m * k ^ 2
-      = (1 + c 0) * (fermiNumberDensity pF ħ / fermiDensityOfStates mstar pF ħ / m * k ^ 2) := by
-    ring
-  have hpos : 0 < fermiNumberDensity pF ħ / fermiDensityOfStates mstar pF ħ / m * k ^ 2 :=
-    mul_pos (div_pos (div_pos hn hN) hm) hk2
+      = (1 + c 0) * (pF ^ 2 * k ^ 2 / (3 * mstar * m)) := by
+    unfold fermiNumberDensity fermiDensityOfStates
+    have := pi_pos.ne'
+    field_simp
+  have hpos : 0 < pF ^ 2 * k ^ 2 / (3 * mstar * m) := by positivity
   rw [e]
   constructor
   · rintro ⟨ω, h⟩

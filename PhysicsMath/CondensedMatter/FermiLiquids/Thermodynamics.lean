@@ -1,6 +1,5 @@
 module
 
-public import Mathlib.MeasureTheory.Integral.Prod
 public import PhysicsMath.CondensedMatter.Electrons.FreeElectronGas
 public import PhysicsMath.CondensedMatter.FermiLiquids.Stability
 
@@ -83,38 +82,16 @@ theorem sphereAverage_interaction {c : ℕ → ℝ} (hc : Summable fun l => |c l
     (sphereAverage fun n => interaction (legendreKernel c) u n) = c 0 * sphereAverage u := by
   obtain ⟨G, hG, -, hK⟩ := exists_continuous_interaction_eq (E := ℝ)
     (continuous_legendreKernel_on hc)
-  have hint : Integrable (Function.uncurry fun n m : Space3 => G (n ⬝ᵥ m) * u m)
-      ((sphereMeasure 3).prod (sphereMeasure 3)) := by
-    have hcont : Continuous fun p : Space3 × Space3 => G (p.1 ⬝ᵥ p.2) * u p.2 :=
-      (hG.comp (continuous_fst.dotProduct continuous_snd)).mul (hu.comp continuous_snd)
-    have hS := isCompact_setOf_dotProduct_self_eq_one (d := 3)
-    have h := hcont.continuousOn.integrableOn_compact
-      (μ := (sphereMeasure 3).prod (sphereMeasure 3)) (hS.prod hS)
-    rwa [IntegrableOn, Measure.restrict_eq_self_of_ae_mem] at h
-    have h1 := ae_dotProduct_self_eq_one (d := 3)
-    filter_upwards [Measure.quasiMeasurePreserving_fst.ae h1,
-      Measure.quasiMeasurePreserving_snd.ae h1] with p hp1 hp2 using ⟨hp1, hp2⟩
-  have hone : ∀ m : Space3, m ⬝ᵥ m = 1 →
-      ∫ n, G (n ⬝ᵥ m) * u m ∂sphereMeasure 3 = (4 * π) * c 0 * u m := by
-    intro m hm
-    have h : interaction G (fun _ => (1 : ℝ)) m = c 0 * 1 := by
-      rw [← hK _ _ hm, interaction_const hc 1 hm]
-    simp only [interaction, sphereAverage, smul_eq_mul, mul_one, dotProduct_comm m] at h
-    rw [integral_mul_const, ← h]
-    have := pi_pos
-    field_simp
-  have key : ∫ n, ∫ m, G (n ⬝ᵥ m) * u m ∂sphereMeasure 3 ∂sphereMeasure 3
-      = (4 * π) * c 0 * ∫ m, u m ∂sphereMeasure 3 := by
-    rw [integral_integral_swap hint, ← integral_const_mul]
-    exact integral_congr_ae ((ae_dotProduct_self_eq_one (d := 3)).mono fun m hm => hone m hm)
-  have e : (sphereAverage fun n => interaction (legendreKernel c) u n)
-      = sphereAverage fun n => interaction G u n :=
-    sphereAverage_congr fun n hn => hK u n hn
-  rw [e]
-  simp only [interaction, sphereAverage, smul_eq_mul]
-  rw [integral_const_mul, key]
-  have := pi_pos
-  field_simp
+  have hone : ∀ n : Space3, n ⬝ᵥ n = 1 → interaction G (fun _ => (1 : ℝ)) n = c 0 :=
+    fun n hn => by rw [← hK _ _ hn, interaction_const hc 1 hn, mul_one]
+  have e : ∫ n, (1 : ℝ) * interaction G u n ∂sphereMeasure 3
+      = c 0 * ∫ n, u n ∂sphereMeasure 3 := by
+    rw [integral_mul_interaction_comm hG continuous_const hu, ← integral_const_mul]
+    exact integral_congr_ae ((ae_dotProduct_self_eq_one (d := 3)).mono fun n hn => by
+      simp only [hone n hn, mul_comm])
+  simp only [one_mul] at e
+  rw [sphereAverage_congr fun n hn => hK u n hn, sphereAverage, sphereAverage, e, smul_eq_mul,
+    smul_eq_mul, mul_left_comm]
 
 /-- **Completing the square**: the energy in a field is that of the deformation
 `h/(1 + F₀)` plus the form of the difference. -/

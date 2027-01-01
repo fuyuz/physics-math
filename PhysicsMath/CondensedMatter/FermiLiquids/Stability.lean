@@ -1,5 +1,6 @@
 module
 
+public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.Topology.Algebra.InfiniteSum.Order
 public import PhysicsMath.Mathematics.LegendreGenerating
 public import PhysicsMath.Mathematics.SphereHarmonicExpansion
@@ -35,6 +36,7 @@ against every deformation iff `F_l > -(2l+1)` for all `l` (**Pomeranchuk's condi
 ## Main results
 - `interaction_sphericalHarmonic`: `F` acts on the degree `l` by the factor `F_l/(2l+1)`
 - `fermiForm_sphericalHarmonic`
+- `integral_mul_interaction_comm`: the interaction is a symmetric operator
 - `mul_average_sq_le_fermiForm`: a lower bound for every continuous deformation
 - `pomeranchuk`: **the form is positive for every continuous `u ≠ 0` iff `F_l > -(2l+1)`**
 - `exists_deformationEnergy_neg`: if a condition is violated, a harmonic lowers the energy
@@ -87,12 +89,7 @@ theorem sphereAverage_congr {g h : Space3 → E} (e : ∀ n : Space3, n ⬝ᵥ n
 
 theorem sphereAverage_const [CompleteSpace E] (v : E) : sphereAverage (fun _ => v) = v := by
   have h : (sphereMeasure 3).real univ = 4 * π := by
-    have h1 := integral_sphere_zonal (a := ![1, 0, 0]) (by simp [dotProduct, Fin.sum_univ_three])
-      (f := fun _ => 1) continuous_const
-    rw [integral_const, intervalIntegral.integral_const, smul_eq_mul, mul_one] at h1
-    rw [h1]
-    norm_num
-    ring
+    rw [measureReal_def, sphereMeasure_three_univ, ENNReal.toReal_ofReal (by positivity)]
   rw [sphereAverage, integral_const, h, inv_smul_smul₀ (by positivity)]
 
 theorem sphereAverage_nonneg {g : Space3 → ℝ} (h : ∀ n, 0 ≤ g n) : 0 ≤ sphereAverage g :=
@@ -134,6 +131,48 @@ theorem continuous_interaction {G : ℝ → ℝ} (hG : Continuous G) {u : Space3
   refine continuous_iff_continuousAt.2 fun n => ?_
   exact (continuousAt_integral_sphereMeasure (d := 3) (U := univ) isOpen_univ hc.continuousOn
     (x₀ := n) fun _ _ => mem_univ _).const_smul _
+
+/-- The interaction is a symmetric operator. -/
+theorem integral_mul_interaction_comm {G : ℝ → ℝ} (hG : Continuous G) {f g : Space3 → ℝ}
+    (hf : Continuous f) (hg : Continuous g) :
+    ∫ n, f n * interaction G g n ∂sphereMeasure 3
+      = ∫ n, g n * interaction G f n ∂sphereMeasure 3 := by
+  have hint : Integrable (Function.uncurry fun n m : Space3 => f n * (G (n ⬝ᵥ m) * g m))
+      ((sphereMeasure 3).prod (sphereMeasure 3)) := by
+    have hcont : Continuous fun p : Space3 × Space3 => f p.1 * (G (p.1 ⬝ᵥ p.2) * g p.2) :=
+      (hf.comp continuous_fst).mul
+        ((hG.comp (continuous_fst.dotProduct continuous_snd)).mul (hg.comp continuous_snd))
+    have hS := isCompact_setOf_dotProduct_self_eq_one (d := 3)
+    have h := hcont.continuousOn.integrableOn_compact
+      (μ := (sphereMeasure 3).prod (sphereMeasure 3)) (hS.prod hS)
+    rwa [IntegrableOn, Measure.restrict_eq_self_of_ae_mem] at h
+    have h1 := ae_dotProduct_self_eq_one (d := 3)
+    filter_upwards [Measure.quasiMeasurePreserving_fst.ae h1,
+      Measure.quasiMeasurePreserving_snd.ae h1] with p hp1 hp2 using ⟨hp1, hp2⟩
+  have e : ∀ f g : Space3 → ℝ, ∫ n, f n * interaction G g n ∂sphereMeasure 3
+      = (4 * π)⁻¹ * ∫ n, ∫ m, f n * (G (n ⬝ᵥ m) * g m) ∂sphereMeasure 3 ∂sphereMeasure 3 := by
+    intro f g
+    rw [← integral_const_mul]
+    refine integral_congr_ae (ae_of_all _ fun n => ?_)
+    simp only [interaction, sphereAverage, smul_eq_mul]
+    rw [integral_const_mul]
+    ring
+  rw [e, e, integral_integral_swap hint]
+  congr 1
+  refine integral_congr_ae (ae_of_all _ fun n => integral_congr_ae (ae_of_all _ fun m => ?_))
+  dsimp only
+  rw [dotProduct_comm m n]
+  ring
+
+/-- The interaction commutes with continuous linear maps of the values, for example with taking
+real and imaginary parts. -/
+theorem interaction_comp_continuousLinearMap {E' : Type*} [NormedAddCommGroup E']
+    [NormedSpace ℝ E'] [CompleteSpace E] [CompleteSpace E'] (L : E →L[ℝ] E') {G : ℝ → ℝ}
+    (hG : Continuous G) {u : Space3 → E} (hu : Continuous u) (n : Space3) :
+    interaction G (fun m => L (u m)) n = L (interaction G u n) := by
+  rw [interaction, interaction, sphereAverage, sphereAverage, map_smul,
+    ← L.integral_comp_comm (integrable_interaction_integrand hG hu n)]
+  simp only [map_smul]
 
 theorem continuous_legendreKernel_on {c : ℕ → ℝ} (hc : Summable fun l => |c l|) :
     ContinuousOn (legendreKernel c) (Icc (-1) 1) :=
@@ -368,6 +407,12 @@ theorem mul_average_sq_le_fermiForm {c : ℕ → ℝ} (hc : Summable fun l => |c
   rw [e1, e2, hf.1, hf.2, Finset.mul_sum]
   exact Finset.sum_le_sum fun l _ =>
     mul_le_mul_of_nonneg_right (hδ l) (sphereAverage_nonneg fun _ => sq_nonneg _)
+
+/-- If no factor `1 + F_l/(2l + 1)` is negative, then neither is the form. -/
+theorem fermiForm_nonneg {c : ℕ → ℝ} (hc : Summable fun l => |c l|)
+    (h : ∀ l : ℕ, 0 ≤ 1 + c l / (2 * l + 1)) {u : Space3 → ℝ} (hu : Continuous u) :
+    0 ≤ fermiForm (legendreKernel c) u := by
+  simpa using mul_average_sq_le_fermiForm hc h hu
 
 /-- Under Pomeranchuk's conditions the factors `1 + F_l/(2l + 1)` have a positive lower bound. -/
 theorem exists_pos_le_one_add {c : ℕ → ℝ} (hc : Summable fun l => |c l|)
