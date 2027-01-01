@@ -27,7 +27,7 @@ by its contravariant components.
 - `slash γ p`: `p̸ = γ^μ p_μ`
 
 ## Main results
-- `forall_sq_dirac_iff`: for `m ≠ 0`, `(α·p + β m)² = (|p|² + m²) 1` for all `p` holds exactly if
+- `forall_sq_dirac_iff`: for `M ≠ 0`, `(α·p + β M)² = (|p|² + M²) 1` for all `p` holds exactly if
   `α`, `β` form a Dirac family
 - `isDiracFamily_iff_isClifford`: the same in terms of the gamma matrices
 - `IsDiracFamily.trace_alpha`, `trace_beta`, `eigenvalue_of_mul_self`: traces vanish, eigenvalues
