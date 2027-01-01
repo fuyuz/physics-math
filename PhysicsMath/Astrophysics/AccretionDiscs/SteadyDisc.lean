@@ -22,7 +22,7 @@ The vanishing of the torque at the inner edge is a boundary condition (an input)
 ## Main results
 - `exists_accretionRate`: the mass flux of a steady disc is constant
 - `IsSteadyDisc.viscosity_mul_density`: **`ν σ = (Ṁ/3π)(1 - √(r₀/r))`**
-- `isSteadyDisc_of_viscosity`: such a disc exists for every viscosity `ν > 0`
+- `isSteadyDisc_of_viscosity`: such a disc exists for every viscosity `ν ≠ 0`
 - `IsSteadyDisc.viscousHeating_eq`: **the heat `(3 μ Ṁ/4π r³)(1 - √(r₀/r))`**
 - `IsSteadyDisc.luminosity`: **the disc radiates `μ Ṁ/(2 r₀)`**, half of the energy set free
 - `IsSteadyDisc.tendsto_heating_div_release`: far outside it radiates three times the energy that
@@ -125,10 +125,10 @@ theorem IsSteadyDisc.viscosity_mul_density (h : IsSteadyDisc μ r₀ Mdot ν σ 
   field_simp at e ⊢
   linear_combination e
 
-/-- **A steady disc exists for every viscosity** `ν > 0`, with the density that the theorem above
+/-- **A steady disc exists for every viscosity** `ν ≠ 0`, with the density that the theorem above
 requires. -/
 theorem isSteadyDisc_of_viscosity (hμ : 0 < μ) (hr₀ : 0 < r₀) (hM : Mdot ≠ 0)
-    (hν : ∀ r ∈ Ioi r₀, 0 < ν r) :
+    (hν : ∀ r ∈ Ioi r₀, ν r ≠ 0) :
     let σ := fun r => Mdot / (3 * π) * (1 - √(r₀ / r)) / ν r
     IsSteadyDisc μ r₀ Mdot ν σ (fun r => -Mdot / (2 * π * r * σ r)) := by
   intro σ
@@ -136,7 +136,7 @@ theorem isSteadyDisc_of_viscosity (hμ : 0 < μ) (hr₀ : 0 < r₀) (hM : Mdot �
   have hf : ∀ x ∈ Ioi r₀, √x * ν x * σ x = Mdot / (3 * π) * (√x - √r₀) := by
     intro x hx
     have hs : √x ≠ 0 := (sqrt_pos.2 (hpos x hx)).ne'
-    have hv := (hν x hx).ne'
+    have hv := hν x hx
     simp only [σ, sqrt_div hr₀.le]
     field_simp
   have hfe : ∀ x ∈ Ioi r₀, (fun y => √y * ν y * σ y)
@@ -161,7 +161,7 @@ theorem isSteadyDisc_of_viscosity (hμ : 0 < μ) (hr₀ : 0 < r₀) (hM : Mdot �
       rw [sqrt_lt' one_pos, one_pow, div_lt_one hr0]
       exact hr
     exact div_ne_zero (mul_ne_zero (div_ne_zero hM (by positivity)) (sub_pos.2 h1).ne')
-      (hν r hr).ne'
+      (hν r hr)
   have hd := solvesThinDisc_of_diffusion (T := univ) (ν := fun _ => ν) (σ := fun _ => σ) hμ
     isOpen_Ioi hpos (fun _ _ => hσ) (fun _ _ _ _ => differentiableAt_const _)
     (fun _ _ x hx => (hfd x hx).differentiableAt)
@@ -202,7 +202,7 @@ theorem isSteadyDisc_of_viscosity (hμ : 0 < μ) (hr₀ : 0 < r₀) (hM : Mdot �
       have := hc.tendsto.mono_left (nhdsWithin_le_nhds (s := Ioi r₀))
       simpa [div_self hr₀.ne'] using this
     refine hlim.congr' (eventually_nhdsWithin_of_forall fun r hr => ?_)
-    have := (hν r hr).ne'
+    have := hν r hr
     simp only [σ]
     field_simp
 
