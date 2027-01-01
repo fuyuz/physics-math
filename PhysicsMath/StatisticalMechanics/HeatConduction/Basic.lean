@@ -157,12 +157,6 @@ theorem force_eq_neg_mulVec (q : Fin N → ℝ) (i : Fin N) :
   rw [force, springMatrix_mulVec, wall_apply]
   ring
 
-/-- The energy `H = ∑ pᵢ²/2 + (k/2) ∑ₓ (q_{x+1} - qₓ)²`. -/
-noncomputable def energy (z : PhaseSpace N) : ℝ :=
-  ∑ i, z (.inr i) ^ 2 / 2
-    + S.stiffness / 2 * ∑ x ∈ range (N + 1),
-      (wall (z ∘ .inl) (x + 1) - wall (z ∘ .inl) x) ^ 2
-
 /-- The matrix of the drift: `q' = p`, `p' = -K q - γ p`. -/
 noncomputable def driftMatrix : Matrix (Fin N ⊕ Fin N) (Fin N ⊕ Fin N) ℝ :=
   fromBlocks 0 1 (-springMatrix N S.stiffness) (-diagonal S.friction)
