@@ -100,8 +100,13 @@ theorem tendsto_growing (hα : 0 < α) {s : ℝ} (hs : 0 < s) (x : ℝ) :
     (Real.rpow_pos_of_pos (Real.cosh_pos _) _)
 
 /-- The mode has a finite norm. -/
-theorem integrable_growing_sq {α s : ℝ} (hα : 0 < α) (hs : 0 < s) :
+theorem integrable_growing_sq {α s : ℝ} (hα : α ≠ 0) (hs : 0 < s) :
     Integrable fun x => (Real.cosh (α * x) ^ (-s)) ^ 2 := by
+  wlog h : 0 < α generalizing α
+  · simpa only [neg_mul, Real.cosh_neg] using
+      this (neg_ne_zero.2 hα) (neg_pos.2 (hα.lt_or_gt.resolve_right h))
+  clear hα
+  rename' h => hα
   have hc : Continuous fun x => (Real.cosh (α * x) ^ (-s)) ^ 2 :=
     ((Real.continuous_cosh.comp (continuous_const.mul continuous_id)).rpow_const
       fun _ => Or.inl (Real.cosh_pos _).ne').pow 2

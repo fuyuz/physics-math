@@ -385,17 +385,18 @@ theorem isQuasinormalFrequency_barrier_iff_of_le (hα : 0 < α) (hV0 : 0 < V₀)
   rw [e1, e2]
 
 /-- The quality factor of the slowest oscillations of a high barrier is `√(V₀/α² - 1/4)`. -/
-theorem qualityFactor_barrier (hα : 0 < α) (V₀ : ℝ) :
+theorem qualityFactor_barrier (α V₀ : ℝ) :
     qualityFactor (√(V₀ - α ^ 2 / 4) - I * α * (1 / 2)) = √(V₀ / α ^ 2 - 1 / 4) := by
   have h1 : (√(V₀ - α ^ 2 / 4) - I * α * (1 / 2) : ℂ).re = √(V₀ - α ^ 2 / 4) := by
     simp [mul_re]
   have h2 : (√(V₀ - α ^ 2 / 4) - I * α * (1 / 2) : ℂ).im = -(α / 2) := by
     simp [mul_im, div_eq_mul_inv]
-  have e : V₀ / α ^ 2 - 1 / 4 = (V₀ - α ^ 2 / 4) / α ^ 2 := by
-    have := hα.ne'
-    field_simp
-  rw [qualityFactor, h1, h2, abs_neg, abs_of_nonneg (Real.sqrt_nonneg _),
-    abs_of_pos (half_pos hα), mul_div_cancel₀ _ two_ne_zero, e,
-    Real.sqrt_div' _ (sq_nonneg α), Real.sqrt_sq hα.le]
+  have e : √(V₀ / α ^ 2 - 1 / 4) = √(V₀ - α ^ 2 / 4) / |α| := by
+    rcases eq_or_ne α 0 with rfl | hα
+    · norm_num [Real.sqrt_eq_zero_of_nonpos]
+    have e : V₀ / α ^ 2 - 1 / 4 = (V₀ - α ^ 2 / 4) / α ^ 2 := by field_simp
+    rw [e, Real.sqrt_div' _ (sq_nonneg α), Real.sqrt_sq_eq_abs]
+  rw [qualityFactor, h1, h2, abs_neg, abs_of_nonneg (Real.sqrt_nonneg _), abs_div, abs_two,
+    mul_div_cancel₀ _ two_ne_zero, e]
 
 end PhysicsMath.Relativity.BlackHoles

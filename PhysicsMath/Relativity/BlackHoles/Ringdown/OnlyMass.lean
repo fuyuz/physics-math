@@ -92,17 +92,16 @@ theorem isLineMode_ringPotential_mul (hrs : 0 < rs) (hk : 0 < k) (s l : ℕ)
   exact h.rescale hk.ne'
 
 /-- The quality factor of a mode does not depend on the mass. -/
-theorem qualityFactor_div (hk : 0 < k) (ω : ℂ) : qualityFactor (ω / k) = qualityFactor ω := by
-  rw [qualityFactor, qualityFactor, div_ofReal_re, div_ofReal_im, abs_div, abs_div,
-    abs_of_pos hk]
-  have := hk.ne'
+theorem qualityFactor_div (hk : k ≠ 0) (ω : ℂ) : qualityFactor (ω / k) = qualityFactor ω := by
+  rw [qualityFactor, qualityFactor, div_ofReal_re, div_ofReal_im, abs_div, abs_div]
+  have := abs_ne_zero.2 hk
   field_simp
 
 /-- **One frequency fixes the mass**: the same mode of two black holes, of radii `k r_s` and
 `k' r_s`, has the same real part only if `k = k'`; then also the same damping. -/
-theorem scale_eq_of_re_eq {k' : ℝ} (hk : 0 < k) (hk' : 0 < k') (hre : ω.re ≠ 0)
-    (h : (ω / k).re = (ω / k').re) : k = k' := by
-  rw [div_ofReal_re, div_ofReal_re, div_eq_div_iff hk.ne' hk'.ne'] at h
-  exact (mul_left_cancel₀ hre h).symm
+theorem scale_eq_of_re_eq {k' : ℝ} (hre : ω.re ≠ 0) (h : (ω / k).re = (ω / k').re) :
+    k = k' := by
+  rw [div_ofReal_re, div_ofReal_re, div_eq_mul_inv, div_eq_mul_inv] at h
+  exact inv_inj.1 (mul_left_cancel₀ hre h)
 
 end PhysicsMath.Relativity.BlackHoles
