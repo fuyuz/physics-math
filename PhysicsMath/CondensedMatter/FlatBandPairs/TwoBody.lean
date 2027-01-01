@@ -135,52 +135,67 @@ private theorem bandProjector_isHermitian (hA : ∀ s, IsStarProjection (A s))
 
 variable [DecidableEq α]
 
+/-- The two electrons of a pair state are in the same orbital `a`: the matrix `D`. -/
+private def sameOrbital : Matrix α (ι × α × α) ℂ :=
+  Matrix.of fun a p => if p.2.1 = a ∧ p.2.2 = a then 1 else 0
+
+omit [DecidableEq ι] in
+/-- The attraction is `-(U/N) D†D`. -/
+private theorem attraction_eq_conjTranspose_mul_self (U : ℝ) :
+    attraction (ι := ι) (α := α) U
+      = -(U / Fintype.card ι : ℂ) • ((sameOrbital (ι := ι))ᴴ * sameOrbital) := by
+  ext p p'
+  rw [Matrix.smul_apply, Matrix.mul_apply]
+  have e : ∀ a, sameOrbitalᴴ p a * sameOrbital a p'
+      = if a = p.2.1 then (if p.2.2 = p.2.1 ∧ p'.2.1 = p.2.1 ∧ p'.2.2 = p.2.1 then 1 else 0)
+        else 0 := by
+    intro a
+    simp only [sameOrbital, conjTranspose_apply, of_apply, apply_ite star, star_one, star_zero]
+    rcases eq_or_ne a p.2.1 with rfl | h
+    · rw [ite_eq_left rfl]
+      simp only [true_and, ite_and]
+      split_ifs <;> simp
+    · rw [ite_eq_right h, ite_eq_right fun h' => h h'.1.symm, zero_mul]
+  rw [sum_congr rfl fun a _ => e a, sum_ite_eq' univ p.2.1, ite_eq_left (mem_univ _)]
+  have iff : (p.2.1 = p.2.2 ∧ p'.2.1 = p'.2.2 ∧ p.2.1 = p'.2.1)
+      ↔ (p.2.2 = p.2.1 ∧ p'.2.1 = p.2.1 ∧ p'.2.2 = p.2.1) := by
+    constructor
+    · rintro ⟨h1, h2, h3⟩
+      exact ⟨h1.symm, h3.symm, h2.symm.trans h3.symm⟩
+    · rintro ⟨h1, h2, h3⟩
+      exact ⟨h1.symm, h2.trans h3.symm, h2.symm⟩
+  simp only [attraction, of_apply, if_congr iff rfl rfl, smul_eq_mul, mul_ite, mul_one,
+    mul_zero]
+
+/-- Projecting `D` onto the two bands gives `√N F`. -/
+private theorem sameOrbital_mul_bandProjector :
+    sameOrbital * bandProjector A B = ((√(Fintype.card ι) : ℝ) : ℂ) • pairFactor A B := by
+  ext a p
+  have c : ((√(Fintype.card ι) : ℝ) : ℂ) * (((√(Fintype.card ι))⁻¹ : ℝ) : ℂ) = 1 := by
+    have : 0 < Fintype.card ι := Fintype.card_pos_iff.2 ⟨p.1⟩
+    rw [← Complex.ofReal_mul, mul_inv_cancel₀, Complex.ofReal_one]
+    positivity
+  rw [Matrix.mul_apply, sum_eq_single (p.1, a, a)]
+  · simp only [sameOrbital, bandProjector, pairFactor, of_apply, and_self, ite_true, one_mul,
+      Matrix.smul_apply, smul_eq_mul, ← mul_assoc, c]
+  · intro q _ hq
+    by_cases h : q.2.1 = a ∧ q.2.2 = a
+    · have : q.1 ≠ p.1 := fun h' => hq (Prod.ext h' (Prod.ext h.1 h.2))
+      simp only [bandProjector, of_apply, ite_eq_right this, mul_zero]
+    · simp only [sameOrbital, of_apply, ite_eq_right h, zero_mul]
+  · simp
+
 /-- **The projected attraction is `-U F†F`.** -/
 theorem pairHamiltonian_eq (hA : ∀ s, IsStarProjection (A s))
     (hB : ∀ s, IsStarProjection (B s)) :
     pairHamiltonian U A B = -(U : ℂ) • ((pairFactor A B)ᴴ * pairFactor A B) := by
   set Pr := bandProjector A B with hPr
-  set D : Matrix α (ι × α × α) ℂ :=
-    Matrix.of fun a p => if p.2.1 = a ∧ p.2.2 = a then 1 else 0 with hD
+  set D : Matrix α (ι × α × α) ℂ := sameOrbital with hD
   set N : ℂ := (Fintype.card ι : ℂ) with hN
-  have V : attraction (ι := ι) (α := α) U = -(U / N) • (Dᴴ * D) := by
-    ext p p'
-    rw [Matrix.smul_apply, Matrix.mul_apply]
-    have e : ∀ a, Dᴴ p a * D a p'
-        = if a = p.2.1 then (if p.2.2 = p.2.1 ∧ p'.2.1 = p.2.1 ∧ p'.2.2 = p.2.1 then 1 else 0)
-          else 0 := by
-      intro a
-      simp only [hD, conjTranspose_apply, of_apply, apply_ite star, star_one, star_zero]
-      rcases eq_or_ne a p.2.1 with rfl | h
-      · rw [ite_eq_left rfl]
-        simp only [true_and, ite_and]
-        split_ifs <;> simp
-      · rw [ite_eq_right h, ite_eq_right fun h' => h h'.1.symm, zero_mul]
-    rw [sum_congr rfl fun a _ => e a, sum_ite_eq' univ p.2.1, ite_eq_left (mem_univ _)]
-    have iff : (p.2.1 = p.2.2 ∧ p'.2.1 = p'.2.2 ∧ p.2.1 = p'.2.1)
-        ↔ (p.2.2 = p.2.1 ∧ p'.2.1 = p.2.1 ∧ p'.2.2 = p.2.1) := by
-      constructor
-      · rintro ⟨h1, h2, h3⟩
-        exact ⟨h1.symm, h3.symm, h2.symm.trans h3.symm⟩
-      · rintro ⟨h1, h2, h3⟩
-        exact ⟨h1.symm, h2.trans h3.symm, h2.symm⟩
-    simp only [attraction, of_apply, if_congr iff rfl rfl, smul_eq_mul, mul_ite, mul_one,
-      mul_zero, hN]
-  have DP : D * Pr = (((√(Fintype.card ι)) : ℝ) : ℂ) • pairFactor A B := by
-    ext a p
-    have c : ((√(Fintype.card ι) : ℝ) : ℂ) * (((√(Fintype.card ι))⁻¹ : ℝ) : ℂ) = 1 := by
-      have : 0 < Fintype.card ι := Fintype.card_pos_iff.2 ⟨p.1⟩
-      rw [← Complex.ofReal_mul, mul_inv_cancel₀, Complex.ofReal_one]
-      positivity
-    rw [Matrix.mul_apply, sum_eq_single (p.1, a, a)]
-    · simp only [hD, hPr, bandProjector, pairFactor, of_apply, and_self, ite_true, one_mul,
-        Matrix.smul_apply, smul_eq_mul, ← mul_assoc, c]
-    · intro q _ hq
-      by_cases h : q.2.1 = a ∧ q.2.2 = a
-      · have : q.1 ≠ p.1 := fun h' => hq (Prod.ext h' (Prod.ext h.1 h.2))
-        simp only [hPr, bandProjector, of_apply, ite_eq_right this, mul_zero]
-      · simp only [hD, of_apply, ite_eq_right h, zero_mul]
-    · simp
+  have V : attraction (ι := ι) (α := α) U = -(U / N) • (Dᴴ * D) :=
+    attraction_eq_conjTranspose_mul_self U
+  have DP : D * Pr = (((√(Fintype.card ι)) : ℝ) : ℂ) • pairFactor A B :=
+    sameOrbital_mul_bandProjector
   have PD : Pr * Dᴴ = (D * Pr)ᴴ := by
     rw [conjTranspose_mul, (bandProjector_isHermitian hA hB).eq]
   have e : pairHamiltonian U A B = -(U / N) • ((D * Pr)ᴴ * (D * Pr)) := by
