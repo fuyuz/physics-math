@@ -119,9 +119,10 @@ private theorem IsInfraredSafe.eq_two (hO : IsInfraredSafe O) {p q r : Momentum}
   exact congrArg O (Multiset.pair_comm _ _)
 
 /-- **For a safe and continuous observable the three-parton value tends to the two-parton value**:
-on the momenta with total momentum zero and total energy `E`, `O{p₁, p₂, p₃} - O{p₃, -p₃}` is
-small if `p₃` has almost the energy `E/2`, that is `x₃ → 1`, where the distribution diverges.
-Continuity is needed only away from the configuration in which all momenta vanish. -/
+on the momenta with total momentum zero and total energy `E`, `O{p, q, r} - O{r, -r}` is small if
+`r` has almost the energy `E/2`, that is if its fraction of the energy tends to one. The
+distribution diverges where this happens to the quark or to the antiquark, and `r` may be either
+of them. Continuity is needed only away from the configuration in which all momenta vanish. -/
 theorem IsInfraredSafe.two_parton_limit (hO : IsInfraredSafe O)
     (hc : ContinuousOn (fun p : Momentum × Momentum × Momentum => O {p.1, p.2.1, p.2.2}) {0}ᶜ)
     {E ε : ℝ} (hE : 0 < E) (hε : 0 < ε) :
@@ -129,8 +130,6 @@ theorem IsInfraredSafe.two_parton_limit (hO : IsInfraredSafe O)
       |O {p, q, r} - O {r, -r}| < ε := by
   set K : Set (Momentum × Momentum × Momentum) :=
     {x | x.1 + x.2.1 + x.2.2 = 0 ∧ ‖x.1‖ + ‖x.2.1‖ + ‖x.2.2‖ = E ∧ E / 4 ≤ ‖x.2.2‖} with hK
-  obtain ⟨g, hg⟩ : ∃ g : Momentum × Momentum × Momentum → ℝ, ∀ x,
-      g x = O {x.1, x.2.1, x.2.2} - O {x.2.2, -x.2.2} := ⟨_, fun _ => rfl⟩
   have hKc : IsCompact K := by
     refine (isCompact_closedBall (0 : Momentum × Momentum × Momentum) E).of_isClosed_subset ?_ ?_
     · simp only [hK, ofPred_and]
@@ -161,44 +160,28 @@ theorem IsInfraredSafe.two_parton_limit (hO : IsInfraredSafe O)
   have hthree : ContinuousOn
       (fun x : Momentum × Momentum × Momentum => O {x.1, x.2.1, x.2.2}) K :=
     hc.mono fun x hx h => hr0 x hx (by rw [mem_singleton_iff.1 h]; rfl)
-  have hgc : ContinuousOn g K := (hthree.sub htwo).congr fun x _ => hg x
-  obtain ⟨S, hS⟩ : ∃ S : Set (Momentum × Momentum × Momentum),
-      S = K ∩ (fun x => |g x|) ⁻¹' Ici ε := ⟨_, rfl⟩
-  have hSK : S ⊆ K := hS ▸ inter_subset_left
+  have hgc : ContinuousOn (fun x : Momentum × Momentum × Momentum =>
+      O {x.1, x.2.1, x.2.2} - O {x.2.2, -x.2.2}) K := hthree.sub htwo
+  -- the events in `K` for which the two values differ by at least `ε`
+  set S := K ∩ (fun x : Momentum × Momentum × Momentum =>
+    |O {x.1, x.2.1, x.2.2} - O {x.2.2, -x.2.2}|) ⁻¹' Ici ε with hS
   have hSc : IsCompact S := hKc.of_isClosed_subset
-    (hS ▸ hgc.abs.preimage_isClosed_of_isClosed hKc.isClosed isClosed_Ici) hSK
-  -- in `S` the third momentum stays away from `E/2`
-  have hlt : ∀ x ∈ S, ‖x.2.2‖ < E / 2 := by
-    intro x hx
-    have hxK : x ∈ K := hSK hx
-    obtain ⟨h1, h2, -⟩ := id hxK
+    (hgc.abs.preimage_isClosed_of_isClosed hKc.isClosed isClosed_Ici) inter_subset_left
+  -- in them the third momentum stays away from `E/2`
+  have hlt : ∀ x ∈ S, 0 < E / 2 - ‖x.2.2‖ := by
+    rintro x ⟨⟨h1, h2, -⟩, h5⟩
     have h3 : ‖x.2.2‖ ≤ ‖x.1‖ + ‖x.2.1‖ := by
       rw [eq_neg_of_add_eq_zero_right h1, norm_neg]
       exact norm_add_le _ _
-    refine lt_of_le_of_ne (by linarith) fun h => ?_
-    have h4 : g x = 0 := (hg x).trans (sub_eq_zero.2 (hO.eq_two h1 (by linarith)))
-    have h5 : ε ≤ |g x| := (hS.le hx).2
-    rw [h4, abs_zero] at h5
+    refine sub_pos.2 (lt_of_le_of_ne (by linarith) fun h => ?_)
+    rw [mem_preimage, hO.eq_two h1 (by linarith), sub_self, abs_zero, mem_Ici] at h5
     exact hε.not_ge h5
-  have : ∃ δ > 0, δ ≤ E / 4 ∧ ∀ x ∈ S, δ ≤ E / 2 - ‖x.2.2‖ := by
-    rcases S.eq_empty_or_nonempty with h | h
-    · exact ⟨E / 4, by linarith, le_rfl, by simp [h]⟩
-    obtain ⟨y, hy, hmax⟩ := hSc.exists_isMaxOn h
-      (f := fun x : Momentum × Momentum × Momentum => ‖x.2.2‖) (by fun_prop)
-    have h1 := hlt y hy
-    refine ⟨min (E / 4) (E / 2 - ‖y.2.2‖), lt_min (by linarith) (by linarith),
-      min_le_left _ _, fun x hx => (min_le_right _ _).trans ?_⟩
-    have := hmax hx
-    dsimp only [mem_ofPred_eq] at this
-    linarith
-  obtain ⟨δ, hδ, hδE, h⟩ := this
-  refine ⟨δ, hδ, fun p q r h0 hsum hclose => not_le.1 fun hge => ?_⟩
-  have hr4 : E / 4 ≤ ‖r‖ := by linarith
-  have hmemK : (p, q, r) ∈ K := ⟨h0, hsum, hr4⟩
-  have hge' : ε ≤ |g (p, q, r)| := by rwa [hg]
-  have hmem : (p, q, r) ∈ S := hS ▸ mem_inter hmemK hge'
-  have hfar : δ ≤ E / 2 - ‖r‖ := h (p, q, r) hmem
-  linarith
+  obtain ⟨δ, hδ, h⟩ := hSc.exists_forall_le'
+    (f := fun x : Momentum × Momentum × Momentum => E / 2 - ‖x.2.2‖) (by fun_prop) hlt
+  refine ⟨min δ (E / 4), lt_min hδ (by linarith), fun p q r h0 hsum hclose => not_le.1 fun hge => ?_⟩
+  have hr4 : E / 4 ≤ ‖r‖ := by linarith [min_le_right δ (E / 4)]
+  have hfar : δ ≤ E / 2 - ‖r‖ := h (p, q, r) ⟨⟨h0, hsum, hr4⟩, hge⟩
+  linarith [min_le_left δ (E / 4)]
 
 /-- Thrust of three momenta is continuous where they do not all vanish. -/
 theorem continuousOn_thrust_three :

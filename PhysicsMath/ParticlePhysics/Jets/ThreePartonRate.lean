@@ -324,14 +324,6 @@ private theorem isDecayRate₃_cut {s κ Γ : ℝ} (hs : 0 < s) (hκ : 0 ≤ κ)
   rw [e] at key
   exact key.iff_eq
 
-theorem measurable_vectorPoles : Measurable vectorPoles := by
-  unfold vectorPoles
-  fun_prop
-
-theorem measurable_scalarPoles : Measurable scalarPoles := by
-  unfold scalarPoles
-  fun_prop
-
 theorem vectorPoles_nonneg {x : ℝ × ℝ} (hx : x ∈ partonTriangle) : 0 ≤ vectorPoles x := by
   obtain ⟨h1, h2, -⟩ := mem_partonTriangle.1 hx
   exact div_nonneg (by positivity) (mul_nonneg (sub_nonneg.2 h1) (sub_nonneg.2 h2))

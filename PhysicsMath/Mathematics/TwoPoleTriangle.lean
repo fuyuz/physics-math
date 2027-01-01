@@ -19,6 +19,7 @@ cut. Pure mathematics; no physical assumption is used.
 - `hasDerivAt_vectorCut_one_sub`, `hasDerivAt_scalarCut_one_sub`
 - `tendsto_vectorThrust_one`, `tendsto_scalarThrust_one`
 - `tendsto_vectorCut_sub_logs`: `2 ln² y + 3 ln y + 5/2 - π²/3 + o(1)`
+- `tendsto_vectorCut_atTop`: it grows without bound
 -/
 
 @[expose] public section
@@ -82,6 +83,14 @@ theorem integrableOn_vectorPoles {y : ℝ} (hy : 0 < y) :
 theorem integrableOn_scalarPoles {y : ℝ} (hy : 0 < y) :
     IntegrableOn scalarPoles (cutTriangle y) :=
   integrableOn_cutTriangle_div (p := fun x => (2 - x.1 - x.2) ^ 2) (by fun_prop) hy
+
+theorem measurable_vectorPoles : Measurable vectorPoles := by
+  unfold vectorPoles
+  fun_prop
+
+theorem measurable_scalarPoles : Measurable scalarPoles := by
+  unfold scalarPoles
+  fun_prop
 
 /-- The integral over the cut triangle as two integrals one after the other. -/
 theorem setIntegral_cutTriangle {f : ℝ × ℝ → ℝ} {y : ℝ} (hy : y ≤ 1 / 3)
@@ -478,6 +487,18 @@ theorem tendsto_vectorCut_sub_logs :
   have h1 : 1 - 2 * y ≠ 0 := by linarith [hy.2]
   have h2 : 1 - y ≠ 0 := by linarith [hy.2]
   rw [vectorCut, log_div hy.1.ne' h1, log_div hy.1.ne' h2]
+  ring
+
+/-- The integral of the vector shape over the cut triangle grows without bound as the cut is
+removed. -/
+theorem tendsto_vectorCut_atTop : Tendsto vectorCut (𝓝[>] 0) atTop := by
+  have hl : Tendsto (fun y => -log y) (𝓝[>] (0 : ℝ)) atTop :=
+    tendsto_neg_atBot_atTop.comp tendsto_log_nhdsGT_zero
+  have h1 : Tendsto (fun y => -log y * (2 * -log y - 3)) (𝓝[>] (0 : ℝ)) atTop :=
+    hl.atTop_mul_atTop₀ (tendsto_atTop_add_const_right _ _ (hl.const_mul_atTop two_pos))
+  have h2 := (h1.atTop_add (tendsto_const_nhds (x := 5 / 2 - π ^ 2 / 3))).atTop_add
+    tendsto_vectorCut_sub_logs
+  refine h2.congr fun y => ?_
   ring
 
 end PhysicsMath.Mathematics
