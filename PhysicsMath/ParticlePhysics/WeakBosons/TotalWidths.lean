@@ -12,9 +12,9 @@ widths of one neutrino and of one charged lepton,
 `Γ_ν/Γ_ℓ = 2/(1 + (1 - 4 sin²θ_W)²)`,
 
 Fermi's constant and the mass of the Z boson cancel. The number of light neutrinos is the measured
-invisible width divided by `Γ_ν`; the comparison with the measurement is not made here. For three
-families without the top quark, massless fermions and three colours, the total width of the W boson
-is `9 Γ(W → ℓν)` if the mixing matrix is unitary.
+invisible width divided by `Γ_ν`; the comparison with the measurement is in
+`Examples/MeasuredNumbers.lean`. For three families without the top quark, massless fermions and
+three colours, the total width of the W boson is `9 Γ(W → ℓν)` if the mixing matrix is unitary.
 
 ## Physical assumptions
 The golden rule; the free Dirac equation for the fermions, taken without mass; the amplitudes of

@@ -183,7 +183,8 @@ theorem fromBlocks_congr (m : Matrix κ l ℂ) {M : Matrix l l ℂ} (hM : Mᵀ =
     Matrix.mul_neg, h₁, h₂, add_neg_cancel, neg_zero]
 
 /-- **The light masses**: `-m M⁻¹ mᵀ` is symmetric, so it has a factorization `U diag(d) Uᵀ` with
-a unitary `U` and masses `d ≥ 0`. -/
+a unitary `U` and masses `d ≥ 0`. This is of interest for an invertible `M`; for others `M⁻¹` is `0`
+by convention. -/
 theorem exists_lightMasses (m : Matrix κ l ℂ) {M : Matrix l l ℂ} (hM : Mᵀ = M) :
     ∃ (U : Matrix κ κ ℂ) (d : κ → ℝ), U ∈ unitaryGroup κ ℂ ∧ (∀ i, 0 ≤ d i) ∧
       -(m * M⁻¹ * mᵀ) = U * diagonal (fun i => (d i : ℂ)) * Uᵀ := by
