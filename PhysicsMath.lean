@@ -1170,6 +1170,7 @@ public import PhysicsMath.Mathematics.CosCoshBounds
 public import PhysicsMath.Mathematics.CosSinCombination
 public import PhysicsMath.Mathematics.CoshCosRemainder
 public import PhysicsMath.Mathematics.CosineCompleteness
+public import PhysicsMath.Mathematics.CosineDeficit
 public import PhysicsMath.Mathematics.CosineFrullani
 public import PhysicsMath.Mathematics.CosineIntegralBound
 public import PhysicsMath.Mathematics.CosineInversion
@@ -1603,6 +1604,7 @@ public import PhysicsMath.Mathematics.PiecewiseAffinePath
 public import PhysicsMath.Mathematics.PiecewiseGluing
 public import PhysicsMath.Mathematics.Pinsker
 public import PhysicsMath.Mathematics.PiolaIdentity
+public import PhysicsMath.Mathematics.PiolaTransforms
 public import PhysicsMath.Mathematics.PlanarContours
 public import PhysicsMath.Mathematics.PlanarExponential
 public import PhysicsMath.Mathematics.PlanarFill
@@ -1616,6 +1618,7 @@ public import PhysicsMath.Mathematics.PlaneEmbedding
 public import PhysicsMath.Mathematics.PlaneFourier
 public import PhysicsMath.Mathematics.PlaneKernel
 public import PhysicsMath.Mathematics.PlaneRadialIntegrals
+public import PhysicsMath.Mathematics.PlaneRealParts
 public import PhysicsMath.Mathematics.PlaneWaveDerivatives
 public import PhysicsMath.Mathematics.PointwiseErgodic
 public import PhysicsMath.Mathematics.PoissonAverage
@@ -1702,6 +1705,7 @@ public import PhysicsMath.Mathematics.RadialIntegrals
 public import PhysicsMath.Mathematics.RadialLaplacian
 public import PhysicsMath.Mathematics.RadialLaplacianPointwise
 public import PhysicsMath.Mathematics.RadialLintegralThree
+public import PhysicsMath.Mathematics.RadialMaps
 public import PhysicsMath.Mathematics.RadialMotion
 public import PhysicsMath.Mathematics.RadialNormThree
 public import PhysicsMath.Mathematics.RadialRetraction
@@ -1893,6 +1897,7 @@ public import PhysicsMath.Mathematics.TreeFunction
 public import PhysicsMath.Mathematics.TriangleFourier
 public import PhysicsMath.Mathematics.TriangularBarrierIntegral
 public import PhysicsMath.Mathematics.TridiagonalMatrices
+public import PhysicsMath.Mathematics.TrigOfSquare
 public import PhysicsMath.Mathematics.TrigTaylor
 public import PhysicsMath.Mathematics.TwistedWirtinger
 public import PhysicsMath.Mathematics.TwoCentreIntegral
@@ -2022,6 +2027,10 @@ public import PhysicsMath.Optics.Layers.Films
 public import PhysicsMath.Optics.Layers.Gap
 public import PhysicsMath.Optics.Layers.Mirrors
 public import PhysicsMath.Optics.Layers.Reflection
+public import PhysicsMath.Optics.Metamaterials.FineLayers
+public import PhysicsMath.Optics.Metamaterials.Hyperbolic
+public import PhysicsMath.Optics.Metamaterials.NegativeIndex
+public import PhysicsMath.Optics.Metamaterials.SplitRings
 public import PhysicsMath.Optics.NegativeRefraction.Basic
 public import PhysicsMath.Optics.NegativeRefraction.Interface
 public import PhysicsMath.Optics.NegativeRefraction.Slab
@@ -2066,6 +2075,13 @@ public import PhysicsMath.Optics.SurfaceWaves.IonicSurface
 public import PhysicsMath.Optics.SurfaceWaves.MetalReflection
 public import PhysicsMath.Optics.SurfaceWaves.Plasmon
 public import PhysicsMath.Optics.SurfaceWaves.Polariton
+public import PhysicsMath.Optics.TransformationOptics.Bandwidth
+public import PhysicsMath.Optics.TransformationOptics.Cloak
+public import PhysicsMath.Optics.TransformationOptics.Conduction
+public import PhysicsMath.Optics.TransformationOptics.ExpandedCloak
+public import PhysicsMath.Optics.TransformationOptics.NearCloak
+public import PhysicsMath.Optics.TransformationOptics.Transformation
+public import PhysicsMath.Optics.TransformationOptics.UniaxialWave
 public import PhysicsMath.ParticlePhysics.Anomalies.Charge
 public import PhysicsMath.ParticlePhysics.Anomalies.Examples.Independence
 public import PhysicsMath.ParticlePhysics.Anomalies.Examples.StandardModel

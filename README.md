@@ -106,6 +106,7 @@ The goal is to start from as few physical assumptions as possible and to derive 
 | Free quantum fields in a given external field that depends on time, or in front of a given moving mirror; the particles do not act back on the field or the mirror (inputs). For the black hole also that the radial motion alone matters, that nothing is scattered outside the horizon, and that the relation found for late times may be used at all times | Particles out of the vacuum: a change of the frequency of a mode from `ω₁` to `ω₂` in one direction creates at most `(ω₁ − ω₂)²/(4ω₁ω₂)` quanta, the value of a sudden change; a constant electric field creates a pair in a mode with the probability `e^(−π(m² + k_⊥²)/eE)` (Sauter, Schwinger), hence `(eE)²/(4π³) e^(−πm²/eE)` pairs per volume and time, less than every power of the field; Klein's paradox at a potential step for the equations of Dirac and of Klein and Gordon; electrons in graphene cross a potential wall at normal incidence without reflection; the radiation of a moving mirror (Fulling and Davies), Planck's spectrum for an exponential trajectory, and for light from a body that falls into a black hole the exponential relation that leads to Hawking's temperature |
 | Maxwell's equations with the averaged charges and currents of neutral molecules | Polarization and magnetization, the macroscopic Maxwell equations |
 | Maxwell's equations in matter with a linear response, `D = εE` and `B = μH`, and Ohm's law in conductors | The conditions at an interface, a dielectric sphere in a field, the skin effect and Joule heat; laws of reflection and refraction, Fresnel's formulas, Brewster's angle, total reflection |
+| Maxwell's equations in matter with constants that vary in space and differ with the direction; rings with a slit and thin wires as an effective medium (inputs that describe the material) | A deformation of space is a material; a shell that hides what is inside for every incident field (Pendry, Schurig and Smith; the existence of such a field, not its uniqueness), perfect at one frequency only for a passive material without losses; for static currents a shell that hides any constant conductivity up to `2ρ²/(1-ρ²)`; rings with negative permeability, and waves with the energy against the wave vector together with wires; fine layers of a metal and an insulator, in which waves of any wave number along the layers run |
 | Maxwell's equations between perfectly conducting walls or in a dielectric slab without losses; for a general line its description by a voltage and a current (inputs that describe the system) | The longitudinal fields determine a wave in a tube; the modes of a rectangular waveguide and that there are no other cutoffs, energy that moves with the group velocity, no purely transverse wave without an inner conductor; modes of a box; a coaxial cable obeys the equations of a line, Heaviside's condition for signals that keep their form, reflection at a resistance; the number of modes that a slab guides, always at least one |
 | Maxwell's equations with a given charge or current of bounded extent (an input that describes the source) | The potential as a sum of multipoles with a bound of the remainder, force and torque in an external field, the magnetic moment of a current; the far field and the power of a monochromatic source, dipoles and quadrupoles as its leading terms; the half-wave antenna with a radiation resistance of about `73 Ω` |
 | Maxwell's equations with a given stationary current: a smooth one of bounded extent, or thin wires as an idealization (inputs that describe the system) | The law of Biot and Savart as the only field that vanishes far away, Ampère's law; straight wires and the forces between them, loops, Helmholtz's pair, solenoids; the symmetric, positive definite matrix of inductances and the energy; Neumann's formula, action and reaction of closed wires; distant currents couple like dipoles |
@@ -495,13 +496,15 @@ PhysicsMath/
 │   ├── Interference/                two beams, gratings, partial coherence
 │   ├── Lasers/                      Einstein's coefficients, threshold, photon statistics, Lorenz, superradiance
 │   ├── Layers/                      thin films, mirrors and crystals made of layers
+│   ├── Metamaterials/               rings with a slit, negative index, fine layers, hyperbolic dispersion
 │   ├── NegativeRefraction/          media with negative constants, the flat lens
 │   ├── NonlinearOptics/             second harmonic, parametric amplification, solitons, collapse of beams
 │   ├── Polarization/                Jones vectors, Stokes' parameters, wave plates, partially polarized light
 │   ├── QuantumOptics/               coherent and squeezed states, photon statistics, beam splitters, Jaynes–Cummings
 │   ├── Rays/                        ray equation, Fermat, eikonal, fish-eye, Luneburg's lens, graded-index fibres
 │   ├── SmallParticles/              Rayleigh and Thomson scattering, bound charge, dilute gas
-│   └── SurfaceWaves/                light bound to a surface, plasmons of surfaces, films and balls
+│   ├── SurfaceWaves/                light bound to a surface, plasmons of surfaces, films and balls
+│   └── TransformationOptics/        deformations of space as materials, cloaks and their limits
 ├── ParticlePhysics/
 │   ├── Anomalies/                   hypercharges and electric charges of a generation of fermions
 │   ├── Axions/                      the vacuum angle, Peccei and Quinn, the axion in the universe and in a magnetic field
@@ -700,7 +703,7 @@ Planned fields are included. A directory is created when its first file is writt
 | `Elasticity/` | Elastic bodies |
 | `FluidDynamics/` | Fluid dynamics |
 | `Electromagnetism/` | Electromagnetism |
-| `Optics/` | `Interfaces/`, `Layers/`, `Interference/`, `Diffraction/`, `Beams/`, `Lasers/`, `QuantumOptics/`, `DickeModel/`, `SmallParticles/`, `SurfaceWaves/`, `Polarization/`, `Crystals/`, `Rays/`, `NonlinearOptics/`, `NegativeRefraction/` |
+| `Optics/` | `Interfaces/`, `Layers/`, `Interference/`, `Diffraction/`, `Beams/`, `Lasers/`, `QuantumOptics/`, `DickeModel/`, `SmallParticles/`, `SurfaceWaves/`, `Polarization/`, `Crystals/`, `Rays/`, `NonlinearOptics/`, `NegativeRefraction/`, `Metamaterials/`, `TransformationOptics/` |
 | `Thermodynamics/` | Thermodynamics |
 | `StatisticalMechanics/` | Statistical mechanics |
 | `Relativity/` | `Special/`, `Dynamics/`, `General/`, `BlackHoles/`, `ClassicalTests/`, `GravitationalWaves/`, `CosmicStrings/`, `Cosmology/` |

@@ -38,6 +38,8 @@ Status: **done** (on `main`), **in progress**, **next**, **later**, **open** (no
 | Light in crystals and nonlinear media: refraction at the surface of a crystal, the solid angle in Pancharatnam's phase, conical diffraction of a beam, caustics and the error of the eikonal to all orders, the equations of the amplitudes from Maxwell's equations, several solitons, existence of solutions for beams, an example that collapses and the critical power, dispersion and losses of media with negative constants | later |
 | Surface waves of light: the condition for a wave bound to a plane surface and its uniqueness, plasmons of a surface, a film and a small ball, the surface wave of an ionic crystal, total reflection by a metal without friction | done |
 | Surface waves of light: losses, coupling through a prism (Otto, Kretschmann), completeness of the modes of a ball and its field with retardation (Mie), nonlocal response | later |
+| Metamaterials: Maxwell's equations under a deformation of space, the cloak for all incident fields, its limit to one frequency, cloaks that are almost perfect for static currents, rings with a slit, negative constants from rings and wires, the limit of fine layers, hyperbolic dispersion | done |
+| Metamaterials: uniqueness of the field in a cloak and sources inside it, losses and the bandwidth of approximate cloaks, almost perfect cloaks for waves and for contents that vary in space, the interaction of the rings, the convergence of the fields in fine layers | later |
 | Special relativity, relativistic particles | done |
 | Canonical distribution, two-level system | done |
 | Thermodynamics: engines, entropy, equilibrium, potentials | done |
