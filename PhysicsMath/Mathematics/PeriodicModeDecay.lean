@@ -93,6 +93,50 @@ theorem integral_normSq_eq (h : IsPeriodicMode ℓ s k M lam u v) :
     (Continuous.intervalIntegrable (by fun_prop) _ _), intervalIntegral.integral_const_mul] at h1
   exact eq_neg_of_add_eq_zero_left h1
 
+private theorem re_integral_mul_sq {m : ℝ → ℝ} {f : ℝ → ℂ} {a b : ℝ} (hm : Continuous m)
+    (hf : Continuous f) : (∫ x in a..b, m x * f x ^ 2).re
+      = (∫ x in a..b, m x * (f x).re ^ 2) - ∫ x in a..b, m x * (f x).im ^ 2 := by
+  rw [← reCLM_apply, ← reCLM.intervalIntegral_comp_comm
+      (Continuous.intervalIntegrable (by fun_prop) _ _),
+    ← intervalIntegral.integral_sub (Continuous.intervalIntegrable (by fun_prop) _ _)
+      (Continuous.intervalIntegrable (by fun_prop) _ _)]
+  congr 1
+  funext x
+  rw [reCLM_apply, re_ofReal_mul, pow_two, mul_re]
+  ring
+
+private theorem integral_mul_normSq {m : ℝ → ℝ} {f : ℝ → ℂ} {a b : ℝ} (hm : Continuous m)
+    (hf : Continuous f) : ∫ x in a..b, m x * normSq (f x)
+      = (∫ x in a..b, m x * (f x).re ^ 2) + ∫ x in a..b, m x * (f x).im ^ 2 := by
+  rw [← intervalIntegral.integral_add (Continuous.intervalIntegrable (by fun_prop) _ _)
+    (Continuous.intervalIntegrable (by fun_prop) _ _)]
+  congr 1
+  funext x
+  rw [normSq_apply]
+  ring
+
+/-- **A mode with an exponent that is not real does not lie on a line** through the origin. -/
+theorem not_forall_im_mul_eq_zero (h : IsPeriodicMode ℓ s k M lam u v) (him : lam.im ≠ 0)
+    {ω : ℂ} (hω : ω ≠ 0) : ¬∀ x, (ω * u x).im = 0 := by
+  intro hu0
+  have hv0 : ∀ x, (ω * v x).im = 0 := fun x => by
+    have h1 := ((imCLM.hasFDerivAt.comp_hasDerivAt x ((h.hasDerivAt_u x).const_mul ω))).unique
+      ((hasDerivAt_const x (0 : ℝ)).congr_of_eventuallyEq (.of_forall hu0))
+    rw [imCLM_apply, mul_left_comm, im_ofReal_mul] at h1
+    exact (mul_eq_zero.1 h1).resolve_left (h.speed_pos x).ne'
+  refine h.ne_zero (funext fun x => ?_)
+  have h1 := ((imCLM.hasFDerivAt.comp_hasDerivAt x ((h.hasDerivAt_v x).const_mul ω))).unique
+    ((hasDerivAt_const x (0 : ℝ)).congr_of_eventuallyEq (.of_forall hv0))
+  have h2 : ω * (-(s * (k x * v x)) + lam * (M x * u x))
+      = ((-(s * k x) : ℝ) : ℂ) * (ω * v x) + M x * (lam * (ω * u x)) := by
+    push_cast
+    ring
+  rw [h2, imCLM_apply, add_im, im_ofReal_mul, im_ofReal_mul, hv0, mul_zero, zero_add, mul_im lam,
+    hu0, mul_zero, zero_add] at h1
+  have h3 := (mul_eq_zero.1 ((mul_eq_zero.1 h1).resolve_left (h.weight_pos x).ne')).resolve_left
+    him
+  exact (mul_eq_zero.1 (Complex.ext h3 (hu0 x) : ω * u x = 0)).resolve_left hω
+
 /-- **The bound for the decay**: `27 ≤ -Re λ ∫ k` for every mode with an exponent that is not real
 and a weight with the integral `1`. -/
 theorem twentySeven_le (h : IsPeriodicMode ℓ s k M lam u v) (him : lam.im ≠ 0)
@@ -132,22 +176,6 @@ theorem twentySeven_le (h : IsPeriodicMode ℓ s k M lam u v) (him : lam.im ≠ 
     simp only [normSq_mul, hωn, one_mul]
     exact h.integral_normSq_eq
   -- the moments in terms of the coordinates
-  have hsq : ∀ {m : ℝ → ℝ} {f : ℝ → ℂ}, Continuous m → Continuous f →
-      (∫ x in 0..ℓ, m x * f x ^ 2).re
-        = (∫ x in 0..ℓ, m x * (f x).re ^ 2) - ∫ x in 0..ℓ, m x * (f x).im ^ 2 := fun hm hf => by
-    rw [hre (by fun_prop), ← intervalIntegral.integral_sub (hi (by fun_prop)) (hi (by fun_prop))]
-    congr 1
-    funext x
-    rw [re_ofReal_mul, pow_two, mul_re]
-    ring
-  have hns : ∀ {m : ℝ → ℝ} {f : ℝ → ℂ}, Continuous m → Continuous f →
-      ∫ x in 0..ℓ, m x * normSq (f x)
-        = (∫ x in 0..ℓ, m x * (f x).re ^ 2) + ∫ x in 0..ℓ, m x * (f x).im ^ 2 := fun hm hf => by
-    rw [← intervalIntegral.integral_add (hi (by fun_prop)) (hi (by fun_prop))]
-    congr 1
-    funext x
-    rw [normSq_apply]
-    ring
   have e0 := congrArg re h0
   have e0' := congrArg im h0
   have e1 := congrArg re h1
@@ -155,10 +183,10 @@ theorem twentySeven_le (h : IsPeriodicMode ℓ s k M lam u v) (him : lam.im ≠ 
   have e2 := congrArg re h2
   rw [hre (by fun_prop), zero_re] at e0
   rw [him' (by fun_prop), zero_im] at e0'
-  rw [hsq hM (by fun_prop), ofReal_re] at e1
+  rw [re_integral_mul_sq hM (by fun_prop), ofReal_re] at e1
   rw [him' (by fun_prop), ofReal_im] at e1'
-  rw [re_mul_ofReal, neg_re, hsq hk (by fun_prop), ← e1] at e2
-  rw [hns hM (by fun_prop), hns hk (by fun_prop)] at h3
+  rw [re_mul_ofReal, neg_re, re_integral_mul_sq hk (by fun_prop), ← e1] at e2
+  rw [integral_mul_normSq hM (by fun_prop), integral_mul_normSq hk (by fun_prop)] at h3
   simp only [re_ofReal_mul, im_ofReal_mul] at e0 e0' e1'
   have hXY : ∫ x in 0..ℓ, M x * ((ω * u x).re * (ω * u x).im) = 0 := by
     have e : ∀ x, M x * ((ω * u x) ^ 2).im = 2 * (M x * ((ω * u x).re * (ω * u x).im)) :=
@@ -185,22 +213,7 @@ theorem twentySeven_le (h : IsPeriodicMode ℓ s k M lam u v) (him : lam.im ≠ 
       rw [hxy]
       exact pow_eq_zero_iff two_ne_zero |>.1 (le_antisymm
         (nonpos_of_mul_nonpos_right h6 (h.weight_pos y)) (sq_nonneg _))
-    have h6 : ∀ x, (ω * v x).im = 0 := fun x => by
-      have h7 := (hdY x).unique ((hasDerivAt_const x (0 : ℝ)).congr_of_eventuallyEq
-        (.of_forall h5))
-      exact (mul_eq_zero.1 h7).resolve_left (h.speed_pos x).ne'
-    refine h.ne_zero (funext fun x => ?_)
-    have h7 := ((imCLM.hasFDerivAt.comp_hasDerivAt x ((h.hasDerivAt_v x).const_mul ω))).unique
-      ((hasDerivAt_const x (0 : ℝ)).congr_of_eventuallyEq (.of_forall h6))
-    have h8 : ω * (-(s * (k x * v x)) + lam * (M x * u x))
-        = ((-(s * k x) : ℝ) : ℂ) * (ω * v x) + M x * (lam * (ω * u x)) := by
-      push_cast
-      ring
-    rw [h8, imCLM_apply, add_im, im_ofReal_mul, im_ofReal_mul, h6, mul_zero, zero_add, mul_im lam,
-      h5, mul_zero, zero_add] at h7
-    have h9 := (mul_eq_zero.1 ((mul_eq_zero.1 h7).resolve_left (h.weight_pos x).ne')).resolve_left
-      him
-    exact (mul_eq_zero.1 (Complex.ext h9 (h5 x) : ω * u x = 0)).resolve_left hω0
+    exact h.not_forall_im_mul_eq_zero him hω0 h5
   have hX : 0 < ∫ x in 0..ℓ, M x * (ω * u x).re ^ 2 := by linarith
   have h4 := fiftyFour_le_rayleigh_add_mul_integral h.length_pos.le hk h.speed_pos hM
     (fun x => (h.weight_pos x).le) hM1 hdX hdY (by fun_prop) (by fun_prop)
