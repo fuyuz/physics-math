@@ -533,6 +533,40 @@ namespace IsStationaryMoments
 
 variable {C : Matrix (Fin N ⊕ Fin N) (Fin N ⊕ Fin N) ℝ}
 
+/-- `N = M C_eq - C` solves `A N + N Aᵀ + D = 0` with the source
+`2γᵢ (M - θᵢ) + 4λ (M - ⟨pᵢ²⟩)`. -/
+theorem balance_sub_equilibrium (h : S.IsStationaryMoments C) (M : ℝ) :
+    S.momentMatrix * (M • equilibriumMoments N S.stiffness - C)
+      + (M • equilibriumMoments N S.stiffness - C) * S.momentMatrixᵀ
+      + diagonal (Sum.elim 0 fun i => 2 * S.friction i * (M - S.temperature i)
+        + 4 * S.rate * (M - C (.inr i) (.inr i))) = 0 := by
+  set S' : Chain N := { S with temperature := fun _ => M } with hS'
+  have hq := (isStationaryMoments_equilibrium (S := S') (T := M) fun _ _ => rfl).balance
+  have hA : S'.momentMatrix = S.momentMatrix := rfl
+  have hk : S'.stiffness = S.stiffness := rfl
+  rw [hA, hk] at hq
+  have hsrc : diagonal (Sum.elim 0 fun i => 2 * S.friction i * (M - S.temperature i)
+        + 4 * S.rate * (M - C (.inr i) (.inr i)))
+      = S'.momentSource (M • equilibriumMoments N S.stiffness) - S.momentSource C := by
+    rw [momentSource, momentSource, diagonal_sub]
+    refine congrArg diagonal (funext fun a => ?_)
+    rcases a with i | i
+    · simp
+    have hE : equilibriumMoments N S.stiffness (.inr i) (.inr i) = 1 := by
+      simp [equilibriumMoments]
+    simp only [hS', Sum.elim_inr, Matrix.smul_apply, hE, smul_eq_mul, mul_one]
+    ring
+  have e : S.momentMatrix * (M • equilibriumMoments N S.stiffness - C)
+        + (M • equilibriumMoments N S.stiffness - C) * S.momentMatrixᵀ
+        + (S'.momentSource (M • equilibriumMoments N S.stiffness) - S.momentSource C)
+      = (S.momentMatrix * (M • equilibriumMoments N S.stiffness)
+          + M • equilibriumMoments N S.stiffness * S.momentMatrixᵀ
+          + S'.momentSource (M • equilibriumMoments N S.stiffness))
+        - (S.momentMatrix * C + C * S.momentMatrixᵀ + S.momentSource C) := by
+    rw [Matrix.mul_sub, Matrix.sub_mul]
+    abel
+  rw [hsrc, e, hq, h.balance, sub_zero]
+
 /-- The maximum principle with a sign: `s (M C_eq - C) ≥ 0` if `s (M - θᵢ) ≥ 0` at all baths. -/
 private theorem posSemidef_smul_sub (h : S.IsStationaryMoments C) (h1 : S.HasFirstBath) {s M : ℝ}
     (hs : s * s = 1) (hM : ∀ i, 0 < S.friction i → 0 ≤ s * (M - S.temperature i)) :
@@ -572,32 +606,16 @@ private theorem posSemidef_smul_sub (h : S.IsStationaryMoments C) (h1 : S.HasFir
       · exact hd0 i
   have hnsymm : n.IsSymm := (((equilibriumMoments_isSymm N _).smul M').sub h.isSymm).smul s
   have heq : S.momentMatrix * n + n * S.momentMatrixᵀ + diagonal (Sum.elim 0 d) = 0 := by
-    have hq := (isStationaryMoments_equilibrium (S := { S with temperature := fun _ => M' })
-      (T := M') fun _ _ => rfl).balance
     have hsrc : diagonal (Sum.elim 0 d)
-        = s • (({ S with temperature := fun _ => M' } : Chain N).momentSource
-          (M' • equilibriumMoments N S.stiffness) - S.momentSource C) := by
-      rw [momentSource, momentSource, diagonal_sub, ← diagonal_smul]
-      congr 1
-      funext a
+        = s • diagonal (Sum.elim (0 : Fin N → ℝ) fun i => 2 * S.friction i * (M' - S.temperature i)
+          + 4 * S.rate * (M' - C (.inr i) (.inr i))) := by
+      rw [← diagonal_smul]
+      refine congrArg diagonal (funext fun a => ?_)
       rcases a with i | i
       · simp
-      simp only [hd, Pi.smul_apply, Sum.elim_inr, Matrix.smul_apply, hE, smul_eq_mul, mul_one]
-      ring
-    have hA : ({ S with temperature := fun _ => M' } : Chain N).momentMatrix = S.momentMatrix := rfl
-    rw [hA] at hq
-    have hb := h.balance
-    have e : S.momentMatrix * n + n * S.momentMatrixᵀ + diagonal (Sum.elim 0 d)
-        = s • ((S.momentMatrix * (M' • equilibriumMoments N S.stiffness)
-            + M' • equilibriumMoments N S.stiffness * S.momentMatrixᵀ
-            + ({ S with temperature := fun _ => M' } : Chain N).momentSource
-              (M' • equilibriumMoments N S.stiffness))
-          - (S.momentMatrix * C + C * S.momentMatrixᵀ + S.momentSource C)) := by
-      rw [hn, hsrc, Matrix.mul_smul, Matrix.smul_mul, ← smul_add, ← smul_add, Matrix.mul_sub,
-        Matrix.sub_mul]
-      congr 1
-      abel
-    rw [e, hq, hb, sub_zero, smul_zero]
+      simp [hd]
+    rw [hsrc, hn, Matrix.mul_smul, Matrix.smul_mul, ← smul_add, ← smul_add,
+      h.balance_sub_equilibrium, smul_zero]
   have hpsd : n.PosSemidef := posSemidef_of_momentMatrix h1 hnsymm hD heq
   suffices s * M' = s * M by
     have hMeq : M' = M := by
