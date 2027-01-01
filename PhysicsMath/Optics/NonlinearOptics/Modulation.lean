@@ -8,7 +8,7 @@ public import PhysicsMath.Optics.NonlinearOptics.Schrodinger
 For `σ = 1` the constant wave `√P e^{iPz}` is unstable: a modulation of frequency `Ω` grows as
 `e^{gz}` with `g² = (Ω²/4)(4P - Ω²)`, the fastest at `Ω² = 2P` with `g = P`. The Peregrine
 solution rises from the constant wave to three times its amplitude and vanishes again. For `σ = -1`
-the linearized modes stay bounded, and there are dark solitons.
+and `P ≥ 0` the linearized modes with `Ω ≠ 0` stay bounded, and there are dark solitons.
 
 ## Physical assumptions
 Those of `Schrodinger.lean`. Stability is that of the **linearized** equation.
@@ -120,7 +120,8 @@ theorem growthRate_sq_le (P Ω : ℝ) :
   ring
 
 /-- **Stability for `σ = -1`**: the amplitudes of a solution `u = a(z) cos Ωt`,
-`v = b(z) cos Ωt` satisfy `(Ω² + 4P) a² + Ω² b² = const`. -/
+`v = b(z) cos Ωt` satisfy `(Ω² + 4P) a² + Ω² b² = const`. For `P ≥ 0` and `Ω ≠ 0` this bounds
+both. -/
 theorem linearized_mode_invariant {P Ω : ℝ} {a b : ℝ → ℝ} (ha : Differentiable ℝ a)
     (hb : Differentiable ℝ b)
     (h : IsLinearizedNLS (-1) P (fun z t => a z * Real.cos (Ω * t))
