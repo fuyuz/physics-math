@@ -26,16 +26,19 @@ Pure analysis; no physical assumption is used.
 @[expose] public section
 
 open MeasureTheory
+open scoped ContDiff
 
 namespace PhysicsMath.Mathematics
 
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
 /-- The partial derivative with respect to the first variable. -/
-noncomputable def fstDeriv (f : ℝ × ℝ → ℝ) (p : ℝ × ℝ) : ℝ := fderiv ℝ f p (1, 0)
+noncomputable def fstDeriv (f : ℝ × ℝ → E) (p : ℝ × ℝ) : E := fderiv ℝ f p (1, 0)
 
 /-- The partial derivative with respect to the second variable. -/
-noncomputable def sndDeriv (f : ℝ × ℝ → ℝ) (p : ℝ × ℝ) : ℝ := fderiv ℝ f p (0, 1)
+noncomputable def sndDeriv (f : ℝ × ℝ → E) (p : ℝ × ℝ) : E := fderiv ℝ f p (0, 1)
 
-variable {f : ℝ × ℝ → ℝ} {n : ℕ}
+variable {f : ℝ × ℝ → E} {n : ℕ∞ω}
 
 theorem contDiff_fstDeriv (hf : ContDiff ℝ (n + 1) f) : ContDiff ℝ n (fstDeriv f) :=
   (hf.fderiv_right le_rfl).clm_apply contDiff_const
@@ -61,13 +64,13 @@ theorem fderiv_apply_eq_partial (f : ℝ × ℝ → ℝ) (p v : ℝ × ℝ) :
 
 /-- The first partial derivative is the derivative in the first variable with the second one
 held fixed. -/
-theorem fstDeriv_eq_of_hasDerivAt {p : ℝ × ℝ} {d : ℝ} (hf : DifferentiableAt ℝ f p)
+theorem fstDeriv_eq_of_hasDerivAt {p : ℝ × ℝ} {d : E} (hf : DifferentiableAt ℝ f p)
     (hd : HasDerivAt (fun s => f (s, p.2)) d p.1) : fstDeriv f p = d :=
   (hasDerivAt_fstDeriv hf).unique hd
 
 /-- The second partial derivative is the derivative in the second variable with the first one
 held fixed. -/
-theorem sndDeriv_eq_of_hasDerivAt {p : ℝ × ℝ} {d : ℝ} (hf : DifferentiableAt ℝ f p)
+theorem sndDeriv_eq_of_hasDerivAt {p : ℝ × ℝ} {d : E} (hf : DifferentiableAt ℝ f p)
     (hd : HasDerivAt (fun y => f (p.1, y)) d p.2) : sndDeriv f p = d :=
   (hasDerivAt_sndDeriv hf).unique hd
 
@@ -87,7 +90,7 @@ theorem fstDeriv_sndDeriv_comm (hf : ContDiff ℝ 2 f) :
   exact (hf.contDiffAt.isSymmSndFDerivAt (by simp)).eq _ _
 
 /-- The derivatives of a slice are the partial derivatives. -/
-theorem iteratedDeriv_slice (hf : ContDiff ℝ n f) (t : ℝ) :
+theorem iteratedDeriv_slice {n : ℕ} (hf : ContDiff ℝ n f) (t : ℝ) :
     iteratedDeriv n (fun y => f (t, y)) = fun y => sndDeriv^[n] f (t, y) := by
   induction n generalizing f with
   | zero => simp
@@ -101,8 +104,7 @@ theorem iteratedDeriv_slice (hf : ContDiff ℝ n f) (t : ℝ) :
 values in any normed space: the derivative `Dt` in the first variable, the mixed derivative `M`,
 which is the derivative of `Dt` in the second variable and of the derivative in the second variable
 in the first one, and their continuity. -/
-theorem exists_mixed_deriv_of_contDiff_two {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {A : ℝ → ℝ → E} (hA : ContDiff ℝ 2 (Function.uncurry A)) :
+theorem exists_mixed_deriv_of_contDiff_two {A : ℝ → ℝ → E} (hA : ContDiff ℝ 2 (Function.uncurry A)) :
     ∃ Dt M : ℝ × ℝ → E, Continuous Dt ∧ Continuous M
       ∧ Continuous (fun p : ℝ × ℝ => deriv (A p.1) p.2)
       ∧ (∀ s x, HasDerivAt (fun s => A s x) (Dt (s, x)) s)
@@ -142,8 +144,7 @@ theorem exists_mixed_deriv_of_contDiff_two {E : Type*} [NormedAddCommGroup E] [N
 
 /-- Differentiation under an interval integral of a function that is continuous in the variable of
 integration, with a jointly continuous derivative in the parameter. -/
-theorem hasDerivAt_intervalIntegral_of_continuous {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] {F F' : ℝ → ℝ → E} {a b : ℝ}
+theorem hasDerivAt_intervalIntegral_of_continuous {F F' : ℝ → ℝ → E} {a b : ℝ}
     (hF : ∀ s, Continuous (F s)) (hF' : Continuous (Function.uncurry F'))
     (hd : ∀ s x, HasDerivAt (fun s => F s x) (F' s x) s) (t : ℝ) :
     HasDerivAt (fun s => ∫ x in a..b, F s x) (∫ x in a..b, F' t x) t := by

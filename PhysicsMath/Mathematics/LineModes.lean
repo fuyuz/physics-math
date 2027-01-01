@@ -163,19 +163,19 @@ theorem isPotentialWave (h : IsLineMode V ω χ χ') (hV : Continuous V) :
   have hec : ContDiff ℝ 2 e :=
     ((contDiff_const.mul ofRealCLM.contDiff).neg).cexp
   have prod : ∀ (a : ℂ) (f : ℝ → ℂ) (t x : ℝ) (f' : ℂ), HasDerivAt f f' x →
-      waveDt (fun p : ℝ × ℝ => a * e p.1 * f p.2) (t, x) = a * (-(I * ω) * e t) * f x
-        ∧ waveDx (fun p : ℝ × ℝ => a * e p.1 * f p.2) (t, x) = a * e t * f' := by
+      fstDeriv (fun p : ℝ × ℝ => a * e p.1 * f p.2) (t, x) = a * (-(I * ω) * e t) * f x
+        ∧ sndDeriv (fun p : ℝ × ℝ => a * e p.1 * f p.2) (t, x) = a * e t * f' := by
     intro a f t x f' hf
     have hd : DifferentiableAt ℝ (fun p : ℝ × ℝ => a * e p.1 * f p.2) (t, x) :=
       (((de t).differentiableAt.comp (t, x) differentiableAt_fst).const_mul a).mul
         (hf.differentiableAt.comp (t, x) differentiableAt_snd)
-    exact ⟨(hasDerivAt_waveDt hd).unique (((de t).const_mul a).mul_const (f x)),
-      (hasDerivAt_waveDx hd).unique (hf.const_mul (a * e t))⟩
-  have e1 : waveDt (fun p : ℝ × ℝ => 1 * e p.1 * χ p.2)
+    exact ⟨(hasDerivAt_fstDeriv hd).unique (((de t).const_mul a).mul_const (f x)),
+      (hasDerivAt_sndDeriv hd).unique (hf.const_mul (a * e t))⟩
+  have e1 : fstDeriv (fun p : ℝ × ℝ => 1 * e p.1 * χ p.2)
       = fun p => -(I * ω) * e p.1 * χ p.2 := funext fun p => by
     rw [(prod 1 χ p.1 p.2 _ (h.hasDerivAt _)).1]
     ring
-  have e2 : waveDx (fun p : ℝ × ℝ => 1 * e p.1 * χ p.2)
+  have e2 : sndDeriv (fun p : ℝ × ℝ => 1 * e p.1 * χ p.2)
       = fun p => 1 * e p.1 * χ' p.2 := funext fun p => (prod 1 χ p.1 p.2 _ (h.hasDerivAt _)).2
   have e0 : (fun p : ℝ × ℝ => exp (-(I * ω * p.1)) * χ p.2)
       = fun p : ℝ × ℝ => 1 * e p.1 * χ p.2 := funext fun p => by rw [one_mul]

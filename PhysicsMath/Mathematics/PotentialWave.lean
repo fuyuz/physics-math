@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.PlaneDerivatives
 public import Mathlib.Analysis.Calculus.ContDiff.Comp
 public import Mathlib.Analysis.Calculus.ContDiff.Operations
 public import Mathlib.Analysis.Calculus.Deriv.Comp
@@ -19,7 +20,7 @@ public import PhysicsMath.Mathematics.LeibnizRule
 `∂_t² u - ∂_x² u + V(x) u = 0`. Pure analysis; no physical assumption is used.
 
 ## Main definitions
-- `IsPotentialWave V u`: a `C²` solution
+- `IsPotentialWave V u`: a `C²` solution; `∂_t` and `∂_x` are `fstDeriv` and `sndDeriv`
 - `waveEnergy V u t`: `½ ∫ ((∂_t u)² + (∂_x u)² + V u²) dx`
 - `HasCompactData u R`: `u` and `∂_t u` vanish at `t = 0` outside `[-R, R]`
 
@@ -42,91 +43,55 @@ namespace PhysicsMath.Mathematics
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-/-- The derivative `∂_t u` of a function of `(t, x)`. -/
-noncomputable def waveDt (u : ℝ × ℝ → E) (p : ℝ × ℝ) : E := fderiv ℝ u p (1, 0)
-
-/-- The derivative `∂_x u` of a function of `(t, x)`. -/
-noncomputable def waveDx (u : ℝ × ℝ → E) (p : ℝ × ℝ) : E := fderiv ℝ u p (0, 1)
-
 /-- A twice continuously differentiable solution of `∂_t² u - ∂_x² u + V(x) u = 0`. -/
 structure IsPotentialWave (V : ℝ → ℝ) (u : ℝ × ℝ → E) : Prop where
   /-- The solution is `C²`. -/
   contDiff : ContDiff ℝ 2 u
   /-- The wave equation. -/
-  equation : ∀ p, waveDt (waveDt u) p - waveDx (waveDx u) p + V p.2 • u p = 0
+  equation : ∀ p, fstDeriv (fstDeriv u) p - sndDeriv (sndDeriv u) p + V p.2 • u p = 0
 
 variable {u : ℝ × ℝ → E} {V : ℝ → ℝ} {n : ℕ∞ω}
-
-theorem contDiff_waveDt (hu : ContDiff ℝ (n + 1) u) : ContDiff ℝ n (waveDt u) :=
-  (hu.fderiv_right le_rfl).clm_apply contDiff_const
-
-theorem contDiff_waveDx (hu : ContDiff ℝ (n + 1) u) : ContDiff ℝ n (waveDx u) :=
-  (hu.fderiv_right le_rfl).clm_apply contDiff_const
-
-theorem hasDerivAt_waveDt {t x : ℝ} (hu : DifferentiableAt ℝ u (t, x)) :
-    HasDerivAt (fun s => u (s, x)) (waveDt u (t, x)) t :=
-  hu.hasFDerivAt.comp_hasDerivAt (f := fun s => (s, x)) t
-    ((hasDerivAt_id t).prodMk (hasDerivAt_const t x))
-
-theorem hasDerivAt_waveDx {t x : ℝ} (hu : DifferentiableAt ℝ u (t, x)) :
-    HasDerivAt (fun y => u (t, y)) (waveDx u (t, x)) x :=
-  hu.hasFDerivAt.comp_hasDerivAt (f := fun y => (t, y)) x
-    ((hasDerivAt_const x t).prodMk (hasDerivAt_id x))
-
-/-- The mixed derivatives of a `C²` function agree. -/
-theorem waveDx_waveDt (hu : ContDiff ℝ 2 u) (p : ℝ × ℝ) :
-    waveDx (waveDt u) p = waveDt (waveDx u) p := by
-  have hd : DifferentiableAt ℝ (fderiv ℝ u) p :=
-    ((hu.fderiv_right (m := 1) (by norm_num)).differentiable one_ne_zero) p
-  have e : ∀ v w : ℝ × ℝ, fderiv ℝ (fun q => fderiv ℝ u q v) p w
-      = fderiv ℝ (fderiv ℝ u) p w v := fun v w => by
-    rw [fderiv_clm_apply hd (differentiableAt_const v)]
-    simp
-  have hs : IsSymmSndFDerivAt ℝ u p := hu.contDiffAt.isSymmSndFDerivAt (by simp)
-  change fderiv ℝ (fun q => fderiv ℝ u q (1, 0)) p (0, 1)
-    = fderiv ℝ (fun q => fderiv ℝ u q (0, 1)) p (1, 0)
-  rw [e, e]
-  exact hs _ _
 
 /-- A continuous linear map sends solutions to solutions. -/
 theorem IsPotentialWave.clm_comp {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
     (hu : IsPotentialWave V u) (L : E →L[ℝ] F) : IsPotentialWave V fun p => L (u p) := by
-  have h1 : ContDiff ℝ 1 (waveDt u) := contDiff_waveDt (n := 1) hu.contDiff
-  have h2 : ContDiff ℝ 1 (waveDx u) := contDiff_waveDx (n := 1) hu.contDiff
+  have h1 : ContDiff ℝ 1 (fstDeriv u) := contDiff_fstDeriv (n := 1) hu.contDiff
+  have h2 : ContDiff ℝ 1 (sndDeriv u) := contDiff_sndDeriv (n := 1) hu.contDiff
   have key : ∀ (f : ℝ × ℝ → E), Differentiable ℝ f → ∀ p v,
       fderiv ℝ (fun q => L (f q)) p v = L (fderiv ℝ f p v) := fun f hf p v => by
     have := (L.hasFDerivAt.comp p (hf p).hasFDerivAt).fderiv
     rw [show (fun q => L (f q)) = L ∘ f from rfl, this]
     rfl
   have hd := hu.contDiff.differentiable two_ne_zero
-  have et : waveDt (fun p => L (u p)) = fun p => L (waveDt u p) := funext fun p => key u hd p _
-  have ex : waveDx (fun p => L (u p)) = fun p => L (waveDx u p) := funext fun p => key u hd p _
+  have et : fstDeriv (fun p => L (u p)) = fun p => L (fstDeriv u p) := funext fun p => key u hd p _
+  have ex : sndDeriv (fun p => L (u p)) = fun p => L (sndDeriv u p) := funext fun p => key u hd p _
   refine ⟨L.contDiff.comp hu.contDiff, fun p => ?_⟩
-  have a : waveDt (fun q => L (waveDt u q)) p = L (waveDt (waveDt u) p) :=
+  have a : fstDeriv (fun q => L (fstDeriv u q)) p = L (fstDeriv (fstDeriv u) p) :=
     key _ (h1.differentiable one_ne_zero) p _
-  have b : waveDx (fun q => L (waveDx u q)) p = L (waveDx (waveDx u) p) :=
+  have b : sndDeriv (fun q => L (sndDeriv u q)) p = L (sndDeriv (sndDeriv u) p) :=
     key _ (h2.differentiable one_ne_zero) p _
   rw [et, ex, a, b, ← map_sub, ← map_smul, ← map_add, hu.equation p, map_zero]
 
 /-- The time derivative of a `C³` solution is a solution. -/
 theorem IsPotentialWave.timeDeriv (hu : IsPotentialWave V u) (h3 : ContDiff ℝ 3 u) :
-    IsPotentialWave V (waveDt u) := by
-  have ht : ContDiff ℝ 2 (waveDt u) := contDiff_waveDt (n := 2) h3
-  have hx : ContDiff ℝ 2 (waveDx u) := contDiff_waveDx (n := 2) h3
-  have htt : ContDiff ℝ 1 (waveDt (waveDt u)) := contDiff_waveDt (n := 1) ht
-  have hxx : ContDiff ℝ 1 (waveDx (waveDx u)) := contDiff_waveDx (n := 1) hx
+    IsPotentialWave V (fstDeriv u) := by
+  have ht : ContDiff ℝ 2 (fstDeriv u) := contDiff_fstDeriv (n := 2) h3
+  have hx : ContDiff ℝ 2 (sndDeriv u) := contDiff_sndDeriv (n := 2) h3
+  have htt : ContDiff ℝ 1 (fstDeriv (fstDeriv u)) := contDiff_fstDeriv (n := 1) ht
+  have hxx : ContDiff ℝ 1 (sndDeriv (sndDeriv u)) := contDiff_sndDeriv (n := 1) hx
   refine ⟨ht, fun p => ?_⟩
   obtain ⟨t, x⟩ := p
-  have hxt : waveDx (waveDt u) = waveDt (waveDx u) := funext (waveDx_waveDt hu.contDiff)
-  have e : waveDx (waveDx (waveDt u)) (t, x) = waveDt (waveDx (waveDx u)) (t, x) := by
+  have hxt : sndDeriv (fstDeriv u) = fstDeriv (sndDeriv u) :=
+    (fstDeriv_sndDeriv_comm hu.contDiff).symm
+  have e : sndDeriv (sndDeriv (fstDeriv u)) (t, x) = fstDeriv (sndDeriv (sndDeriv u)) (t, x) := by
     rw [hxt]
-    exact waveDx_waveDt hx (t, x)
-  have h1 := ((hasDerivAt_waveDt ((htt.differentiable one_ne_zero) (t, x))).sub
-    (hasDerivAt_waveDt ((hxx.differentiable one_ne_zero) (t, x)))).add
-    ((hasDerivAt_waveDt ((hu.contDiff.differentiable two_ne_zero) (t, x))).const_smul (V x))
+    exact congrFun (fstDeriv_sndDeriv_comm hx).symm (t, x)
+  have h1 := ((hasDerivAt_fstDeriv ((htt.differentiable one_ne_zero) (t, x))).sub
+    (hasDerivAt_fstDeriv ((hxx.differentiable one_ne_zero) (t, x)))).add
+    ((hasDerivAt_fstDeriv ((hu.contDiff.differentiable two_ne_zero) (t, x))).const_smul (V x))
   rw [e]
   refine h1.unique ?_
-  have z : ((fun s => waveDt (waveDt u) (s, x)) - fun s => waveDx (waveDx u) (s, x))
+  have z : ((fun s => fstDeriv (fstDeriv u) (s, x)) - fun s => sndDeriv (sndDeriv u) (s, x))
       + V x • (fun s => u (s, x)) = fun _ => (0 : E) := funext fun s => hu.equation (s, x)
   rw [z]
   exact hasDerivAt_const t (0 : E)
@@ -134,7 +99,7 @@ theorem IsPotentialWave.timeDeriv (hu : IsPotentialWave V u) (h3 : ContDiff ℝ 
 /-- The time reversal of a solution. -/
 theorem IsPotentialWave.timeReversal (hu : IsPotentialWave V u) :
     IsPotentialWave V (fun p => u (-p.1, p.2))
-      ∧ ∀ p, waveDt (fun p => u (-p.1, p.2)) p = -waveDt u (-p.1, p.2) := by
+      ∧ ∀ p, fstDeriv (fun p => u (-p.1, p.2)) p = -fstDeriv u (-p.1, p.2) := by
   set R : ℝ × ℝ →L[ℝ] ℝ × ℝ :=
     (-ContinuousLinearMap.fst ℝ ℝ ℝ).prod (ContinuousLinearMap.snd ℝ ℝ ℝ) with hR
   have key : ∀ (f : ℝ × ℝ → E), Differentiable ℝ f → ∀ p v,
@@ -145,20 +110,20 @@ theorem IsPotentialWave.timeReversal (hu : IsPotentialWave V u) :
   have R1 : R (1, 0) = -(1, 0) := by simp [hR]
   have R2 : R (0, 1) = (0, 1) := by simp [hR]
   have hd := hu.contDiff.differentiable two_ne_zero
-  have h1 : Differentiable ℝ (waveDt u) :=
-    (contDiff_waveDt (n := 1) hu.contDiff).differentiable one_ne_zero
-  have h2 : Differentiable ℝ (waveDx u) :=
-    (contDiff_waveDx (n := 1) hu.contDiff).differentiable one_ne_zero
-  have et : waveDt (fun q => u (R q)) = fun q => -waveDt u (R q) := funext fun p => by
-    rw [waveDt, key u hd, R1, map_neg, waveDt]
-  have ex : waveDx (fun q => u (R q)) = fun q => waveDx u (R q) := funext fun p => by
-    rw [waveDx, key u hd, R2, waveDx]
-  change IsPotentialWave V (fun p => u (R p)) ∧ ∀ p, waveDt (fun p => u (R p)) p = -waveDt u (R p)
+  have h1 : Differentiable ℝ (fstDeriv u) :=
+    (contDiff_fstDeriv (n := 1) hu.contDiff).differentiable one_ne_zero
+  have h2 : Differentiable ℝ (sndDeriv u) :=
+    (contDiff_sndDeriv (n := 1) hu.contDiff).differentiable one_ne_zero
+  have et : fstDeriv (fun q => u (R q)) = fun q => -fstDeriv u (R q) := funext fun p => by
+    rw [fstDeriv, key u hd, R1, map_neg, fstDeriv]
+  have ex : sndDeriv (fun q => u (R q)) = fun q => sndDeriv u (R q) := funext fun p => by
+    rw [sndDeriv, key u hd, R2, sndDeriv]
+  change IsPotentialWave V (fun p => u (R p)) ∧ ∀ p, fstDeriv (fun p => u (R p)) p = -fstDeriv u (R p)
   refine ⟨⟨hu.contDiff.comp R.contDiff, fun p => ?_⟩, fun p => congrFun et p⟩
-  have a : waveDt (fun q => -waveDt u (R q)) p = waveDt (waveDt u) (R p) := by
-    rw [waveDt, fderiv_fun_neg, _root_.neg_apply, key _ h1, R1, map_neg, neg_neg, waveDt]
-  have b : waveDx (fun q => waveDx u (R q)) p = waveDx (waveDx u) (R p) := by
-    rw [waveDx, key _ h2, R2, waveDx]
+  have a : fstDeriv (fun q => -fstDeriv u (R q)) p = fstDeriv (fstDeriv u) (R p) := by
+    rw [fstDeriv, fderiv_fun_neg, _root_.neg_apply, key _ h1, R1, map_neg, neg_neg, fstDeriv]
+  have b : sndDeriv (fun q => sndDeriv u (R q)) p = sndDeriv (sndDeriv u) (R p) := by
+    rw [sndDeriv, key _ h2, R2, sndDeriv]
   rw [et, ex, a, b]
   exact hu.equation (R p)
 
@@ -168,7 +133,7 @@ variable {u w : ℝ × ℝ → ℝ} {R t x a b v₀ : ℝ}
 
 /-- The energy density `½ ((∂_t u)² + (∂_x u)² + V u²)`. -/
 noncomputable def waveDensity (V : ℝ → ℝ) (u : ℝ × ℝ → ℝ) (p : ℝ × ℝ) : ℝ :=
-  (waveDt u p ^ 2 + waveDx u p ^ 2 + V p.2 * u p ^ 2) / 2
+  (fstDeriv u p ^ 2 + sndDeriv u p ^ 2 + V p.2 * u p ^ 2) / 2
 
 /-- The energy `∫ ½ ((∂_t u)² + (∂_x u)² + V u²) dx` at the time `t`. It is meaningful where the
 density is integrable, as for solutions with compactly supported data. -/
@@ -177,39 +142,39 @@ noncomputable def waveEnergy (V : ℝ → ℝ) (u : ℝ × ℝ → ℝ) (t : ℝ
 
 /-- The initial values `u` and `∂_t u` vanish outside `[-R, R]`. -/
 def HasCompactData (u : ℝ × ℝ → ℝ) (R : ℝ) : Prop :=
-  ∀ x, R < |x| → u (0, x) = 0 ∧ waveDt u (0, x) = 0
+  ∀ x, R < |x| → u (0, x) = 0 ∧ fstDeriv u (0, x) = 0
 
 theorem waveDensity_nonneg (hV : ∀ x, 0 ≤ V x) (p : ℝ × ℝ) : 0 ≤ waveDensity V u p :=
   div_nonneg (add_nonneg (add_nonneg (sq_nonneg _) (sq_nonneg _))
     (mul_nonneg (hV _) (sq_nonneg _))) zero_le_two
 
 private noncomputable def densityDt (V : ℝ → ℝ) (u : ℝ × ℝ → ℝ) (p : ℝ × ℝ) : ℝ :=
-  waveDt (waveDt u) p * waveDt u p + waveDx u p * waveDt (waveDx u) p
-    + V p.2 * u p * waveDt u p
+  fstDeriv (fstDeriv u) p * fstDeriv u p + sndDeriv u p * fstDeriv (sndDeriv u) p
+    + V p.2 * u p * fstDeriv u p
 
 private theorem continuous_waveDensity (hV : Continuous V) (hu : ContDiff ℝ 2 u) :
     Continuous (waveDensity V u) := by
-  have h1 : Continuous (waveDt u) := (contDiff_waveDt (n := 1) hu).continuous
-  have h2 : Continuous (waveDx u) := (contDiff_waveDx (n := 1) hu).continuous
+  have h1 : Continuous (fstDeriv u) := (contDiff_fstDeriv (n := 1) hu).continuous
+  have h2 : Continuous (sndDeriv u) := (contDiff_sndDeriv (n := 1) hu).continuous
   exact (((h1.pow 2).add (h2.pow 2)).add ((hV.comp continuous_snd).mul (hu.continuous.pow 2))
     ).div_const 2
 
 private theorem continuous_densityDt (hV : Continuous V) (hu : ContDiff ℝ 2 u) :
     Continuous (densityDt V u) := by
-  have ht : ContDiff ℝ 1 (waveDt u) := contDiff_waveDt (n := 1) hu
-  have hx : ContDiff ℝ 1 (waveDx u) := contDiff_waveDx (n := 1) hu
-  have htt : Continuous (waveDt (waveDt u)) := (contDiff_waveDt (n := 0) ht).continuous
-  have htx : Continuous (waveDt (waveDx u)) := (contDiff_waveDt (n := 0) hx).continuous
+  have ht : ContDiff ℝ 1 (fstDeriv u) := contDiff_fstDeriv (n := 1) hu
+  have hx : ContDiff ℝ 1 (sndDeriv u) := contDiff_sndDeriv (n := 1) hu
+  have htt : Continuous (fstDeriv (fstDeriv u)) := (contDiff_fstDeriv (n := 0) ht).continuous
+  have htx : Continuous (fstDeriv (sndDeriv u)) := (contDiff_fstDeriv (n := 0) hx).continuous
   exact ((htt.mul ht.continuous).add (hx.continuous.mul htx)).add
     (((hV.comp continuous_snd).mul hu.continuous).mul ht.continuous)
 
 private theorem hasDerivAt_waveDensity (hu : ContDiff ℝ 2 u) (t x : ℝ) :
     HasDerivAt (fun s => waveDensity V u (s, x)) (densityDt V u (t, x)) t := by
-  have ht : ContDiff ℝ 1 (waveDt u) := contDiff_waveDt (n := 1) hu
-  have hx : ContDiff ℝ 1 (waveDx u) := contDiff_waveDx (n := 1) hu
-  have h1 := hasDerivAt_waveDt (t := t) (x := x) ((ht.differentiable one_ne_zero) _)
-  have h2 := hasDerivAt_waveDt (t := t) (x := x) ((hx.differentiable one_ne_zero) _)
-  have h3 := hasDerivAt_waveDt (t := t) (x := x) ((hu.differentiable two_ne_zero) _)
+  have ht : ContDiff ℝ 1 (fstDeriv u) := contDiff_fstDeriv (n := 1) hu
+  have hx : ContDiff ℝ 1 (sndDeriv u) := contDiff_sndDeriv (n := 1) hu
+  have h1 := hasDerivAt_fstDeriv (p := (t, x)) ((ht.differentiable one_ne_zero) _)
+  have h2 := hasDerivAt_fstDeriv (p := (t, x)) ((hx.differentiable one_ne_zero) _)
+  have h3 := hasDerivAt_fstDeriv (p := (t, x)) ((hu.differentiable two_ne_zero) _)
   refine ((((h1.fun_pow 2).fun_add (h2.fun_pow 2)).fun_add ((h3.fun_pow 2).const_mul (V x))
     ).div_const 2).congr_deriv ?_
   rw [densityDt]
@@ -219,19 +184,19 @@ private theorem hasDerivAt_waveDensity (hu : ContDiff ℝ 2 u) (t x : ℝ) :
 /-- The local conservation law `∂_t e = ∂_x (∂_t u ∂_x u)`. -/
 private theorem integral_densityDt (hV : Continuous V) (hu : IsPotentialWave V u) (t a b : ℝ) :
     ∫ y in a..b, densityDt V u (t, y)
-      = waveDt u (t, b) * waveDx u (t, b) - waveDt u (t, a) * waveDx u (t, a) := by
-  have ht : ContDiff ℝ 1 (waveDt u) := contDiff_waveDt (n := 1) hu.contDiff
-  have hx : ContDiff ℝ 1 (waveDx u) := contDiff_waveDx (n := 1) hu.contDiff
-  refine integral_eq_sub_of_hasDerivAt (f := fun y => waveDt u (t, y) * waveDx u (t, y))
+      = fstDeriv u (t, b) * sndDeriv u (t, b) - fstDeriv u (t, a) * sndDeriv u (t, a) := by
+  have ht : ContDiff ℝ 1 (fstDeriv u) := contDiff_fstDeriv (n := 1) hu.contDiff
+  have hx : ContDiff ℝ 1 (sndDeriv u) := contDiff_sndDeriv (n := 1) hu.contDiff
+  refine integral_eq_sub_of_hasDerivAt (f := fun y => fstDeriv u (t, y) * sndDeriv u (t, y))
     (fun y _ => ?_) (((continuous_densityDt hV hu.contDiff).comp
       (Continuous.prodMk_right t)).intervalIntegrable _ _)
-  have h1 := hasDerivAt_waveDx (t := t) (x := y) ((ht.differentiable one_ne_zero) _)
-  have h2 := hasDerivAt_waveDx (t := t) (x := y) ((hx.differentiable one_ne_zero) _)
+  have h1 := hasDerivAt_sndDeriv (p := (t, y)) ((ht.differentiable one_ne_zero) _)
+  have h2 := hasDerivAt_sndDeriv (p := (t, y)) ((hx.differentiable one_ne_zero) _)
   refine (h1.mul h2).congr_deriv ?_
   have e := hu.equation (t, y)
   rw [smul_eq_mul] at e
-  rw [densityDt, waveDx_waveDt hu.contDiff]
-  linear_combination (-waveDt u (t, y)) * e
+  rw [densityDt, ← fstDeriv_sndDeriv_comm hu.contDiff]
+  linear_combination (-fstDeriv u (t, y)) * e
 
 private theorem hasDerivAt_integral_density (hV : Continuous V) (hu : IsPotentialWave V u)
     (t a b : ℝ) :
@@ -285,8 +250,8 @@ private theorem antitone_cone_energy (hV : Continuous V) (hV0 : ∀ x, 0 ≤ V x
       ← integral_add_adjacent_intervals (i (a + s) (b - s)) (i (b - s) b)]
     ring
   have key : ∀ s, HasDerivAt (fun s => ∫ y in (a + s)..(b - s), waveDensity V u (s, y))
-      ((waveDt u (s, b - s) * waveDx u (s, b - s) - waveDensity V u (s, b - s))
-        - (waveDt u (s, a + s) * waveDx u (s, a + s) + waveDensity V u (s, a + s))) s := by
+      ((fstDeriv u (s, b - s) * sndDeriv u (s, b - s) - waveDensity V u (s, b - s))
+        - (fstDeriv u (s, a + s) * sndDeriv u (s, a + s) + waveDensity V u (s, a + s))) s := by
     intro s
     have h := ((hasDerivAt_integral_density hV hu s a b).sub (side a 1 (one_pow 2) s)).sub
       (side b (-1) (by norm_num) s)
@@ -304,13 +269,13 @@ private theorem antitone_cone_energy (hV : Continuous V) (hV0 : ∀ x, 0 ≤ V x
     rw [show a + 1 * s = a + s by ring, show b + (-1) * s = b - s by ring]
     linear_combination f
   refine antitone_of_hasDerivAt_nonpos key fun s => ?_
-  have bound : ∀ p, |waveDt u p * waveDx u p| ≤ waveDensity V u p := fun p => by
+  have bound : ∀ p, |fstDeriv u p * sndDeriv u p| ≤ waveDensity V u p := fun p => by
     have h := mul_nonneg (hV0 p.2) (sq_nonneg (u p))
     rw [waveDensity, abs_le]
     constructor
-    · linear_combination (1 / 2 : ℝ) * sq_nonneg (waveDt u p + waveDx u p)
+    · linear_combination (1 / 2 : ℝ) * sq_nonneg (fstDeriv u p + sndDeriv u p)
         + (1 / 2 : ℝ) * h
-    · linear_combination (1 / 2 : ℝ) * sq_nonneg (waveDt u p - waveDx u p)
+    · linear_combination (1 / 2 : ℝ) * sq_nonneg (fstDeriv u p - sndDeriv u p)
         + (1 / 2 : ℝ) * h
   have h1 := (le_abs_self _).trans (bound (s, b - s))
   have h2 := (neg_le_abs _).trans (bound (s, a + s))
@@ -335,14 +300,14 @@ private theorem eq_zero_of_compactData_nonneg (hV : Continuous V) (hV0 : ∀ x, 
   have data : ∀ y ∈ Icc a b, waveDensity V u (0, y) = 0 := by
     intro y hy
     have h0 := hR y (far y hy)
-    have hxd : waveDx u (0, y) = 0 := by
-      have h1 := hasDerivAt_waveDx (t := 0) (x := y) ((hu.contDiff.differentiable two_ne_zero) _)
+    have hxd : sndDeriv u (0, y) = 0 := by
+      have h1 := hasDerivAt_sndDeriv (p := (0, y)) ((hu.contDiff.differentiable two_ne_zero) _)
       have h2 : (fun z => u (0, z)) =ᶠ[𝓝 y] fun _ => 0 := by
         filter_upwards [(isOpen_lt continuous_const continuous_abs).mem_nhds (far y hy)]
           with z hz using (hR z hz).1
       exact h1.unique ((hasDerivAt_const y (0 : ℝ)).congr_of_eventuallyEq h2)
     simp [waveDensity, h0.1, h0.2, hxd]
-  have vanish : ∀ s ∈ Icc 0 t, waveDt u (s, x) = 0 := by
+  have vanish : ∀ s ∈ Icc 0 t, fstDeriv u (s, x) = 0 := by
     intro s hs
     have hF := antitone_cone_energy hV hV0 hu a b hs.1
     simp only [add_zero, sub_zero] at hF
@@ -357,13 +322,13 @@ private theorem eq_zero_of_compactData_nonneg (hV : Continuous V) (hV0 : ∀ x, 
       exact absurd hF (not_le.2 this)
     rw [waveDensity] at h0
     have h1 := mul_nonneg (hV0 x) (sq_nonneg (u (s, x)))
-    have h2 : waveDt u (s, x) ^ 2 = 0 :=
-      le_antisymm (by linarith [sq_nonneg (waveDx u (s, x))]) (sq_nonneg _)
+    have h2 : fstDeriv u (s, x) ^ 2 = 0 :=
+      le_antisymm (by linarith [sq_nonneg (sndDeriv u (s, x))]) (sq_nonneg _)
     exact pow_eq_zero_iff two_ne_zero |>.1 h2
   have hc := constant_of_has_deriv_right_zero (f := fun s => u (s, x)) (a := 0) (b := t)
     (hu.contDiff.continuous.comp (Continuous.prodMk_left x)).continuousOn
     (fun s hs => by
-      have := hasDerivAt_waveDt (t := s) (x := x) ((hu.contDiff.differentiable two_ne_zero) _)
+      have := hasDerivAt_fstDeriv (p := (s, x)) ((hu.contDiff.differentiable two_ne_zero) _)
       rw [vanish s (Ico_subset_Icc_self hs)] at this
       exact this.hasDerivWithinAt)
     t ⟨ht, le_rfl⟩
@@ -388,7 +353,7 @@ theorem IsPotentialWave.eq_zero_of_compactData (hu : IsPotentialWave V u) (hV : 
 outside one interval. -/
 private theorem eventually_density_eq_zero (hu : IsPotentialWave V u) (hV : Continuous V)
     (hV0 : ∀ x, 0 ≤ V x) (hR : HasCompactData u R) (t x : ℝ) (hx : R + |t| + 1 < |x|) :
-    waveDt u (t, x) = 0 ∧ waveDx u (t, x) = 0 ∧ u (t, x) = 0 := by
+    fstDeriv u (t, x) = 0 ∧ sndDeriv u (t, x) = 0 ∧ u (t, x) = 0 := by
   have h : u =ᶠ[𝓝 (t, x)] fun _ => 0 := by
     have o : IsOpen {p : ℝ × ℝ | R + |p.1| < |p.2|} :=
       isOpen_lt (continuous_const.add (continuous_abs.comp continuous_fst))
@@ -398,7 +363,7 @@ private theorem eventually_density_eq_zero (hu : IsPotentialWave V u) (hV : Cont
   have d := h.fderiv_eq (𝕜 := ℝ)
   rw [fderiv_fun_const] at d
   change fderiv ℝ u (t, x) = 0 at d
-  exact ⟨by rw [waveDt, d, _root_.zero_apply], by rw [waveDx, d, _root_.zero_apply],
+  exact ⟨by rw [fstDeriv, d, _root_.zero_apply], by rw [sndDeriv, d, _root_.zero_apply],
     h.self_of_nhds⟩
 
 private theorem waveEnergy_eq_interval (hu : IsPotentialWave V u) (hV : Continuous V)
@@ -444,7 +409,7 @@ theorem IsPotentialWave.waveEnergy_eq (hu : IsPotentialWave V u) (hV : Continuou
       exact (waveEnergy_eq_interval hu hV hV0 hR' (le_max_right _ _) (by linarith)).2
     have h2 := hasDerivAt_integral_density hV hu t (-L) L
     rw [integral_densityDt hV hu] at h2
-    have far : ∀ y : ℝ, |y| = L → waveDt u (t, y) = 0 := fun y hy =>
+    have far : ∀ y : ℝ, |y| = L → fstDeriv u (t, y) = 0 := fun y hy =>
       (eventually_density_eq_zero hu hV hV0 hR' t y (by linarith)).1
     have hL0 : 0 ≤ L := by
       have := le_max_right R 0

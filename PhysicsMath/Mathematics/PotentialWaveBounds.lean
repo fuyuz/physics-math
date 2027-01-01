@@ -74,16 +74,16 @@ theorem IsPotentialWave.sq_le_energy (hu : IsPotentialWave V u) (hV : Continuous
   have hi := hu.integrable_waveDensity hV hV0 hR t
   have hE0 : 0 ≤ En := integral_nonneg fun y => waveDensity_nonneg hV0 _
   have hcu : Continuous fun y => u (t, y) := hu.contDiff.continuous.comp (Continuous.prodMk_right t)
-  have hcx : Continuous fun y => waveDx u (t, y) :=
-    (contDiff_waveDx (n := 1) hu.contDiff).continuous.comp (Continuous.prodMk_right t)
-  have hx2 : ∀ a b, |∫ y in a..b, waveDx u (t, y) ^ 2| ≤ 2 * En := by
+  have hcx : Continuous fun y => sndDeriv u (t, y) :=
+    (contDiff_sndDeriv (n := 1) hu.contDiff).continuous.comp (Continuous.prodMk_right t)
+  have hx2 : ∀ a b, |∫ y in a..b, sndDeriv u (t, y) ^ 2| ≤ 2 * En := by
     intro a b
     rw [hEn, waveEnergy, ← MeasureTheory.integral_const_mul]
     refine intervalIntegral_le_integral (hcx.pow 2) (hi.const_mul 2) (fun _ => sq_nonneg _)
       (fun y => ?_) a b
     have h := mul_nonneg (hV0 y) (sq_nonneg (u (t, y)))
     simp only [Pi.pow_apply, waveDensity]
-    linarith [sq_nonneg (waveDt u (t, y))]
+    linarith [sq_nonneg (fstDeriv u (t, y))]
   -- the values on `[0, 1]`
   have hmean : ∫ y in (0 : ℝ)..1, u (t, y) ^ 2 ≤ 2 / v₀ * En := by
     have h1 : |∫ y in (0 : ℝ)..1, v₀ * u (t, y) ^ 2| ≤ ∫ y, 2 * waveDensity V u (t, y) := by
@@ -95,7 +95,7 @@ theorem IsPotentialWave.sq_le_energy (hu : IsPotentialWave V u) (hV : Continuous
           mul_nonneg zero_le_two (waveDensity_nonneg hV0 _)))
       have h := mul_le_mul_of_nonneg_right (hVv y (Ioc_subset_Icc_self hy)) (sq_nonneg (u (t, y)))
       simp only [Pi.pow_apply, waveDensity]
-      linarith [sq_nonneg (waveDt u (t, y)), sq_nonneg (waveDx u (t, y))]
+      linarith [sq_nonneg (fstDeriv u (t, y)), sq_nonneg (sndDeriv u (t, y))]
     rw [intervalIntegral.integral_const_mul, MeasureTheory.integral_const_mul, ← waveEnergy,
       ← hEn] at h1
     rw [div_mul_eq_mul_div, le_div_iff₀ hv, mul_comm]
@@ -103,9 +103,10 @@ theorem IsPotentialWave.sq_le_energy (hu : IsPotentialWave V u) (hV : Continuous
   -- compare `u(x)` with the values on `[0, 1]`
   have pt : ∀ y ∈ Icc (0 : ℝ) 1, u (t, x) ^ 2 ≤ 2 * u (t, y) ^ 2 + 4 * (1 + |x|) * En := by
     intro y hy
-    have ftc : ∫ z in y..x, waveDx u (t, z) = u (t, x) - u (t, y) :=
-      integral_eq_sub_of_hasDerivAt (fun z _ => hasDerivAt_waveDx
-        ((hu.contDiff.differentiable two_ne_zero) _)) (hcx.intervalIntegrable _ _)
+    have ftc : ∫ z in y..x, sndDeriv u (t, z) = u (t, x) - u (t, y) :=
+      integral_eq_sub_of_hasDerivAt (f := fun z => u (t, z)) (fun z _ => hasDerivAt_sndDeriv
+        (p := (t, z))
+        ((hu.contDiff.differentiable two_ne_zero) (t, z))) (hcx.intervalIntegrable _ _)
     have hd : |x - y| ≤ 1 + |x| := by
       have := abs_sub x y
       rw [abs_of_nonneg hy.1] at this
@@ -134,11 +135,11 @@ theorem IsPotentialWave.sq_le_energy (hu : IsPotentialWave V u) (hV : Continuous
 `w` satisfies `(∂_t w)² ≤ 2 (E[w] + E[∂_t w])` everywhere. -/
 theorem IsPotentialWave.sq_timeDeriv_le_energy (hw : IsPotentialWave V w) (h3 : ContDiff ℝ 3 w)
     (hV : Continuous V) (hV0 : ∀ x, 0 ≤ V x) (hR : HasCompactData w R) (t x : ℝ) :
-    waveDt w (t, x) ^ 2 ≤ 2 * (waveEnergy V w 0 + waveEnergy V (waveDt w) 0) := by
+    fstDeriv w (t, x) ^ 2 ≤ 2 * (waveEnergy V w 0 + waveEnergy V (fstDeriv w) 0) := by
   have hu := hw.timeDeriv h3
-  have hRu : HasCompactData (waveDt w) (R + 1) := by
+  have hRu : HasCompactData (fstDeriv w) (R + 1) := by
     intro y hy
-    have v : ∀ s z : ℝ, R + |s| < |z| → waveDt w (s, z) = 0 := by
+    have v : ∀ s z : ℝ, R + |s| < |z| → fstDeriv w (s, z) = 0 := by
       intro s z hz
       have h : w =ᶠ[𝓝 (s, z)] fun _ => 0 := by
         have o : IsOpen {p : ℝ × ℝ | R + |p.1| < |p.2|} :=
@@ -146,11 +147,11 @@ theorem IsPotentialWave.sq_timeDeriv_le_energy (hw : IsPotentialWave V w) (h3 : 
             (continuous_abs.comp continuous_snd)
         filter_upwards [o.mem_nhds hz] with p hp
         exact hw.eq_zero_of_compactData hV hV0 hR hp
-      rw [waveDt, h.fderiv_eq, fderiv_fun_const]
+      rw [fstDeriv, h.fderiv_eq, fderiv_fun_const]
       simp
     refine ⟨v 0 y (by rw [abs_zero]; linarith), ?_⟩
-    have h1 := hasDerivAt_waveDt (t := 0) (x := y) ((hu.contDiff.differentiable two_ne_zero) _)
-    have h2 : (fun s => waveDt w (s, y)) =ᶠ[𝓝 0] fun _ => 0 := by
+    have h1 := hasDerivAt_fstDeriv (p := (0, y)) ((hu.contDiff.differentiable two_ne_zero) _)
+    have h2 : (fun s => fstDeriv w (s, y)) =ᶠ[𝓝 0] fun _ => 0 := by
       filter_upwards [Metric.ball_mem_nhds (0 : ℝ) one_pos] with s hs
       rw [mem_ball_zero_iff, Real.norm_eq_abs] at hs
       exact v s y (by linarith)
@@ -158,40 +159,40 @@ theorem IsPotentialWave.sq_timeDeriv_le_energy (hw : IsPotentialWave V w) (h3 : 
   rw [← hw.waveEnergy_eq hV hV0 hR t, ← hu.waveEnergy_eq hV hV0 hRu t]
   have hi := hw.integrable_waveDensity hV hV0 hR t
   have hiu := hu.integrable_waveDensity hV hV0 hRu t
-  have hcu : Continuous fun y => waveDt w (t, y) :=
+  have hcu : Continuous fun y => fstDeriv w (t, y) :=
     hu.contDiff.continuous.comp (Continuous.prodMk_right t)
-  have hcx : Continuous fun y => waveDx (waveDt w) (t, y) :=
-    (contDiff_waveDx (n := 1) hu.contDiff).continuous.comp (Continuous.prodMk_right t)
+  have hcx : Continuous fun y => sndDeriv (fstDeriv w) (t, y) :=
+    (contDiff_sndDeriv (n := 1) hu.contDiff).continuous.comp (Continuous.prodMk_right t)
   set a := -(|x| + |R + 1| + |t| + 1) with ha
-  have hza : waveDt w (t, a) = 0 := by
+  have hza : fstDeriv w (t, a) = 0 := by
     have hax : R + 1 + |t| < |a| := by
       rw [ha, abs_neg, abs_of_nonneg (by positivity : (0 : ℝ) ≤ |x| + |R + 1| + |t| + 1)]
       linarith [le_abs_self (R + 1), abs_nonneg x]
     exact hu.eq_zero_of_compactData hV hV0 hRu hax
-  have i2 : Continuous fun z => 2 * waveDt w (t, z) * waveDx (waveDt w) (t, z) :=
+  have i2 : Continuous fun z => 2 * fstDeriv w (t, z) * sndDeriv (fstDeriv w) (t, z) :=
     (continuous_const.mul hcu).mul hcx
-  have ftc : ∫ z in a..x, 2 * waveDt w (t, z) * waveDx (waveDt w) (t, z)
-      = waveDt w (t, x) ^ 2 := by
-    rw [integral_eq_sub_of_hasDerivAt (f := fun z => waveDt w (t, z) ^ 2) (fun z _ => ?_)
+  have ftc : ∫ z in a..x, 2 * fstDeriv w (t, z) * sndDeriv (fstDeriv w) (t, z)
+      = fstDeriv w (t, x) ^ 2 := by
+    rw [integral_eq_sub_of_hasDerivAt (f := fun z => fstDeriv w (t, z) ^ 2) (fun z _ => ?_)
       (i2.intervalIntegrable _ _), hza]
     · ring
-    have := (hasDerivAt_waveDx (t := t) (x := z)
+    have := (hasDerivAt_sndDeriv (p := (t, z))
       ((hu.contDiff.differentiable two_ne_zero) _)).fun_pow 2
     exact this.congr_deriv (by push_cast; ring)
   have hax : a ≤ x := by
     have := neg_abs_le x
     linarith [abs_nonneg (R + 1), abs_nonneg t]
-  have hle : ∫ z in a..x, 2 * waveDt w (t, z) * waveDx (waveDt w) (t, z)
-      ≤ ∫ z, (2 * waveDensity V w (t, z) + 2 * waveDensity V (waveDt w) (t, z)) := by
+  have hle : ∫ z in a..x, 2 * fstDeriv w (t, z) * sndDeriv (fstDeriv w) (t, z)
+      ≤ ∫ z, (2 * waveDensity V w (t, z) + 2 * waveDensity V (fstDeriv w) (t, z)) := by
     have hg := (hi.const_mul 2).add (hiu.const_mul 2)
     rw [integral_of_le hax]
     refine (setIntegral_mono i2.integrableOn_Ioc hg.integrableOn
       fun z => ?_).trans (setIntegral_le_integral hg (ae_of_all _ fun z => ?_))
     · have h1 := mul_nonneg (hV0 z) (sq_nonneg (w (t, z)))
-      have h2 := mul_nonneg (hV0 z) (sq_nonneg (waveDt w (t, z)))
+      have h2 := mul_nonneg (hV0 z) (sq_nonneg (fstDeriv w (t, z)))
       simp only [Pi.add_apply, waveDensity]
-      linarith [sq_nonneg (waveDt w (t, z) - waveDx (waveDt w) (t, z)),
-        sq_nonneg (waveDx w (t, z)), sq_nonneg (waveDt (waveDt w) (t, z))]
+      linarith [sq_nonneg (fstDeriv w (t, z) - sndDeriv (fstDeriv w) (t, z)),
+        sq_nonneg (sndDeriv w (t, z)), sq_nonneg (fstDeriv (fstDeriv w) (t, z))]
     · exact add_nonneg (mul_nonneg zero_le_two (waveDensity_nonneg hV0 _))
         (mul_nonneg zero_le_two (waveDensity_nonneg hV0 _))
   rw [ftc, integral_add (hi.const_mul 2) (hiu.const_mul 2), MeasureTheory.integral_const_mul,

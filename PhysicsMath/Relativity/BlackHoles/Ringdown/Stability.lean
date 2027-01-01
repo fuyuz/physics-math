@@ -109,8 +109,8 @@ theorem exists_field_sq_le (hrs : 0 < rs) (hsl : s ≤ l) {r₀ : ℝ} (hr₀ : 
 theorem sq_timeDeriv_le_ringPotential (hrs : 0 < rs) (hsl : s ≤ l)
     (hu : IsPotentialWave (ringPotential rs s l) u) (h3 : ContDiff ℝ 3 u)
     (hR : HasCompactData u R) (t x : ℝ) :
-    waveDt u (t, x) ^ 2 ≤ 2 * (waveEnergy (ringPotential rs s l) u 0
-      + waveEnergy (ringPotential rs s l) (waveDt u) 0) :=
+    fstDeriv u (t, x) ^ 2 ≤ 2 * (waveEnergy (ringPotential rs s l) u 0
+      + waveEnergy (ringPotential rs s l) (fstDeriv u) 0) :=
   hu.sq_timeDeriv_le_energy h3 (continuous_ringPotential hrs s l)
     (fun x => (ringPotential_pos hrs hsl x).le) hR t x
 
