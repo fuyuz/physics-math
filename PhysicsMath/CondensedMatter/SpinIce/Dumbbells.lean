@@ -70,7 +70,8 @@ noncomputable def chargeEnergy (v₀ : ℝ) (R : V → Space) (Q : V → ℝ) : 
   (1 / 2) * ∑ a, ∑ b, poleKernel v₀ R a b * (Q a * Q b)
 
 /-- The energy of the dumbbell model: every end `x` of a spin carries the pole `±μ/a_d` at the
-centre of its tetrahedron, positive if the spin points in. -/
+centre of its tetrahedron, positive if the spin points in. The terms of a pole with itself and with
+the other pole of the same spin are included; they do not depend on the state. -/
 noncomputable def dumbbellEnergy (v₀ μ ad : ℝ) (R : V → Space) (s : V × Fin 4 → Bool) : ℝ :=
   (1 / 2) * ∑ x, ∑ y, poleKernel v₀ R x.1 y.1
     * ((μ / ad * spinSign (s x)) * (μ / ad * spinSign (s y)))
