@@ -69,7 +69,7 @@ theorem partialDeriv_areaDensity (hM : ContDiff ℝ 2 M) (h1 : ∀ y, M y ⬝ᵥ
     partialDeriv i (areaDensity M j k) x
       = partialDeriv j (areaDensity M i k) x + partialDeriv k (areaDensity M j i) x := by
   have horth := fun l =>
-    dotProduct_partialDeriv_eq_zero (x := x) (hM.differentiable two_ne_zero x) h1 l
+    dotProduct_partialDeriv_eq_zero_of_const (x := x) (hM.differentiable two_ne_zero x) h1 l
   have h0 := dotProduct_cross_eq_zero_of_orthogonal (h1 x) (horth i) (horth j) (horth k)
   have e1 : partialDeriv j M x ⬝ᵥ (partialDeriv i M x ⨯₃ partialDeriv k M x)
       = -(partialDeriv i M x ⬝ᵥ (partialDeriv j M x ⨯₃ partialDeriv k M x)) := by

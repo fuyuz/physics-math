@@ -13,6 +13,7 @@ The one-dimensional inequalities that the estimates in a layer between two walls
 analysis; no physical assumption is used.
 
 ## Main results
+- `sq_intervalIntegral_mul_le`: `(∫ k g)² ≤ ∫ k ∫ k g²` for a weight `k ≥ 0`
 - `sq_intervalIntegral_le`: `(∫ g)² ≤ (b - a) ∫ g²`
 - `sq_le_mul_integral_sq_deriv_left`, `_right`: `f(z)² ≤ (z - a) ∫ₐᶻ f'²` if `f a = 0`
 - `abs_integral_mul_le_left`, `_right`: for `f`, `g` that vanish at one end,
@@ -29,6 +30,28 @@ open MeasureTheory Set intervalIntegral Real
 namespace PhysicsMath.Mathematics
 
 variable {f g : ℝ → ℝ} {a b z : ℝ}
+
+/-- **The inequality of Cauchy and Schwarz** with a weight `k ≥ 0`. -/
+theorem sq_intervalIntegral_mul_le {k : ℝ → ℝ} (hk : Continuous k) (hg : Continuous g)
+    (hk0 : ∀ x, 0 ≤ k x) (hab : a ≤ b) :
+    (∫ x in a..b, k x * g x) ^ 2 ≤ (∫ x in a..b, k x) * ∫ x in a..b, k x * g x ^ 2 := by
+  have h : ∀ c : ℝ, 0 ≤ (∫ x in a..b, k x) * (c * c) + (-2 * ∫ x in a..b, k x * g x) * c
+      + ∫ x in a..b, k x * g x ^ 2 := fun c => by
+    have h0 : 0 ≤ ∫ x in a..b, k x * (g x - c) ^ 2 :=
+      integral_nonneg hab fun x _ => mul_nonneg (hk0 x) (sq_nonneg _)
+    have e : (fun x => k x * (g x - c) ^ 2)
+        = fun x => k x * g x ^ 2 - 2 * c * (k x * g x) + c ^ 2 * k x := by
+      funext x
+      ring
+    rw [e, integral_add (Continuous.intervalIntegrable (by fun_prop) _ _)
+        (Continuous.intervalIntegrable (by fun_prop) _ _),
+      integral_sub (Continuous.intervalIntegrable (by fun_prop) _ _)
+        (Continuous.intervalIntegrable (by fun_prop) _ _), intervalIntegral.integral_const_mul,
+      intervalIntegral.integral_const_mul] at h0
+    linear_combination h0
+  have := discrim_le_zero h
+  rw [discrim] at this
+  linear_combination this / 4
 
 /-- **The inequality of Cauchy and Schwarz** against the constant function. -/
 theorem sq_intervalIntegral_le (hg : Continuous g) (hab : a ≤ b) :

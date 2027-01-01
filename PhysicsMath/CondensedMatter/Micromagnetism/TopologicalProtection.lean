@@ -2,7 +2,7 @@ module
 
 public import PhysicsMath.Mathematics.UniformFarField
 public import PhysicsMath.CondensedMatter.Micromagnetism.Skyrmion
-public import PhysicsMath.Mathematics.CompactParametricDeriv
+public import PhysicsMath.Mathematics.ConservationLaw
 public import PhysicsMath.Mathematics.IntegrationByParts
 public import PhysicsMath.Mathematics.UnitFieldJacobian
 
@@ -46,11 +46,6 @@ private theorem joinCLM_apply (s : ℝ) (x : Fin 2 → ℝ) : joinCLM (s, x) = F
   funext i
   refine Fin.cases ?_ (fun j => ?_) i <;> simp [joinCLM]
 
-private theorem joinCLM_one : joinCLM (1, 0) = Pi.single 0 1 := by
-  rw [joinCLM_apply]
-  funext i
-  refine Fin.cases ?_ (fun j => ?_) i <;> simp [Fin.succ_ne_zero]
-
 /-- Spatial derivatives of a function of `(s, x₁, x₂)` at a fixed parameter `s`. -/
 private theorem partialDeriv_cons {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     {F : (Fin 3 → ℝ) → E} {s : ℝ} {x : Fin 2 → ℝ} (hF : DifferentiableAt ℝ F (Fin.cons s x))
@@ -91,77 +86,34 @@ theorem charge_eq_of_homotopy (hm : ContDiff ℝ 2 fun p : ℝ × (Fin 2 → ℝ
     rw [chargeDensity, areaDensity, areaDensity, e]
     simp only [partialDeriv_cons (hMc.differentiable two_ne_zero _)]
     rfl
-  set F : ℝ × (Fin 2 → ℝ) → ℝ := fun p => areaDensity M 1 2 (joinCLM p) with hF
-  have hFc : ContDiff ℝ 1 F := (contDiff_areaDensity (n := 1) hMc 1 2).comp joinCLM.contDiff
-  have hFρ : ∀ s x, F (s, x) = chargeDensity (m s) x := fun s x => by
-    rw [hρ, hF, ← joinCLM_apply]
-  -- far away the densities vanish
+  -- far away the derivatives along the plane vanish
   have hfar : ∀ (s : ℝ) (x : Fin 2 → ℝ), R < ‖x‖ → ∀ i : Fin 2,
       partialDeriv i.succ M (Fin.cons s x) = 0 := fun s x hx i => by
     rw [← partialDeriv_cons (hMc.differentiable two_ne_zero _)]
     exact partialDeriv_eq_zero_of_forall_le_norm (c := ![0, 0, 1])
       (fun y hy => (hcons s y).trans (hR s y hy)) hx i
-  have hfarρ : ∀ (s : ℝ) (x : Fin 2 → ℝ), R < ‖x‖ → chargeDensity (m s) x = 0 := by
-    intro s x hx
-    have h := hfar s x hx 0
-    rw [Fin.succ_zero_eq_one] at h
-    rw [hρ, areaDensity, h]
-    simp
-  set K : Set (Fin 2 → ℝ) := closedBall 0 (|R| + 1) with hK
-  have hKfar : ∀ x ∉ K, R < ‖x‖ := fun x hx => by
-    rw [hK, mem_closedBall_zero_iff, not_le] at hx
-    linarith [le_abs_self R]
-  -- the derivative with respect to the parameter vanishes
-  have hd : ∀ t, HasDerivAt (fun s => ∫ x, chargeDensity (m s) x) 0 t := fun t => by
-    have h2 := hasDerivAt_integral_prod (μ := volume) hFc (isCompact_closedBall 0 (|R| + 1))
-      (t := t) one_pos fun s _ x hx => by
-        rw [hFρ]
-        exact hfarρ s x (hKfar x hx)
-    simp only [hFρ] at h2
-    refine h2.congr_deriv ?_
-    -- the derivative is a divergence
-    set G : Fin 3 → Fin 3 → (Fin 2 → ℝ) → ℝ := fun j k x => areaDensity M j k (Fin.cons t x)
-      with hG
-    have hGc : ∀ j k, ContDiff ℝ 1 (G j k) := fun j k => by
-      have e : G j k = fun x => areaDensity M j k (joinCLM (t, x)) := by
-        funext x
-        rw [hG, joinCLM_apply]
-      rw [e]
-      exact (contDiff_areaDensity (n := 1) hMc j k).comp
-        (joinCLM.contDiff.comp (contDiff_const.prodMk contDiff_id))
-    have hGs : HasCompactSupport (G 0 2) ∧ HasCompactSupport (G 1 0) := by
-      refine ⟨HasCompactSupport.intro (isCompact_closedBall 0 (|R| + 1)) fun x hx => ?_,
-        HasCompactSupport.intro (isCompact_closedBall 0 (|R| + 1)) fun x hx => ?_⟩
-      · have h := hfar t x (hKfar x hx) 1
-        rw [Fin.succ_one_eq_two] at h
-        simp only [hG, areaDensity, h, map_zero, dotProduct_zero]
-      · have h := hfar t x (hKfar x hx) 0
-        rw [Fin.succ_zero_eq_one] at h
-        simp only [hG, areaDensity, h, map_zero, LinearMap.zero_apply, dotProduct_zero]
-    have hdiv : ∀ x, fderiv ℝ F (t, x) (1, 0)
-        = partialDeriv 0 (G 0 2) x + partialDeriv 1 (G 1 0) x := fun x => by
-      have hA := (contDiff_areaDensity (n := 1) hMc 1 2).differentiable one_ne_zero
-      have e1 : fderiv ℝ F (t, x) (1, 0) = partialDeriv 0 (areaDensity M 1 2) (Fin.cons t x) := by
-        rw [hF, show (fun p => areaDensity M 1 2 (joinCLM p))
-            = areaDensity M 1 2 ∘ joinCLM from rfl,
-          ((hA _).hasFDerivAt.comp (t, x) joinCLM.hasFDerivAt).fderiv,
-          ContinuousLinearMap.comp_apply, joinCLM_one, joinCLM_apply, partialDeriv]
-      have e2 : ∀ (i : Fin 2) (j k : Fin 3), partialDeriv i (G j k) x
-          = partialDeriv i.succ (areaDensity M j k) (Fin.cons t x) := fun i j k =>
-        partialDeriv_cons ((contDiff_areaDensity (n := 1) hMc j k).differentiable
-          one_ne_zero _) i
-      rw [e1, e2, e2, partialDeriv_areaDensity hMc hM1]
-      rfl
-    have hi : ∀ (i : Fin 2) (j k : Fin 3), HasCompactSupport (G j k) →
-        Integrable (partialDeriv i (G j k)) := fun i j k hs =>
-      (continuous_partialDeriv (hGc j k)).integrable_of_hasCompactSupport
-        (hasCompactSupport_partialDeriv hs)
-    simp only [hdiv]
-    rw [integral_add (hi 0 0 2 hGs.1) (hi 1 1 0 hGs.2),
-      integral_partialDeriv_eq_zero (hGc 0 2) hGs.1,
-      integral_partialDeriv_eq_zero (hGc 1 0) hGs.2, add_zero]
-  have h := is_const_of_deriv_eq_zero (fun t => (hd t).differentiableAt) (fun t => (hd t).deriv)
-    s s'
+  -- the densities form a conserved current in the space of the parameter and the plane
+  set J : Fin 3 → (Fin 3 → ℝ) → ℝ :=
+    ![areaDensity M 1 2, fun y => -areaDensity M 0 2 y, fun y => -areaDensity M 1 0 y] with hJ
+  have hA : ∀ j k, ContDiff ℝ 1 (areaDensity M j k) := fun j k =>
+    contDiff_areaDensity (n := 1) hMc j k
+  have hJc : ∀ μ, ContDiff ℝ 1 (J μ) := fun μ => by
+    fin_cases μ
+    exacts [hA 1 2, (hA 0 2).neg, (hA 1 0).neg]
+  have hdiv : ∀ y, ∑ μ, partialDeriv μ (J μ) y = 0 := fun y => by
+    simp only [hJ, Fin.sum_univ_three, cons_val, partialDeriv_neg]
+    linear_combination partialDeriv_areaDensity (x := y) hMc hM1 0 1 2
+  have hvan : ∀ t, ∀ x ∉ closedBall (0 : Fin 2 → ℝ) (|R| + 1), ∀ μ, J μ (Fin.cons t x) = 0 := by
+    intro t x hx μ
+    rw [mem_closedBall_zero_iff, not_le] at hx
+    have hxR : R < ‖x‖ := by linarith [le_abs_self R]
+    have h1' := hfar t x hxR 0
+    have h2' := hfar t x hxR 1
+    rw [Fin.succ_zero_eq_one] at h1'
+    rw [Fin.succ_one_eq_two] at h2'
+    fin_cases μ <;> simp [hJ, areaDensity, h1', h2']
+  have h := integral_eq_of_sum_partialDeriv_eq_zero hJc hdiv (isCompact_closedBall _ _) hvan s s'
+  simp only [hJ, cons_val, ← hρ] at h
   rw [charge, charge, h]
 
 /-- A field with `Q ≠ 0` **cannot be deformed smoothly into the uniform state** `e_z`. -/

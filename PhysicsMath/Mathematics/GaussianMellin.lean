@@ -19,9 +19,11 @@ assumption is used.
 
 ## Main definitions
 - `gaussianMellin s z`: `F_s(z)`
+- `weberFunction s z`: `U_s(z) = e^(-z²/4) F_s(z)`
 
 ## Main results
 - `hasDerivAt_gaussianMellin`: `F_s' = -F_(s+1)`
+- `hasDerivAt_weberFunction`: `U_s' = -(z/2) U_s - U_(s+1)`
 - `mul_gaussianMellin`: `s F_s = F_(s+2) + z F_(s+1)`
 - `gaussianMellin_zero`: `F_s(0) = 2^(s/2-1) Γ(s/2)`
 - `norm_gaussianMellin_le`: `‖F_s(z)‖ ≤ 1 / Re z` for `Re s = 1`
@@ -349,5 +351,19 @@ theorem tendsto_cpow_mul_gaussianMellin {s w : ℂ} (hs : 0 < s.re) (hw : 0 < w.
     rw [← cpow_add _ _ ht0, add_sub_cancel]
   rw [e2]
   exact h'.symm
+
+/-- `U_s(z) = e^(-z²/4) F_s(z)`, up to `Γ(s)` the parabolic cylinder function `D_(-s)`. -/
+noncomputable def weberFunction (s z : ℂ) : ℂ := cexp (-(z ^ 2 / 4)) * gaussianMellin s z
+
+/-- `U_s' = -(z/2) U_s - U_(s+1)`. -/
+theorem hasDerivAt_weberFunction {s : ℂ} (hs : 0 < s.re) (z : ℂ) :
+    HasDerivAt (weberFunction s) (-(z / 2) * weberFunction s z - weberFunction (s + 1) z) z := by
+  have h : HasDerivAt (fun w : ℂ => -(w ^ 2 / 4)) (-(z / 2)) z := by
+    refine ((hasDerivAt_pow 2 z).div_const 4).neg.congr_deriv ?_
+    push_cast
+    ring
+  refine (h.cexp.mul (hasDerivAt_gaussianMellin hs z)).congr_deriv ?_
+  simp only [weberFunction]
+  ring
 
 end PhysicsMath.Mathematics

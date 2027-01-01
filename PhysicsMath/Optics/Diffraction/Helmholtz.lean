@@ -117,16 +117,31 @@ private theorem partialDeriv_separated {V : (Fin 3 → ℝ) → ℂ} {e : ℝ �
   rw [partialDeriv, h3.fderiv]
   simp
 
-/-- **The Helmholtz equation of a monochromatic field**: if a component of the field strength of a
-solution of the vacuum Maxwell equations is `Re (U(r) e^{-iωt})` with `ω ≠ 0`, then
-`ΔU + ω² U = 0`. -/
-theorem helmholtz_of_solvesMaxwell {A : Potential} (h : SolvesMaxwell 0 A)
-    (hA : ContDiff ℝ 3 A) {ω : ℝ} (hω : ω ≠ 0) {U : (Fin 3 → ℝ) → ℂ} (hU : ContDiff ℝ 2 U)
-    (μ ν : Fin 4)
-    (hF : ∀ x : FourVector, fieldStrength A x μ ν
-      = (U (Fin.tail x) * exp (-(I * ω * x 0))).re) :
-    IsHelmholtzOn ω U Set.univ := by
-  refine fun r _ => ⟨hU.contDiffAt, ?_⟩
+/-- `Re (w e^{-iωt}) = 0` for all times only for `w = 0`, if `ω ≠ 0`. -/
+private theorem eq_zero_of_forall_re_mul_exp {ω : ℝ} (hω : ω ≠ 0) {w : ℂ}
+    (h : ∀ t : ℝ, (w * exp (-(I * ω * t))).re = 0) : w = 0 := by
+  have h1 := h 0
+  have h2 := h (π / (2 * ω))
+  have e1 : exp (-(I * ω * ((π / (2 * ω) : ℝ) : ℂ))) = -I := by
+    have : -(I * ω * ((π / (2 * ω) : ℝ) : ℂ)) = -(π / 2 : ℂ) * I := by
+      have : (ω : ℂ) ≠ 0 := ofReal_ne_zero.2 hω
+      push_cast
+      field_simp
+    rw [this, neg_mul, ← neg_mul, exp_mul_I, cos_neg, sin_neg, cos_pi_div_two, sin_pi_div_two]
+    ring
+  rw [ofReal_zero, mul_zero, neg_zero, exp_zero, mul_one] at h1
+  rw [e1] at h2
+  simp only [mul_re, neg_re, I_re, mul_zero, I_im, mul_neg, mul_one,
+    zero_sub, neg_neg] at h2
+  exact Complex.ext h1 h2
+
+/-- The d'Alembertian of a monochromatic field:
+`□ Re (U e^{-iωt}) = -Re ((ΔU + ω² U) e^{-iωt})`. -/
+private theorem dalembertian_re_mul_exp (ω : ℝ) {U : (Fin 3 → ℝ) → ℂ} (hU : ContDiff ℝ 2 U)
+    (x : FourVector) :
+    dalembertian (fun y => (U (tailCLM y) * exp (-(I * ω * y 0))).re) x
+      = -((∑ j : Fin 3, partialDeriv j (partialDeriv j U) (tailCLM x)
+          + (ω : ℂ) ^ 2 * U (tailCLM x)) * exp (-(I * ω * x 0))).re := by
   set e : ℝ → ℂ := fun t => exp (-(I * ω * t)) with he
   have hde : ∀ t, HasDerivAt e (-(I * ω) * e t) t := by
     intro t
@@ -137,11 +152,6 @@ theorem helmholtz_of_solvesMaxwell {A : Potential} (h : SolvesMaxwell 0 A)
   have hd : Differentiable ℝ U := hU.differentiable two_ne_zero
   have hd1 : ∀ i, Differentiable ℝ (partialDeriv i U) := fun i =>
     (contDiff_partialDeriv (n := 1) hU).differentiable one_ne_zero
-  have hf : (fun y : FourVector => fieldStrength A y μ ν)
-      = fun y => reCLM (U (tailCLM y) * e (y 0)) := by
-    funext y
-    rw [hF y]
-    rfl
   have hdiff : ∀ {V : (Fin 3 → ℝ) → ℂ}, Differentiable ℝ V → ∀ {c : ℝ → ℂ},
       Differentiable ℝ c → Differentiable ℝ fun y : Fin 4 → ℝ => V (tailCLM y) * c (y 0) := by
     intro V hV c hc
@@ -172,52 +182,58 @@ theorem helmholtz_of_solvesMaxwell {A : Potential} (h : SolvesMaxwell 0 A)
   have hre : ∀ (i : Fin 4) (V : (Fin 4 → ℝ) → ℂ), Differentiable ℝ V →
       partialDeriv i (fun y => reCLM (V y)) = fun y => reCLM (partialDeriv i V y) :=
     fun i V hV => funext fun y => partialDeriv_clm_comp reCLM (hV y) i
-  have hbox : ∀ t : ℝ, ((∑ j : Fin 3, partialDeriv j (partialDeriv j U) r
-      + (ω : ℂ) ^ 2 * U r) * e t).re = 0 := by
-    intro t
-    have hx := h.dalembertian_fieldStrength_vacuum hA μ ν (Fin.cons t r)
-    have htail : tailCLM (Fin.cons t r) = r := by
-      funext i
-      simp [tailCLM]
-    have h2 : ∀ j : Fin 3, partialDeriv j.succ (partialDeriv j.succ
-        (fun y => reCLM (U (tailCLM y) * e (y 0)))) (Fin.cons t r)
-        = (partialDeriv j (partialDeriv j U) r * e t).re := by
-      intro j
-      rw [hre _ _ (hdiff hd hed), hs j U hd, hre _ _ (hdiff (hd1 j) hed), hs j _ (hd1 j)]
-      simp only [reCLM_apply, htail, Fin.cons_zero]
-    have h3 : partialDeriv 0 (partialDeriv 0 (fun y => reCLM (U (tailCLM y) * e (y 0))))
-        (Fin.cons t r) = (U r * (-(ω : ℂ) ^ 2 * e t)).re := by
-      rw [hre _ _ (hdiff hd hed), h0, hre _ _ (hdiff hd (hed.const_mul _)), h00]
-      simp only [reCLM_apply, htail, Fin.cons_zero]
-    rw [dalembertian, hf, Fin.sum_univ_succ] at hx
-    have m0 : metricSign 0 = 1 := by simp [metricSign]
-    have ms : ∀ j : Fin 3, metricSign j.succ = -1 := by
-      intro j
-      fin_cases j <;> simp [metricSign]
-    simp only [h2, h3, m0, ms, one_mul, neg_one_mul, Finset.sum_neg_distrib] at hx
-    rw [add_mul, add_re, Finset.sum_mul, re_sum]
-    have e3 : (U r * (-(ω : ℂ) ^ 2 * e t)).re = -((ω : ℂ) ^ 2 * U r * e t).re := by
-      rw [← neg_re]
-      congr 1
-      ring
-    linarith
-  set w := ∑ j : Fin 3, partialDeriv j (partialDeriv j U) r + (ω : ℂ) ^ 2 * U r with hw
-  have h1 := hbox 0
-  have h2 := hbox (π / (2 * ω))
-  have e0 : e 0 = 1 := by simp [he]
-  have e1 : e (π / (2 * ω)) = -I := by
-    have : -(I * ω * ((π / (2 * ω) : ℝ) : ℂ)) = -(π / 2 : ℂ) * I := by
-      have : (ω : ℂ) ≠ 0 := ofReal_ne_zero.2 hω
-      push_cast
-      field_simp
-    simp only [he]
-    rw [this, neg_mul, ← neg_mul, exp_mul_I, cos_neg, sin_neg, cos_pi_div_two, sin_pi_div_two]
+  have h2 : ∀ j : Fin 3, partialDeriv j.succ (partialDeriv j.succ
+      (fun y => reCLM (U (tailCLM y) * e (y 0)))) x
+      = (partialDeriv j (partialDeriv j U) (tailCLM x) * e (x 0)).re := by
+    intro j
+    rw [hre _ _ (hdiff hd hed), hs j U hd, hre _ _ (hdiff (hd1 j) hed), hs j _ (hd1 j)]
+    simp only [reCLM_apply]
+  have h3 : partialDeriv 0 (partialDeriv 0 (fun y => reCLM (U (tailCLM y) * e (y 0))))
+      x = (U (tailCLM x) * (-(ω : ℂ) ^ 2 * e (x 0))).re := by
+    rw [hre _ _ (hdiff hd hed), h0, hre _ _ (hdiff hd (hed.const_mul _)), h00]
+    simp only [reCLM_apply]
+  have m0 : metricSign 0 = 1 := by simp [metricSign]
+  have ms : ∀ j : Fin 3, metricSign j.succ = -1 := by
+    intro j
+    fin_cases j <;> simp [metricSign]
+  have hf : (fun y : FourVector => (U (tailCLM y) * exp (-(I * ω * y 0))).re)
+      = fun y => reCLM (U (tailCLM y) * e (y 0)) := by
+    funext y
+    rfl
+  rw [dalembertian, hf, Fin.sum_univ_succ]
+  simp only [h2, h3, m0, ms, one_mul, neg_one_mul, Finset.sum_neg_distrib]
+  change _ = -((_ + _) * e (x 0)).re
+  rw [add_mul, add_re, Finset.sum_mul, re_sum]
+  have e3 : (U (tailCLM x) * (-(ω : ℂ) ^ 2 * e (x 0))).re
+      = -((ω : ℂ) ^ 2 * U (tailCLM x) * e (x 0)).re := by
+    rw [← neg_re]
+    congr 1
     ring
-  rw [e0, mul_one] at h1
-  rw [e1] at h2
-  simp only [mul_re, neg_re, I_re, mul_zero, I_im, mul_neg, mul_one,
-    zero_sub, neg_neg] at h2
-  exact Complex.ext h1 h2
+  rw [e3]
+  ring
+
+/-- **The Helmholtz equation of a monochromatic field**: if a component of the field strength of a
+solution of the vacuum Maxwell equations is `Re (U(r) e^{-iωt})` with `ω ≠ 0`, then
+`ΔU + ω² U = 0`. -/
+theorem helmholtz_of_solvesMaxwell {A : Potential} (h : SolvesMaxwell 0 A)
+    (hA : ContDiff ℝ 3 A) {ω : ℝ} (hω : ω ≠ 0) {U : (Fin 3 → ℝ) → ℂ} (hU : ContDiff ℝ 2 U)
+    (μ ν : Fin 4)
+    (hF : ∀ x : FourVector, fieldStrength A x μ ν
+      = (U (Fin.tail x) * exp (-(I * ω * x 0))).re) :
+    IsHelmholtzOn ω U Set.univ := by
+  refine fun r _ => ⟨hU.contDiffAt, ?_⟩
+  refine eq_zero_of_forall_re_mul_exp hω fun t => ?_
+  have hx := h.dalembertian_fieldStrength_vacuum hA μ ν (Fin.cons t r)
+  have htail : tailCLM (Fin.cons t r) = r := by
+    funext i
+    simp [tailCLM]
+  have hf : (fun y : FourVector => fieldStrength A y μ ν)
+      = fun y => (U (tailCLM y) * exp (-(I * ω * y 0))).re := by
+    funext y
+    rw [hF y]
+    rfl
+  rw [hf, dalembertian_re_mul_exp ω hU, htail, Fin.cons_zero, neg_eq_zero] at hx
+  exact hx
 
 /-! ### Plane and spherical waves -/
 

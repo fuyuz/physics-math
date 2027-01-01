@@ -1,6 +1,6 @@
 module
 
-public import PhysicsMath.StatisticalMechanics.EnzymeKinetics.Absorption
+public import PhysicsMath.StatisticalMechanics.EscapeRates.Absorption
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.Stationary
 
 /-!

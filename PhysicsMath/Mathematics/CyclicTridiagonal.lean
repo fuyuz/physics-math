@@ -43,6 +43,24 @@ def cyclicTridiagonal (d α β : ZMod N → R) : Matrix (ZMod N) (ZMod N) R := .
 theorem cyclicTridiagonal_apply (d α β : ZMod N → R) (i j : ZMod N) : cyclicTridiagonal d α β i j
     = if j = i then d i else if j = i + 1 then α i else if i = j + 1 then β j else 0 := rfl
 
+/-- Adding a number to the diagonal. -/
+theorem scalar_add_cyclicTridiagonal [DecidableEq (ZMod N)] [Fintype (ZMod N)] (x : R)
+    (d α β : ZMod N → R) :
+    Matrix.scalar (ZMod N) x + cyclicTridiagonal d α β
+      = cyclicTridiagonal (fun i => x + d i) α β := by
+  ext i j
+  rw [Matrix.add_apply, Matrix.scalar_apply, Matrix.diagonal_apply, cyclicTridiagonal_apply,
+    cyclicTridiagonal_apply]
+  rcases eq_or_ne j i with rfl | h
+  · rw [ite_eq_left rfl, ite_eq_left rfl, ite_eq_left rfl]
+  · rw [ite_eq_right h.symm, ite_eq_right h, ite_eq_right h, zero_add]
+
+theorem smul_cyclicTridiagonal (r : R) (d α β : ZMod N → R) :
+    r • cyclicTridiagonal d α β
+      = cyclicTridiagonal (fun i => r * d i) (fun i => r * α i) fun i => r * β i := by
+  ext i j
+  simp only [Matrix.smul_apply, cyclicTridiagonal_apply, smul_eq_mul, mul_ite, mul_zero]
+
 /-- For `N ≥ 3` the sites `i`, `i + 1` and `i + 2` are different. -/
 theorem cyclic_add_one_ne (hN : 3 ≤ N) (i : ZMod N) : i + 1 ≠ i := fun h => by
   have h1 : ((1 : ℕ) : ZMod N) = 0 := by

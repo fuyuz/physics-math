@@ -218,7 +218,7 @@ private theorem rigid_texture_projected {γ α : ℝ} {B : (Fin 2 → ℝ) → F
   rw [hx0] at hw'
   have e := hw.unique hw'
   rw [e] at hg
-  have horth := fun k => dotProduct_partialDeriv_eq_zero (x := x)
+  have horth := fun k => dotProduct_partialDeriv_eq_zero_of_const (x := x)
     (hm1.differentiable one_ne_zero x) h1 k
   set H := B x
   set d0 := partialDeriv 0 m x

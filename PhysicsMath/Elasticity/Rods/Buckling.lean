@@ -1,5 +1,6 @@
 module
 
+public import Mathlib.Analysis.ODE.ExistUnique
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 public import PhysicsMath.Mathematics.LinearOscillator
 public import PhysicsMath.Mathematics.WirtingerOneEnd
@@ -25,7 +26,7 @@ the weight loses. The straight rod has the lowest energy exactly up to the load
 ## Main results
 - `straight_isMinimal_iff`: the straight rod has the lowest energy iff `P ≤ P_c`
 - `exists_rodEnergy_neg`: above `P_c` there are bent shapes of lower energy arbitrarily close to it
-- `eq_zero_of_solves_elastica`: for `0 ≤ P ≤ P_c` the equation `B θ'' + P sin θ = 0` with
+- `eq_zero_of_solves_elastica`: for `P ≤ P_c` the equation `B θ'' + P sin θ = 0` with
   `θ(0) = 0`, `θ'(L) = 0` has only the solution zero
 - `exists_hinged_solution_iff`: for a rod with hinged ends the linearized equation
   `B y'''' + P y'' = 0` has a solution that is not zero iff `P = n² π² B / L²`
@@ -178,11 +179,60 @@ theorem straight_isMinimal_iff (hB : 0 < B) (hL : 0 < L) :
     exact absurd hneg (not_lt.2 (h θ hθ))
   · exact fun hP θ hθ => rodEnergy_nonneg hB.le hL hP hθ
 
-/-- **No bent equilibrium up to Euler's load**: for `0 ≤ P ≤ P_c` every solution of
+/-- A rod that is pulled, `P < 0`, has no bent equilibrium: by the first integral
+`B θ'²/2 - P cos θ` the slope vanishes at the clamped end. -/
+private theorem eq_zero_of_solves_elastica_of_neg (hB : 0 < B) (hL : 0 < L) (hP : P < 0)
+    (hθ : ContDiff ℝ 2 θ) (h0 : θ 0 = 0) (h1 : deriv θ L = 0)
+    (heq : ∀ s ∈ Icc 0 L, B * deriv (deriv θ) s + P * sin (θ s) = 0) : EqOn θ 0 (Icc 0 L) := by
+  have hθ1 : ∀ s, HasDerivAt θ (deriv θ s) s := fun s =>
+    (hθ.differentiable two_ne_zero s).hasDerivAt
+  have hθ2 : ∀ s, HasDerivAt (deriv θ) (deriv (deriv θ) s) s := fun s =>
+    ((hθ.deriv' (n := 1)).differentiable one_ne_zero s).hasDerivAt
+  set E : ℝ → ℝ := fun s => B / 2 * deriv θ s ^ 2 - P * cos (θ s) with hE
+  have hEd : ∀ s, HasDerivAt E
+      (deriv θ s * (B * deriv (deriv θ) s + P * sin (θ s))) s := fun s =>
+    ((((hθ2 s).pow 2).const_mul (B / 2)).sub ((hθ1 s).cos.const_mul P)).congr_deriv (by
+      push_cast
+      ring)
+  have hconst : E L = E 0 := constant_of_has_deriv_right_zero
+    (fun s _ => (hEd s).continuousAt.continuousWithinAt)
+    (fun s hs => by
+      have h := (hEd s).hasDerivWithinAt (s := Ici s)
+      rwa [heq s (Ico_subset_Icc_self hs), mul_zero] at h) L (right_mem_Icc.2 hL.le)
+  have hv0 : deriv θ 0 = 0 := by
+    simp only [hE, h0, h1, cos_zero] at hconst
+    have h2 : B / 2 * deriv θ 0 ^ 2 ≤ 0 := by
+      have := mul_le_mul_of_nonpos_left (cos_le_one (θ L)) hP.le
+      linarith
+    exact pow_eq_zero_iff two_ne_zero |>.1
+      (le_antisymm (nonpos_of_mul_nonpos_right h2 (half_pos hB)) (sq_nonneg _))
+  -- the equation as a system of first order, with a Lipschitz right-hand side
+  set F : ℝ × ℝ → ℝ × ℝ := fun y => (y.2, -(P / B) * sin y.1) with hF
+  have hlip : LipschitzWith (max 1 (‖-(P / B)‖₊ * 1)) F :=
+    LipschitzWith.prod_snd.prodMk ((lipschitzWith_smul (-(P / B))).comp
+      (lipschitzWith_sin.comp LipschitzWith.prod_fst) |>.weaken (by simp))
+  have hsol : ∀ s ∈ Ico 0 L, HasDerivWithinAt (fun s => (θ s, deriv θ s))
+      (F (θ s, deriv θ s)) (Ici s) s := fun s hs => by
+    refine (hθ1 s).hasDerivWithinAt.prodMk ((hθ2 s).congr_deriv ?_).hasDerivWithinAt
+    have h := heq s (Ico_subset_Icc_self hs)
+    simp only [hF]
+    rw [neg_mul, div_mul_eq_mul_div, ← neg_div, eq_div_iff hB.ne']
+    linear_combination h
+  have huniq := ODE_solution_unique (v := fun _ => F) (fun _ => hlip)
+    (hθ.continuous.prodMk (hθ.continuous_deriv one_le_two)).continuousOn hsol
+    (continuousOn_const (c := (0 : ℝ × ℝ))) (fun s _ => by
+      have e : F 0 = 0 := by simp [hF, Prod.ext_iff]
+      simpa only [e] using hasDerivWithinAt_const s (Ici s) (0 : ℝ × ℝ))
+    (by rw [h0, hv0]; rfl)
+  exact fun s hs => congrArg Prod.fst (huniq hs)
+
+/-- **No bent equilibrium up to Euler's load**: for `P ≤ P_c` every solution of
 `B θ'' + P sin θ = 0` with `θ(0) = 0` and `θ'(L) = 0` vanishes on the whole rod. -/
-theorem eq_zero_of_solves_elastica (hB : 0 < B) (hL : 0 < L) (hP0 : 0 ≤ P)
+theorem eq_zero_of_solves_elastica (hB : 0 < B) (hL : 0 < L)
     (hP : P ≤ eulerLoad B L) (hθ : ContDiff ℝ 2 θ) (h0 : θ 0 = 0) (h1 : deriv θ L = 0)
     (heq : ∀ s ∈ Icc 0 L, B * deriv (deriv θ) s + P * sin (θ s) = 0) : EqOn θ 0 (Icc 0 L) := by
+  rcases lt_or_ge P 0 with hPneg | hP0
+  · exact eq_zero_of_solves_elastica_of_neg hB hL hPneg hθ h0 h1 heq
   have hθ1 : ContDiff ℝ 1 θ := hθ.of_le one_le_two
   have hc : Continuous θ := hθ.continuous
   have hc' : Continuous (deriv θ) := hθ1.continuous_deriv le_rfl

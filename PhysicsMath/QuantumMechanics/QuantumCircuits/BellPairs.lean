@@ -245,6 +245,34 @@ private theorem isBellPair_bellChain {r : ℕ} (q₀ : α) {z w : Fin N} (hz : z
     · rw [hR (Ne.symm hi)]
     · rfl
 
+omit [Fintype α] [DecidableEq α] in
+/-- A set of sites that splits no pair separates the constraints of the pairs. -/
+private theorem isPairConfig_iff_piecewise {r : ℕ} (q₀ : α) (X : Finset (Fin N))
+    (hX : ∀ z w : Fin N, z.val % 2 = r % 2 → w.val = z.val + 1 → (z ∈ X ↔ w ∈ X))
+    (σ : Fin N → α) :
+    IsPairConfig N r q₀ σ ↔ IsPairConfig N r q₀ (X.piecewise σ fun _ => q₀)
+      ∧ IsPairConfig N r q₀ (X.piecewise (fun _ => q₀) σ) := by
+  have key : ∀ z w : Fin N, z.val % 2 = r % 2 → w.val = z.val + 1 → (σ z = σ w
+      ↔ X.piecewise σ (fun _ => q₀) z = X.piecewise σ (fun _ => q₀) w
+        ∧ X.piecewise (fun _ => q₀) σ z = X.piecewise (fun _ => q₀) σ w) := by
+    intro z w hz hw
+    by_cases h : z ∈ X
+    · simp [h, (hX z w hz hw).1 h]
+    · simp [h, mt (hX z w hz hw).2 h]
+  have one : ∀ z : Fin N, σ z = q₀ ↔ X.piecewise σ (fun _ => q₀) z = q₀
+      ∧ X.piecewise (fun _ => q₀) σ z = q₀ := by
+    intro z
+    by_cases h : z ∈ X <;> simp [h]
+  constructor
+  · intro h
+    exact ⟨⟨fun z w hz hw => ((key z w hz hw).1 (h.1 z w hz hw)).1,
+        fun z hz => ((one z).1 (h.2 z hz)).1⟩,
+      ⟨fun z w hz hw => ((key z w hz hw).1 (h.1 z w hz hw)).2,
+        fun z hz => ((one z).1 (h.2 z hz)).2⟩⟩
+  · rintro ⟨h1, h2⟩
+    exact ⟨fun z w hz hw => (key z w hz hw).2 ⟨h1.1 z w hz hw, h2.1 z w hz hw⟩,
+      fun z hz => (one z).2 ⟨h1.2 z hz, h2.2 z hz⟩⟩
+
 private theorem entanglementEntropy_bellChain {r m : ℕ} (q₀ : α) (hm : m % 2 = r % 2) :
     entanglementEntropy (bellChain N r q₀) (leftPart N m) = 0 := by
   set X := leftPart N m with hX
@@ -255,50 +283,22 @@ private theorem entanglementEntropy_bellChain {r m : ℕ} (q₀ : α) (hm : m % 
   set a₀ : Inside (fun _ : Fin N => α) X := fun _ => q₀ with ha₀
   set p₀ : Outside (fun _ : Fin N => α) X := fun _ => q₀ with hp₀
   -- no pair is split by the cut, so the constraints factorize
+  have hside : ∀ z w : Fin N, z.val % 2 = r % 2 → w.val = z.val + 1 → (z ∈ X ↔ w ∈ X) := by
+    intro z w hz hw
+    simp only [hX, mem_leftPart]
+    omega
   have hsplit : ∀ a p, IsPairConfig N r q₀ (glue a p)
       ↔ IsPairConfig N r q₀ (glue a p₀) ∧ IsPairConfig N r q₀ (glue a₀ p) := by
     intro a p
-    have hside : ∀ z w : Fin N, z.val % 2 = r % 2 → w.val = z.val + 1 →
-        (z ∈ X ∧ w ∈ X) ∨ (z ∉ X ∧ w ∉ X) := by
-      intro z w hz hw
-      simp only [hX, mem_leftPart]
-      omega
-    have h1 : ∀ z (h : z ∈ X), glue a p z = glue a p₀ z ∧ glue a₀ p z = q₀ := fun z h =>
-      ⟨by rw [hin _ _ _ h, hin _ _ _ h], hin _ _ _ h⟩
-    have h2 : ∀ z (h : z ∉ X), glue a p z = glue a₀ p z ∧ glue a p₀ z = q₀ := fun z h =>
-      ⟨by rw [hout _ _ _ h, hout _ _ _ h], hout _ _ _ h⟩
-    unfold IsPairConfig
-    constructor
-    · intro h
-      refine ⟨⟨fun z w hz hw => ?_, fun z hz => ?_⟩, ⟨fun z w hz hw => ?_, fun z hz => ?_⟩⟩
-      · rcases hside z w hz hw with ⟨hzX, hwX⟩ | ⟨hzX, hwX⟩
-        · rw [← (h1 z hzX).1, ← (h1 w hwX).1]
-          exact h.1 z w hz hw
-        · rw [(h2 z hzX).2, (h2 w hwX).2]
-      · by_cases hzX : z ∈ X
-        · rw [← (h1 z hzX).1]
-          exact h.2 z hz
-        · exact (h2 z hzX).2
-      · rcases hside z w hz hw with ⟨hzX, hwX⟩ | ⟨hzX, hwX⟩
-        · rw [(h1 z hzX).2, (h1 w hwX).2]
-        · rw [← (h2 z hzX).1, ← (h2 w hwX).1]
-          exact h.1 z w hz hw
-      · by_cases hzX : z ∈ X
-        · exact (h1 z hzX).2
-        · rw [← (h2 z hzX).1]
-          exact h.2 z hz
-    · rintro ⟨ha, hp⟩
-      refine ⟨fun z w hz hw => ?_, fun z hz => ?_⟩
-      · rcases hside z w hz hw with ⟨hzX, hwX⟩ | ⟨hzX, hwX⟩
-        · rw [(h1 z hzX).1, (h1 w hwX).1]
-          exact ha.1 z w hz hw
-        · rw [(h2 z hzX).1, (h2 w hwX).1]
-          exact hp.1 z w hz hw
-      · by_cases hzX : z ∈ X
-        · rw [(h1 z hzX).1]
-          exact ha.2 z hz
-        · rw [(h2 z hzX).1]
-          exact hp.2 z hz
+    have e1 : X.piecewise (glue a p) (fun _ => q₀) = glue a p₀ := funext fun y => by
+      by_cases h : y ∈ X
+      · rw [piecewise_eq_of_mem _ _ _ h, hin _ _ _ h, hin _ _ _ h]
+      · rw [piecewise_eq_of_notMem _ _ _ h, hout _ _ _ h]
+    have e2 : X.piecewise (fun _ => q₀) (glue a p) = glue a₀ p := funext fun y => by
+      by_cases h : y ∈ X
+      · rw [piecewise_eq_of_mem _ _ _ h, hin _ _ _ h]
+      · rw [piecewise_eq_of_notMem _ _ _ h, hout _ _ _ h, hout _ _ _ h]
+    rw [isPairConfig_iff_piecewise q₀ X hside (glue a p), e1, e2]
   refine entanglementEntropy_eq_zero_of_product _ X
     (fun a => (‖bellVec N r q₀‖ : ℂ)⁻¹ * if IsPairConfig N r q₀ (glue a p₀) then 1 else 0)
     (fun p => if IsPairConfig N r q₀ (glue a₀ p) then 1 else 0) fun a p => ?_

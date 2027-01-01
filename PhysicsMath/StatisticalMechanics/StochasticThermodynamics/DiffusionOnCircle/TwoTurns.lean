@@ -1,6 +1,6 @@
 module
 
-public import PhysicsMath.Mathematics.PeriodicLinearEquation
+public import PhysicsMath.Mathematics.PeriodicLinearSource
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.DiffusionOnCircle.CostOfClock
 
 /-!
@@ -88,24 +88,15 @@ private theorem weight_pos (x : ℝ) : 0 < weight x := by
 /-- The periodic solution `w` of `w' = (2τ² - 1) w - 1`. -/
 private theorem exists_solution : ∃ w : ℝ → ℝ, Periodic w (4 * Real.pi) ∧ (∀ x, 0 < w x) ∧
     ∀ x, HasDerivAt w ((2 * rate x ^ 2 - 1) * w x - 1) x := by
-  have hℓ : 0 < 4 * Real.pi := by positivity
-  have hg : Continuous fun x => 1 - 2 * rate x ^ 2 := by
-    have := continuous_rate
-    fun_prop
-  obtain ⟨Q, J, hper, h0, hQ⟩ := exists_periodic_solution hg
-    (fun x => by simp only [periodic_rate x]) hℓ 1
-  have hpos := periodic_solution_pos hg hQ hper hℓ (h0 ▸ one_pos)
-  have hr : ∀ x, 0 < (2 * rate x ^ 2 - 1) * Q x := fun x =>
-    mul_pos (by nlinarith [(rate_mem x).1]) (hpos x)
-  have hJ : 0 < J := by
-    by_contra! hJ
-    have := periodic_deriv_eq_zero hℓ hQ hper (fun x => by linarith [hr x]) 0
-    linarith [hr 0]
-  refine ⟨fun x => Q x / J, fun x => by simp only [hper x], fun x => div_pos (hpos x) hJ,
-    fun x => ?_⟩
-  refine ((hQ x).div_const J).congr_deriv ?_
-  field_simp
-  ring
+  have := continuous_rate
+  obtain ⟨w, h1, h2, h3⟩ := exists_pos_periodic_solution (K := fun x => 1 - 2 * rate x ^ 2)
+    (ℓ := 4 * Real.pi) (s := -1) (by fun_prop) (fun x => by simp only [periodic_rate x])
+    (by positivity) (by
+      rw [← intervalIntegral.integral_const_mul]
+      exact intervalIntegral.intervalIntegral_pos_of_pos
+        (Continuous.intervalIntegrable (by fun_prop) _ _)
+        (fun x => by nlinarith [(rate_mem x).1]) (by positivity))
+  exact ⟨w, h1, h2, fun x => (h3 x).congr_deriv (by ring)⟩
 
 /-- The inequality `ψ' + (2τ² - 1) ψ ≤ μ` for the trigonometric polynomial `ψ`, in terms of
 `S = sin (x/2)` and `C = cos (x/2)`. -/

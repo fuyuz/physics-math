@@ -24,9 +24,9 @@ The master equation of a Markov jump process (`StochasticThermodynamics/Postulat
 open Set Filter
 open scoped Topology
 
-namespace PhysicsMath.StatisticalMechanics.EnzymeKinetics
+namespace PhysicsMath.StatisticalMechanics.EscapeRates
 
-open StochasticThermodynamics EscapeRates
+open StochasticThermodynamics
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {r : ι → ι → ℝ} {A : Finset ι} {h g : ι → ℝ}
 
@@ -109,4 +109,4 @@ theorem tendsto_probability_absorbed (hr : IsRateMatrix r) (habs : ∀ i ∈ A, 
       mul_one]
   rw [← hcons t ht, ← Finset.sum_add_sum_compl A, hA, add_sub_cancel_right]
 
-end PhysicsMath.StatisticalMechanics.EnzymeKinetics
+end PhysicsMath.StatisticalMechanics.EscapeRates

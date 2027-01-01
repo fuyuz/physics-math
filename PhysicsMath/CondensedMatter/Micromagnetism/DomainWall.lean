@@ -76,7 +76,7 @@ private theorem IsWall.hasDerivAt_z (h : IsWall m) (x : ℝ) :
   hasDerivAt_pi.1 (h.hasDerivAt x) 2
 
 private theorem IsWall.orthogonal (h : IsWall m) (x : ℝ) : m x ⬝ᵥ deriv m x = 0 :=
-  dotProduct_eq_zero_of_hasDerivAt_unit (h.hasDerivAt x) h.unit
+  dotProduct_deriv_eq_zero (h.hasDerivAt x) h.unit
 
 private theorem IsWall.one_sub_sq_nonneg (h : IsWall m) (x : ℝ) : 0 ≤ 1 - m x 2 ^ 2 := by
   have h1 := h.unit x

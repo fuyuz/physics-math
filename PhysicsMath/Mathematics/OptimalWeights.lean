@@ -257,6 +257,53 @@ theorem exists_rotation_sq_mul (S : ℂ) : ∃ ω : ℂ, ‖ω‖ = 1 ∧ ω ^ 2
         rw [norm_mul_exp_arg_mul_I]
     _ = ‖S‖ := by rw [← exp_natCast_mul, mul_left_comm, ← exp_add, h1, exp_zero, mul_one]
 
+/-- In the axes that make `S` positive the quadratic form of an ellipse is diagonal. -/
+private theorem sub_re_conj_mul_sq {ω S : ℂ} (hω : normSq ω = 1) (hωS : ω ^ 2 * S = ‖S‖) (R : ℝ)
+    (x : ℂ) : R * normSq x - (conj S * x ^ 2).re
+      = (R - ‖S‖) * (ω * x).re ^ 2 + (R + ‖S‖) * (ω * x).im ^ 2 := by
+  have h5 : conj ω * ω = 1 := by rw [← normSq_eq_conj_mul_self, hω, ofReal_one]
+  have h6 : conj S = ω ^ 2 * ‖S‖ := by
+    rw [← conj_ofReal ‖S‖, ← hωS, map_mul, map_pow]
+    linear_combination (-(conj S * (conj ω * ω + 1))) * h5
+  have h7 : conj S * x ^ 2 = ‖S‖ * (ω * x) ^ 2 := by
+    rw [h6]
+    ring
+  have h8 : normSq x = normSq (ω * x) := by rw [normSq_mul, hω, one_mul]
+  rw [h7, h8, re_ofReal_mul]
+  generalize ω * x = y
+  rw [normSq_apply, pow_two y, mul_re]
+  ring
+
+/-- Points with the mean zero and the second moment `S`, rotated so that `S` is positive and
+scaled by the semi-axes, have isotropic weights. -/
+private theorem isIsotropicWeight_axes {u : ι → ℂ} {ν : ι → ℝ} {a b R s : ℝ} (h0 : ∀ k, 0 ≤ ν k)
+    (h1 : ∑ k, ν k = 1) (ha : a ≠ 0) (hb : b ≠ 0) (ha2 : a * a = R + s) (hb2 : b * b = R - s)
+    (hu1 : ∑ k, (ν k : ℂ) * u k = 0) (hu2 : ∑ k, (ν k : ℂ) * u k ^ 2 = s)
+    (hu3 : ∑ k, ν k * normSq (u k) = R) :
+    IsIsotropicWeight (fun k => ⟨(u k).re / a, (u k).im / b⟩) ν := by
+  have hre := congrArg re hu1
+  have him := congrArg im hu1
+  have hre2 := congrArg re hu2
+  have him2 := congrArg im hu2
+  rw [re_sum_mul, zero_re] at hre
+  rw [im_sum_mul, zero_im] at him
+  rw [re_sum_mul_sq, ofReal_re] at hre2
+  rw [im_sum_mul_sq, ofReal_im] at him2
+  rw [sum_mul_normSq_eq] at hu3
+  refine isIsotropicWeight_iff.2 ⟨h0, h1, ⟨?_, ?_⟩, ⟨?_, ?_⟩, ?_⟩
+  · simp_rw [← mul_div_assoc]
+    rw [← sum_div, hre, zero_div]
+  · simp_rw [← mul_div_assoc]
+    rw [← sum_div, him, zero_div]
+  · simp_rw [div_pow, ← mul_div_assoc]
+    rw [← sum_div, div_eq_iff (pow_ne_zero 2 ha), pow_two a, ha2]
+    linarith
+  · simp_rw [div_pow, ← mul_div_assoc]
+    rw [← sum_div, div_eq_iff (pow_ne_zero 2 hb), pow_two b, hb2]
+    linarith
+  · simp_rw [div_mul_div_comm, ← mul_div_assoc]
+    rw [← sum_div, (mul_eq_zero.1 him2).resolve_left two_ne_zero, zero_div]
+
 /-- **The ellipse of the optimal weights.** For weights `μ` at points `v k` that are not all on one
 line there are a rotation `ω`, a point `z` and an ellipse with the semi-axes `a ≥ b > 0` and
 `(ab)² ≥ covarianceDet v μ`, such that some of the points `ω (v k - z)` lie on the ellipse, and
@@ -313,53 +360,15 @@ theorem exists_ellipse_of_covarianceDet_pos {v : ι → ℂ} {μ : ι → ℝ} (
     rw [← hns]
     exact sum_congr rfl fun k _ => by
       simp only [hu, normSq_mul, hωn, one_mul]
-  -- the moments of the two coordinates
-  have hre := congrArg re hu1
-  have him := congrArg im hu1
-  have hre2 := congrArg re hu2
-  have him2 := congrArg im hu2
-  rw [re_sum_mul, zero_re] at hre
-  rw [im_sum_mul, zero_im] at him
-  rw [re_sum_mul_sq, ofReal_re] at hre2
-  rw [im_sum_mul_sq, ofReal_im] at him2
-  rw [sum_mul_normSq_eq] at hu3
-  refine ⟨ω, z, a, b, fun k => ⟨(u k).re / a, (u k).im / b⟩, ν, hω, hb0, hab, hab2 ▸ hD, ?_,
-    fun k hk => ?_, fun k => ?_⟩
-  · refine isIsotropicWeight_iff.2 ⟨h0, h1, ⟨?_, ?_⟩, ⟨?_, ?_⟩, ?_⟩
-    · rw [sum_congr rfl fun k _ => mul_div_assoc _ _ a |>.symm, ← sum_div, hre, zero_div]
-    · rw [sum_congr rfl fun k _ => mul_div_assoc _ _ b |>.symm, ← sum_div, him, zero_div]
-    · have h2 : ∀ k, ν k * ((u k).re / a) ^ 2 = ν k * (u k).re ^ 2 / (a * a) := fun k => by ring
-      rw [sum_congr rfl fun k _ => h2 k, ← sum_div, div_eq_iff (mul_pos ha0 ha0).ne', ha2]
-      linarith
-    · have h2 : ∀ k, ν k * ((u k).im / b) ^ 2 = ν k * (u k).im ^ 2 / (b * b) := fun k => by ring
-      rw [sum_congr rfl fun k _ => h2 k, ← sum_div, div_eq_iff (mul_pos hb0 hb0).ne', hb2]
-      linarith
-    · have h2 : ∀ k, ν k * ((u k).re / a * ((u k).im / b))
-          = ν k * ((u k).re * (u k).im) / (a * b) := fun k => by ring
-      rw [sum_congr rfl fun k _ => h2 k, ← sum_div, (mul_eq_zero.1 him2).resolve_left two_ne_zero,
-        zero_div]
+  refine ⟨ω, z, a, b, fun k => ⟨(u k).re / a, (u k).im / b⟩, ν, hω, hb0, hab, hab2 ▸ hD,
+    isIsotropicWeight_axes h0 h1 ha0.ne' hb0.ne' ha2 hb2 hu1 hu2 hu3, fun k hk => ?_,
+    fun k => ?_⟩
   · have h2 := optimal_weight_eq h0 h1 hmax hz hR hS (by linarith) hk
-    have h3 : R * normSq (v k - z) - (conj S * (v k - z) ^ 2).re
-        = R * ((u k).re * (u k).re + (u k).im * (u k).im)
-          - ‖S‖ * ((u k).re * (u k).re - (u k).im * (u k).im) := by
-      have h4 : conj S * (v k - z) ^ 2 = ‖S‖ * u k ^ 2 := by
-        have h5 : conj ω * ω = 1 := by rw [← normSq_eq_conj_mul_self, hωn, ofReal_one]
-        have h6 : conj S = ω ^ 2 * ‖S‖ := by
-          rw [← conj_ofReal ‖S‖, ← hωS, map_mul, map_pow]
-          linear_combination (-(conj S * (conj ω * ω + 1))) * h5
-        rw [h6]
-        simp only [hu]
-        ring
-      have h5 : normSq (v k - z) = (u k).re * (u k).re + (u k).im * (u k).im := by
-        rw [← normSq_apply]
-        simp only [hu, normSq_mul, hωn, one_mul]
-      have h6 : (u k ^ 2).re = (u k).re * (u k).re - (u k).im * (u k).im := by rw [pow_two, mul_re]
-      rw [h4, h5, re_ofReal_mul, h6]
-    rw [h3] at h2
+    rw [sub_re_conj_mul_sq hωn hωS] at h2
     rw [normSq_mk]
     field_simp
-    linear_combination h2 - hab2 + (u k).re * (u k).re * hb2 + (u k).im * (u k).im * ha2
+    simp only [hu]
+    linear_combination h2 - hab2 + (ω * (v k - z)).re ^ 2 * hb2 + (ω * (v k - z)).im ^ 2 * ha2
   · exact Complex.ext (mul_div_cancel₀ _ ha0.ne').symm (mul_div_cancel₀ _ hb0.ne').symm
-
 
 end PhysicsMath.Mathematics

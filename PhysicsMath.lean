@@ -1103,6 +1103,7 @@ public import PhysicsMath.Mathematics.AntiperiodicZeros
 public import PhysicsMath.Mathematics.AntipodalPoints
 public import PhysicsMath.Mathematics.AntisymmetricSquare
 public import PhysicsMath.Mathematics.AntisymmetricSum
+public import PhysicsMath.Mathematics.AntisymmetricSumPoint
 public import PhysicsMath.Mathematics.Antiunitary
 public import PhysicsMath.Mathematics.ApproximateEigenvector
 public import PhysicsMath.Mathematics.ArccosEndpoint
@@ -1120,6 +1121,12 @@ public import PhysicsMath.Mathematics.BallotBulk
 public import PhysicsMath.Mathematics.BallotNumbers
 public import PhysicsMath.Mathematics.BallotPolynomials
 public import PhysicsMath.Mathematics.BallotRatios
+public import PhysicsMath.Mathematics.BandPolynomial
+public import PhysicsMath.Mathematics.BandPolynomialCompact
+public import PhysicsMath.Mathematics.BandPolynomialExtremal
+public import PhysicsMath.Mathematics.BandPolynomialGaps
+public import PhysicsMath.Mathematics.BandPolynomialSlowest
+public import PhysicsMath.Mathematics.BandPolynomialVariation
 public import PhysicsMath.Mathematics.Barbalat
 public import PhysicsMath.Mathematics.BassetIntegrals
 public import PhysicsMath.Mathematics.BernoulliMean
@@ -1149,6 +1156,7 @@ public import PhysicsMath.Mathematics.BoundedConvex
 public import PhysicsMath.Mathematics.BoundedDifference
 public import PhysicsMath.Mathematics.BoundedExponential
 public import PhysicsMath.Mathematics.BoundedHalfLineSolution
+public import PhysicsMath.Mathematics.BoundedIntervalConvergence
 public import PhysicsMath.Mathematics.BoundedPerturbation
 public import PhysicsMath.Mathematics.BoundedTransfer
 public import PhysicsMath.Mathematics.BoxIntegral
@@ -1161,6 +1169,7 @@ public import PhysicsMath.Mathematics.CentredAverage
 public import PhysicsMath.Mathematics.ChainedDominantMatrix
 public import PhysicsMath.Mathematics.CharacteristicFoot
 public import PhysicsMath.Mathematics.CharpolySquare
+public import PhysicsMath.Mathematics.ChebyshevBand
 public import PhysicsMath.Mathematics.ChernFrames
 public import PhysicsMath.Mathematics.ChernGauge
 public import PhysicsMath.Mathematics.ChernIntegral
@@ -1221,6 +1230,8 @@ public import PhysicsMath.Mathematics.ConstantPairSums
 public import PhysicsMath.Mathematics.ContinuousLogarithm
 public import PhysicsMath.Mathematics.ContractionSums
 public import PhysicsMath.Mathematics.ConvexDerivativeLimit
+public import PhysicsMath.Mathematics.ConvexGauge
+public import PhysicsMath.Mathematics.ConvexGaugeLimit
 public import PhysicsMath.Mathematics.ConvolutionDerivative
 public import PhysicsMath.Mathematics.ConvolutionEquation
 public import PhysicsMath.Mathematics.CooperativeSource
@@ -1672,6 +1683,7 @@ public import PhysicsMath.Mathematics.PeriodicContourShift
 public import PhysicsMath.Mathematics.PeriodicDeriv
 public import PhysicsMath.Mathematics.PeriodicHeat
 public import PhysicsMath.Mathematics.PeriodicLinearEquation
+public import PhysicsMath.Mathematics.PeriodicLinearSource
 public import PhysicsMath.Mathematics.PeriodicModeDecay
 public import PhysicsMath.Mathematics.PeriodicModeTwoPoint
 public import PhysicsMath.Mathematics.PeriodicModulatedMean
@@ -1729,6 +1741,7 @@ public import PhysicsMath.Mathematics.PoissonMeasureBound
 public import PhysicsMath.Mathematics.PoissonMoments
 public import PhysicsMath.Mathematics.PoissonWeightLimit
 public import PhysicsMath.Mathematics.PolarCoordinatesThree
+public import PhysicsMath.Mathematics.PoleDisplacement
 public import PhysicsMath.Mathematics.PolygonLengths
 public import PhysicsMath.Mathematics.PolynomialConstant
 public import PhysicsMath.Mathematics.PolynomialWinding
@@ -1823,6 +1836,7 @@ public import PhysicsMath.Mathematics.RankOneSmooth
 public import PhysicsMath.Mathematics.RapidDecay
 public import PhysicsMath.Mathematics.RationalRadialIntegrals
 public import PhysicsMath.Mathematics.RayleighIdentity
+public import PhysicsMath.Mathematics.RealRootedEstimates
 public import PhysicsMath.Mathematics.RealRootedWinding
 public import PhysicsMath.Mathematics.RealStructure
 public import PhysicsMath.Mathematics.RealSymmetricSpectrum
@@ -1900,6 +1914,7 @@ public import PhysicsMath.Mathematics.SinSqDiv
 public import PhysicsMath.Mathematics.SincIntegral
 public import PhysicsMath.Mathematics.SineBasis
 public import PhysicsMath.Mathematics.SineComparison
+public import PhysicsMath.Mathematics.SineOverCosine
 public import PhysicsMath.Mathematics.SineSquareSum
 public import PhysicsMath.Mathematics.SineSquaredLaplace
 public import PhysicsMath.Mathematics.SingletTensors
@@ -1916,6 +1931,7 @@ public import PhysicsMath.Mathematics.SlopeCycleSector
 public import PhysicsMath.Mathematics.SlopeCycleTurn
 public import PhysicsMath.Mathematics.SmoothPlaneAlgebra
 public import PhysicsMath.Mathematics.SmulVanishing
+public import PhysicsMath.Mathematics.SoftMaximum
 public import PhysicsMath.Mathematics.SolidHarmonicOrthogonality
 public import PhysicsMath.Mathematics.SolidHarmonics
 public import PhysicsMath.Mathematics.Sommerfeld
@@ -2013,6 +2029,8 @@ public import PhysicsMath.Mathematics.TransportLine
 public import PhysicsMath.Mathematics.TransversePolarizations
 public import PhysicsMath.Mathematics.TreeFunction
 public import PhysicsMath.Mathematics.TriangleFourier
+public import PhysicsMath.Mathematics.TriangleGauge
+public import PhysicsMath.Mathematics.TriangleGaugeLimit
 public import PhysicsMath.Mathematics.TriangularBarrierIntegral
 public import PhysicsMath.Mathematics.TridiagonalMatrices
 public import PhysicsMath.Mathematics.TrigOfSquare
@@ -2042,6 +2060,7 @@ public import PhysicsMath.Mathematics.UnitarityCircle
 public import PhysicsMath.Mathematics.UnitaryDiagonalization
 public import PhysicsMath.Mathematics.UnitaryLogarithm
 public import PhysicsMath.Mathematics.UnitaryMoments
+public import PhysicsMath.Mathematics.UnitaryNorm
 public import PhysicsMath.Mathematics.UpperHalfPlaneRoots
 public import PhysicsMath.Mathematics.VanishingAtInfinity
 public import PhysicsMath.Mathematics.VanishingSecondDerivative
@@ -3130,6 +3149,7 @@ public import PhysicsMath.SoftMatter.LiquidSurfaces.Drops
 public import PhysicsMath.SoftMatter.LiquidSurfaces.Meniscus
 public import PhysicsMath.SoftMatter.LiquidSurfaces.Plateau
 public import PhysicsMath.SoftMatter.LiquidSurfaces.SoapFilm
+public import PhysicsMath.SoftMatter.OddMatter.ChasingPair
 public import PhysicsMath.SoftMatter.OddMatter.NonreciprocalAlignment
 public import PhysicsMath.SoftMatter.OddMatter.NonreciprocalMixtures
 public import PhysicsMath.SoftMatter.OddMatter.NonreciprocalPairs
@@ -3255,13 +3275,13 @@ public import PhysicsMath.StatisticalMechanics.ElectronTransfer.Electrode
 public import PhysicsMath.StatisticalMechanics.ElectronTransfer.MarcusRate
 public import PhysicsMath.StatisticalMechanics.ElectronTransfer.OscillatorBath
 public import PhysicsMath.StatisticalMechanics.ElectronTransfer.TwoStates
-public import PhysicsMath.StatisticalMechanics.EnzymeKinetics.Absorption
 public import PhysicsMath.StatisticalMechanics.EnzymeKinetics.BergPurcell
 public import PhysicsMath.StatisticalMechanics.EnzymeKinetics.CooperativeBinding
 public import PhysicsMath.StatisticalMechanics.EnzymeKinetics.MassAction
 public import PhysicsMath.StatisticalMechanics.EnzymeKinetics.MichaelisMenten
 public import PhysicsMath.StatisticalMechanics.EnzymeKinetics.Proofreading
 public import PhysicsMath.StatisticalMechanics.EnzymeKinetics.Randomness
+public import PhysicsMath.StatisticalMechanics.EscapeRates.Absorption
 public import PhysicsMath.StatisticalMechanics.EscapeRates.Arrhenius
 public import PhysicsMath.StatisticalMechanics.EscapeRates.Chain
 public import PhysicsMath.StatisticalMechanics.EscapeRates.Examples.DoubleWell
@@ -3716,6 +3736,9 @@ public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.Coherent
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.CoherentOscillations.OneWayCycle
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.CoherentOscillations.RateMeans
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.CoherentOscillations.Ring
+public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.CoherentOscillations.RingOfBondAffinities
+public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.CoherentOscillations.SharpBoundEveryRing
+public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.CoherentOscillations.SharpBoundOptimal
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.CoherentOscillations.SharpCurrentForm
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.CoherentOscillations.SharpFormEveryMode
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.CoherentOscillations.SharpFormWeakDriving
@@ -3730,11 +3753,15 @@ public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.Covarian
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.CurrentMoments
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.DetailedBalance
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.DiffusionOnCircle.Basic
+public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.DiffusionOnCircle.BestConstant
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.DiffusionOnCircle.CostOfClock
+public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.DiffusionOnCircle.FromCurve
+public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.DiffusionOnCircle.NearTriangle
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.DiffusionOnCircle.TwoPointBound
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.DiffusionOnCircle.TwoTurns
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.DiffusionOnCircle.UnconditionalBound
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.DiffusionOnCircle.Uniform
+public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.DiffusionOnCircle.VolumeProduct
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.EntropyProduction
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.Examples.Ring
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.Examples.TwoForces

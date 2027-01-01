@@ -25,6 +25,7 @@ The von Neumann equation, `IsVonNeumannEvolution`.
 ## Main results
 - `isVonNeumannEvolution_evolve`: existence
 - `IsVonNeumannEvolution.eq_evolve`: uniqueness
+- `IsVonNeumannEvolution.commute`: symmetries of `H` and of the initial state are preserved
 - `densityEvolve`: the solution stays a density operator
 - `isVonNeumannEvolution_rankOne`: for a constant Hamiltonian, a solution of the Schrödinger
   equation gives a solution of the von Neumann equation
@@ -180,6 +181,25 @@ theorem IsVonNeumannEvolution.eq_evolve {ρ : ℝ → H →L[ℂ] H}
     _ = evolve ħ Ham (ρ 0) t := by
         rw [evolve, ← hc]
         simp only [mul_assoc]
+
+omit h in
+/-- **Symmetries are preserved**: an operator that commutes with `H t` at all times and with the
+initial state commutes with the state at all times. -/
+theorem IsVonNeumannEvolution.commute {ρ : ℝ → H →L[ℂ] H} (hρ : IsVonNeumannEvolution ħ Ham ρ)
+    {U : H →L[ℂ] H} (hH : ∀ t, Commute U (Ham t : H →L[ℂ] H)) (h0 : Commute U (ρ 0)) (t : ℝ) :
+    Commute U (ρ t) := by
+  have hd : ∀ t, HasDerivAt (fun s => U * ρ s - ρ s * U) (U * deriv ρ t - deriv ρ t * U) t :=
+    fun t => ((hρ.differentiable t).hasDerivAt.const_mul U).sub
+      ((hρ.differentiable t).hasDerivAt.mul_const U)
+  have hX : IsVonNeumannEvolution ħ Ham fun s => U * ρ s - ρ s * U :=
+    ⟨hρ.hbar_pos, hρ.continuous_ham, fun t => (hd t).differentiableAt, fun t => by
+      rw [(hd t).deriv, smul_sub, ← mul_smul_comm, ← smul_mul_assoc, hρ.vonNeumann t]
+      simp only [Ring.lie_def, mul_sub, sub_mul, ← mul_assoc, (hH t).eq]
+      simp only [mul_assoc, (hH t).eq]
+      abel⟩
+  have := congrFun hX.eq_evolve t
+  rw [h0.eq, sub_self] at this
+  exact sub_eq_zero.1 (this.trans (by rw [evolve, mul_zero, zero_mul]))
 
 omit h in
 /-- Cyclicity: `Tr (U ρ₀ U† B) = Tr (ρ₀ U† B U)`. -/

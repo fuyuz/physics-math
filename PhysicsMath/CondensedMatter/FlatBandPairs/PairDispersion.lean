@@ -149,10 +149,13 @@ theorem quadForm_pairMatrix_le (hA : ∀ s, IsStarProjection (A s))
   linarith
 
 /-- The bound `ν` is reached exactly if `v β A α β = v α B α β`. -/
-theorem quadForm_pairMatrix_eq_iff [Nonempty ι] (hA : ∀ s, IsStarProjection (A s))
+theorem quadForm_pairMatrix_eq_iff (hA : ∀ s, IsStarProjection (A s))
     (hB : ∀ s, IsStarProjection (B s)) (fA : HasFilling A ν) (fB : HasFilling B ν) (v : α → ℂ) :
     quadForm (pairMatrix A B) v = ν * sqNorm v ↔ ∀ s a b, v b * A s a b = v a * B s a b := by
   have h := filling_sub_quadForm_pairMatrix hA hB fA fB v
+  rcases isEmpty_or_nonempty ι with hι | hι
+  · rw [univ_eq_empty, sum_empty, mul_zero] at h
+    exact iff_of_true (by linarith) isEmptyElim
   have c : (2 * Fintype.card ι : ℝ)⁻¹ ≠ 0 := by
     have := Fintype.card_ne_zero (α := ι)
     positivity
@@ -194,24 +197,8 @@ theorem pairAt_zero_mulVec_one (hP : ∀ k, IsStarProjection (P k)) (hf : HasFil
 theorem isLeastEnergy_pair_zero [Nonempty α] (hP : ∀ k, IsStarProjection (P k))
     (hf : HasFilling P ν) (hU : 0 ≤ U) :
     IsLeastEnergy (-(U : ℂ) • pairAt P 0) (fun _ => True) (-(U * ν)) := by
-  have form : ∀ w : α → ℂ, quadForm (-(U : ℂ) • pairAt P 0) w = -U * quadForm (pairAt P 0) w :=
-    fun w => by
-      rw [quadForm, quadForm, smul_mulVec, dotProduct_smul, smul_eq_mul, ← Complex.ofReal_neg,
-        Complex.re_ofReal_mul]
-  refine ⟨⟨1, one_ne_zero, fun _ h => absurd trivial h, ?_⟩, fun w _ => ?_⟩
-  · rw [smul_mulVec, pairAt_zero_mulVec_one hP hf, smul_smul]
-    congr 1
-    push_cast
-    ring
-  · have := mul_le_mul_of_nonneg_left
-      (quadForm_pairMatrix_le (fun k => hP (k + 0)) hP (hf.shift 0) hf w) hU
-    rw [form, pairAt]
-    linarith
-
-private theorem quadForm_neg_smul_pairAt (q : K) (w : α → ℂ) :
-    quadForm (-(U : ℂ) • pairAt P q) w = -U * quadForm (pairAt P q) w := by
-  rw [quadForm, quadForm, smul_mulVec, dotProduct_smul, smul_eq_mul, ← Complex.ofReal_neg,
-    Complex.re_ofReal_mul]
+  exact isLeastEnergy_neg_ofReal_smul hU one_ne_zero (pairAt_zero_mulVec_one hP hf) fun w =>
+    quadForm_pairMatrix_le (fun k => hP (k + 0)) hP (hf.shift 0) hf w
 
 /-- **No momentum has a lower energy than the pair at rest.** -/
 theorem neg_filling_le_pairEnergy (hP : ∀ k, IsStarProjection (P k)) (hf : HasFilling P ν)
@@ -219,7 +206,7 @@ theorem neg_filling_le_pairEnergy (hP : ∀ k, IsStarProjection (P k)) (hf : Has
     -(U * ν) ≤ E := by
   obtain ⟨v, hv, -, hvE⟩ := h.exists_eigenvector
   have e := quadForm_of_mulVec_eq hvE
-  rw [quadForm_neg_smul_pairAt, pairAt] at e
+  rw [quadForm_neg_ofReal_smul, pairAt] at e
   have le := mul_le_mul_of_nonneg_left
     (quadForm_pairMatrix_le (fun k => hP (k + q)) hP (hf.shift q) hf v) hU
   exact le_of_mul_le_mul_right (by linarith) (sqNorm_pos hv)
@@ -238,7 +225,7 @@ theorem isLeastEnergy_pair_iff (hP : ∀ k, IsStarProjection (P k)) (hf : HasFil
     obtain ⟨v, hv, -, hvE⟩ := h.exists_eigenvector
     refine ⟨v, hv, (eq v).1 ?_⟩
     have e := quadForm_of_mulVec_eq hvE
-    rw [quadForm_neg_smul_pairAt, pairAt] at e
+    rw [quadForm_neg_ofReal_smul, pairAt] at e
     exact mul_left_cancel₀ hU.ne' (by linarith)
   · rintro ⟨v, hv, h⟩
     have herm : (-(U : ℂ) • pairAt P q).IsHermitian :=
@@ -250,7 +237,7 @@ theorem isLeastEnergy_pair_iff (hP : ∀ k, IsStarProjection (P k)) (hf : HasFil
     have e : E = -(U * ν) := by
       refine le_antisymm ?_ (neg_filling_le_pairEnergy hP hf hU.le hE)
       have h1 := hE.le_quadForm v fun _ h => absurd trivial h
-      rw [quadForm_neg_smul_pairAt, pairAt, (eq v).2 h] at h1
+      rw [quadForm_neg_ofReal_smul, pairAt, (eq v).2 h] at h1
       exact le_of_mul_le_mul_right (by linarith) (sqNorm_pos hv)
     exact e ▸ hE
 
@@ -260,6 +247,14 @@ theorem isLeastEnergy_pair_iff (hP : ∀ k, IsStarProjection (P k)) (hf : HasFil
 empty or everything. -/
 def IsLinked (P : K → Matrix α α ℂ) : Prop :=
   ∀ S : Set α, S.Nonempty → (∀ a ∈ S, ∀ b, (∃ k, P k a b ≠ 0) → b ∈ S) → S = Set.univ
+
+omit [Fintype α] [Fintype K] [AddCommGroup K] in
+/-- A function of the orbitals that agrees on any two orbitals joined by the band is constant. -/
+theorem IsLinked.apply_eq {β : Type*} (hlink : IsLinked P) (f : α → β)
+    (h : ∀ a b, (∃ k, P k a b ≠ 0) → f b = f a) (a b : α) : f a = f b := by
+  have all : {x | f x = f b} = Set.univ :=
+    hlink _ ⟨b, rfl⟩ fun x hx y hy => (h x y hy).trans hx
+  exact Set.eq_univ_iff_forall.1 all a
 
 omit [Fintype α] in
 /-- **For linked orbitals the momentum `q` costs nothing only if the band at `k + q` is the band
@@ -284,9 +279,7 @@ theorem exists_ne_zero_iff_exists_phase [Nonempty α] (hlink : IsLinked P) (q : 
         refine sum_congr rfl fun k _ => ?_
         rw [← mul_pow, ← mul_pow, ← norm_mul, ← norm_mul, h]
       exact (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 (mul_right_cancel₀ S0.ne' e)
-    have all : {a | ‖v a‖ = ‖v a₀‖} = Set.univ :=
-      hlink _ ⟨a₀, rfl⟩ fun a ha b hb => (same a b hb).trans ha
-    have mod : ∀ a, ‖v a‖ = ‖v a₀‖ := Set.eq_univ_iff_forall.1 all
+    have mod : ∀ a, ‖v a‖ = ‖v a₀‖ := fun a => hlink.apply_eq (fun x => ‖v x‖) same a a₀
     have r0 : (‖v a₀‖ : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 (norm_ne_zero_iff.2 ha₀)
     have polar : ∀ a, v a = ‖v a₀‖ * Complex.exp (Complex.I * (v a).arg) := fun a => by
       rw [← mod a, mul_comm Complex.I, Complex.norm_mul_exp_arg_mul_I]

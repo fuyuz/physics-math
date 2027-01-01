@@ -102,7 +102,7 @@ theorem vonNeumannEntropy_ofMatrix_conj (w : Matrix m m ℂ) (hw : wᴴ * w = 1)
   rw [h, vonNeumannEntropy_isometryTransform]
 
 /-- The maximally mixed state has the entropy `log d`. -/
-theorem vonNeumannEntropy_ofMatrix_maximallyMixed [Nonempty m] (M : Matrix m m ℂ)
+theorem vonNeumannEntropy_ofMatrix_maximallyMixed (M : Matrix m m ℂ)
     (hM : M.PosSemidef) (htr : M.trace = 1) (h : M = (Fintype.card m : ℂ)⁻¹ • 1) :
     vonNeumannEntropy (ofMatrix M hM htr) = log (Fintype.card m) := by
   rw [← finrank_euclideanSpace (𝕜 := ℂ) (ι := m), vonNeumannEntropy_eq_log_finrank_iff,

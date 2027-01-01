@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.LayerInequalities
 public import PhysicsMath.Mathematics.IsotropicCurve
 
 /-!
@@ -100,46 +101,27 @@ theorem fiftyFour_le_rayleigh_add_mul_integral (hℓ : 0 ≤ ℓ) (hk : Continuo
   have hL := three_sqrt_three_le_integral_norm hwd (by fun_prop) hℓ
     (by simp only [hw, hXc, hYc]) hP hP0 hP1 h1 h2 h3
   simp only [norm_mul, norm_real, Real.norm_of_nonneg (hk0 _).le] at hL
-  -- the inequality of Cauchy and Schwarz with the multiplier `t`
-  have h4 : ∀ t : ℝ, 2 * t * ∫ x in 0..ℓ, k x * ‖z x‖
-      ≤ t ^ 2 * (((∫ x in 0..ℓ, k x * ξ x ^ 2) / A + (∫ x in 0..ℓ, k x * η x ^ 2) / B) / 2)
-        + ∫ x in 0..ℓ, k x := fun t => by
-    have e : ((∫ x in 0..ℓ, k x * ξ x ^ 2) / A + (∫ x in 0..ℓ, k x * η x ^ 2) / B) / 2
-        = ∫ x in 0..ℓ, (a ^ 2 * (k x * ξ x ^ 2) + b ^ 2 * (k x * η x ^ 2)) := by
-      rw [intervalIntegral.integral_add (hi (by fun_prop)) (hi (by fun_prop)),
-        intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul,
-        show a ^ 2 = 1 / 2 / A from eq_div_of_mul_eq hXX.ne' ha2,
-        show b ^ 2 = 1 / 2 / B from eq_div_of_mul_eq hYY.ne' hb2]
-      ring
-    rw [e, ← intervalIntegral.integral_const_mul, ← intervalIntegral.integral_const_mul,
-      ← intervalIntegral.integral_add (hi (by fun_prop)) (hi hk)]
-    refine intervalIntegral.integral_mono_on hℓ (hi (by fun_prop)) (hi (by fun_prop)) fun x _ => ?_
-    have h5 : ‖z x‖ ^ 2 = a ^ 2 * ξ x ^ 2 + b ^ 2 * η x ^ 2 := by
-      rw [← normSq_eq_norm_sq]
-      simp only [hz, normSq_add_mul_I]
-      ring
-    have h6 := mul_nonneg (hk0 x).le (sq_nonneg (t * ‖z x‖ - 1))
-    linear_combination h6 + k x * t ^ 2 * h5
-  set E := ((∫ x in 0..ℓ, k x * ξ x ^ 2) / A + (∫ x in 0..ℓ, k x * η x ^ 2) / B) with hE
-  set L := ∫ x in 0..ℓ, k x * ‖z x‖ with hLdef
-  have h27 : 27 ≤ L ^ 2 := by
+  -- the inequality of Cauchy and Schwarz with the weight `k`
+  have hCS := sq_intervalIntegral_mul_le (g := fun x => ‖z x‖) hk hzc.norm (fun x => (hk0 x).le)
+    hℓ
+  have e : ∫ x in 0..ℓ, k x * ‖z x‖ ^ 2
+      = ((∫ x in 0..ℓ, k x * ξ x ^ 2) / A + (∫ x in 0..ℓ, k x * η x ^ 2) / B) / 2 := by
+    have h5 : ∀ x, k x * ‖z x‖ ^ 2 = a ^ 2 * (k x * ξ x ^ 2) + b ^ 2 * (k x * η x ^ 2) :=
+      fun x => by
+        rw [← normSq_eq_norm_sq]
+        simp only [hz, normSq_add_mul_I]
+        ring
+    simp only [h5]
+    rw [intervalIntegral.integral_add (hi (by fun_prop)) (hi (by fun_prop)),
+      intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul,
+      show a ^ 2 = 1 / 2 / A from eq_div_of_mul_eq hXX.ne' ha2,
+      show b ^ 2 = 1 / 2 / B from eq_div_of_mul_eq hYY.ne' hb2]
+    ring
+  rw [e] at hCS
+  have h27 : 27 ≤ (∫ x in 0..ℓ, k x * ‖z x‖) ^ 2 := by
     refine le_of_eq_of_le ?_ (pow_le_pow_left₀ (by positivity) hL 2)
     rw [mul_pow, Real.sq_sqrt (by norm_num)]
     norm_num
-  have hL0 : 0 < L := lt_of_lt_of_le (by positivity) hL
-  have hE0 : 0 < E := by
-    by_contra! h5
-    have hK : 0 ≤ ∫ x in 0..ℓ, k x := intervalIntegral.integral_nonneg hℓ fun x _ => (hk0 x).le
-    have h6 := h4 (((∫ x in 0..ℓ, k x) + 1) / L)
-    rw [mul_assoc, div_mul_cancel₀ _ hL0.ne'] at h6
-    have h7 := mul_nonpos_of_nonneg_of_nonpos (sq_nonneg (((∫ x in 0..ℓ, k x) + 1) / L)) h5
-    linarith
-  have h5 := h4 (2 * L / E)
-  have h6 : 2 * (2 * L / E) * L - (2 * L / E) ^ 2 * (E / 2) = 2 * L ^ 2 / E := by
-    field_simp
-    ring
-  have h7 : 2 * L ^ 2 / E ≤ ∫ x in 0..ℓ, k x := by linarith
-  rw [div_le_iff₀ hE0] at h7
-  linarith
+  linear_combination 2 * h27 + 2 * hCS
 
 end PhysicsMath.Mathematics

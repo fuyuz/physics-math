@@ -1,7 +1,6 @@
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
-public import PhysicsMath.Mathematics.InverseOnOpen
 public import PhysicsMath.Mathematics.PrimitiveOnInterval
 public import PhysicsMath.Relativity.ClassicalTests.Equatorial
 
@@ -56,7 +55,6 @@ theorem exists_isEquatorialGeodesic_of_angle {rs η E L : ℝ} (hrs : 0 ≤ rs) 
   have hden : ∀ t ∈ I, L * u t ^ 2 ≠ 0 := fun t ht =>
     mul_ne_zero hL.ne' (pow_ne_zero 2 (hu t ht).ne')
   set g : ℝ → ℝ := fun t => w t / (L * u t ^ 2) with hg
-  set lam : ℝ → ℝ := fun t => ∫ a in (0 : ℝ)..t, g a with hlam
   set φ : ℝ → ℝ := fun t => ∫ a in (0 : ℝ)..t, w a with hφ
   set k : ℝ → ℝ := fun t => E * w t / (L * u t ^ 2 * (1 - rs * u t)) with hk
   set T : ℝ → ℝ := fun t => ∫ a in (0 : ℝ)..t, k a with hT
@@ -67,32 +65,13 @@ theorem exists_isEquatorialGeodesic_of_angle {rs η E L : ℝ} (hrs : 0 ≤ rs) 
     refine (continuousOn_const.mul hwc).div ((continuousOn_const.mul (huc.pow 2)).mul
       (continuousOn_const.sub (continuousOn_const.mul huc))) fun t ht => ?_
     exact mul_ne_zero (hden t ht) (hf t ht).ne'
-  have hdlam : ∀ t ∈ I, HasDerivAt lam (g t) t := fun t ht =>
-    hasDerivAt_integral_of_continuousOn hI hI' h0 hgc ht
   have hdφ : ∀ t ∈ I, HasDerivAt φ (w t) t := fun t ht =>
     hasDerivAt_integral_of_continuousOn hI hI' h0 hwc ht
   have hdT : ∀ t ∈ I, HasDerivAt T (k t) t := fun t ht =>
     hasDerivAt_integral_of_continuousOn hI hI' h0 hkc ht
-  have hmono : StrictMonoOn lam I := by
-    refine strictMonoOn_of_deriv_pos hI'.ordConnected.convex
-      (fun t ht => (hdlam t ht).continuousAt.continuousWithinAt) fun t ht => ?_
-    rw [hI.interior_eq] at ht
-    rw [(hdlam t ht).deriv]
-    exact hgpos t ht
-  have himg : lam '' I = univ := eq_univ_of_forall fun l => by
-    obtain ⟨t, ht, h⟩ := hsurj l
-    exact ⟨t, ht, h⟩
-  set τ : ℝ → ℝ := invFunOn lam I with hτ
-  have hmem : ∀ l, τ l ∈ I := fun l => invFunOn_mem (hsurj l)
-  have hlamτ : ∀ l, lam (τ l) = l := fun l => invFunOn_eq (hsurj l)
-  have hτlam : ∀ t ∈ I, τ (lam t) = t := fun t ht => hmono.injOn.leftInvOn_invFunOn ht
-  have hdτ : ∀ l, HasDerivAt τ (g (τ l))⁻¹ l := fun l => by
-    have hl : l ∈ lam '' I := himg ▸ mem_univ l
-    exact hasDerivAt_invFunOn hI hmono.injOn hdlam (fun t ht => (hgpos t ht).ne') hl
+  obtain ⟨τ, hmem, -, hτlam, hdτ, hτmono⟩ :=
+    exists_inverse_integral hI hI' h0 hgc hgpos hsurj
   have hτc : Continuous τ := continuous_iff_continuousAt.2 fun l => (hdτ l).continuousAt
-  have hτmono : StrictMono τ := fun a b hab => by
-    refine (hmono.lt_iff_lt (hmem a) (hmem b)).1 ?_
-    rwa [hlamτ, hlamτ]
   have hinv : ∀ t ∈ I, (g t)⁻¹ = L * u t ^ 2 / w t := fun t _ => by rw [hg, inv_div]
   have hr1 : ∀ l, HasDerivAt (fun l => (u (τ l))⁻¹) (-(L * v (τ l))) l := fun l => by
     have ht := hmem l

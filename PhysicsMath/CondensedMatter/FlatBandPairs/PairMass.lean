@@ -31,7 +31,8 @@ orbitals at the sampled momenta.
 - `pairSample_energy_sub_le`: the bound by the trial state
 - `isLittleO_mean_distance`: its expansion is the metric
 - `eventually_energy_sub_le`, `inverseMass_le`: **the inverse mass is at most `(2U/n) ḡ`**
-- `isLittleO_energy_of_symmetric`: **the case of equality**
+- `eventually_energy_sub_eq_of_symmetric`, `isLittleO_energy_of_symmetric`: **the case of
+  equality**
 
 ## References
 - P. Törmä, L. Liang, S. Peotta, *Quantum metric and effective mass of a two-body bound state in a
@@ -109,19 +110,23 @@ private theorem mean_trace (hf : HasFilling (fun s => P (k s)) ν) :
   simp only [Matrix.trace, Matrix.diag_apply, Complex.re_sum]
   rw [sum_comm, mul_sum, sum_congr rfl fun a _ => h a, sum_const, card_univ, nsmul_eq_mul]
 
-private theorem form_neg_smul (M : Matrix α α ℂ) (w : α → ℂ) :
-    quadForm (-(U : ℂ) • M) w = -U * quadForm M w := by
-  rw [quadForm, quadForm, smul_mulVec, dotProduct_smul, smul_eq_mul, ← Complex.ofReal_neg,
-    Complex.re_ofReal_mul]
+theorem meanMetric_isHermitian (P : ℝ × ℝ → Matrix α α ℂ) (k : ι → ℝ × ℝ) :
+    (meanMetric P k).IsHermitian := by
+  refine IsHermitian.smul ?_ (IsSelfAdjoint.all _)
+  refine Matrix.IsHermitian.ext fun i j => ?_
+  simp only [Matrix.sum_apply, star_trivial]
+  exact sum_congr rfl fun s _ => by
+    simpa only [star_trivial] using (quantumMetric_isHermitian P (k s)).apply i j
 
 /-- **The uniform vector as a trial state**: `E(q) - (-U ν) ≤ (U/n) · mean distance`. -/
-theorem pairSample_energy_sub_le [Nonempty α] (hP : IsBand P)
+theorem pairSample_energy_sub_le (hP : IsBand P)
     (hf : HasFilling (fun s => P (k s)) ν) {q : ℝ × ℝ} {Eq : ℝ}
     (h : IsLeastEnergy (-(U : ℂ) • pairSample P k q) (fun _ => True) Eq) :
     Eq - -(U * ν) ≤ U / Fintype.card α * meanDistance P k q := by
+  have := h.nonempty
   have n0 : (0 : ℝ) < Fintype.card α := Nat.cast_pos.2 Fintype.card_pos
   have t := h.le_quadForm 1 fun _ hi => absurd trivial hi
-  rw [form_neg_smul, sqNorm_one, quadForm_pairSample_one hP] at t
+  rw [quadForm_neg_ofReal_smul, sqNorm_one, quadForm_pairSample_one hP] at t
   have d : meanDistance P k q = Fintype.card α * ν
       - (Fintype.card ι : ℝ)⁻¹ * ∑ s, ((P (k s) * P (k s + q)).trace).re := by
     simp only [meanDistance, Complex.sub_re, sum_sub_distrib, mul_sub, mean_trace hf]
@@ -129,9 +134,10 @@ theorem pairSample_energy_sub_le [Nonempty α] (hP : IsBand P)
   linear_combination t
 
 /-- At `q = 0` the energy of the pair is `-U ν`. -/
-theorem pairSample_energy_zero [Nonempty α] (hP : IsBand P)
+theorem pairSample_energy_zero (hP : IsBand P)
     (hf : HasFilling (fun s => P (k s)) ν) (hU : 0 ≤ U) {E₀ : ℝ}
     (h : IsLeastEnergy (-(U : ℂ) • pairSample P k 0) (fun _ => True) E₀) : E₀ = -(U * ν) := by
+  have := h.nonempty
   have proj : ∀ s : ι, IsStarProjection (P (k s)) := fun s => isStarProjection_band hP _
   refine le_antisymm ?_ ?_
   · have t := pairSample_energy_sub_le hP hf h
@@ -142,7 +148,7 @@ theorem pairSample_energy_zero [Nonempty α] (hP : IsBand P)
     linarith
   · obtain ⟨v, hv, -, hvE⟩ := h.exists_eigenvector
     have e := quadForm_of_mulVec_eq hvE
-    rw [form_neg_smul] at e
+    rw [quadForm_neg_ofReal_smul] at e
     have zero : pairSample P k 0 = pairMatrix (fun s => P (k s)) fun s => P (k s) := by
       simp only [pairSample, add_zero]
     have le := mul_le_mul_of_nonneg_left (quadForm_pairMatrix_le proj proj hf hf v) hU
@@ -168,12 +174,13 @@ theorem isLittleO_mean_distance (hP : IsBand P) :
   exact (IsLittleO.fun_sum fun s _ => h s).const_mul_left _
 
 /-- `E(q) - E(0) ≤ (U/n) q ḡ q + ε |q|²` for small `q`. -/
-theorem eventually_energy_sub_le [Nonempty α] (hP : IsBand P)
+theorem eventually_energy_sub_le (hP : IsBand P)
     (hf : HasFilling (fun s => P (k s)) ν) (hU : 0 ≤ U)
     (h : ∀ q, IsLeastEnergy (-(U : ℂ) • pairSample P k q) (fun _ => True) (E q))
     {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ q in 𝓝 (0 : ℝ × ℝ), E q - E 0
       ≤ U / Fintype.card α * (![q.1, q.2] ⬝ᵥ meanMetric P k *ᵥ ![q.1, q.2]) + ε * ‖q‖ ^ 2 := by
+  have := (h 0).nonempty
   have c : 0 ≤ U / Fintype.card α := by positivity
   have o := ((isLittleO_mean_distance (k := k) hP).const_mul_left
     (U / Fintype.card α)).def hε
@@ -187,18 +194,14 @@ theorem eventually_energy_sub_le [Nonempty α] (hP : IsBand P)
 /-- **The inverse mass of the pair is at most `(2U/n) ḡ`**: if the energy of the pair is
 `E(q) = E(0) + ½ q M q + o(|q|²)` with a symmetric matrix `M`, then `(2U/n) ḡ - M` is positive
 semidefinite. -/
-theorem inverseMass_le [Nonempty α] (hP : IsBand P) (hf : HasFilling (fun s => P (k s)) ν)
+theorem inverseMass_le (hP : IsBand P) (hf : HasFilling (fun s => P (k s)) ν)
     (hU : 0 ≤ U) (h : ∀ q, IsLeastEnergy (-(U : ℂ) • pairSample P k q) (fun _ => True) (E q))
     {M : Matrix (Fin 2) (Fin 2) ℝ} (hM : M.IsHermitian)
     (hE : (fun q : ℝ × ℝ => E q - E 0 - (![q.1, q.2] ⬝ᵥ M *ᵥ ![q.1, q.2]) / 2)
       =o[𝓝 0] fun q => ‖q‖ ^ 2) :
     ((2 * U / Fintype.card α) • meanMetric P k - M).PosSemidef := by
-  have hg : (meanMetric P k).IsHermitian := by
-    refine IsHermitian.smul ?_ (IsSelfAdjoint.all _)
-    refine Matrix.IsHermitian.ext fun i j => ?_
-    simp only [Matrix.sum_apply, star_trivial]
-    exact sum_congr rfl fun s _ => by
-      simpa only [star_trivial] using (quantumMetric_isHermitian P (k s)).apply i j
+  have := (h 0).nonempty
+  have hg := meanMetric_isHermitian P k
   refine PosSemidef.of_dotProduct_mulVec_nonneg
     ((hg.smul (IsSelfAdjoint.all _)).sub hM) fun v => ?_
   set w : ℝ × ℝ := (v 0, v 1) with hw
@@ -243,11 +246,83 @@ theorem inverseMass_le [Nonempty α] (hP : IsBand P) (hf : HasFilling (fun s => 
     ← hG, ← hQ, mul_div_assoc, mul_assoc]
   linarith
 
+/-- If the mean of the diagonal of `P(k+q) P(k)` is the same for all orbitals, the uniform vector
+is an eigenvector of `h(q)`. -/
+private theorem pairSample_mulVec_one_eq [Nonempty α] (hP : IsBand P) {q : ℝ × ℝ}
+    (hq : ∀ a b, ∑ s, (P (k s + q) * P (k s)) a a = ∑ s, (P (k s + q) * P (k s)) b b) :
+    pairSample P k q *ᵥ 1 = ((quadForm (pairSample P k q) 1 / Fintype.card α : ℝ) : ℂ) • 1 := by
+  obtain ⟨a₀⟩ := id ‹Nonempty α›
+  have all : pairSample P k q *ᵥ 1 = (pairSample P k q *ᵥ 1) a₀ • 1 := by
+    funext a
+    rw [Pi.smul_apply, Pi.one_apply, smul_eq_mul, mul_one, pairSample_mulVec_one hP,
+      pairSample_mulVec_one hP, hq a a₀]
+  have herm : (pairSample P k q).IsHermitian :=
+    pairMatrix_isHermitian (fun s => isStarProjection_band hP _)
+      fun s => isStarProjection_band hP _
+  have := herm.mulVec_eq_rayleigh_smul one_ne_zero all
+  rwa [sqNorm_one] at this
+
+private theorem continuous_pairSample (hP : IsBand P) (i j : α) :
+    Continuous fun q => pairSample P k q i j := by
+  have c : ∀ a b, Continuous fun x => P x a b := fun a b =>
+    continuous_iff_continuousAt.2 fun x => (hP.smooth x).continuousAt a b
+  simp only [pairSample, pairMatrix, of_apply]
+  exact continuous_const.mul (continuous_finsetSum _ fun s _ =>
+    ((c i j).comp (continuous_const.add continuous_id)).mul continuous_const)
+
+/-- **Near `q = 0` the trial state is exact**: if the uniform vector stays an eigenvector of
+`h(q)` and the orbitals are linked by the band, then `E(q) - E(0)` is `U/n` times the mean
+distance for all small `q`. -/
+theorem eventually_energy_sub_eq_of_symmetric (hP : IsBand P)
+    (hf : HasFilling (fun s => P (k s)) ν) (hU : 0 ≤ U)
+    (h : ∀ q, IsLeastEnergy (-(U : ℂ) • pairSample P k q) (fun _ => True) (E q))
+    (hsym : ∀ᶠ q in 𝓝 (0 : ℝ × ℝ), ∀ a b, ∑ s, (P (k s + q) * P (k s)) a a
+      = ∑ s, (P (k s + q) * P (k s)) b b)
+    (hlink : IsLinked fun s => P (k s)) :
+    ∀ᶠ q in 𝓝 (0 : ℝ × ℝ), E q - E 0 = U / Fintype.card α * meanDistance P k q := by
+  have := (h 0).nonempty
+  have n0 : (0 : ℝ) < Fintype.card α := Nat.cast_pos.2 Fintype.card_pos
+  set lam : ℝ × ℝ → ℝ := fun q => quadForm (pairSample P k q) 1 / Fintype.card α with hlam
+  have proj : ∀ s : ι, IsStarProjection (P (k s)) := fun s => isStarProjection_band hP _
+  have heig : ∀ᶠ q in 𝓝 (0 : ℝ × ℝ), pairSample P k q *ᵥ 1 = (lam q : ℂ) • 1 :=
+    hsym.mono fun q hq => pairSample_mulVec_one_eq hP hq
+  have dist : ∀ q, meanDistance P k q = Fintype.card α * ν - Fintype.card α * lam q := fun q => by
+    simp only [meanDistance, Complex.sub_re, sum_sub_distrib, mul_sub, mean_trace hf, hlam,
+      quadForm_pairSample_one hP, mul_div_cancel₀ _ n0.ne']
+  have lam0 : lam 0 = ν := by
+    have z : meanDistance P k 0 = 0 := by
+      simp only [meanDistance, add_zero, hP.idem, sub_self, Complex.zero_re, sum_const_zero,
+        mul_zero]
+    rw [dist, ← mul_sub, mul_eq_zero] at z
+    exact (sub_eq_zero.1 (z.resolve_left n0.ne')).symm
+  have zero : pairSample P k 0 = pairMatrix (fun s => P (k s)) fun s => P (k s) := by
+    simp only [pairSample, add_zero]
+  have top := eventually_quadForm_le_of_eigenvector (M := pairSample P k) (x₀ := 0) (u := 1)
+    (l := lam) one_ne_zero (fun i j => (continuous_pairSample hP i j).continuousAt)
+    (fun q => pairMatrix_isHermitian (fun s => isStarProjection_band hP _) proj) heig
+    (fun v => by
+      rw [lam0, zero]
+      exact quadForm_pairMatrix_le proj proj hf hf v)
+    (fun v hv => by
+      rw [lam0, zero] at hv
+      have e := (quadForm_pairMatrix_eq_iff proj proj hf hf v).1 hv
+      obtain ⟨a₀⟩ := id this
+      have const : ∀ a, v a = v a₀ := fun a => hlink.apply_eq v
+        (fun a b ⟨s, hs⟩ => mul_right_cancel₀ hs (e s a b)) a a₀
+      refine ⟨v a₀, funext fun a => ?_⟩
+      rw [Pi.smul_apply, Pi.one_apply, smul_eq_mul, mul_one, const a])
+  filter_upwards [heig, top] with q h1 h2
+  have value : E q = -(U * lam q) :=
+    (h q).unique (isLeastEnergy_neg_ofReal_smul hU one_ne_zero h1 h2)
+  rw [value, pairSample_energy_zero hP hf hU (h 0), dist]
+  field_simp
+  ring
+
 /-- **The case of equality**: if the uniform vector stays an eigenvector of `h(q)`, that is, the
 mean of the diagonal of `P(k+q) P(k)` is the same for all orbitals, and the orbitals are linked by
 the band, then `E(q) - E(0) = (U/n) q ḡ q + o(|q|²)`: the inverse mass of the pair is
 `(2U/n) ḡ`. -/
-theorem isLittleO_energy_of_symmetric [Nonempty α] [Nonempty ι] (hP : IsBand P)
+theorem isLittleO_energy_of_symmetric (hP : IsBand P)
     (hf : HasFilling (fun s => P (k s)) ν) (hU : 0 ≤ U)
     (h : ∀ q, IsLeastEnergy (-(U : ℂ) • pairSample P k q) (fun _ => True) (E q))
     (hsym : ∀ᶠ q in 𝓝 (0 : ℝ × ℝ), ∀ a b, ∑ s, (P (k s + q) * P (k s)) a a
@@ -256,93 +331,9 @@ theorem isLittleO_energy_of_symmetric [Nonempty α] [Nonempty ι] (hP : IsBand P
     (fun q : ℝ × ℝ => E q - E 0
       - U / Fintype.card α * (![q.1, q.2] ⬝ᵥ meanMetric P k *ᵥ ![q.1, q.2]))
       =o[𝓝 0] fun q => ‖q‖ ^ 2 := by
-  obtain ⟨a₀⟩ := ‹Nonempty α›
-  have n0 : (0 : ℝ) < Fintype.card α := Nat.cast_pos.2 (Fintype.card_pos_iff.2 ⟨a₀⟩)
-  set lam : ℝ × ℝ → ℝ := fun q => quadForm (pairSample P k q) 1 / Fintype.card α with hlam
-  have proj : ∀ s : ι, IsStarProjection (P (k s)) := fun s => isStarProjection_band hP _
-  have heig : ∀ᶠ q in 𝓝 (0 : ℝ × ℝ), pairSample P k q *ᵥ 1 = (lam q : ℂ) • 1 := by
-    filter_upwards [hsym] with q hq
-    set c := (pairSample P k q *ᵥ 1) a₀ with hc
-    have all : pairSample P k q *ᵥ 1 = c • 1 := by
-      funext a
-      rw [Pi.smul_apply, Pi.one_apply, smul_eq_mul, mul_one, hc, pairSample_mulVec_one hP,
-        pairSample_mulVec_one hP, hq a a₀]
-    have herm : (pairSample P k q).IsHermitian :=
-      pairMatrix_isHermitian (fun s => isStarProjection_band hP _) proj
-    have real : (c.re : ℂ) = c := by
-      have e : c = ∑ b, pairSample P k q a₀ b := by simp [hc, mulVec, dotProduct]
-      refine Complex.conj_eq_iff_re.1 ?_
-      have col : ∀ a, ∑ b, pairSample P k q b a = conj c := by
-        intro a
-        have : ∑ b, pairSample P k q a b = c := by
-          have := congrFun all a
-          simpa [mulVec, dotProduct] using this
-        rw [← this, map_sum]
-        exact sum_congr rfl fun b _ => (herm.apply b a).symm
-      have total : (Fintype.card α : ℂ) * conj c = Fintype.card α * c := by
-        have h1 : ∑ a, ∑ b, pairSample P k q b a = ∑ a, ∑ b, pairSample P k q a b := sum_comm
-        have h2 : ∀ a, ∑ b, pairSample P k q a b = c := fun a => by
-          have := congrFun all a
-          simpa [mulVec, dotProduct] using this
-        simpa only [col, h2, sum_const, card_univ, nsmul_eq_mul] using h1
-      exact mul_left_cancel₀ (Nat.cast_ne_zero.2 (Fintype.card_pos_iff.2 ⟨a₀⟩).ne') total
-    have value : lam q = c.re := by
-      rw [hlam]
-      simp only [quadForm, all, dotProduct_smul, smul_eq_mul]
-      have : star (1 : α → ℂ) ⬝ᵥ 1 = (Fintype.card α : ℂ) := by simp [dotProduct]
-      rw [this, ← Complex.ofReal_natCast, mul_comm, Complex.re_ofReal_mul,
-        mul_div_cancel_left₀ _ n0.ne']
-    rw [value, real, all]
-  have lam0 : lam 0 = ν := by
-    have e : ∑ s, ((P (k s) * P (k s + 0)).trace).re = ∑ s, (P (k s)).trace.re :=
-      sum_congr rfl fun s _ => by rw [add_zero, hP.idem]
-    rw [hlam]
-    simp only [quadForm_pairSample_one hP, e, mean_trace hf]
-    rw [mul_div_cancel_left₀ _ n0.ne']
-  have zero : pairSample P k 0 = pairMatrix (fun s => P (k s)) fun s => P (k s) := by
-    simp only [pairSample, add_zero]
-  have top := eventually_quadForm_le_of_eigenvector (M := pairSample P k) (x₀ := 0) (u := 1)
-    (l := lam) one_ne_zero
-    (fun i j => by
-      have c : ∀ a b, Continuous fun x => P x a b := fun a b =>
-        continuous_iff_continuousAt.2 fun x => (hP.smooth x).continuousAt a b
-      refine Continuous.continuousAt ?_
-      simp only [pairSample, pairMatrix, of_apply]
-      exact continuous_const.mul (continuous_finsetSum _ fun s _ =>
-        ((c i j).comp (continuous_const.add continuous_id)).mul continuous_const))
-    (fun q => pairMatrix_isHermitian (fun s => isStarProjection_band hP _) proj) heig
-    (fun v => by
-      rw [lam0, zero]
-      exact quadForm_pairMatrix_le proj proj hf hf v)
-    (fun v hv => by
-      rw [lam0, zero] at hv
-      have e := (quadForm_pairMatrix_eq_iff proj proj hf hf v).1 hv
-      have all : {a | v a = v a₀} = Set.univ := hlink _ ⟨a₀, rfl⟩ fun a ha b ⟨s, hs⟩ =>
-        (mul_right_cancel₀ hs (e s a b)).trans ha
-      refine ⟨v a₀, funext fun a => ?_⟩
-      rw [Pi.smul_apply, Pi.one_apply, smul_eq_mul, mul_one]
-      exact Set.eq_univ_iff_forall.1 all a)
-  have value : ∀ᶠ q in 𝓝 (0 : ℝ × ℝ), E q = -(U * lam q) := by
-    filter_upwards [heig, top] with q h1 h2
-    refine (h q).unique ⟨⟨1, one_ne_zero, fun _ h => absurd trivial h, ?_⟩, fun w _ => ?_⟩
-    · rw [smul_mulVec, h1, smul_smul]
-      congr 1
-      push_cast
-      ring
-    · rw [form_neg_smul]
-      have := mul_le_mul_of_nonneg_left (h2 w) hU
-      linarith
-  have E0 := pairSample_energy_zero hP hf hU (h 0)
-  have e : ∀ᶠ q in 𝓝 (0 : ℝ × ℝ),
-      U / Fintype.card α * (meanDistance P k q - ![q.1, q.2] ⬝ᵥ meanMetric P k *ᵥ ![q.1, q.2])
-        = E q - E 0 - U / Fintype.card α * (![q.1, q.2] ⬝ᵥ meanMetric P k *ᵥ ![q.1, q.2]) := by
-    filter_upwards [value] with q hq
-    have d : meanDistance P k q = Fintype.card α * ν - Fintype.card α * lam q := by
-      simp only [meanDistance, Complex.sub_re, sum_sub_distrib, mul_sub, mean_trace hf, hlam,
-        quadForm_pairSample_one hP, mul_div_cancel₀ _ n0.ne']
-    rw [hq, E0, d]
-    field_simp
-    ring
-  exact ((isLittleO_mean_distance hP).const_mul_left _).congr' e (EventuallyEq.rfl)
+  refine ((isLittleO_mean_distance (k := k) hP).const_mul_left (U / Fintype.card α)).congr' ?_
+    EventuallyEq.rfl
+  filter_upwards [eventually_energy_sub_eq_of_symmetric hP hf hU h hsym hlink] with q hq
+  rw [hq, mul_sub]
 
 end PhysicsMath.CondensedMatter.FlatBandPairs

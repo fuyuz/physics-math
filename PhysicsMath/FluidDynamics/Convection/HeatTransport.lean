@@ -55,7 +55,7 @@ private theorem exists_hasDerivAt_backgroundFunctional
   refine ⟨_, ((H.hasDerivAt_temperature_sq ht).sub
     ((H.hasDerivAt_backgroundExcess ht hδ h2).const_mul 2)).add
     ((H.hasDerivAt_velocity_sq ht).div_const (3 * Ra)), ?_⟩
-  have h := H.layers_flux_le ht hδ h2 hRa hsq
+  have h := H.layers_flux_le ht hδ h2 hsq
   set X := layerIntegral L₁ L₂ 1 (fun x => u x 2 * θ x) t
   set G := layerIntegral L₁ L₂ 1 (gradSq u) t
   set D := layerIntegral L₁ L₂ 1 (fun x => ∑ j : Fin 3, partialDeriv j.succ θ x ^ 2) t

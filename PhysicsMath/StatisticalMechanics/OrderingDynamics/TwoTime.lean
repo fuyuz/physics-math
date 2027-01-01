@@ -3,6 +3,8 @@ module
 public import Mathlib.Analysis.Calculus.MeanValue
 public import Mathlib.Analysis.Normed.Algebra.Exponential
 public import Mathlib.Analysis.SpecialFunctions.Exponential
+public import PhysicsMath.Mathematics.LinearODEUnique
+public import PhysicsMath.Mathematics.MomentEquations
 public import PhysicsMath.StatisticalMechanics.ExclusionProcesses.Moves
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.Expectations
 
@@ -88,11 +90,8 @@ theorem continuous_transitionOp (r : ι → ι → ℝ) (f : ι → ℝ) :
 /-- `P_τ f` is the only solution of `u' = L u` with `u(0) = f`. -/
 theorem transitionOp_unique {r : ι → ι → ℝ} {u : ℝ → ι → ℝ} {f : ι → ℝ} (h0 : u 0 = f)
     (hu : ∀ τ, HasDerivAt u (backwardOp r (u τ)) τ) (τ : ℝ) : u τ = transitionOp r τ f := by
-  refine congrFun (ODE_solution_unique_univ (v := fun _ x => backwardOp r x)
-    (s := fun _ => univ) (K := ‖backwardOp r‖₊) (t₀ := 0)
-    (fun _ => (backwardOp r).lipschitzWith.lipschitzOnWith) (fun τ => ⟨hu τ, mem_univ _⟩)
-    (g := fun τ => transitionOp r τ f) (fun τ => ⟨hasDerivAt_transitionOp r f τ, mem_univ _⟩)
-    (by rw [h0, transitionOp_zero])) τ
+  exact congrFun (PhysicsMath.Mathematics.eq_of_hasDerivAt_linear (A := fun _ => backwardOp r)
+    continuous_const hu (hasDerivAt_transitionOp r f) (by rw [h0, transitionOp_zero])) τ
 
 /-- **A symmetry of the rates commutes with the semigroup.** -/
 theorem transitionOp_comp_of_invariant {r : ι → ι → ℝ} (e : ι ≃ ι)
@@ -133,15 +132,7 @@ omit [DecidableEq ι] in
 theorem eq_transitionOp_of_hasDerivWithinAt {r : ι → ι → ℝ} {u : ℝ → ι → ℝ}
     (hu : ∀ τ ∈ Ici (0 : ℝ), HasDerivWithinAt u (backwardOp r (u τ)) (Ici 0) τ) {t : ℝ}
     (ht : 0 ≤ t) : u t = transitionOp r t (u 0) := by
-  refine ODE_solution_unique_of_mem_Icc_right (v := fun _ x => backwardOp r x)
-    (s := fun _ => univ) (K := ‖backwardOp r‖₊) (a := 0) (b := t)
-    (g := fun τ => transitionOp r τ (u 0))
-    (fun _ _ => (backwardOp r).lipschitzWith.lipschitzOnWith)
-    (fun τ hτ => (hu τ hτ.1).continuousWithinAt.mono Icc_subset_Ici_self)
-    (fun τ hτ => (hu τ hτ.1).mono (Ici_subset_Ici.2 hτ.1)) (fun _ _ => mem_univ _)
-    (fun τ _ => (hasDerivAt_transitionOp r (u 0) τ).continuousAt.continuousWithinAt)
-    (fun τ _ => (hasDerivAt_transitionOp r (u 0) τ).hasDerivWithinAt) (fun _ _ => mem_univ _)
-    (by rw [transitionOp_zero]) ⟨ht, le_rfl⟩
+  exact PhysicsMath.Mathematics.eq_exp_smul_of_hasDerivWithinAt (backwardOp r) hu ht
 
 /-- The master equation tested with an observable: `∑ p' f = ∑ p (L f)`. -/
 theorem sum_masterRHS_mul_backward (r : ι → ι → ℝ) (p f : ι → ℝ) :

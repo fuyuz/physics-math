@@ -70,8 +70,8 @@ theorem criticalDensity_eq_square_add {x : Fin 2 → ℝ} (hm : DifferentiableAt
     exchangeDensity m x - 2 * κ * (m x ⬝ᵥ planarCurl m x) + κ ^ 2 * (1 - m x 2) ^ 2
       = firstOrderResidual κ m x ⬝ᵥ firstOrderResidual κ m x + 2 * chargeDensity m x
         - 2 * κ * planarCurl m x 2 := by
-  have ha := dotProduct_partialDeriv_eq_zero hm h1 0
-  have hb := dotProduct_partialDeriv_eq_zero hm h1 1
+  have ha := dotProduct_partialDeriv_eq_zero_of_const hm h1 0
+  have hb := dotProduct_partialDeriv_eq_zero_of_const hm h1 1
   have h2 := h1 x
   have hY : m x ⬝ᵥ covariantDeriv κ 1 m x = 0 := by
     rw [covariantDeriv, dotProduct_add, dotProduct_smul, hb, dot_cross_self, smul_zero, add_zero]
@@ -360,7 +360,7 @@ theorem firstOrder_inverseStereographic {f : ℂ → ℂ} {f' : ℂ} {x : Fin 2 
     have h2 : HasDerivAt (fun t : ℝ => g + t * h) h 0 := by
       simpa using ((Complex.ofRealCLM.hasDerivAt (x := (0 : ℝ))).mul_const h).const_add g
     have h3 := hasDerivAt_stereographic h2
-    have h4 := dotProduct_eq_zero_of_hasDerivAt_unit h3
+    have h4 := dotProduct_deriv_eq_zero h3
       fun t => stereographic_dotProduct_self _
     simp only [Complex.ofReal_zero, zero_mul, add_zero, dotProduct, Fin.sum_univ_three] at h4
     simp only [inverseStereographic, inverseDeriv, dotProduct, Fin.sum_univ_three, cons_val]

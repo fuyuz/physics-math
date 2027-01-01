@@ -1,6 +1,6 @@
 module
 
-public import PhysicsMath.StatisticalMechanics.EnzymeKinetics.Absorption
+public import PhysicsMath.StatisticalMechanics.EscapeRates.Absorption
 public import PhysicsMath.StatisticalMechanics.EscapeRates.Chain
 
 /-!
@@ -45,7 +45,7 @@ open scoped Topology
 
 namespace PhysicsMath.StatisticalMechanics.Evolution
 
-open StochasticThermodynamics EscapeRates EnzymeKinetics
+open StochasticThermodynamics EscapeRates
 
 variable {N : ℕ} {r : ℝ}
 

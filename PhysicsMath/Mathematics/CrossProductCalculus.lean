@@ -114,23 +114,7 @@ theorem partialDeriv_crossProduct (hf : DifferentiableAt ℝ f x) (hg : Differen
   simp only [zero_smul, add_zero] at h'
   exact (hasDerivAt_partial h i).unique h'
 
-/-- The derivative of a field of unit vectors is orthogonal to the field. -/
-theorem dotProduct_partialDeriv_eq_zero (hf : DifferentiableAt ℝ f x)
-    (h1 : ∀ y, f y ⬝ᵥ f y = 1) (i : Fin d) : f x ⬝ᵥ partialDeriv i f x = 0 := by
-  have h := partialDeriv_dotProduct hf hf i
-  simp only [h1, partialDeriv_const, dotProduct_comm (partialDeriv i f x)] at h
-  linarith
-
 end Partial
-
-/-- A path of unit vectors has a derivative orthogonal to it. -/
-theorem dotProduct_eq_zero_of_hasDerivAt_unit {f : ℝ → Fin 3 → ℝ} {f' : Fin 3 → ℝ} {s : ℝ}
-    (hf : HasDerivAt f f' s) (h1 : ∀ t, f t ⬝ᵥ f t = 1) : f s ⬝ᵥ f' = 0 := by
-  have h := hf.dotProduct_fin hf
-  simp only [h1] at h
-  have h0 := h.unique (hasDerivAt_const s 1)
-  rw [dotProduct_comm f'] at h0
-  linarith
 
 /-! ### Unit vectors and vectors orthogonal to them -/
 

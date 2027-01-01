@@ -55,6 +55,16 @@ private theorem det_phase {z : ℂ} (hz : z * conj z = 1) (x : ℂ) :
     · linear_combination (√(S.a i * S.b i) : ℂ) * √(S.a i * S.b i) * hz + h1
     · linear_combination h1
 
+/-- The products of the two families of numbers differ by `4 √(∏ a · ∏ b)`. -/
+theorem prod_mu_eq :
+    ∏ j, S.mu j = ∏ j, S.nu j + 4 * √((∏ i, S.a i) * ∏ i, S.b i) := by
+  have h3 := S.discriminant_sub_eq_prod 0
+  have h4 := S.discriminant_add_eq_prod 0
+  simp only [zero_add] at h3 h4
+  apply ofReal_injective
+  push_cast
+  linear_combination h3 - h4
+
 /-- `∏ (λ + μ j) = ∏ μ j` for the exponent of a mode. -/
 theorem prod_add_mu_eq (h : IsRelaxationMode S.rates lam v) :
     ∏ j, (lam + S.mu j) = ∏ j, (S.mu j : ℂ) := by
@@ -95,27 +105,14 @@ theorem sum_arg_add_mu (h : IsRelaxationMode S.rates lam v) (him : 0 < lam.im) :
   have e1 : ∀ τ s, M τ s = Matrix.scalar (ZMod N) (s * I) + ((1 - s : ℝ) : ℂ) •
       cyclicTridiagonal (fun i => lam + (S.a i + S.b (i - 1))) (fun i => -S.phaseBond (z τ) i)
         fun i => -S.phaseBond (conj (z τ)) i := fun τ s => by
-    ext i j
-    simp only [hM]
-    rw [Matrix.add_apply, Matrix.smul_apply, Matrix.scalar_apply, Matrix.diagonal_apply,
-      cyclicTridiagonal_apply, cyclicTridiagonal_apply]
-    by_cases h : j = i
-    · rw [ite_eq_left h, ite_eq_left h, ite_eq_left h.symm, smul_eq_mul, add_comm]
-    · rw [ite_eq_right h, ite_eq_right h, ite_eq_right (Ne.symm h), zero_add]
-      split_ifs <;> simp
+    rw [smul_cyclicTridiagonal, scalar_add_cyclicTridiagonal]
+    simp only [hM, mul_neg, add_comm]
   have hdet : ∀ τ x, (Matrix.scalar (ZMod N) x + cyclicTridiagonal
       (fun i => lam + (S.a i + S.b (i - 1))) (fun i => -S.phaseBond (z τ) i)
         fun i => -S.phaseBond (conj (z τ)) i).det
       = Polynomial.aeval (x + lam) S.discriminant - (z τ + conj (z τ)) * R := fun τ x => by
-    rw [hR, ← S.det_phase (hz1 τ)]
-    congr 1
-    ext i j
-    rw [Matrix.add_apply, Matrix.scalar_apply, Matrix.diagonal_apply, cyclicTridiagonal_apply,
-      cyclicTridiagonal_apply]
-    by_cases h1 : j = i
-    · rw [ite_eq_left h1, ite_eq_left h1, ite_eq_left h1.symm]
-      ring
-    · rw [ite_eq_right h1, ite_eq_right h1, ite_eq_right (Ne.symm h1), zero_add]
+    rw [hR, ← S.det_phase (hz1 τ), scalar_add_cyclicTridiagonal]
+    simp only [add_assoc]
   have hz0 : z 0 + conj (z 0) = 2 := by
     rw [hz]
     norm_num
@@ -162,14 +159,7 @@ theorem sum_arg_add_mu (h : IsRelaxationMode S.rates lam v) (him : 0 < lam.im) :
   · intro τ _
     refine ⟨(∏ j, S.mu j) - 2 * (1 + Real.cos (Real.pi * τ)) * R, ?_, ?_⟩
     · have h1 := prod_pos fun j (_ : j ∈ Finset.univ) => S.nu_pos hA j
-      have h2 : ∏ j, S.mu j = ∏ j, S.nu j + 4 * R := by
-        have h3 := S.discriminant_sub_eq_prod 0
-        have h4 := S.discriminant_add_eq_prod 0
-        simp only [zero_add] at h3 h4
-        have h5 : ((∏ j, S.mu j : ℝ) : ℂ) = ((∏ j, S.nu j + 4 * R : ℝ) : ℂ) := by
-          push_cast
-          linear_combination h3 - h4
-        exact_mod_cast h5
+      have h2 : ∏ j, S.mu j = ∏ j, S.nu j + 4 * R := hR ▸ S.prod_mu_eq
       have h3 := mul_nonneg (sub_nonneg.2 (Real.cos_le_one (Real.pi * τ)))
         (Real.sqrt_nonneg ((∏ i, S.a i) * ∏ i, S.b i))
       rw [h2]

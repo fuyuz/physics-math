@@ -215,6 +215,36 @@ private theorem inner_block {k : ℕ} (hk : k < n) :
     inner_self_eq_one_of_norm_eq_one (N.norm_vec (k + 1) hk), mul_one]
   exact ⟨rfl, rfl⟩
 
+section block
+
+variable {V : Type*} [AddCommGroup V] [Module ℂ V] {T : V →ₗ[ℂ] V} {u d : V} {a b c E E' : ℂ}
+
+/-- An eigenvector in a two-dimensional block: `c u + (E - a) d`, for a root `E` of the
+characteristic polynomial `(E - a)(E - b) = c²`. -/
+private theorem apply_block_eigenvector (hu : T u = a • u + c • d) (hd : T d = b • d + c • u)
+    (hE : (E - a) * (E - b) = c ^ 2) :
+    T (c • u + (E - a) • d) = E • (c • u + (E - a) • d) := by
+  simp only [map_add, map_smul, hu, hd]
+  match_scalars
+  · ring
+  · linear_combination -hE
+
+/-- Two such eigenvectors with different eigenvalues span the block. -/
+private theorem block_le_of_mem {W : Submodule ℂ V} (hc : c ≠ 0) (hE : E - E' ≠ 0)
+    (h : c • u + (E - a) • d ∈ W) (h' : c • u + (E' - a) • d ∈ W) : u ∈ W ∧ d ∈ W := by
+  have hdW : d ∈ W := by
+    have h1 : (c • u + (E - a) • d) - (c • u + (E' - a) • d) = (E - E') • d := by module
+    have h2 := W.sub_mem h h'
+    rw [h1] at h2
+    exact (W.smul_mem_iff hE).mp h2
+  refine ⟨?_, hdW⟩
+  have h1 : c • u = (c • u + (E - a) • d) - (E - a) • d := by module
+  have h2 := W.sub_mem h (W.smul_mem (E - a) hdW)
+  rw [← h1] at h2
+  exact (W.smul_mem_iff hc).mp h2
+
+end block
+
 omit [FiniteDimensional ℂ H₁] [FiniteDimensional ℂ H₂] in
 /-- Every value of the formula has an eigenvector, and these eigenvectors span the space. -/
 private theorem exists_eigenvectors (hA : A ≠ 0) (hM : M.space = ⊤) (hN : N.space = ⊤) :
@@ -270,41 +300,35 @@ private theorem exists_eigenvectors (hA : A ≠ 0) (hM : M.space = ⊤) (hN : N.
       congr 3
       rw [hHdd, hm]; ring
     set v : ℝ → H₁ ⊗[ℂ] H₂ := fun E =>
-      ((A / 2 * c : ℝ) : ℂ) • u + ((E - Huu : ℝ) : ℂ) • d with hv
-    have hAc : A / 2 * c ≠ 0 := mul_ne_zero (div_ne_zero hA two_ne_zero) hc0
+      ((A / 2 * c : ℝ) : ℂ) • u + ((E : ℂ) - Huu) • d with hv
+    have hAc : ((A / 2 * c : ℝ) : ℂ) ≠ 0 :=
+      Complex.ofReal_ne_zero.mpr (mul_ne_zero (div_ne_zero hA two_ne_zero) hc0)
     have hv0 : ∀ E, v E ≠ 0 := by
       intro E h0
       have h1 := congrArg (fun w => ⟪u, w⟫_ℂ) h0
-      simp only [hv, inner_add_right, inner_zero_right] at h1
       have h2 := inner_block M N hk
       rw [← hu, ← hd] at h2
+      simp only [hv, inner_add_right, inner_zero_right] at h1
       have e1 := inner_smul_right (𝕜 := ℂ) u u ((A / 2 * c : ℝ) : ℂ)
-      have e2 := inner_smul_right (𝕜 := ℂ) u d ((E - Huu : ℝ) : ℂ)
+      have e2 := inner_smul_right (𝕜 := ℂ) u d ((E : ℂ) - Huu)
       rw [h2.1, mul_one] at e1
       rw [h2.2, mul_zero] at e2
       have h3 := (congrArg₂ (· + ·) e1 e2).symm.trans h1
       rw [add_zero] at h3
-      exact hAc (Complex.ofReal_eq_zero.mp h3)
-    have hroot : ∀ E : ℝ, (E - Huu) * (E - Hdd) = (A / 2 * c) ^ 2 → Ham (v E) = (E : ℂ) • v E := by
-      intro E hE
-      have hE' : ((E : ℂ) - Huu) * ((E : ℂ) - Hdd) = ((A / 2 * c : ℝ) : ℂ) ^ 2 := by
-        exact_mod_cast hE
-      simp only [hv, map_add, map_smul, hHu, hHd]
-      match_scalars
-      · ring
-      · push_cast at hE' ⊢
-        linear_combination -hE'
+      exact hAc h3
+    set Ep := breitRabiLevel A b n m 1 with hEp
+    set Em := breitRabiLevel A b n m (-1) with hEm
     have hlev : ∀ s : ℝ, (s = 1 ∨ s = -1) → Ham (v (breitRabiLevel A b n m s))
         = (breitRabiLevel A b n m s : ℂ) • v (breitRabiLevel A b n m s) := by
       intro s hs
-      refine hroot _ ?_
       have h1 := breitRabiLevel_sq (n := n) A b (s := s) hA
         (by rcases hs with rfl | rfl <;> norm_num) hJm
-      rw [mul_pow, hcsq, hHuu, hHdd]
-      linear_combination h1
+      have h2 : (breitRabiLevel A b n m s - Huu) * (breitRabiLevel A b n m s - Hdd)
+          = (A / 2 * c) ^ 2 := by
+        rw [mul_pow, hcsq, hHuu, hHdd]
+        linear_combination h1
+      exact apply_block_eigenvector (T := Ham.toLinearMap) hHu hHd (by exact_mod_cast h2)
     refine ⟨fun s hs => ⟨_, hv0 _, hlev s hs⟩, ?_⟩
-    set Ep := breitRabiLevel A b n m 1 with hEp
-    set Em := breitRabiLevel A b n m (-1) with hEm
     have hpm : Ep - Em ≠ 0 := by
       intro h0
       have h1 : Ep + A / 4 = 0 := by
@@ -317,22 +341,10 @@ private theorem exists_eigenvectors (hA : A ≠ 0) (hM : M.space = ⊤) (hN : N.
       linarith [sq_nonneg (A * m + b)]
     have hvW : ∀ s : ℝ, (s = 1 ∨ s = -1) → v (breitRabiLevel A b n m s) ∈ W := fun s hs =>
       mem _ _ (Or.inr (Or.inr ⟨k, hk, s, hs, rfl⟩)) (hlev s hs)
-    have hdW : d ∈ W := by
-      have h1 : v Ep - v Em = ((Ep - Em : ℝ) : ℂ) • d := by
-        simp only [hv]
-        push_cast
-        module
-      have h2 := W.sub_mem (hvW 1 (Or.inl rfl)) (hvW (-1) (Or.inr rfl))
-      rw [← hEp, ← hEm, h1] at h2
-      exact (W.smul_mem_iff (Complex.ofReal_ne_zero.mpr hpm)).mp h2
-    have huW : u ∈ W := by
-      have h1 : ((A / 2 * c : ℝ) : ℂ) • u = v Ep - ((Ep - Huu : ℝ) : ℂ) • d := by
-        simp only [hv]
-        module
-      have h2 := W.sub_mem (hvW 1 (Or.inl rfl)) (W.smul_mem ((Ep - Huu : ℝ) : ℂ) hdW)
-      rw [← hEp, ← h1] at h2
-      exact (W.smul_mem_iff (Complex.ofReal_ne_zero.mpr hAc)).mp h2
-    exact ⟨huW, hdW⟩
+    have hpm' : (Ep : ℂ) - Em ≠ 0 := by
+      rw [← Complex.ofReal_sub]
+      exact Complex.ofReal_ne_zero.mpr hpm
+    exact block_le_of_mem hAc hpm' (hvW 1 (Or.inl rfl)) (hvW (-1) (Or.inr rfl))
   refine ⟨fun E h => ?_, ?_⟩
   · rcases h with rfl | rfl | ⟨k, hk, s, hs, rfl⟩
     · exact ⟨_, tmul_ne_zero M N zero_le_one (Nat.zero_le _), htop⟩

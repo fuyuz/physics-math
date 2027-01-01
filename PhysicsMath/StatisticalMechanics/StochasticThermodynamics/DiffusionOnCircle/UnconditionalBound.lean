@@ -25,9 +25,9 @@ of mass on it, so the curve is at least as long as an equilateral triangle in th
 (`Mathematics/PeriodicModeDecay.lean`), and the inequality of Cauchy and Schwarz gives the bound.
 The bounds were not found in the literature in a search in January 2027.
 
-Not covered: that `27` is the best constant for diffusions. A weakly driven diffusion in a potential
-with three deep and equal wells should come close to it, as a ring of three states does
-(`exists_mul_entropyRate_lt` there); this is not proved here.
+The constant `27` is the best one: for weakly driven diffusions with a mode whose curve is close to
+an equilateral triangle `λ_R A/J` comes as close to `27` as desired (`BestConstant.lean`). Not
+covered: whether a diffusion with equality exists.
 
 ## Physical assumptions
 Those of `Basic.lean`: the Fokker–Planck equation with continuous periodic coefficients.
