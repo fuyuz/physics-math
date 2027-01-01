@@ -88,18 +88,14 @@ variable {kx ky : ℝ}
 
 variable {ρ g : ℝ} {Bp Bv : Fin 3 → ℝ} {h P C : ℝ → ℝ}
 
-private theorem deriv_deriv_mode (c₁ c₂ E t : ℝ) :
-    deriv (deriv fun s => (c₁ * h s * Real.cos E + c₂ * h s * Real.sin E)) t
-      = (c₁ * Real.cos E + c₂ * Real.sin E) * deriv (deriv h) t := by
-  have e : ∀ u : ℝ → ℝ, (fun s => c₁ * u s * Real.cos E + c₂ * u s * Real.sin E)
-      = fun s => (c₁ * Real.cos E + c₂ * Real.sin E) * u s := fun u => by
-    funext s
-    ring
-  rw [e h]
-  rw [show (deriv fun s => (c₁ * Real.cos E + c₂ * Real.sin E) * h s)
-      = fun s => (c₁ * Real.cos E + c₂ * Real.sin E) * deriv h s from
-    funext fun s => deriv_const_mul_field _]
-  exact deriv_const_mul_field _
+/-- The displacement is the height times a mode that does not depend on the time. -/
+private theorem rippleDisplacement_eq_mul (t : ℝ) (x : Fin 3 → ℝ) (i : Fin 3) :
+    rippleDisplacement kx ky h t x i
+      = h t * planeMode kx ky (-√(kx ^ 2 + ky ^ 2)) (![0, 0, 1] i)
+        (![kx / √(kx ^ 2 + ky ^ 2), ky / √(kx ^ 2 + ky ^ 2), 0] i) x := by
+  fin_cases i <;>
+    simp only [rippleDisplacement, planeMode, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk,
+      Matrix.cons_val] <;> ring
 
 /-- **The equation of motion of a ripple**: a mode with the height `h(t)` solves the linearized
 equations iff the pressure and the potential have the amplitudes `(ρh'' + (k·B_p)² h)/|k|` and
@@ -129,37 +125,23 @@ theorem isSupportedPlasmaMotion_ripple_iff (hk : 0 < kx ^ 2 + ky ^ 2) (hBp : Bp 
     show _ = -(α ^ 2 * planeMode kx ky (-κ) _ _ x)
     simp only [planeMode]
     ring
+  set e : (Fin 3 → ℝ) → Fin 3 → ℝ := fun x i =>
+    planeMode kx ky (-κ) (![0, 0, 1] i) (![kx / κ, ky / κ, 0] i) x with he
+  have hsep : ∀ t x i, rippleDisplacement kx ky h t x i = h t * e x i := fun t x i =>
+    rippleDisplacement_eq_mul t x i
   have htime : ∀ t x i, deriv (deriv fun s => rippleDisplacement kx ky h s x i) t
-      = planeMode kx ky (-κ) (![0, 0, deriv (deriv h) t] i)
-        (![kx / κ * deriv (deriv h) t, ky / κ * deriv (deriv h) t, 0] i) x := by
+      = deriv (deriv h) t * e x i := by
     intro t x i
-    have key : ∀ c₁ c₂ : ℝ, deriv (deriv fun s =>
-        (c₁ * h s * Real.cos (kx * x 0 + ky * x 1) + c₂ * h s * Real.sin (kx * x 0 + ky * x 1))
-          * Real.exp (-κ * x 2)) t
-        = (c₁ * deriv (deriv h) t * Real.cos (kx * x 0 + ky * x 1)
-          + c₂ * deriv (deriv h) t * Real.sin (kx * x 0 + ky * x 1)) * Real.exp (-κ * x 2) := by
-      intro c₁ c₂
-      have e : ∀ u : ℝ → ℝ, deriv (fun s => u s * Real.exp (-κ * x 2))
-          = fun s => deriv u s * Real.exp (-κ * x 2) :=
-        fun u => funext fun s => deriv_mul_const_field _
-      rw [e, e]
-      dsimp only
-      rw [deriv_deriv_mode]
-      ring
-    fin_cases i
-    · have := key 0 (kx / κ)
-      simp only [zero_mul, zero_add] at this
-      simp [rippleDisplacement, planeMode, ← hκ]
-    · have := key 0 (ky / κ)
-      simp only [zero_mul, zero_add] at this
-      simp [rippleDisplacement, planeMode, ← hκ]
-    · have := key 1 0
-      simp only [zero_mul, add_zero, one_mul] at this
-      simp [rippleDisplacement, planeMode, ← hκ]
-  have hgradPtot : ∀ t i, partialDeriv i (ripplePressure kx ky P t)
-      = planeMode kx ky (-κ) (![kx * 0, ky * 0, -κ * P t] i)
-        (![-(kx * P t), -(ky * P t), -κ * 0] i) :=
-    fun t i => partialDeriv_planeMode i
+    have d : deriv (fun s => h s * e x i) = fun s => deriv h s * e x i :=
+      funext fun s => deriv_mul_const_field _
+    simp only [hsep]
+    rw [d, deriv_mul_const_field]
+  have hgradPtot : ∀ t x i, partialDeriv i (ripplePressure kx ky P t) x = -(κ * P t * e x i) := by
+    intro t x i
+    rw [ripplePressure, partialDeriv_planeMode, ← hκ]
+    fin_cases i <;>
+      simp only [he, planeMode, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk,
+        Matrix.cons_val] <;> field_simp <;> ring
   have hgradχ : ∀ t i, partialDeriv i (ripplePotential kx ky C t)
       = planeMode kx ky κ (![kx * C t, ky * C t, κ * 0] i)
         (![-(kx * 0), -(ky * 0), κ * C t] i) :=
@@ -181,13 +163,10 @@ theorem isSupportedPlasmaMotion_ripple_iff (hk : 0 < kx ^ 2 + ky ^ 2) (hBp : Bp 
   have hmom : ∀ t x i, ρ * deriv (deriv fun s => rippleDisplacement kx ky h s x i) t
       - (-partialDeriv i (ripplePressure kx ky P t) x
         + alongField Bp (alongField Bp fun y => rippleDisplacement kx ky h t y i) x)
-      = (ρ * deriv (deriv h) t + α ^ 2 * h t - κ * P t)
-        * planeMode kx ky (-κ) (![0, 0, 1] i) (![kx / κ, ky / κ, 0] i) x := by
+      = (ρ * deriv (deriv h) t + α ^ 2 * h t - κ * P t) * e x i := by
     intro t x i
-    rw [htime, hBB, hgradPtot]
-    fin_cases i <;>
-      simp only [rippleDisplacement, ← hκ, planeMode, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk,
-        Matrix.cons_val] <;> field_simp <;> ring
+    rw [htime, hBB, hgradPtot, hsep]
+    ring
   have htan : ∀ t (x : Fin 3 → ℝ), partialDeriv 2 (ripplePotential kx ky C t) x
       - alongField Bv (fun y => rippleDisplacement kx ky h t y 2) x
       = (κ * C t * Real.exp (κ * x 2) + β * h t * Real.exp (-κ * x 2))
@@ -224,7 +203,7 @@ theorem isSupportedPlasmaMotion_ripple_iff (hk : 0 < kx ^ 2 + ky ^ 2) (hBp : Bp 
       linear_combination htang
     have hm := sub_eq_zero.2 (H.momentum t ![0, 0, 0] le_rfl 2)
     rw [hmom] at hm
-    simp only [planeMode, Matrix.cons_val, Real.cos_zero, Real.sin_zero, mul_zero, add_zero,
+    simp only [he, planeMode, Matrix.cons_val, Real.cos_zero, Real.sin_zero, mul_zero, add_zero,
       Real.exp_zero, mul_one] at hm
     have hP : P t = (ρ * deriv (deriv h) t + α ^ 2 * h t) / κ := by
       rw [eq_div_iff hκn]
@@ -245,8 +224,8 @@ theorem isSupportedPlasmaMotion_ripple_iff (hk : 0 < kx ^ 2 + ky ^ 2) (hBp : Bp 
     refine ⟨fun t => contDiff_pi.2 fun i => contDiff_planeMode, fun t => contDiff_planeMode,
       fun t => contDiff_planeMode, fun x i => ?_, fun t x _ i => ?_, fun t x _ => hdiv t x,
       fun t x _ => hlap t x, fun t x hx => ?_, fun t x hx => ?_⟩
-    · fin_cases i <;> simp only [rippleDisplacement, planeMode, Fin.zero_eta, Fin.mk_one,
-        Fin.reduceFinMk, Matrix.cons_val] <;> fun_prop
+    · simp only [hsep]
+      exact hh.mul contDiff_const
     · refine sub_eq_zero.1 ?_
       rw [hmom, hP, sub_self, zero_mul]
     · refine sub_eq_zero.1 ?_
