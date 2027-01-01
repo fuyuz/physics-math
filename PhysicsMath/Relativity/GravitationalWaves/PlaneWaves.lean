@@ -14,7 +14,7 @@ amplitude `A`, a wave covector `k_α` and a smooth profile `f`.
 - Einstein's equation to first order in the vacuum, `IsLinearizedVacuum` (from `Linearized.lean`).
 
 ## Main results
-For `k ≠ 0` and a profile with `f'' ≠ 0` somewhere:
+For a profile with `f'' ≠ 0` somewhere:
 
 - `planeWave_isLinearizedVacuum_iff_null`: if `k` is null, the wave solves the equation exactly if
   `k^μ Ā_μν = 0`
@@ -108,9 +108,17 @@ private theorem exists_phase (hk : k ≠ 0) (s : ℝ) : ∃ x : Fin 4 → ℝ, k
   refine ⟨Pi.single m (s / k m), ?_⟩
   rw [dotProduct_single, mul_div_cancel₀ _ hm]
 
+private theorem linEinstein_waveTensor_zero (A : Matrix (Fin 4) (Fin 4) ℝ) :
+    linEinstein minkowskiMatrix (waveTensor (0 : Fin 4 → ℝ) A) = 0 := by
+  have h0 : waveTensor (0 : Fin 4 → ℝ) A
+      = fun a b => (0 : ℝ) • waveTensor (0 : Fin 4 → ℝ) A a b := by
+    funext a b
+    simp [waveTensor]
+  rw [h0, linEinstein_smul, zero_smul]
+
 /-- A plane wave solves the linearized vacuum equation exactly if the algebraic condition
 `G(k, A) = 0` holds. -/
-theorem planeWave_isLinearizedVacuum_iff (hA : A.IsSymm) (hf : ContDiff ℝ ∞ f) (hk : k ≠ 0)
+theorem planeWave_isLinearizedVacuum_iff (hA : A.IsSymm) (hf : ContDiff ℝ ∞ f)
     (hf'' : ∃ s, deriv (deriv f) s ≠ 0) :
     IsLinearizedVacuum (planeWave A hA k f hf)
       ↔ linEinstein minkowskiMatrix (waveTensor k A) = 0 := by
@@ -120,6 +128,8 @@ theorem planeWave_isLinearizedVacuum_iff (hA : A.IsSymm) (hf : ContDiff ℝ ∞ 
   rw [isLinearizedVacuum_iff]
   constructor
   · intro h0
+    by_cases hk : k = 0
+    · rw [hk, linEinstein_waveTensor_zero]
     obtain ⟨s, hs⟩ := hf''
     obtain ⟨x, hx⟩ := exists_phase hk s
     have h1 := (h x).symm.trans (h0 x (Set.mem_univ x))
@@ -136,10 +146,7 @@ theorem planeWave_isLinearizedVacuum (hA : A.IsSymm) (hf : ContDiff ℝ ∞ f)
     IsLinearizedVacuum (planeWave A hA k f hf) := by
   have h : linEinstein minkowskiMatrix (waveTensor k A) = 0 := by
     by_cases hk : k = 0
-    · have h0 : waveTensor k A = fun a b => (0 : ℝ) • waveTensor k A a b := by
-        funext a b
-        simp [waveTensor, hk]
-      rw [h0, linEinstein_smul, zero_smul]
+    · rw [hk, linEinstein_waveTensor_zero]
     · exact (linEinstein_waveTensor_null minkowskiMatrix_isSymm minkowskiMatrix_det_ne_zero hA
         (by norm_num) hk hnull).2 hA'
   rw [isLinearizedVacuum_iff]
@@ -180,11 +187,13 @@ theorem planeWave_lorenzVector (hA : A.IsSymm) (hf : ContDiff ℝ ∞ f)
 /-- **A plane wave with a null wave vector** solves the linearized vacuum equation exactly if
 `k^μ Ā_μν = 0`, where `k^μ = η^μν k_ν` and `Ā` is the trace reversal of `A`. -/
 theorem planeWave_isLinearizedVacuum_iff_null (hA : A.IsSymm) (hf : ContDiff ℝ ∞ f)
-    (hk : k ≠ 0) (hf'' : ∃ s, deriv (deriv f) s ≠ 0)
+    (hf'' : ∃ s, deriv (deriv f) s ≠ 0)
     (hnull : k ⬝ᵥ (minkowskiMatrix⁻¹ *ᵥ k) = 0) :
     IsLinearizedVacuum (planeWave A hA k f hf)
       ↔ traceReverse minkowskiMatrix A *ᵥ (minkowskiMatrix⁻¹ *ᵥ k) = 0 := by
-  rw [planeWave_isLinearizedVacuum_iff hA hf hk hf'',
+  by_cases hk : k = 0
+  · exact iff_of_true (planeWave_isLinearizedVacuum hA hf hnull (by simp [hk])) (by simp [hk])
+  rw [planeWave_isLinearizedVacuum_iff hA hf hf'',
     linEinstein_waveTensor_null minkowskiMatrix_isSymm minkowskiMatrix_det_ne_zero hA
       (by norm_num) hk hnull]
 
@@ -193,10 +202,7 @@ it is pure gauge. -/
 theorem planeWave_isLinearizedVacuum_iff_nonnull (hA : A.IsSymm) (hf : ContDiff ℝ ∞ f)
     (hf'' : ∃ s, deriv (deriv f) s ≠ 0) (hnull : k ⬝ᵥ (minkowskiMatrix⁻¹ *ᵥ k) ≠ 0) :
     IsLinearizedVacuum (planeWave A hA k f hf) ↔ ∃ ξ, A = gaugeAmplitude k ξ := by
-  have hk : k ≠ 0 := by
-    rintro rfl
-    simp at hnull
-  rw [planeWave_isLinearizedVacuum_iff hA hf hk hf'',
+  rw [planeWave_isLinearizedVacuum_iff hA hf hf'',
     linEinstein_waveTensor_nonnull minkowskiMatrix_isSymm minkowskiMatrix_det_ne_zero hA
       (by norm_num) hnull]
 

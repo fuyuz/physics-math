@@ -38,6 +38,9 @@ The masses, `G`, `c` and the radius of the orbit are inputs.
 - P. C. Peters, J. Mathews, Phys. Rev. **131**, 435 (1963)
 - B. P. Abbott et al., *Observation of Gravitational Waves from a Binary Black Hole Merger*,
   Phys. Rev. Lett. **116**, 061102 (2016)
+- E. Tiesinga, P. J. Mohr, D. B. Newell, B. N. Taylor, *CODATA recommended values of the
+  fundamental physical constants: 2018*, Rev. Mod. Phys. **93**, 025010 (2021) (`G`)
+- International Astronomical Union, Resolution B2 (2012): the astronomical unit
 -/
 
 @[expose] public section
