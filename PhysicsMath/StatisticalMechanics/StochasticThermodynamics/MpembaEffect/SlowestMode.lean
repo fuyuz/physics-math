@@ -2,6 +2,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
 public import PhysicsMath.Mathematics.DecayBound
+public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.DetailedBalance
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.SquaredDistance
 
 /-!
@@ -176,7 +177,9 @@ private theorem exists_orthogonal_part (h : IsSlowestMode r π f l)
     simp only [hW, hsq t ht, add_sub_cancel_left]
   have hWd : ∀ t ∈ Ici (0 : ℝ),
       HasDerivWithinAt W (-2 * chainDirichletForm r π (g t)) (Ici 0) t := fun t ht => by
-    have hV := hasDerivWithinAt_sqDistance (fun i => (hπ i).ne') hrev (p := p) (s := Ici 0)
+    have hst : IsStationaryDistribution r π := by
+      simpa using isStationaryDistribution_of_detailedBalance hrev 1
+    have hV := hasDerivWithinAt_sqDistance (fun i => (hπ i).ne') hst (p := p) (s := Ici 0)
       (t := t) (hp t ht)
     have he : HasDerivWithinAt (fun u => (exp (-(l * u)) * c) ^ 2 / N)
         (2 * (exp (-(l * t)) * c) * (exp (-(l * t)) * -l * c) / N) (Ici 0) t := by
