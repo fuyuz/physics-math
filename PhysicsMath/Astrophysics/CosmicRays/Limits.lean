@@ -208,8 +208,8 @@ theorem exists_photoproduction_iff (hmp : 0 < mp) (hmπ : 0 ≤ mπ) (hp : 0 ≤
         div_eq_iff hW0.ne']
       linear_combination (Ep + ε) * hsum
 
-/-- **The threshold of Greisen, Zatsepin and Kuzmin**: a proton of momentum `p` can produce a pion on
-a photon of momentum `k`, whatever the angle between them, only if its energy is at least
+/-- **The threshold of Greisen, Zatsepin and Kuzmin**: a proton of momentum `p` can produce a pion
+on a photon of momentum `k`, whatever the angle between them, only if its energy is at least
 `m_π (2 m_p + m_π)/(4ε)`, `ε = |k|`. -/
 theorem le_energy_of_photoproduction {p k P Q : EuclideanSpace ℝ (Fin 3)} (hk : k ≠ 0)
     (hP : P + Q = p + k)
