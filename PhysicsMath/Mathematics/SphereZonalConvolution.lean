@@ -100,12 +100,11 @@ theorem average_complexForm_eq_zonalConv (hN : 2 ≤ N) {a b : Fin N → ℂ} (h
       linear_combination ((unitSphereMeasure N).real Set.univ : ℂ)⁻¹ * h1
   rw [← h.eq_zonalConv hδ, hE, LinearMap.mk₂_apply]
 
-/-- **The average over the sphere is the convolution**: for unit vectors `a`, `b` of `ℝᴺ` the
-average of `f(a·n) g(b·n)` is `(f ⋆ g)(a·b)`. -/
-theorem average_inner_eq_zonalConv (hN : 2 ≤ N) {a b : EuclideanSpace ℝ (Fin N)} (ha : ‖a‖ = 1)
-    (hb : ‖b‖ = 1) (f g : ℝ[X]) :
-    ⨍ n, f.eval ⟪a, n⟫_ℝ * g.eval ⟪b, n⟫_ℝ ∂unitSphereMeasure N
-      = (zonalConv ((N - 1) / 2) f g).eval ⟪a, b⟫_ℝ := by
+/-- The average of `f(a·n) g(b·n)` for unit vectors `a`, `b` of `ℝᴺ`, as a complex number. -/
+theorem average_aeval_inner_eq_zonalConv (hN : 2 ≤ N) {a b : EuclideanSpace ℝ (Fin N)}
+    (ha : ‖a‖ = 1) (hb : ‖b‖ = 1) (f g : ℝ[X]) :
+    ⨍ n, aeval (⟪a, n⟫_ℝ : ℂ) f * aeval (⟪b, n⟫_ℝ : ℂ) g ∂unitSphereMeasure N
+      = aeval (⟪a, b⟫_ℝ : ℂ) (zonalConv ((N - 1) / 2) f g) := by
   have hc : ∀ a b : EuclideanSpace ℝ (Fin N),
       (fun k => (a k : ℂ)) ⬝ᵥ (fun k => (b k : ℂ)) = (⟪a, b⟫_ℝ : ℂ) := fun a b => by
     rw [PiLp.inner_apply, dotProduct]
@@ -114,12 +113,21 @@ theorem average_inner_eq_zonalConv (hN : 2 ≤ N) {a b : EuclideanSpace ℝ (Fin
   have hform : ∀ a n : EuclideanSpace ℝ (Fin N),
       complexForm (fun k => (a k : ℂ)) n = (⟪a, n⟫_ℝ : ℂ) := fun a n => by
     rw [complexForm_apply, ← hc, dotProduct]
-  have hval : ∀ (p : ℝ[X]) (x : ℝ), aeval (x : ℂ) p = ((p.eval x : ℝ) : ℂ) := fun p x => by
-    rw [← Complex.coe_algebraMap, aeval_algebraMap_apply_eq_algebraMap_eval]
   have h := average_complexForm_eq_zonalConv hN (a := fun k => (a k : ℂ)) (b := fun k => (b k : ℂ))
     (by rw [hc, real_inner_self_eq_norm_sq, ha]; norm_num)
     (by rw [hc, real_inner_self_eq_norm_sq, hb]; norm_num) f g
-  simp only [hform, hval, hc, ← Complex.ofReal_mul] at h
+  simpa only [hform, hc] using h
+
+/-- **The average over the sphere is the convolution**: for unit vectors `a`, `b` of `ℝᴺ` the
+average of `f(a·n) g(b·n)` is `(f ⋆ g)(a·b)`. -/
+theorem average_inner_eq_zonalConv (hN : 2 ≤ N) {a b : EuclideanSpace ℝ (Fin N)} (ha : ‖a‖ = 1)
+    (hb : ‖b‖ = 1) (f g : ℝ[X]) :
+    ⨍ n, f.eval ⟪a, n⟫_ℝ * g.eval ⟪b, n⟫_ℝ ∂unitSphereMeasure N
+      = (zonalConv ((N - 1) / 2) f g).eval ⟪a, b⟫_ℝ := by
+  have hval : ∀ (p : ℝ[X]) (x : ℝ), aeval (x : ℂ) p = ((p.eval x : ℝ) : ℂ) := fun p x => by
+    rw [← Complex.coe_algebraMap, aeval_algebraMap_apply_eq_algebraMap_eval]
+  have h := average_aeval_inner_eq_zonalConv hN ha hb f g
+  simp only [hval, ← Complex.ofReal_mul] at h
   rw [average, integral_complex_ofReal] at h
   exact Complex.ofReal_injective h
 

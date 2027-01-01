@@ -23,7 +23,7 @@ assumption is used.
   real zeros at most `-1`**
 
 ## References
-- J. Tomar, *Positive correlation of bond energies in the O(3) and O(4) models*, preprint
+- T. S. Tomar, *Positive correlation of bond energies in the O(3) and O(4) models*, preprint
   (November 2026, version 5), Lemma 4.6, with a proof by Malo's theorem,
   https://www.alphaxiv.org/abs/2612.bond-energy-correlation-o3-o4
 -/

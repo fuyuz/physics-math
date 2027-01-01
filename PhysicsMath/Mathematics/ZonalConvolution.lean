@@ -32,7 +32,7 @@ physical assumption is used. That `f ⋆ g` is the average over the sphere is in
   `(f ⋆ g)' = f' ⋆ g' / (2δ + 1)` with the convolution for `δ + 1` on the right
 
 ## References
-- J. Tomar, *Positive correlation of bond energies in the O(3) and O(4) models*, preprint
+- T. S. Tomar, *Positive correlation of bond energies in the O(3) and O(4) models*, preprint
   (November 2026, version 5), Lemma 4.7,
   https://www.alphaxiv.org/abs/2612.bond-energy-correlation-o3-o4
 -/
