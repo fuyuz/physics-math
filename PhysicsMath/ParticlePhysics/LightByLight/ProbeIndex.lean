@@ -134,8 +134,8 @@ private theorem probeSource_one (hn : n ⬝ᵥ n = 1) (hne : n ⬝ᵥ e₀ = 0) 
   rw [dot_effectiveField e₀, dot_effectiveField v, cross_dot_effectiveField hn hne,
     cross_dot_effectiveField hn hv]
   simp only [probeSource, probePolarization, probeMagnetization, one_smul, dotProduct_add,
-    dotProduct_sub, dotProduct_smul, smul_eq_mul, dotProduct_comm v E₀, dotProduct_comm v B₀, dotProduct_comm (n ⨯₃ v) E₀,
-    dotProduct_comm (n ⨯₃ v) B₀]
+    dotProduct_sub, dotProduct_smul, smul_eq_mul, dotProduct_comm v E₀, dotProduct_comm v B₀,
+    dotProduct_comm (n ⨯₃ v) E₀, dotProduct_comm (n ⨯₃ v) B₀]
   ring
 
 /-- For a polarization for which the perturbation is diagonal, the correction of the sources

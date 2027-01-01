@@ -10,8 +10,8 @@ public import Mathlib.LinearAlgebra.SesquilinearForm.Basic
 On the polynomials of `Oscillators.lean` the form with
 `⟨x^a, x^b⟩ = δ_(ab) ∏ (σ_μ (k+1))^(a_(μ,k)) a_(μ,k)!`, where `σ_μ = ±1`, satisfies
 `α_m† = σ α_(-m)` if `conj p_μ = σ_μ p_μ`, and therefore `L_n† = L_(-n)`. For `σ = 1` no
-polynomial has a negative norm. An oscillator with `σ = -1` has states of negative norm: this is the time
-component of a string.
+polynomial has a negative norm. An oscillator with `σ = -1` has states of negative norm: this is the
+time component of a string.
 
 ## Physical assumptions
 None.
