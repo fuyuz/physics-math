@@ -28,6 +28,40 @@ open Finset Real Set
 
 namespace PhysicsMath.Mathematics
 
+/-- The increment of a function that increases up to `l`, decreases from `l` to `r` and increases
+from `r` on is at least its increment from `l` to `r`. -/
+private theorem sub_le_sub_of_monotone_antitone_monotone {g : ℝ → ℝ} {a l r p e : ℝ}
+    (h₁ : MonotoneOn g (Set.Ioc a l)) (h₂ : AntitoneOn g (Set.Icc l r))
+    (h₃ : MonotoneOn g (Set.Ici r)) (hal : a < l) (hlr : l ≤ r) (hp : a < p) (hpe : p ≤ e) :
+    g r - g l ≤ g e - g p := by
+  have hmid : g r ≤ g l := h₂ ⟨le_rfl, hlr⟩ ⟨hlr, le_rfl⟩ hlr
+  rcases le_total e l with h1 | h1
+  · linarith [h₁ ⟨hp, hpe.trans h1⟩ ⟨hp.trans_le hpe, h1⟩ hpe]
+  rcases le_total r p with h2 | h2
+  · linarith [h₃ h2 (h2.trans hpe) hpe]
+  have h3 : g p ≤ g l := by
+    rcases le_total p l with h | h
+    · exact h₁ ⟨hp, h⟩ ⟨hal, le_rfl⟩ h
+    · exact h₂ ⟨le_rfl, hlr⟩ ⟨h, h2⟩ h
+  have h4 : g r ≤ g e := by
+    rcases le_total e r with h | h
+    · exact h₂ ⟨h1, h⟩ ⟨hlr, le_rfl⟩ h
+    · exact h₃ Set.self_mem_Ici h h
+  linarith
+
+/-- `2 artanh (τ/ρ) = log (ρ + τ) - log (ρ - τ)`. -/
+private theorem two_mul_artanh_div {ρ τ : ℝ} (hτ : 0 < τ) (hτρ : τ < ρ) :
+    2 * artanh (τ / ρ) = log (ρ + τ) - log (ρ - τ) := by
+  have hρ : 0 < ρ := hτ.trans hτρ
+  have h2 : τ / ρ < 1 := (div_lt_one hρ).2 hτρ
+  have h3 : 0 < τ / ρ := div_pos hτ hρ
+  have h4 : (1 + τ / ρ) / (1 - τ / ρ) = (ρ + τ) / (ρ - τ) := by
+    have := (sub_pos.2 hτρ).ne'
+    have := (sub_pos.2 h2).ne'
+    field_simp
+  rw [artanh_eq_half_log ⟨by linarith, h2.le⟩, ← log_div (by linarith) (sub_pos.2 hτρ).ne', h4]
+  ring
+
 /-- **The symmetric bond is the best one**: the sum of `log (e/p)` and multiples of the change of
 the length and of the angle is the smallest for the bond with the slopes `ρ - τ` and `ρ + τ`. -/
 theorem log_div_ge_of_symmetric {ρ τ p e : ℝ} (hτ : 0 < τ) (hτρ : τ < ρ) (hp : 0 < p)
@@ -51,53 +85,35 @@ theorem log_div_ge_of_symmetric {ρ τ p e : ℝ} (hτ : 0 < τ) (hτρ : τ < �
     field_simp
     unfold slopeQuad
     ring
+  have hden : ∀ t : ℝ, 0 < t → 0 < t * slopeQuad ρ t := fun t ht =>
+    mul_pos ht (slopeQuad_pos ρ t)
   have hup : ∀ {a b : ℝ}, 0 < a → a ≤ b →
       (∀ t ∈ Set.Icc a b, 0 ≤ (t - (ρ - τ)) * (t - (ρ + τ))) → g a ≤ g b := fun {a b} ha hab h =>
     apply_le_apply_of_hasDerivAt_nonneg hab (fun t ht => hder t (ha.trans_le ht.1)) fun t ht =>
-      div_nonneg (mul_nonneg hk0.le (h t ht)) (mul_pos (ha.trans_le ht.1) (slopeQuad_pos ρ t)).le
-  have hdown : ∀ {a b : ℝ}, ρ - τ ≤ a → a ≤ b → b ≤ ρ + τ → g b ≤ g a := fun {a b} ha hab hb => by
-    have ha0 : 0 < a := (sub_pos.2 hτρ).trans_le ha
+      div_nonneg (mul_nonneg hk0.le (h t ht)) (hden t (ha.trans_le ht.1)).le
+  have h₁ : MonotoneOn g (Set.Ioc 0 (ρ - τ)) := fun a ha b hb hab =>
+    hup ha.1 hab fun t ht => mul_nonneg_of_nonpos_of_nonpos (by linarith [ht.2, hb.2])
+      (by linarith [ht.2, hb.2])
+  have h₃ : MonotoneOn g (Set.Ici (ρ + τ)) := fun a ha b _ hab => by
+    rw [Set.mem_Ici] at ha
+    exact hup (by linarith) hab fun t ht =>
+      mul_nonneg (by linarith [ht.1]) (by linarith [ht.1])
+  have h₂ : AntitoneOn g (Set.Icc (ρ - τ) (ρ + τ)) := fun a ha b hb hab => by
+    have ha0 : 0 < a := (sub_pos.2 hτρ).trans_le ha.1
     have h1 := apply_le_apply_of_hasDerivAt_nonneg hab
       (fun t ht => (hder t (ha0.trans_le ht.1)).neg) fun t ht => by
         rw [neg_nonneg]
         exact div_nonpos_of_nonpos_of_nonneg (mul_nonpos_of_nonneg_of_nonpos hk0.le
-          (mul_nonpos_of_nonneg_of_nonpos (by linarith [ht.1]) (by linarith [ht.2])))
-          (mul_pos (ha0.trans_le ht.1) (slopeQuad_pos ρ t)).le
+          (mul_nonpos_of_nonneg_of_nonpos (by linarith [ha.1, ht.1]) (by linarith [hb.2, ht.2])))
+          (hden t (ha0.trans_le ht.1)).le
     exact neg_le_neg_iff.1 h1
-  have hleft : ∀ {a b : ℝ}, 0 < a → a ≤ b → b ≤ ρ - τ → g a ≤ g b := fun ha hab hb =>
-    hup ha hab fun t ht => mul_nonneg_of_nonpos_of_nonpos (by linarith [ht.2]) (by linarith [ht.2])
-  have hright : ∀ {a b : ℝ}, ρ + τ ≤ a → a ≤ b → g a ≤ g b := fun ha hab =>
-    hup (by linarith) hab fun t ht => mul_nonneg (by linarith [ht.1]) (by linarith [ht.1])
-  have hmid := hdown le_rfl (by linarith : ρ - τ ≤ ρ + τ) le_rfl
-  have key : g (ρ + τ) - g (ρ - τ) ≤ g e - g p := by
-    rcases le_total e (ρ - τ) with h1 | h1
-    · linarith [hleft hp hpe h1]
-    rcases le_total (ρ + τ) p with h2 | h2
-    · linarith [hright h2 hpe]
-    have h3 : g p ≤ g (ρ - τ) := by
-      rcases le_total p (ρ - τ) with h | h
-      · exact hleft hp h le_rfl
-      · exact hdown le_rfl h h2
-    have h4 : g (ρ + τ) ≤ g e := by
-      rcases le_total e (ρ + τ) with h | h
-      · exact hdown h1 h le_rfl
-      · exact hright le_rfl h
-    linarith
-  have h1 : log (ρ + τ) - log (ρ - τ) = 2 * artanh (τ / ρ) := by
-    have h2 : τ / ρ < 1 := (div_lt_one hρ).2 hτρ
-    have h3 : 0 < τ / ρ := div_pos hτ hρ
-    rw [artanh_eq_half_log ⟨by linarith, h2.le⟩, ← log_div (by linarith) (sub_pos.2 hτρ).ne']
-    have h4 : (1 + τ / ρ) / (1 - τ / ρ) = (ρ + τ) / (ρ - τ) := by
-      have := (sub_pos.2 hτρ).ne'
-      have := (sub_pos.2 h2).ne'
-      field_simp
-    rw [h4]
-    ring
+  have key := sub_le_sub_of_monotone_antitone_monotone h₁ h₂ h₃ (sub_pos.2 hτρ) (by linarith) hp
+    hpe
   have h2 : slopeQuad ρ (ρ + τ) = slopeQuad ρ (ρ - τ) := by
     unfold slopeQuad
     ring
   simp only [hg, h2, add_sub_cancel_left, sub_sub_cancel_left, arctan_neg] at key
-  rw [log_div (hp.trans_le hpe).ne' hp.ne']
+  rw [log_div (hp.trans_le hpe).ne' hp.ne', two_mul_artanh_div hτ hτρ]
   linarith
 
 namespace IsSlopeCycle
