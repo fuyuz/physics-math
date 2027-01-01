@@ -42,7 +42,7 @@ The relation between pressure and density (an equation of state, or incompressib
 
 ## Not covered
 - Resistance, viscosity, reconnection, shocks and other discontinuities.
-- Boundaries and confined plasmas, their equilibria and instabilities.
+- Boundaries. For equilibria and the stability of confined plasmas see `Confinement/`.
 - The derivation of the equations from the motion of the particles.
 
 ## References

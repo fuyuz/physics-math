@@ -30,7 +30,8 @@ fluid. The linearization itself is not derived here.
 
 ## Not covered
 - The initial value problem; only plane waves are treated.
-- Instabilities of non-uniform and confined plasmas, and waves beyond the fluid description.
+- Instabilities of non-uniform and confined plasmas (see `Confinement/`), and waves beyond the fluid
+  description.
 
 ## References
 - H. Alfvén, *Existence of electromagnetic-hydrodynamic waves*, Nature **150**, 405 (1942)
