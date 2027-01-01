@@ -133,11 +133,13 @@ theorem isModeSolution_exceptionalSolution (h : g ^ 2 = γ ^ 2) (v : Fin 2 → �
   rw [exceptionalSolution, mulVec_sub, mulVec_smul, gainLossMatrix_mulVec_mulVec, h, sub_self,
     zero_smul, smul_zero, sub_zero, neg_smul]
 
+/-- All solutions away from an exceptional point, for `t ≥ 0`. -/
 theorem gainLoss_solution_eq {μ : ℂ} (hμ : μ ^ 2 = g ^ 2 - γ ^ 2) (hμ0 : μ ≠ 0)
     {ψ : ℝ → Fin 2 → ℂ} (hψ : IsModeSolution (gainLossMatrix γ g) ψ) {t : ℝ} (ht : 0 ≤ t) :
     ψ t = gainLossSolution γ g μ (ψ 0) t :=
   hψ.eq_of_eq_zero (isModeSolution_gainLossSolution hμ hμ0 _) (by simp [gainLossSolution]) ht
 
+/-- All solutions at an exceptional point, for `t ≥ 0`. -/
 theorem gainLoss_solution_eq_of_exceptional (h : g ^ 2 = γ ^ 2) {ψ : ℝ → Fin 2 → ℂ}
     (hψ : IsModeSolution (gainLossMatrix γ g) ψ) {t : ℝ} (ht : 0 ≤ t) :
     ψ t = exceptionalSolution γ g (ψ 0) t :=
@@ -211,6 +213,7 @@ theorem eigenvector_unique_of_exceptional (hg : g ≠ 0) (h : g ^ 2 = γ ^ 2) :
     field_simp
     linear_combination h1
 
+/-- At the exceptional point the matrix has no basis of eigenvectors. -/
 theorem not_isDiagonalizable_of_exceptional (hg : g ≠ 0) (h : g ^ 2 = γ ^ 2) :
     ¬ IsDiagonalizable (gainLossMatrix γ g) := by
   rw [isDiagonalizable_fin_two_iff, not_or, not_not]

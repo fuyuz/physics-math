@@ -87,7 +87,7 @@ theorem ringSymbol_mem_ellipse {tR tL : ℝ} (h : tR + tL ≠ 0) (h' : tR ≠ tL
     Real.cos_sq_add_sin_sq]
 
 /-- The phase `e^{2πi m/n}` of the character number `m`. -/
-theorem stdAddChar_eq_exp [NeZero n] (m : ZMod n) :
+private theorem stdAddChar_eq_exp [NeZero n] (m : ZMod n) :
     ZMod.stdAddChar m = exp ((2 * π * m.val / n : ℝ) * I) := by
   rw [ZMod.stdAddChar_apply, ZMod.toCircle_apply]
   push_cast

@@ -60,7 +60,8 @@ theorem charpoly_ringMatrix (hn : 3 ≤ n) (V : ZMod n → ℂ) (t h : ℝ) :
     intro a b
     congr 1
     ext i j
-    rw [Matrix.sub_apply, scalar_apply, ringMatrix, cyclicTridiagonal_apply, cyclicTridiagonal_apply,
+    rw [Matrix.sub_apply, scalar_apply, ringMatrix, cyclicTridiagonal_apply,
+        cyclicTridiagonal_apply,
       diagonal_apply]
     by_cases h1 : j = i
     · simp [h1]
