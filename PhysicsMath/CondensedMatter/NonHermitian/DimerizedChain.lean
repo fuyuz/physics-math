@@ -288,7 +288,7 @@ theorem ring_planeWave {a b t₂ : ℝ} {N : ℕ} [NeZero N] (m : ZMod N) {E : �
 
 /-- **Where the bands of the ring touch zero**: `det` of the Bloch matrix vanishes for some `β` on
 the unit circle iff `|a| = |t₂|` or `|b| = |t₂|`. -/
-theorem exists_blochZero_iff (a b : ℝ) {t₂ : ℝ} (ht : t₂ ≠ 0) :
+theorem exists_blochZero_iff (a b t₂ : ℝ) :
     (∃ β : ℂ, ‖β‖ = 1 ∧ (asymmetricBloch a b t₂ β).det = 0) ↔ |a| = |t₂| ∨ |b| = |t₂| := by
   have hdet : ∀ β : ℂ, (asymmetricBloch a b t₂ β).det = 0
       ↔ (a : ℂ) + t₂ * β⁻¹ = 0 ∨ (b : ℂ) + t₂ * β = 0 := fun β => by
@@ -300,7 +300,6 @@ theorem exists_blochZero_iff (a b : ℝ) {t₂ : ℝ} (ht : t₂ ≠ 0) :
   have hsign : ∀ x : ℝ, |x| = |t₂| → ∃ β : ℂ, ‖β‖ = 1 ∧ (x : ℂ) + t₂ * β = 0
       ∧ β⁻¹ = β := by
     intro x h
-    have ht' : (t₂ : ℂ) ≠ 0 := ofReal_ne_zero.mpr ht
     rcases abs_eq_abs.mp h with h | h
     · exact ⟨-1, by simp, by rw [h]; ring, by norm_num⟩
     · exact ⟨1, by simp, by rw [h]; push_cast; ring, by norm_num⟩
@@ -400,7 +399,7 @@ theorem halfLine_and_open_chain_disagree :
     norm_num
   · rw [abs_one, gt_iff_lt, sub_pos, Real.lt_sqrt zero_le_one]
     exact hab
-  · rw [exists_blochZero_iff _ _ one_ne_zero, ha, hb, abs_one, abs_of_nonneg (by norm_num),
+  · rw [exists_blochZero_iff, ha, hb, abs_one, abs_of_nonneg (by norm_num),
       abs_of_nonneg (by norm_num)]
     norm_num
 

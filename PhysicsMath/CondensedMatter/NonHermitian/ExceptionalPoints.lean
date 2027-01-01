@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.LinearODEUnique
 public import Mathlib.Analysis.Complex.Trigonometric
 public import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
@@ -83,20 +84,19 @@ theorem hasEigenvalue_gainLoss_iff (γ g E : ℂ) :
 def IsModeSolution (K : Matrix (Fin 2) (Fin 2) ℂ) (ψ : ℝ → Fin 2 → ℂ) : Prop :=
   ∀ t, HasDerivAt ψ (-I • (K *ᵥ ψ t)) t
 
-/-- Two solutions with the same initial value agree for `t ≥ 0`. -/
+/-- Two solutions with the same initial value agree at all times. -/
 theorem IsModeSolution.eq_of_eq_zero {K : Matrix (Fin 2) (Fin 2) ℂ} {ψ φ : ℝ → Fin 2 → ℂ}
-    (hψ : IsModeSolution K ψ) (hφ : IsModeSolution K φ) (h0 : ψ 0 = φ 0) {t : ℝ} (ht : 0 ≤ t) :
+    (hψ : IsModeSolution K ψ) (hφ : IsModeSolution K φ) (h0 : ψ 0 = φ 0) (t : ℝ) :
     ψ t = φ t := by
   set A : (Fin 2 → ℂ) →L[ℝ] (Fin 2 → ℂ) :=
     (LinearMap.toContinuousLinearMap (toLin' (-I • K))).restrictScalars ℝ with hA
   have hAapp : ∀ v, A v = -I • (K *ᵥ v) := fun v => by
     rw [← smul_mulVec]
     rfl
-  have key : ∀ f : ℝ → Fin 2 → ℂ, IsModeSolution K f →
-      f t = NormedSpace.exp (t • A) (f 0) := fun f hf =>
-    eq_exp_smul_of_hasDerivWithinAt A
-      (fun s _ => ((hf s).congr_deriv (hAapp _).symm).hasDerivWithinAt) ht
-  rw [key ψ hψ, key φ hφ, h0]
+  have key : ∀ f : ℝ → Fin 2 → ℂ, IsModeSolution K f → ∀ s, HasDerivAt f (A (f s)) s :=
+    fun f hf s => (hf s).congr_deriv (hAapp _).symm
+  exact congrFun (eq_of_hasDerivAt_linear (A := fun _ => A) continuous_const (key ψ hψ)
+    (key φ hφ) h0) t
 
 /-- The solution with the initial value `v` if `μ² = g² - γ² ≠ 0`. -/
 noncomputable def gainLossSolution (γ g μ : ℂ) (v : Fin 2 → ℂ) (t : ℝ) : Fin 2 → ℂ :=
@@ -134,27 +134,27 @@ theorem isModeSolution_exceptionalSolution (h : g ^ 2 = γ ^ 2) (v : Fin 2 → �
   rw [exceptionalSolution, mulVec_sub, mulVec_smul, gainLossMatrix_mulVec_mulVec, h, sub_self,
     zero_smul, smul_zero, sub_zero, neg_smul]
 
-/-- All solutions away from an exceptional point, for `t ≥ 0`. -/
+/-- All solutions away from an exceptional point. -/
 theorem gainLoss_solution_eq {μ : ℂ} (hμ : μ ^ 2 = g ^ 2 - γ ^ 2) (hμ0 : μ ≠ 0)
-    {ψ : ℝ → Fin 2 → ℂ} (hψ : IsModeSolution (gainLossMatrix γ g) ψ) {t : ℝ} (ht : 0 ≤ t) :
+    {ψ : ℝ → Fin 2 → ℂ} (hψ : IsModeSolution (gainLossMatrix γ g) ψ) (t : ℝ) :
     ψ t = gainLossSolution γ g μ (ψ 0) t :=
-  hψ.eq_of_eq_zero (isModeSolution_gainLossSolution hμ hμ0 _) (by simp [gainLossSolution]) ht
+  hψ.eq_of_eq_zero (isModeSolution_gainLossSolution hμ hμ0 _) (by simp [gainLossSolution]) t
 
-/-- All solutions at an exceptional point, for `t ≥ 0`. -/
+/-- All solutions at an exceptional point. -/
 theorem gainLoss_solution_eq_of_exceptional (h : g ^ 2 = γ ^ 2) {ψ : ℝ → Fin 2 → ℂ}
-    (hψ : IsModeSolution (gainLossMatrix γ g) ψ) {t : ℝ} (ht : 0 ≤ t) :
+    (hψ : IsModeSolution (gainLossMatrix γ g) ψ) (t : ℝ) :
     ψ t = exceptionalSolution γ g (ψ 0) t :=
-  hψ.eq_of_eq_zero (isModeSolution_exceptionalSolution h _) (by simp [exceptionalSolution]) ht
+  hψ.eq_of_eq_zero (isModeSolution_exceptionalSolution h _) (by simp [exceptionalSolution]) t
 
 /-- **Unbroken symmetry**: for real `γ`, `g` with `|γ| < |g|` every solution stays bounded. -/
 theorem norm_solution_le_of_unbroken {γ g : ℝ} (h : γ ^ 2 < g ^ 2) {ψ : ℝ → Fin 2 → ℂ}
-    (hψ : IsModeSolution (gainLossMatrix γ g) ψ) {t : ℝ} (ht : 0 ≤ t) :
+    (hψ : IsModeSolution (gainLossMatrix γ g) ψ) (t : ℝ) :
     ‖ψ t‖ ≤ ‖ψ 0‖ + ‖gainLossMatrix γ g *ᵥ ψ 0‖ / √(g ^ 2 - γ ^ 2) := by
   set μ := √(g ^ 2 - γ ^ 2) with hμ
   have hμ0 : 0 < μ := Real.sqrt_pos.mpr (sub_pos.mpr h)
   have hμ2 : (μ : ℂ) ^ 2 = (g : ℂ) ^ 2 - (γ : ℂ) ^ 2 := by
     exact_mod_cast Real.sq_sqrt (sub_pos.mpr h).le
-  rw [gainLoss_solution_eq hμ2 (ofReal_ne_zero.mpr hμ0.ne') hψ ht, gainLossSolution,
+  rw [gainLoss_solution_eq hμ2 (ofReal_ne_zero.mpr hμ0.ne') hψ t, gainLossSolution,
     ← ofReal_mul, ← ofReal_cos, ← ofReal_sin]
   refine (norm_sub_le _ _).trans (add_le_add ?_ ?_)
   · rw [norm_smul, norm_real, Real.norm_eq_abs]
@@ -225,13 +225,13 @@ theorem not_isDiagonalizable_of_exceptional (hg : g ≠ 0) (h : g ^ 2 = γ ^ 2) 
     simp [gainLossMatrix] at this
     exact hg this
 
-/-- **Linear growth at the exceptional point.** -/
+/-- **Linear growth at the exceptional point**, in both directions of time. -/
 theorem le_norm_solution_of_exceptional (h : g ^ 2 = γ ^ 2) {ψ : ℝ → Fin 2 → ℂ}
-    (hψ : IsModeSolution (gainLossMatrix γ g) ψ) {t : ℝ} (ht : 0 ≤ t) :
-    t * ‖gainLossMatrix γ g *ᵥ ψ 0‖ - ‖ψ 0‖ ≤ ‖ψ t‖ := by
-  rw [gainLoss_solution_eq_of_exceptional h hψ ht, exceptionalSolution, norm_sub_rev]
+    (hψ : IsModeSolution (gainLossMatrix γ g) ψ) (t : ℝ) :
+    |t| * ‖gainLossMatrix γ g *ᵥ ψ 0‖ - ‖ψ 0‖ ≤ ‖ψ t‖ := by
+  rw [gainLoss_solution_eq_of_exceptional h hψ t, exceptionalSolution, norm_sub_rev]
   refine le_trans (le_of_eq ?_) (norm_sub_norm_le _ _)
-  rw [norm_smul, norm_mul, norm_I, one_mul, norm_real, Real.norm_of_nonneg ht]
+  rw [norm_smul, norm_mul, norm_I, one_mul, norm_real, Real.norm_eq_abs]
 
 /-! ### The conserved scalar product -/
 
