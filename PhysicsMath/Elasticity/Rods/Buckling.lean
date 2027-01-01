@@ -25,7 +25,7 @@ the weight loses. The straight rod has the lowest energy exactly up to the load
 ## Main results
 - `straight_isMinimal_iff`: the straight rod has the lowest energy iff `P ≤ P_c`
 - `exists_rodEnergy_neg`: above `P_c` there are bent shapes of lower energy arbitrarily close to it
-- `eq_zero_of_solves_elastica`: up to `P_c` the equation `B θ'' + P sin θ = 0` with
+- `eq_zero_of_solves_elastica`: for `0 ≤ P ≤ P_c` the equation `B θ'' + P sin θ = 0` with
   `θ(0) = 0`, `θ'(L) = 0` has only the solution zero
 - `exists_hinged_solution_iff`: for a rod with hinged ends the linearized equation
   `B y'''' + P y'' = 0` has a solution that is not zero iff `P = n² π² B / L²`
