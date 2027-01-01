@@ -92,6 +92,31 @@ theorem im_mul_neg_of_re_eq_zero {u μ : ℂ} {ξ : ℝ} (hμ : 0 < μ.im) (hu :
     have := mul_pos hξ (mul_pos hb hμ)
     linarith
 
+/-- If the displacement for `ξ` does not change `Re (u μ) > 0` to the first order, and the one for
+`x` does not decrease it, then `x ≤ ξ`. -/
+theorem le_of_re_nonneg {u μ : ℂ} {ξ x : ℝ} (hμ : μ.im ≠ 0) (hG : 0 < (u * μ).re) (hξ : 0 < ξ)
+    (h0 : (u * (μ ^ 2 / (μ - ξ))).re = 0) (h1 : 0 ≤ (u * (μ ^ 2 / (μ - x))).re) : x ≤ ξ := by
+  have key : ∀ t : ℝ, 0 < normSq (μ - t) ∧ (u * (μ ^ 2 / (μ - t))).re
+      = (normSq μ * (u * μ).re - t * (u * μ ^ 2).re) / normSq (μ - t) := fun t => by
+    have hD : μ - t ≠ 0 := fun h => hμ (by simpa using congrArg im h)
+    refine ⟨normSq_pos.2 hD, ?_⟩
+    have e : u * (μ ^ 2 / (μ - t))
+        = ((normSq μ : ℝ) * (u * μ) - (t : ℝ) * (u * μ ^ 2)) / (normSq (μ - t) : ℝ) := by
+      rw [normSq_eq_conj_mul_self, normSq_eq_conj_mul_self, map_sub, conj_ofReal]
+      have h2 : conj μ - t ≠ 0 := by
+        rw [← conj_ofReal, ← map_sub]
+        exact (map_ne_zero _).2 hD
+      field_simp
+    rw [e, div_ofReal_re, sub_re, re_ofReal_mul, re_ofReal_mul]
+  obtain ⟨h2, h3⟩ := key ξ
+  obtain ⟨h4, h5⟩ := key x
+  rw [h3, div_eq_zero_iff, or_iff_left h2.ne'] at h0
+  rw [h5, le_div_iff₀ h4, zero_mul] at h1
+  have h6 : 0 < normSq μ * (u * μ).re :=
+    mul_pos (normSq_pos.2 fun h => hμ (by rw [h, zero_im])) hG
+  have h7 : 0 < (u * μ ^ 2).re := pos_of_mul_pos_right (by linarith) hξ.le
+  exact le_of_mul_le_mul_right (by linarith) h7
+
 /-- The part of the second-order displacement that does not depend on the other critical points. -/
 theorem re_mul_sq_mul_neg {u m μ : ℂ} {ξ : ℝ} (h0 : (u * m).re = 0) (hσ : (u * m).im ≠ 0)
     (h1 : 0 < (u * μ).re) (h2 : (u * (μ - ξ)).re < 0) :
