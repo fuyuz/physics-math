@@ -132,8 +132,15 @@ private theorem IsWall.integral_deriv_z (h : IsWall m) (hA : 0 < A) (hK : 0 < K)
   norm_num
 
 /-- **A wall costs at least `4√(AK)`.** -/
-theorem four_mul_sqrt_le_wallEnergy (h : IsWall m) (hA : 0 < A) (hK : 0 < K)
+theorem four_mul_sqrt_le_wallEnergy (h : IsWall m) (hA : 0 ≤ A) (hK : 0 ≤ K)
     (hE : Integrable (wallDensity A K m)) : 4 * √(A * K) ≤ ∫ x, wallDensity A K m x := by
+  rcases eq_or_lt_of_le (mul_nonneg hA hK) with h0 | h0
+  · rw [← h0, sqrt_zero, mul_zero]
+    exact integral_nonneg fun x => add_nonneg
+      (mul_nonneg hA (Finset.sum_nonneg fun i _ => mul_self_nonneg _))
+      (mul_nonneg hK (h.one_sub_sq_nonneg x))
+  replace hA := hA.lt_of_ne' (left_ne_zero_of_mul h0.ne')
+  replace hK := hK.lt_of_ne' (right_ne_zero_of_mul h0.ne')
   have h1 : ∫ x, 2 * √(A * K) * deriv m x 2 ≤ ∫ x, wallDensity A K m x := by
     refine integral_mono ((h.integrable_deriv_z hA hK hE).const_mul _) hE fun x => ?_
     obtain ⟨h2, h3⟩ := h.pointwise hA.le hK.le x
