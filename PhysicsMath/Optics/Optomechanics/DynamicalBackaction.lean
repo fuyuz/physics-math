@@ -1,7 +1,7 @@
 module
 
+public import PhysicsMath.Mathematics.RootBranch
 public import Mathlib.Analysis.Calculus.Deriv.Pow
-public import Mathlib.Analysis.Calculus.InverseFunctionTheorem.Deriv
 public import PhysicsMath.Optics.Optomechanics.Linearization
 
 /-!
@@ -27,6 +27,7 @@ Those of `Linearization.lean`.
 - `Setup.charPoly_neg_I_mul`: `Σ` is the self-energy in the characteristic polynomial
 - `Setup.tendsto_periodic_response`, `Setup.force_periodic_response`: the delayed light and force
 - `Setup.exists_root_branch`: **the change of the frequency and the damping to first order**
+- `Setup.exists_root_branch_damped`: the same expansion for a mirror with damping
 - `opticalDamping_pos_iff`, `opticalDamping_le`, `opticalDamping_resonant_limit`,
   `abs_add_freq_le_of_opticalDamping_le`: **the best detuning of a good cavity is near `-Ω`**,
   where `Γ_opt → 4 g²/κ`
@@ -61,14 +62,14 @@ noncomputable def opticalDamping (g2 κ δ Ω : ℝ) : ℝ :=
 
 variable {g2 κ δ Ω : ℝ}
 
-private theorem denom_ne_zero (hκ : 0 < κ) (y : ℝ) : (κ / 2 - I * y : ℂ) ≠ 0 := fun h => by
+private theorem denom_ne_zero (hκ : κ ≠ 0) (y : ℝ) : (κ / 2 - I * y : ℂ) ≠ 0 := fun h => by
   have := congrArg re h
   simp only [sub_re, div_ofNat_re, ofReal_re, mul_re, I_re, zero_mul, I_im, ofReal_im, mul_zero,
     sub_self, sub_zero, zero_re] at this
-  linarith
+  exact hκ ((div_eq_zero_iff.1 this).resolve_right two_ne_zero)
 
 /-- `Σ(ω) = 2 g² δ / ((κ/2 - i ω)² + δ²)`. -/
-theorem selfEnergy_eq (hκ : 0 < κ) (g2 δ ω : ℝ) :
+theorem selfEnergy_eq (hκ : κ ≠ 0) (g2 δ ω : ℝ) :
     selfEnergy g2 κ δ ω = 2 * g2 * δ / ((κ / 2 - I * ω) ^ 2 + δ ^ 2) := by
   have h1 : (κ / 2 - I * (ω + δ) : ℂ) ≠ 0 := by exact_mod_cast denom_ne_zero hκ (ω + δ)
   have h2 : (κ / 2 - I * ω + I * δ : ℂ) ≠ 0 := by
@@ -127,9 +128,10 @@ theorem selfEnergy_re (g2 κ δ Ω : ℝ) :
 
 /-! ### Signs and the best detuning -/
 
-theorem opticalDamping_eq_div (hκ : 0 < κ) (g2 δ Ω : ℝ) :
+theorem opticalDamping_eq_div (hκ : κ ≠ 0) (g2 δ Ω : ℝ) :
     opticalDamping g2 κ δ Ω = -4 * g2 * κ * δ * Ω
       / ((κ ^ 2 / 4 + (δ + Ω) ^ 2) * (κ ^ 2 / 4 + (δ - Ω) ^ 2)) := by
+  have h0 : 0 < κ ^ 2 := sq_pos_of_ne_zero hκ
   have h1 : 0 < κ ^ 2 / 4 + (δ + Ω) ^ 2 := by positivity
   have h2 : 0 < κ ^ 2 / 4 + (δ - Ω) ^ 2 := by positivity
   rw [opticalDamping, div_sub_div _ _ h1.ne' h2.ne', mul_div_assoc']
@@ -143,7 +145,7 @@ theorem opticalDamping_pos_iff (hg : 0 < g2) (hκ : 0 < κ) (hΩ : 0 < Ω) :
   have h2 : 0 < κ ^ 2 / 4 + (δ - Ω) ^ 2 := by positivity
   have hc : 0 < 4 * g2 * κ * Ω := by positivity
   have e : -4 * g2 * κ * δ * Ω = 4 * g2 * κ * Ω * -δ := by ring
-  rw [opticalDamping_eq_div hκ, div_pos_iff_of_pos_right (mul_pos h1 h2), e,
+  rw [opticalDamping_eq_div hκ.ne', div_pos_iff_of_pos_right (mul_pos h1 h2), e,
     mul_pos_iff_of_pos_left hc, neg_pos]
 
 /-- No detuning gives more damping than `4 g²/κ`. -/
@@ -157,8 +159,9 @@ theorem opticalDamping_le (hg : 0 ≤ g2) (hκ : 0 < κ) (δ Ω : ℝ) :
   exact mul_le_mul_of_nonneg_left (by linarith) (mul_nonneg hg hκ.le)
 
 /-- The damping at the detuning `δ = -Ω`. -/
-theorem opticalDamping_resonant (hκ : 0 < κ) (g2 Ω : ℝ) :
+theorem opticalDamping_resonant (hκ : κ ≠ 0) (g2 Ω : ℝ) :
     opticalDamping g2 κ (-Ω) Ω = g2 * κ * (64 * Ω ^ 2 / (κ ^ 2 * (κ ^ 2 + 16 * Ω ^ 2))) := by
+  have h0 : 0 < κ ^ 2 := sq_pos_of_ne_zero hκ
   have h1 : κ ^ 2 + 16 * Ω ^ 2 ≠ 0 := by positivity
   have h2 : κ ^ 2 / 4 + (-Ω - Ω) ^ 2 = (κ ^ 2 + 16 * Ω ^ 2) / 4 := by ring
   rw [opticalDamping, neg_add_cancel, h2]
@@ -168,8 +171,8 @@ theorem opticalDamping_resonant (hκ : 0 < κ) (g2 Ω : ℝ) :
 
 /-- In a good cavity the damping at `δ = -Ω` approaches the bound `4 g²/κ`. -/
 theorem opticalDamping_resonant_limit (hg : g2 ≠ 0) (hΩ : Ω ≠ 0) :
-    Tendsto (fun κ => κ * opticalDamping g2 κ (-Ω) Ω / g2) (𝓝[>] 0) (𝓝 4) := by
-  have h : Tendsto (fun κ : ℝ => 64 * Ω ^ 2 / (κ ^ 2 + 16 * Ω ^ 2)) (𝓝[>] 0) (𝓝 4) := by
+    Tendsto (fun κ => κ * opticalDamping g2 κ (-Ω) Ω / g2) (𝓝[≠] 0) (𝓝 4) := by
+  have h : Tendsto (fun κ : ℝ => 64 * Ω ^ 2 / (κ ^ 2 + 16 * Ω ^ 2)) (𝓝[≠] 0) (𝓝 4) := by
     have h0 : (0 : ℝ) ^ 2 + 16 * Ω ^ 2 ≠ 0 := by positivity
     have e : (4 : ℝ) = 64 * Ω ^ 2 / ((0 : ℝ) ^ 2 + 16 * Ω ^ 2) := by
       field_simp
@@ -179,7 +182,7 @@ theorem opticalDamping_resonant_limit (hg : g2 ≠ 0) (hΩ : Ω ≠ 0) :
     exact continuousAt_const.div (by fun_prop) h0
   refine h.congr' ?_
   filter_upwards [self_mem_nhdsWithin] with κ hκ
-  rw [mem_Ioi] at hκ
+  rw [mem_compl_singleton_iff] at hκ
   rw [opticalDamping_resonant hκ]
   field_simp
 
@@ -192,7 +195,7 @@ theorem abs_add_freq_le_of_opticalDamping_le (hg : 0 < g2) (hκ : 0 < κ) (hΩ :
     unfold opticalDamping
     refine mul_le_mul_of_nonneg_left (sub_le_self _ ?_) (mul_nonneg hg.le hκ.le)
     positivity
-  rw [opticalDamping_resonant hκ] at h
+  rw [opticalDamping_resonant hκ.ne'] at h
   have h3 := le_of_mul_le_mul_left (h.trans h2) (mul_pos hg hκ)
   rw [div_le_div_iff₀ (by positivity) h1, one_mul] at h3
   refine abs_le_of_sq_le_sq ?_ (by positivity)
@@ -203,12 +206,13 @@ theorem abs_add_freq_le_of_opticalDamping_le (hg : 0 < g2) (hκ : 0 < κ) (hΩ :
 
 /-- **A slow mirror**: the damping is proportional to `Ω`, to `-δ` and to the delay
 `κ/(κ²/4 + δ²)` of the light. With `g² Ω` independent of `Ω` it has a finite limit. -/
-theorem tendsto_opticalDamping_slow (hκ : 0 < κ) (g2 δ : ℝ) :
+theorem tendsto_opticalDamping_slow (hκ : κ ≠ 0) (g2 δ : ℝ) :
     Tendsto (fun Ω => opticalDamping g2 κ δ Ω / Ω) (𝓝[≠] 0)
       (𝓝 (-4 * g2 * δ / (κ ^ 2 / 4 + δ ^ 2) * (κ / (κ ^ 2 / 4 + δ ^ 2)))) := by
   have h : Tendsto (fun Ω : ℝ => -4 * g2 * κ * δ
         / ((κ ^ 2 / 4 + (δ + Ω) ^ 2) * (κ ^ 2 / 4 + (δ - Ω) ^ 2))) (𝓝[≠] 0)
       (𝓝 (-4 * g2 * δ / (κ ^ 2 / 4 + δ ^ 2) * (κ / (κ ^ 2 / 4 + δ ^ 2)))) := by
+    have hκ2 : 0 < κ ^ 2 := sq_pos_of_ne_zero hκ
     have h0 : 0 < κ ^ 2 / 4 + δ ^ 2 := by positivity
     have e : -4 * g2 * δ / (κ ^ 2 / 4 + δ ^ 2) * (κ / (κ ^ 2 / 4 + δ ^ 2))
         = -4 * g2 * κ * δ / ((κ ^ 2 / 4 + (δ + 0) ^ 2) * (κ ^ 2 / 4 + (δ - 0) ^ 2)) := by
@@ -253,8 +257,8 @@ theorem charPoly_neg_I_mul (ω : ℝ) :
       push_cast
       linear_combination (δ : ℂ) ^ 2 * I_sq
     rw [e]
-    exact mul_ne_zero (denom_ne_zero hκ _) (denom_ne_zero hκ _)
-  rw [selfEnergy_eq hκ, charPoly, stiffness_eq_couplingSq]
+    exact mul_ne_zero (denom_ne_zero hκ.ne' _) (denom_ne_zero hκ.ne' _)
+  rw [selfEnergy_eq hκ.ne', charPoly, stiffness_eq_couplingSq]
   have e : -I * (ω : ℂ) + S.loss / 2 = S.loss / 2 - I * ω := by ring
   rw [e]
   set D : ℂ := (S.loss / 2 - I * ω) ^ 2 + δ ^ 2 with hDdef
@@ -296,11 +300,56 @@ theorem force_periodic_response (ω : ℝ) (xh : ℂ) (t : ℝ) :
     S.hbar * S.pull * (2 * (conj α₀ * S.drivenField α₀ δ (-I * ω) xh t).re)
       = (-(2 * S.mass * S.freq * selfEnergy (S.couplingSq α₀) S.loss δ ω)
           * (xh * exp (-I * ω * t))).re := by
-  rw [S.force_drivenField α₀ δ (S.neg_I_mul_re ω), selfEnergy_eq S.loss_pos,
+  rw [S.force_drivenField α₀ δ (S.neg_I_mul_re ω), selfEnergy_eq S.loss_pos.ne',
     stiffness_eq_couplingSq, show -I * (ω : ℂ) + S.loss / 2 = S.loss / 2 - I * ω by ring]
   congr 2
   push_cast
   ring
+
+/-- **The roots of the characteristic polynomial move with the coupling**, for a mirror with any
+damping `Γ`: with `s = g²`, a simple root `z₀` of `z² + Γz + Ω²` at which the cavity does not
+respond without bound moves to `z₀ - 4sΩδ/((2z₀ + Γ)((z₀ + κ/2)² + δ²)) + o(s)`. -/
+theorem exists_root_branch_damped (Γ : ℝ) {z₀ : ℂ} (hz : z₀ ^ 2 + Γ * z₀ + S.freq ^ 2 = 0)
+    (hs : 2 * z₀ + Γ ≠ 0) (hD : (z₀ + S.loss / 2) ^ 2 + δ ^ 2 ≠ 0) :
+    ∃ r : ℝ → ℂ, r 0 = z₀
+      ∧ (∀ᶠ s in 𝓝 (0 : ℝ),
+          (r s ^ 2 + Γ * r s + S.freq ^ 2) * ((r s + S.loss / 2) ^ 2 + δ ^ 2)
+            + (4 * s * S.freq * δ : ℝ) = 0)
+      ∧ HasDerivAt r (-(4 * S.freq * δ) / ((2 * z₀ + Γ) * ((z₀ + S.loss / 2) ^ 2 + δ ^ 2))) 0 := by
+  set d : ℂ := (2 * z₀ + Γ) * ((z₀ + S.loss / 2) ^ 2 + δ ^ 2) with hd
+  set a : ℂ := 4 * S.freq * δ with ha
+  set P : ℂ → ℂ := fun z => (z ^ 2 + Γ * z + S.freq ^ 2) * ((z + S.loss / 2) ^ 2 + δ ^ 2) with hP
+  have hPd : HasStrictDerivAt P d z₀ := by
+    have h1 := ((hasStrictDerivAt_pow 2 z₀).add
+      ((hasStrictDerivAt_id z₀).const_mul (Γ : ℂ))).add_const ((S.freq : ℂ) ^ 2)
+    have h2 := (((hasStrictDerivAt_id z₀).add_const ((S.loss : ℂ) / 2)).pow 2).add_const
+      ((δ : ℂ) ^ 2)
+    refine (h1.mul h2).congr_deriv ?_
+    simp only [Pi.add_apply, Pi.pow_apply, id_eq]
+    rw [hz, zero_mul, add_zero, hd]
+    push_cast
+    ring
+  -- the equation in the coupling `k` and the root `σ`
+  set F : ℂ × ℂ → ℂ := fun p => P p.2 + a * p.1 with hF
+  have hFd : HasStrictFDerivAt F
+      (a • ContinuousLinearMap.fst ℂ ℂ ℂ + d • ContinuousLinearMap.snd ℂ ℂ ℂ) (0, z₀) := by
+    have h1 : HasStrictFDerivAt (fun p : ℂ × ℂ => P p.2)
+        (d • ContinuousLinearMap.snd ℂ ℂ ℂ) ((0 : ℂ), z₀) :=
+      HasStrictDerivAt.comp_hasStrictFDerivAt (f := Prod.snd) ((0 : ℂ), z₀) hPd
+        hasStrictFDerivAt_snd
+    rw [add_comm]
+    exact h1.add (hasStrictFDerivAt_fst.const_mul a)
+  have hF0 : F (0, z₀) = 0 := by simp [hF, hP, hz]
+  obtain ⟨σ, hσ0, hσd, hσ⟩ := Mathematics.exists_root_branch hFd hF0 (mul_ne_zero hs hD)
+  refine ⟨fun s => σ s, by simpa using hσ0, ?_, ?_⟩
+  · have ht : Tendsto (fun s : ℝ => (s : ℂ)) (𝓝 0) (𝓝 0) := by
+      simpa using continuous_ofReal.tendsto (0 : ℝ)
+    filter_upwards [ht.eventually hσ] with s h
+    rw [← h]
+    simp only [hF, hP, ha]
+    push_cast
+    ring
+  · exact HasDerivAt.comp_ofReal (z := 0) (by simpa using hσd)
 
 /-- **Weak coupling**: with `s = g²` the root `-iΩ` of the undamped mirror moves to
 `-i (Ω + s Σ₁(Ω)) + o(s)`, where `Σ₁` is the self-energy for `g² = 1`. So the frequency changes by
@@ -311,69 +360,24 @@ theorem exists_root_branch :
           + (4 * s * S.freq * δ : ℝ) = 0)
       ∧ HasDerivAt r (-I * selfEnergy 1 S.loss δ S.freq) 0 := by
   have hκ := S.loss_pos
-  set z₀ : ℂ := -I * S.freq with hz₀
-  have h0 : z₀ ^ 2 + S.freq ^ 2 = 0 := by
-    rw [hz₀]
-    linear_combination (S.freq : ℂ) ^ 2 * I_sq
-  rcases eq_or_ne δ 0 with hδ | hδ
-  · refine ⟨fun _ => z₀, rfl, Eventually.of_forall fun s => by simp [h0, hδ], ?_⟩
-    rw [selfEnergy_eq hκ, hδ]
-    simpa using hasDerivAt_const (0 : ℝ) z₀
   have hΩ : (S.freq : ℂ) ≠ 0 := ofReal_ne_zero.2 S.freq_pos.ne'
-  have hδ' : (δ : ℂ) ≠ 0 := ofReal_ne_zero.2 hδ
-  set D : ℂ := (z₀ + S.loss / 2) ^ 2 + δ ^ 2 with hD
-  have hD' : D = (S.loss / 2 - I * S.freq) ^ 2 + δ ^ 2 := by
-    rw [hD, hz₀]
-    ring
-  have hD0 : D ≠ 0 := by
-    have e : D = (S.loss / 2 - I * (S.freq + δ : ℝ)) * (S.loss / 2 - I * (S.freq - δ : ℝ)) := by
-      rw [hD']
-      push_cast
-      linear_combination (δ : ℂ) ^ 2 * I_sq
-    rw [e]
-    exact mul_ne_zero (denom_ne_zero hκ _) (denom_ne_zero hκ _)
-  -- the coupling as a function of the root
-  set F : ℂ → ℂ := fun z => -((z ^ 2 + S.freq ^ 2) * ((z + S.loss / 2) ^ 2 + δ ^ 2))
-    / (4 * S.freq * δ) with hF
-  have hF0 : F z₀ = 0 := by simp [hF, h0]
-  set F' : ℂ := -(2 * z₀ * D) / (4 * S.freq * δ) with hF'
-  have hFd : HasStrictDerivAt F F' z₀ := by
-    have h1 := (hasStrictDerivAt_pow 2 z₀).add_const ((S.freq : ℂ) ^ 2)
-    have h2 := (((hasStrictDerivAt_id z₀).add_const ((S.loss : ℂ) / 2)).pow 2).add_const
-      ((δ : ℂ) ^ 2)
-    refine ((h1.mul h2).neg.div_const (4 * S.freq * δ)).congr_deriv ?_
-    rw [hF', h0, zero_mul, add_zero, hD]
-    simp
-  have hF'0 : F' ≠ 0 := by
-    have : z₀ ≠ 0 := mul_ne_zero (neg_ne_zero.2 I_ne_zero) hΩ
-    rw [hF']
-    exact div_ne_zero (neg_ne_zero.2 (mul_ne_zero (mul_ne_zero two_ne_zero this) hD0))
-      (mul_ne_zero (mul_ne_zero (by norm_num : (4 : ℂ) ≠ 0) hΩ) hδ')
-  set G := hFd.localInverse F F' z₀ hF'0 with hG
-  have hG0 : G 0 = z₀ := by
-    rw [← hF0]
-    exact (hFd.hasStrictFDerivAt_equiv hF'0).localInverse_apply_image
-  have hGd : HasDerivAt G F'⁻¹ 0 := by
-    rw [← hF0]
-    exact (hFd.to_localInverse hF'0).hasDerivAt
-  have hGr : ∀ᶠ w in 𝓝 (0 : ℂ), F (G w) = w := by
-    rw [← hF0]
-    exact (hFd.hasStrictFDerivAt_equiv hF'0).eventually_right_inverse
-  refine ⟨fun s => G s, by simpa using hG0, ?_, ?_⟩
-  · have ht : Tendsto (fun s : ℝ => (s : ℂ)) (𝓝 0) (𝓝 0) := by
-      simpa using continuous_ofReal.tendsto (0 : ℝ)
-    filter_upwards [ht.eventually hGr] with s hs
-    have hs' : -((G s ^ 2 + S.freq ^ 2) * ((G s + S.loss / 2) ^ 2 + δ ^ 2))
-        = s * (4 * S.freq * δ) :=
-      (div_eq_iff (mul_ne_zero (mul_ne_zero (by norm_num : (4 : ℂ) ≠ 0) hΩ) hδ')).1 hs
+  have e : (-I * S.freq + S.loss / 2 : ℂ) ^ 2 + δ ^ 2
+      = (S.loss / 2 - I * (S.freq + δ : ℝ)) * (S.loss / 2 - I * (S.freq - δ : ℝ)) := by
     push_cast
-    linear_combination -hs'
-  · have h := HasDerivAt.comp_ofReal (z := 0) (e := G) (e' := F'⁻¹) (by simpa using hGd)
-    refine h.congr_deriv ?_
-    rw [selfEnergy_eq hκ, ← hD', hF', hz₀]
-    push_cast
-    field_simp
-    linear_combination (4 : ℂ) * I_sq
+    linear_combination (δ : ℂ) ^ 2 * I_sq
+  have hD : (-I * S.freq + S.loss / 2 : ℂ) ^ 2 + δ ^ 2 ≠ 0 :=
+    e ▸ mul_ne_zero (denom_ne_zero hκ.ne' _) (denom_ne_zero hκ.ne' _)
+  obtain ⟨r, h0, hr, hd⟩ := S.exists_root_branch_damped δ 0 (z₀ := -I * S.freq)
+    (by rw [ofReal_zero, zero_mul, add_zero]; linear_combination (S.freq : ℂ) ^ 2 * I_sq)
+    (by simpa using mul_ne_zero two_ne_zero (mul_ne_zero I_ne_zero hΩ)) hD
+  refine ⟨r, h0, by simpa only [ofReal_zero, zero_mul, add_zero] using hr, hd.congr_deriv ?_⟩
+  have e' : (-I * S.freq + S.loss / 2 : ℂ) = S.loss / 2 - I * S.freq := by ring
+  rw [selfEnergy_eq hκ.ne', ofReal_zero, ofReal_one, add_zero, e']
+  rw [e'] at hD
+  have := I_ne_zero
+  field_simp
+  simp only [I_sq]
+  ring
 
 end Setup
 

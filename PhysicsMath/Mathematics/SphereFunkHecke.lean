@@ -21,8 +21,6 @@ harmonics of degree `l` are orthogonal to all polynomials of lower degree. So it
 
 ## Main results
 - `exists_integral_sphere_eq_axis`: height and longitude about any axis
-- `integral_sphere_zonal_of_continuousOn`: `∫ g(n·a) dn = 2π ∫ g` for `g` with values in a
-  normed space
 - `integral_polyFun_mul_eq_zero_of_degree_lt`: harmonics are orthogonal to lower degrees
 - `funk_hecke`: **the theorem of Funk and Hecke**
 
@@ -104,27 +102,6 @@ theorem integrable_sphere_zonal {E : Type*} [NormedAddCommGroup E] {a : Space3} 
   (integrable_sphereMeasure_of_continuous ((continuous_IccExtend_restrict hg).comp
     (continuous_id.dotProduct continuous_const))).congr
     ((ae_sphere_eq_IccExtend ha g).mono fun _ h => h.symm)
-
-/-- **Zonal integral** for functions with values in a normed space that are continuous on
-`[-1, 1]`: `∫ g(n·a) dn = 2π ∫_{-1}^{1} g(z) dz`. -/
-theorem integral_sphere_zonal_of_continuousOn {E : Type} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [CompleteSpace E] {a : Space3} (ha : a ⬝ᵥ a = 1) {g : ℝ → E}
-    (hg : ContinuousOn g (Icc (-1) 1)) :
-    ∫ n, g (n ⬝ᵥ a) ∂sphereMeasure 3 = (2 * π) • ∫ z in (-1 : ℝ)..1, g z := by
-  set G := IccExtend (by norm_num : (-1 : ℝ) ≤ 1) ((Icc (-1) 1).domRestrict g) with hG
-  have hGc : Continuous G := continuous_IccExtend_restrict hg
-  obtain ⟨e₁, e₂, h₁, h₂, h⟩ := exists_integral_sphere_eq_axis ha
-  rw [integral_congr_ae (ae_sphere_eq_IccExtend ha g), ← hG,
-    h (fun n => G (n ⬝ᵥ a)) (hGc.comp (continuous_id.dotProduct continuous_const)),
-    ← intervalIntegral.integral_smul]
-  refine intervalIntegral.integral_congr fun z hz => ?_
-  rw [uIcc_of_le (by norm_num : (-1 : ℝ) ≤ 1)] at hz
-  have e : ∀ φ : ℝ, (z • a + √(1 - z ^ 2) • (cos φ • e₁ + sin φ • e₂)) ⬝ᵥ a = z := fun φ => by
-    simp only [add_dotProduct, smul_dotProduct, ha, h₁, h₂, smul_eq_mul, mul_zero, add_zero,
-      mul_one]
-  simp only [e, intervalIntegral.integral_const]
-  rw [hG, IccExtend_of_mem _ _ hz, sub_neg_eq_add, ← two_mul]
-  rfl
 
 /-- The values on the sphere of a homogeneous polynomial of degree lower than `l` are orthogonal
 to the solid harmonics of degree `l`. -/
@@ -372,54 +349,7 @@ theorem funk_hecke {l : ℕ} {p : MvPolynomial (Fin 3) ℂ} (hp : IsSolidHarmoni
     rw [← h, Complex.real_smul]
     push_cast
     ring
-  have hAP : A = Polynomial.C (A.eval 1) * (legendrePoly l).map (algebraMap ℝ ℂ) := by
-    -- real and imaginary parts separately
-    set Ar : Polynomial ℝ := ∑ j ∈ Finset.range (l + 1), Polynomial.monomial j (A.coeff j).re
-    set Ai : Polynomial ℝ := ∑ j ∈ Finset.range (l + 1), Polynomial.monomial j (A.coeff j).im
-    have hsplit : A = Ar.map (algebraMap ℝ ℂ)
-        + Polynomial.C Complex.I * Ai.map (algebraMap ℝ ℂ) := by
-      conv_lhs => rw [A.as_sum_range' (l + 1) (Nat.lt_succ_of_le hAdeg)]
-      simp only [Ar, Ai, Polynomial.map_sum, Polynomial.map_monomial, Finset.mul_sum,
-        Polynomial.C_mul_monomial, ← Finset.sum_add_distrib, ← map_add, Complex.coe_algebraMap]
-      exact Finset.sum_congr rfl fun j _ => by rw [mul_comm Complex.I, Complex.re_add_im]
-    have hdeg : ∀ c : ℕ → ℝ,
-        (∑ j ∈ Finset.range (l + 1), Polynomial.monomial j (c j)).natDegree ≤ l := fun c =>
-      Polynomial.natDegree_sum_le_of_forall_le _ _ fun j hj =>
-        (Polynomial.natDegree_monomial_le _).trans (Nat.lt_succ_iff.1 (Finset.mem_range.1 hj))
-    have heval : ∀ x : ℝ,
-        A.eval (x : ℂ) = ((Ar.eval x : ℝ) : ℂ) + Complex.I * ((Ai.eval x : ℝ) : ℂ) := by
-      intro x
-      conv_lhs => rw [hsplit]
-      rw [Polynomial.eval_add, Polynomial.eval_mul, Polynomial.eval_C,
-        ← Complex.coe_algebraMap, Polynomial.eval_map_apply, Polynomial.eval_map_apply]
-    have parts : ∀ k < l, (∫ z in (-1 : ℝ)..1, Ar.eval z * z ^ k) = 0 ∧
-        (∫ z in (-1 : ℝ)..1, Ai.eval z * z ^ k) = 0 := by
-      intro k hk
-      have h := horth k hk
-      have e : ∀ z : ℝ, A.eval (z : ℂ) * (z : ℂ) ^ k
-          = ((Ar.eval z * z ^ k : ℝ) : ℂ) + Complex.I * ((Ai.eval z * z ^ k : ℝ) : ℂ) := fun z => by
-        rw [heval]
-        push_cast
-        ring
-      have hic : ∀ R : Polynomial ℝ, IntervalIntegrable
-          (fun z => ((R.eval z * z ^ k : ℝ) : ℂ)) volume (-1) 1 := fun R =>
-        (Complex.continuous_ofReal.comp (R.continuous.mul (continuous_pow k))).intervalIntegrable
-          _ _
-      simp only [e] at h
-      rw [intervalIntegral.integral_add (hic Ar) ((hic Ai).const_mul _),
-        intervalIntegral.integral_const_mul, intervalIntegral.integral_ofReal,
-        intervalIntegral.integral_ofReal, mul_comm] at h
-      refine ⟨?_, ?_⟩
-      · simpa using congrArg Complex.re h
-      · simpa using congrArg Complex.im h
-    have hr := eq_C_eval_one_mul_legendrePoly (hdeg _) fun k hk => (parts k hk).1
-    have hi := eq_C_eval_one_mul_legendrePoly (hdeg _) fun k hk => (parts k hk).2
-    have h1 := heval 1
-    rw [Complex.ofReal_one] at h1
-    conv_lhs => rw [hsplit, show Ar = _ from hr, show Ai = _ from hi]
-    rw [h1, Polynomial.map_mul, Polynomial.map_mul, Polynomial.map_C, Polynomial.map_C,
-      map_add, map_mul, Complex.coe_algebraMap]
-    ring
+  have hAP := eq_C_eval_one_mul_map_legendrePoly hAdeg horth
   set F := IccExtend (by norm_num : (-1 : ℝ) ≤ 1) ((Icc (-1) 1).domRestrict f) with hF
   have hFc : Continuous F := continuous_IccExtend_restrict hf
   have hFf : ∀ z ∈ Icc (-1 : ℝ) 1, F z = f z := fun z hz => by

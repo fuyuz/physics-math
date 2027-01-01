@@ -115,4 +115,49 @@ theorem eq_C_eval_one_mul_legendrePoly {l : ℕ} {q : ℝ[X]} (hq : q.natDegree 
   rw [h1]
   exact hr0
 
+/-- The same for a polynomial with complex coefficients. -/
+theorem eq_C_eval_one_mul_map_legendrePoly {l : ℕ} {A : ℂ[X]} (hA : A.natDegree ≤ l)
+    (horth : ∀ k < l, ∫ x in (-1 : ℝ)..1, A.eval (x : ℂ) * (x : ℂ) ^ k = 0) :
+    A = C (A.eval 1) * (legendrePoly l).map (algebraMap ℝ ℂ) := by
+  -- real and imaginary parts separately
+  set Ar : ℝ[X] := ∑ j ∈ Finset.range (l + 1), monomial j (A.coeff j).re
+  set Ai : ℝ[X] := ∑ j ∈ Finset.range (l + 1), monomial j (A.coeff j).im
+  have hsplit : A = Ar.map (algebraMap ℝ ℂ) + C Complex.I * Ai.map (algebraMap ℝ ℂ) := by
+    conv_lhs => rw [A.as_sum_range' (l + 1) (Nat.lt_succ_of_le hA)]
+    simp only [Ar, Ai, Polynomial.map_sum, Polynomial.map_monomial, Finset.mul_sum,
+      C_mul_monomial, ← Finset.sum_add_distrib, ← map_add, Complex.coe_algebraMap]
+    exact Finset.sum_congr rfl fun j _ => by rw [mul_comm Complex.I, Complex.re_add_im]
+  have hdeg : ∀ c : ℕ → ℝ, (∑ j ∈ Finset.range (l + 1), monomial j (c j)).natDegree ≤ l := fun c =>
+    natDegree_sum_le_of_forall_le _ _ fun j hj =>
+      (natDegree_monomial_le _).trans (Nat.lt_succ_iff.1 (Finset.mem_range.1 hj))
+  have heval : ∀ x : ℝ,
+      A.eval (x : ℂ) = ((Ar.eval x : ℝ) : ℂ) + Complex.I * ((Ai.eval x : ℝ) : ℂ) := fun x => by
+    conv_lhs => rw [hsplit]
+    rw [eval_add, eval_mul, eval_C, ← Complex.coe_algebraMap, eval_map_apply, eval_map_apply]
+  have parts : ∀ k < l, (∫ x in (-1 : ℝ)..1, Ar.eval x * x ^ k) = 0 ∧
+      (∫ x in (-1 : ℝ)..1, Ai.eval x * x ^ k) = 0 := by
+    intro k hk
+    have h := horth k hk
+    have e : ∀ x : ℝ, A.eval (x : ℂ) * (x : ℂ) ^ k
+        = ((Ar.eval x * x ^ k : ℝ) : ℂ) + Complex.I * ((Ai.eval x * x ^ k : ℝ) : ℂ) := fun x => by
+      rw [heval]
+      push_cast
+      ring
+    have hic : ∀ R : ℝ[X], IntervalIntegrable (fun x => ((R.eval x * x ^ k : ℝ) : ℂ))
+        MeasureTheory.volume (-1) 1 := fun R =>
+      (Complex.continuous_ofReal.comp (R.continuous.mul (continuous_pow k))).intervalIntegrable
+        _ _
+    simp only [e] at h
+    rw [integral_add (hic Ar) ((hic Ai).const_mul _), integral_const_mul,
+      intervalIntegral.integral_ofReal, intervalIntegral.integral_ofReal] at h
+    exact ⟨by simpa using congrArg Complex.re h, by simpa using congrArg Complex.im h⟩
+  have hr := eq_C_eval_one_mul_legendrePoly (hdeg _) fun k hk => (parts k hk).1
+  have hi := eq_C_eval_one_mul_legendrePoly (hdeg _) fun k hk => (parts k hk).2
+  have h1 := heval 1
+  rw [Complex.ofReal_one] at h1
+  conv_lhs => rw [hsplit, show Ar = _ from hr, show Ai = _ from hi]
+  rw [h1, Polynomial.map_mul, Polynomial.map_mul, map_C, map_C, map_add, map_mul,
+    Complex.coe_algebraMap]
+  ring
+
 end PhysicsMath.Mathematics

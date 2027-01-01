@@ -1,5 +1,6 @@
 module
 
+public import Mathlib.Analysis.SpecialFunctions.OrdinaryHypergeometric
 public import Mathlib.Analysis.Analytic.IteratedFDeriv
 public import Mathlib.Analysis.Calculus.Deriv.MeanValue
 public import Mathlib.Analysis.PSeries
@@ -24,6 +25,7 @@ Pure analysis; no physical assumption is used.
 - `gaussCoeff a b c`, `gaussSeries a b c`: the coefficients and the sum, with `F(0) = 1`
 
 ## Main results
+- `gaussSeries_eq_ordinaryHypergeometric`: this is `₂F₁` of Mathlib
 - `gaussSeries_equation`: the series solves the equation on `(-1, 1)`
 - `hasDerivAt_gaussSeries`: `F' = (ab/c) F(a+1, b+1; c+1)`
 - `recurrence_of_gauss_equation`: a solution that is analytic at `0` has
@@ -47,6 +49,20 @@ noncomputable def gaussCoeff (a b c : ℂ) : ℕ → ℂ
 
 /-- The series `∑ (a)_k (b)_k / ((c)_k k!) u^k`. -/
 noncomputable def gaussSeries (a b c : ℂ) (u : ℝ) : ℂ := ∑' k, gaussCoeff a b c k * (u : ℂ) ^ k
+
+/-- `gaussSeries` is Mathlib's `ordinaryHypergeometric` at a real argument. -/
+theorem gaussSeries_eq_ordinaryHypergeometric (a b c : ℂ) (u : ℝ) :
+    gaussSeries a b c u = ordinaryHypergeometric a b c (u : ℂ) := by
+  have h : ∀ k, gaussCoeff a b c k = ordinaryHypergeometricCoefficient a b c k := by
+    intro k
+    induction k with
+    | zero => simp [gaussCoeff, ordinaryHypergeometricCoefficient]
+    | succ k ih =>
+      simp only [gaussCoeff, ih, ordinaryHypergeometricCoefficient, ascPochhammer_succ_eval,
+        Nat.factorial_succ, Nat.cast_mul, Nat.cast_add_one, mul_inv, div_eq_mul_inv]
+      ring
+  rw [ordinaryHypergeometric_eq_tsum]
+  exact tsum_congr fun k => by rw [h, smul_eq_mul]
 
 theorem gaussCoeff_succ_mul (hc : ∀ k : ℕ, c + k ≠ 0) (k : ℕ) :
     (k + 1) * (c + k) * gaussCoeff a b c (k + 1)

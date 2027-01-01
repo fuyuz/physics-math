@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.QuadraticRoots
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Topology.Order.IntermediateValue
@@ -23,42 +24,9 @@ open Complex
 /-- All roots of `z² + p z + q` with `q > 0` have a negative real part iff `p > 0`. -/
 theorem forall_re_neg_of_quadratic_iff {p q : ℝ} (hq : 0 < q) :
     (∀ z : ℂ, z ^ 2 + p * z + q = 0 → z.re < 0) ↔ 0 < p := by
-  constructor
-  · intro h
-    by_contra hp
-    rw [not_lt] at hp
-    rcases le_or_gt 0 (p ^ 2 - 4 * q) with hd | hd
-    · set w := Real.sqrt (p ^ 2 - 4 * q) with hw
-      have hw2 : w ^ 2 = p ^ 2 - 4 * q := Real.sq_sqrt hd
-      have hz : (((-p + w) / 2 : ℝ) : ℂ) ^ 2 + p * (((-p + w) / 2 : ℝ) : ℂ) + q = 0 := by
-        have : ((-p + w) / 2) ^ 2 + p * ((-p + w) / 2) + q = 0 := by
-          linear_combination (1 / 4 : ℝ) * hw2
-        exact_mod_cast this
-      have := h _ hz
-      rw [ofReal_re] at this
-      have := Real.sqrt_nonneg (p ^ 2 - 4 * q)
-      linarith
-    · set w := Real.sqrt (4 * q - p ^ 2) with hw
-      have hw2 : (w : ℂ) ^ 2 = 4 * q - p ^ 2 := by
-        have : w ^ 2 = 4 * q - p ^ 2 := Real.sq_sqrt (by linarith)
-        exact_mod_cast this
-      have hz : ((-p + w * I) / 2) ^ 2 + p * ((-p + w * I) / 2) + q = 0 := by
-        linear_combination (I ^ 2 / 4) * hw2 + ((4 * q - p ^ 2) / 4 : ℂ) * I_sq
-      have := h _ hz
-      simp only [div_ofNat_re, add_re, neg_re, ofReal_re, mul_re, I_re, mul_zero, ofReal_im,
-        I_im, mul_one, sub_self, add_zero] at this
-      linarith
-  · intro hp z hz
-    have h1 := congrArg re hz
-    have h2 := congrArg im hz
-    simp only [sq, add_re, mul_re, ofReal_re, ofReal_im, zero_mul, sub_zero, zero_re] at h1
-    simp only [sq, add_im, mul_im, ofReal_re, ofReal_im, zero_mul, add_zero, zero_im] at h2
-    by_contra hre
-    rw [not_lt] at hre
-    have h3 : z.im * (2 * z.re + p) = 0 := by linear_combination h2
-    have him : z.im = 0 := (mul_eq_zero.1 h3).resolve_right (by linarith)
-    rw [him, mul_zero, sub_zero] at h1
-    nlinarith [mul_nonneg hp.le hre, mul_self_nonneg z.re]
+  have h := forall_root_re_neg_iff (τ := -p) (δ := q)
+  simp only [ofReal_neg, neg_mul, sub_neg_eq_add, neg_lt_zero] at h
+  exact h.trans (and_iff_left hq)
 
 /-- **Routh–Hurwitz criterion for a cubic** with positive coefficients. -/
 theorem forall_re_neg_of_cubic_iff {a₂ a₁ a₀ : ℝ} (h2 : 0 < a₂) (h1 : 0 < a₁) (h0 : 0 < a₀) :

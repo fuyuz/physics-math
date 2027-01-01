@@ -76,93 +76,68 @@ private theorem tendsto_current {l : Filter ℝ} {a b p q : ℝ → ℂ} {P Q : 
   rw [map_sub]
   ring
 
+/-- A constant current equals the limit of the current of the asymptotic form. -/
+private theorem current_eq_of_tendsto {l : Filter ℝ} [l.NeBot] {a b p q : ℝ → ℂ} {P Q J K : ℝ}
+    (ha : Tendsto (fun x => a x - p x) l (𝓝 0)) (hb : Tendsto (fun x => b x - q x) l (𝓝 0))
+    (hp : ∀ x, ‖p x‖ ≤ P) (hq : ∀ x, ‖q x‖ ≤ Q) (hJ : ∀ x, (conj (a x) * b x).im = J)
+    (hK : ∀ x, (conj (p x) * q x).im = K) : J = K := by
+  have c := (continuous_im.tendsto _).comp (tendsto_current ha hb hp hq)
+  rw [zero_im] at c
+  have t : Tendsto (fun _ : ℝ => J - K) l (𝓝 0) :=
+    c.congr fun x => by rw [Function.comp_apply, sub_im, hJ, hK]
+  exact sub_eq_zero.1 (tendsto_nhds_unique tendsto_const_nhds t)
+
 namespace IsLineScatteringWave
 
 /-- **Conservation of the current**: `|A|² = |R|² + |T|²`. -/
 theorem normSq_eq (h : IsLineScatteringWave V ω χ χ' A R T) (hω : ω ≠ 0) :
     normSq A = normSq R + normSq T := by
-  set J : ℝ → ℝ := fun x => (conj (χ x) * χ' x).im with hJ
-  have hd : ∀ x, HasDerivAt J 0 x := by
-    intro x
-    have d := imCLM.hasFDerivAt.comp_hasDerivAt x ((h.hasDerivAt x).star.mul (h.equation x))
-    refine d.congr_deriv ?_
-    have e : star (χ' x) * χ' x + star (χ x) * (((V x : ℂ) - ω ^ 2) * χ x)
-        = (normSq (χ' x) + (V x - ω ^ 2) * normSq (χ x) : ℝ) := by
-      push_cast
-      rw [normSq_eq_conj_mul_self, normSq_eq_conj_mul_self, starRingEnd_apply, starRingEnd_apply]
-      ring
-    rw [imCLM_apply, e, ofReal_im]
-  have const : ∀ x, J x = J 0 := fun x =>
-    is_const_of_deriv_eq_zero (fun y => (hd y).differentiableAt) (fun y => (hd y).deriv) x 0
+  have const := fun x => h.toIsLineMode.current_eq (by rw [← ofReal_pow, ofReal_im]) x 0
   have nA : ∀ (z : ℂ) (x : ℝ), ‖z * exp (I * ω * x)‖ = ‖z‖ := fun z x => by
     rw [norm_mul, norm_wave, mul_one]
   have nB : ∀ (z : ℂ) (x : ℝ), ‖z * exp (-(I * ω * x))‖ = ‖z‖ := fun z x => by
     rw [norm_mul, norm_wave_neg, mul_one]
+  have u : ∀ x : ℝ, exp (I * ω * x) * exp (-(I * ω * x)) = 1 := fun x => by
+    rw [← exp_add, add_neg_cancel, exp_zero]
   -- the limit on the right
-  have right : J 0 = ω * (normSq R - normSq A) := by
-    have c := tendsto_current h.right h.right_deriv (P := ‖A‖ + ‖R‖)
+  have right : (conj (χ 0) * χ' 0).im = ω * (normSq R - normSq A) := by
+    refine current_eq_of_tendsto h.right h.right_deriv (P := ‖A‖ + ‖R‖)
       (Q := ‖(I * ω : ℂ)‖ * (‖R‖ + ‖A‖))
       (fun x => (norm_add_le _ _).trans_eq (by rw [nA, nB]))
       (fun x => by
         rw [norm_mul]
         exact mul_le_mul_of_nonneg_left ((norm_sub_le _ _).trans_eq (by rw [nA, nB]))
-          (norm_nonneg _))
-    have c' := (continuous_im.tendsto _).comp c
-    have e : ∀ x : ℝ, (conj (χ x) * χ' x - conj (A * exp (-(I * ω * x)) + R * exp (I * ω * x))
-        * (I * ω * (R * exp (I * ω * x) - A * exp (-(I * ω * x))))).im
-          = J x - ω * (normSq R - normSq A) := by
-      intro x
-      have u : exp (I * ω * x) * exp (-(I * ω * x)) = 1 := by
-        rw [← exp_add, add_neg_cancel, exp_zero]
-      set p := exp (I * ω * x) with hp
-      set m := exp (-(I * ω * x)) with hm
-      set z := conj R * A * (m * m) with hz
-      have cz : conj z = conj A * R * (p * p) := by
-        rw [hz, map_mul, map_mul, map_mul, Complex.conj_conj, hm, conj_wave_neg, ← hp]
-        ring
-      have key : conj (A * m + R * p) * (I * ω * (R * p - A * m))
-          = I * ω * ((normSq R - normSq A : ℝ) + (conj z - z)) := by
-        rw [cz, hz, map_add, map_mul, map_mul]
-        have cp : conj p = m := conj_wave ω x
-        have cm : conj m = p := conj_wave_neg ω x
-        rw [cp, cm]
-        push_cast
-        rw [normSq_eq_conj_mul_self, normSq_eq_conj_mul_self]
-        linear_combination (I * ω * (conj R * R - conj A * A)) * u
-      have i : (conj z - z).re = 0 := by rw [sub_re, conj_re, sub_self]
-      rw [sub_im, key, mul_assoc, I_mul_im, re_ofReal_mul, add_re, ofReal_re, i, add_zero]
-    have t : Tendsto (fun x => J x - ω * (normSq R - normSq A)) atTop (𝓝 0) := by
-      rw [zero_im] at c'
-      exact c'.congr e
-    have t' : Tendsto (fun _ : ℝ => J 0 - ω * (normSq R - normSq A)) atTop (𝓝 0) :=
-      t.congr fun x => by rw [const]
-    exact sub_eq_zero.1 (tendsto_nhds_unique tendsto_const_nhds t')
+          (norm_nonneg _)) const fun x => ?_
+    set p := exp (I * ω * x) with hp
+    set m := exp (-(I * ω * x)) with hm
+    set z := conj R * A * (m * m) with hz
+    have cz : conj z = conj A * R * (p * p) := by
+      rw [hz, map_mul, map_mul, map_mul, Complex.conj_conj, hm, conj_wave_neg, ← hp]
+      ring
+    have key : conj (A * m + R * p) * (I * ω * (R * p - A * m))
+        = I * ω * ((normSq R - normSq A : ℝ) + (conj z - z)) := by
+      rw [cz, hz, map_add, map_mul, map_mul]
+      have cp : conj p = m := conj_wave ω x
+      have cm : conj m = p := conj_wave_neg ω x
+      rw [cp, cm]
+      push_cast
+      rw [normSq_eq_conj_mul_self, normSq_eq_conj_mul_self]
+      linear_combination (I * ω * (conj R * R - conj A * A)) * u x
+    have i : (conj z - z).re = 0 := by rw [sub_re, conj_re, sub_self]
+    rw [key, mul_assoc, I_mul_im, re_ofReal_mul, add_re, ofReal_re, i, add_zero]
   -- the limit on the left
-  have left : J 0 = -(ω * normSq T) := by
+  have left : (conj (χ 0) * χ' 0).im = -(ω * normSq T) := by
     have hl : Tendsto (fun x : ℝ => χ' x - -(I * ω * (T * exp (-(I * ω * x))))) atBot (𝓝 0) :=
       h.left_deriv.congr fun x => by rw [sub_neg_eq_add]
-    have c := tendsto_current h.left hl (P := ‖T‖) (Q := ‖(I * ω : ℂ)‖ * ‖T‖)
-      (fun x => (nB _ _).le)
-      (fun x => by rw [norm_neg, norm_mul, nB])
-    have c' := (continuous_im.tendsto _).comp c
-    have e : ∀ x : ℝ, (conj (χ x) * χ' x - conj (T * exp (-(I * ω * x)))
-        * -(I * ω * (T * exp (-(I * ω * x))))).im = J x - -(ω * normSq T) := by
-      intro x
-      have u : exp (I * ω * x) * exp (-(I * ω * x)) = 1 := by
-        rw [← exp_add, add_neg_cancel, exp_zero]
-      have key : conj (T * exp (-(I * ω * x))) * -(I * ω * (T * exp (-(I * ω * x))))
-          = I * (-(ω * normSq T) : ℝ) := by
-        rw [map_mul, conj_wave_neg]
-        push_cast
-        rw [normSq_eq_conj_mul_self]
-        linear_combination (-(I * ω * (conj T * T))) * u
-      rw [sub_im, key, I_mul_im, ofReal_re]
-    have t : Tendsto (fun x => J x - -(ω * normSq T)) atBot (𝓝 0) := by
-      rw [zero_im] at c'
-      exact c'.congr e
-    have t' : Tendsto (fun _ : ℝ => J 0 - -(ω * normSq T)) atBot (𝓝 0) :=
-      t.congr fun x => by rw [const]
-    exact sub_eq_zero.1 (tendsto_nhds_unique tendsto_const_nhds t')
+    refine current_eq_of_tendsto h.left hl (P := ‖T‖) (Q := ‖(I * ω : ℂ)‖ * ‖T‖)
+      (fun x => (nB _ _).le) (fun x => by rw [norm_neg, norm_mul, nB]) const fun x => ?_
+    have key : conj (T * exp (-(I * ω * x))) * -(I * ω * (T * exp (-(I * ω * x))))
+        = I * (-(ω * normSq T) : ℝ) := by
+      rw [map_mul, conj_wave_neg]
+      push_cast
+      rw [normSq_eq_conj_mul_self]
+      linear_combination (-(I * ω * (conj T * T))) * u x
+    rw [key, I_mul_im, ofReal_re]
   have := right.symm.trans left
   exact mul_left_cancel₀ hω (by linear_combination -this)
 

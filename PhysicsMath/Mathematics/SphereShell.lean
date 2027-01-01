@@ -1,7 +1,6 @@
 module
 
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-public import Mathlib.MeasureTheory.Measure.HasOuterApproxClosed
 public import PhysicsMath.Mathematics.PolarCoordinatesThree
 public import PhysicsMath.Mathematics.Radius
 public import PhysicsMath.Mathematics.SphereMoments
@@ -14,7 +13,6 @@ public import PhysicsMath.Mathematics.SphereZonal
 inside it is constant. This holds on the sphere itself as well.
 
 ## Main results
-- `map_dotProduct_sphereMeasure`: `n · a` is uniformly distributed on `[-1, 1]`
 - `integral_inv_radius_sub_sphere`
 - `integral_radial_div_radius_sub`: the same for a density in `ℝ³` that depends on `|y|` only
 -/
@@ -22,27 +20,9 @@ inside it is constant. This holds on the sphere itself as well.
 @[expose] public section
 
 open MeasureTheory Set Matrix
-open scoped Real BoundedContinuousFunction
+open scoped Real
 
 namespace PhysicsMath.Mathematics
-
-/-- **Archimedes**: for a unit vector `a`, the component `n · a` of a uniformly distributed
-direction is uniformly distributed on `[-1, 1]`. -/
-theorem map_dotProduct_sphereMeasure {a : Fin 3 → ℝ} (ha : a ⬝ᵥ a = 1) :
-    (sphereMeasure 3).map (fun n => n ⬝ᵥ a)
-      = ENNReal.ofReal (2 * π) • volume.restrict (Ioc (-1 : ℝ) 1) := by
-  have hm : Measurable fun n : Fin 3 → ℝ => n ⬝ᵥ a := by
-    unfold dotProduct
-    fun_prop
-  have : IsFiniteMeasure (sphereMeasure 3) :=
-    ⟨by rw [sphereMeasure_three_univ]; exact ENNReal.ofReal_lt_top⟩
-  have : IsFiniteMeasure (ENNReal.ofReal (2 * π) • volume.restrict (Ioc (-1 : ℝ) 1)) :=
-    Measure.smul_finite _ ENNReal.ofReal_ne_top
-  refine ext_of_forall_integral_eq_of_IsFiniteMeasure fun f => ?_
-  rw [integral_map hm.aemeasurable f.continuous.aestronglyMeasurable,
-    integral_sphere_zonal ha f.continuous, integral_smul_measure,
-    ENNReal.toReal_ofReal (by positivity), intervalIntegral.integral_of_le (by norm_num),
-    smul_eq_mul]
 
 private theorem integrableOn_and_integral_inv_sqrt {r R : ℝ} (hr : 0 < r) (hR : 0 < R) :
     IntegrableOn (fun z => (√(r ^ 2 + R ^ 2 - 2 * r * R * z))⁻¹) (Ioc (-1) 1) ∧

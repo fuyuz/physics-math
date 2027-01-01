@@ -126,84 +126,41 @@ theorem isKineticSolution_planeWave_iff (F : ℝ → ℝ) {vF k : ℝ} (hv : vF 
 
 /-! ### Stability implies real frequencies -/
 
-/-- The interaction is a symmetric operator. -/
-theorem integral_mul_interaction_comm {G : ℝ → ℝ} (hG : Continuous G) {f g : Space3 → ℝ}
-    (hf : Continuous f) (hg : Continuous g) :
-    ∫ n, f n * interaction G g n ∂sphereMeasure 3
-      = ∫ n, g n * interaction G f n ∂sphereMeasure 3 := by
-  have hint : Integrable (Function.uncurry fun n m : Space3 => f n * (G (n ⬝ᵥ m) * g m))
-      ((sphereMeasure 3).prod (sphereMeasure 3)) := by
-    have hcont : Continuous fun p : Space3 × Space3 => f p.1 * (G (p.1 ⬝ᵥ p.2) * g p.2) :=
-      (hf.comp continuous_fst).mul
-        ((hG.comp (continuous_fst.dotProduct continuous_snd)).mul (hg.comp continuous_snd))
-    have hS := isCompact_setOf_dotProduct_self_eq_one (d := 3)
-    have h := hcont.continuousOn.integrableOn_compact
-      (μ := (sphereMeasure 3).prod (sphereMeasure 3)) (hS.prod hS)
-    rwa [IntegrableOn, Measure.restrict_eq_self_of_ae_mem] at h
-    have h1 := ae_dotProduct_self_eq_one (d := 3)
-    filter_upwards [Measure.quasiMeasurePreserving_fst.ae h1,
-      Measure.quasiMeasurePreserving_snd.ae h1] with p hp1 hp2 using ⟨hp1, hp2⟩
-  have e : ∀ f g : Space3 → ℝ, ∫ n, f n * interaction G g n ∂sphereMeasure 3
-      = (4 * π)⁻¹ * ∫ n, ∫ m, f n * (G (n ⬝ᵥ m) * g m) ∂sphereMeasure 3 ∂sphereMeasure 3 := by
-    intro f g
-    rw [← integral_const_mul]
-    refine integral_congr_ae (ae_of_all _ fun n => ?_)
-    simp only [interaction, sphereAverage, smul_eq_mul]
-    rw [integral_const_mul]
-    ring
-  rw [e, e, integral_integral_swap hint]
-  congr 1
-  refine integral_congr_ae (ae_of_all _ fun n => integral_congr_ae (ae_of_all _ fun m => ?_))
-  dsimp only
-  rw [dotProduct_comm m n]
-  ring
-
 /-- **A stable Fermi liquid has no growing or damped collisionless wave**: under Pomeranchuk's
 conditions the phase velocity of every mode is real. -/
 theorem IsCollisionlessMode.im_eq_zero {c : ℕ → ℝ} (hc : Summable fun l => |c l|)
     (hstab : ∀ l : ℕ, -(2 * (l : ℝ) + 1) < c l) {s : ℂ} {a : Space3} {u : Space3 → ℂ}
     (h : IsCollisionlessMode (legendreKernel c) s a u) : s.im = 0 := by
-  obtain ⟨G', hG', hG'F, hK'⟩ := exists_continuous_interaction_eq (E := ℝ)
+  obtain ⟨G, hG, hGF, hK⟩ := exists_continuous_interaction_eq (E := ℝ)
     (continuous_legendreKernel_on hc)
   set ur : Space3 → ℝ := fun n => (u n).re with hur
   set ui : Space3 → ℝ := fun n => (u n).im with hui
   have hurc : Continuous ur := Complex.continuous_re.comp h.continuous
   have huic : Continuous ui := Complex.continuous_im.comp h.continuous
   have parts : ∀ n : Space3, n ⬝ᵥ n = 1 →
-      (interaction (legendreKernel c) u n).re = interaction G' ur n ∧
-      (interaction (legendreKernel c) u n).im = interaction G' ui n := by
+      (interaction (legendreKernel c) u n).re = interaction G ur n ∧
+      (interaction (legendreKernel c) u n).im = interaction G ui n := by
     intro n hn
-    have e : interaction (legendreKernel c) u n = interaction G' u n := by
-      refine sphereAverage_congr fun m hm => ?_
-      rw [hG'F (show n ⬝ᵥ m ∈ Icc (-1 : ℝ) 1 from dotProduct_mem_Icc_of_unit hn hm)]
-    have hi := integrable_interaction_integrand hG' h.continuous n
-    have hre := integral_re hi
-    have him := integral_im hi
-    simp only [RCLike.re_to_complex, RCLike.im_to_complex, Complex.smul_re, Complex.smul_im]
-      at hre him
+    have e : interaction (legendreKernel c) u n = interaction G u n :=
+      sphereAverage_congr fun m hm => by
+        rw [hGF (show n ⬝ᵥ m ∈ Icc (-1 : ℝ) 1 from dotProduct_mem_Icc_of_unit hn hm)]
     rw [e]
-    simp only [interaction, sphereAverage, Complex.smul_re, Complex.smul_im, ur, ui]
-    exact ⟨by rw [hre], by rw [him]⟩
-  set Kr := interaction G' ur with hKr
-  set Ki := interaction G' ui with hKi
-  have hKrc : Continuous Kr := continuous_interaction hG' hurc
-  have hKic : Continuous Ki := continuous_interaction hG' huic
+    exact ⟨(interaction_comp_continuousLinearMap Complex.reCLM hG h.continuous n).symm,
+      (interaction_comp_continuousLinearMap Complex.imCLM hG h.continuous n).symm⟩
+  set Kr := interaction G ur with hKr
+  set Ki := interaction G ui with hKi
+  have hKrc : Continuous Kr := continuous_interaction hG hurc
+  have hKic : Continuous Ki := continuous_interaction hG huic
   have hform : ∀ v : Space3 → ℝ, fermiForm (legendreKernel c) v
-      = sphereAverage fun n => v n * (v n + interaction G' v n) := fun v =>
-    sphereAverage_congr fun n hn => by rw [hK' v n hn]
+      = sphereAverage fun n => v n * (v n + interaction G v n) := fun v =>
+    sphereAverage_congr fun n hn => by rw [hK v n hn]
   -- the norm of `u` in the metric of the energy is positive
   set P : ℝ := fermiForm (legendreKernel c) ur + fermiForm (legendreKernel c) ui with hP
   have hP0 : 0 < P := by
     obtain ⟨n, hn, h0⟩ := h.ne_zero
-    have hnn : ∀ v : Space3 → ℝ, Continuous v → 0 ≤ fermiForm (legendreKernel c) v := by
-      intro v hv
-      by_cases hv0 : ∃ n : Space3, n ⬝ᵥ n = 1 ∧ v n ≠ 0
-      · exact ((pomeranchuk hc).2 hstab v hv hv0).le
-      push Not at hv0
-      refine le_of_eq (Eq.symm ?_)
-      have : fermiForm (legendreKernel c) v = sphereAverage fun _ : Space3 => (0 : ℝ) :=
-        sphereAverage_congr fun n hn => by rw [hv0 n hn, zero_mul]
-      rw [this, sphereAverage_const]
+    obtain ⟨δ, hδ, hle⟩ := exists_pos_le_one_add hc hstab
+    have hnn : ∀ v : Space3 → ℝ, Continuous v → 0 ≤ fermiForm (legendreKernel c) v :=
+      fun v hv => fermiForm_nonneg hc (fun l => hδ.le.trans (hle l)) hv
     have h2 : ur n ≠ 0 ∨ ui n ≠ 0 := by
       by_contra h3
       push Not at h3
@@ -233,7 +190,7 @@ theorem IsCollisionlessMode.im_eq_zero {c : ℕ → ℝ} (hc : Summable fun l =>
     have hBavg : ∫ n, B n ∂sphereMeasure 3 = 0 := by
       rw [hB, integral_sub (f := fun n => ui n * Kr n) (g := fun n => ur n * Ki n)
         (hint _ (huic.mul hKrc)) (hint _ (hurc.mul hKic)), sub_eq_zero]
-      exact integral_mul_interaction_comm hG' huic hurc
+      exact integral_mul_interaction_comm hG huic hurc
     have e : ∀ᵐ n ∂sphereMeasure 3, s * ((A n : ℂ) + Complex.I * (B n : ℂ))
         = (((n ⬝ᵥ a) * ((ur n + Kr n) ^ 2 + (ui n + Ki n) ^ 2) : ℝ) : ℂ) := by
       filter_upwards [ae_dotProduct_self_eq_one (d := 3)] with n hn

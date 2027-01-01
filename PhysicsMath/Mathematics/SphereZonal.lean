@@ -1,6 +1,7 @@
 module
 
 public import Mathlib.MeasureTheory.Constructions.Pi
+public import Mathlib.MeasureTheory.Measure.HasOuterApproxClosed
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 public import PhysicsMath.Mathematics.SphereArchimedes
@@ -18,6 +19,9 @@ assumption is used.
 - `integrable_sphereMeasure_of_continuous`, `integrable_pi_sphereMeasure`
 - `sphereMeasure_three_eq_map`: `dn = dz dφ`, as an equality of measures
 - `integral_sphere_zonal`: `∫ f(n·a) dn = 2π ∫ f(z) dz`
+- `map_dotProduct_sphereMeasure`: `n·a` is uniformly distributed on `[-1, 1]`
+- `integral_sphere_zonal_of_continuousOn`: the same as `integral_sphere_zonal` for `f` with values
+  in a normed space that is continuous on `[-1, 1]`
 - `integral_sphere_zonal_mul`: `∫ f(n·a) (n·e) dn = (a·e) 2π ∫ f(z) z dz`
 - `integral_sphere_zonal_mul_sq`: the same with `(n·e)²`
 - `sphereMeasure_three_singleton`: points have no area
@@ -26,7 +30,7 @@ assumption is used.
 @[expose] public section
 
 open Real MeasureTheory Set Matrix Filter
-open scoped Real
+open scoped Real BoundedContinuousFunction
 
 namespace PhysicsMath.Mathematics
 
@@ -135,6 +139,39 @@ theorem integral_sphere_zonal {a : Space3} (ha : a ⬝ᵥ a = 1) {f : ℝ → �
   refine intervalIntegral.integral_congr fun z _ => ?_
   simp only [intervalIntegral.integral_const, smul_eq_mul]
   ring
+
+/-- **Archimedes**: for a unit vector `a`, the component `n · a` of a uniformly distributed
+direction is uniformly distributed on `[-1, 1]`. -/
+theorem map_dotProduct_sphereMeasure {a : Fin 3 → ℝ} (ha : a ⬝ᵥ a = 1) :
+    (sphereMeasure 3).map (fun n => n ⬝ᵥ a)
+      = ENNReal.ofReal (2 * π) • volume.restrict (Ioc (-1 : ℝ) 1) := by
+  have hm : Measurable fun n : Fin 3 → ℝ => n ⬝ᵥ a := by
+    unfold dotProduct
+    fun_prop
+  have : IsFiniteMeasure (sphereMeasure 3) :=
+    ⟨by rw [sphereMeasure_three_univ]; exact ENNReal.ofReal_lt_top⟩
+  have : IsFiniteMeasure (ENNReal.ofReal (2 * π) • volume.restrict (Ioc (-1 : ℝ) 1)) :=
+    Measure.smul_finite _ ENNReal.ofReal_ne_top
+  refine ext_of_forall_integral_eq_of_IsFiniteMeasure fun f => ?_
+  rw [integral_map hm.aemeasurable f.continuous.aestronglyMeasurable,
+    integral_sphere_zonal ha f.continuous, integral_smul_measure,
+    ENNReal.toReal_ofReal (by positivity), intervalIntegral.integral_of_le (by norm_num),
+    smul_eq_mul]
+
+/-- **Zonal integral** for functions with values in a normed space that are continuous on
+`[-1, 1]`: `∫ g(n·a) dn = 2π ∫_{-1}^{1} g(z) dz`. -/
+theorem integral_sphere_zonal_of_continuousOn {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {a : Space3} (ha : a ⬝ᵥ a = 1) {g : ℝ → E}
+    (hg : ContinuousOn g (Icc (-1) 1)) :
+    ∫ n, g (n ⬝ᵥ a) ∂sphereMeasure 3 = (2 * π) • ∫ z in (-1 : ℝ)..1, g z := by
+  have hm : Measurable fun n : Space3 => n ⬝ᵥ a := by
+    unfold dotProduct
+    fun_prop
+  have hgm : AEStronglyMeasurable g ((sphereMeasure 3).map fun n => n ⬝ᵥ a) := by
+    rw [map_dotProduct_sphereMeasure ha]
+    exact ((hg.mono Ioc_subset_Icc_self).aestronglyMeasurable measurableSet_Ioc).smul_measure _
+  rw [← integral_map hm.aemeasurable hgm, map_dotProduct_sphereMeasure ha, integral_smul_measure,
+    ENNReal.toReal_ofReal (by positivity), intervalIntegral.integral_of_le (by norm_num)]
 
 private theorem integral_neg_pi_pi_linear (p q r : ℝ) :
     ∫ φ in (-π)..π, (p * cos φ + q * sin φ + r) = 2 * π * r := by

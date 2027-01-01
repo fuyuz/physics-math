@@ -22,6 +22,8 @@ along the wave fill the interval `[-1, 1]`. Pure mathematics; no physical assump
 - `resonance_one_neg_sq`: `I₁(-σ²) = σ arctan(1/σ) - 1`
 - `strictAntiOn_resonance`, `tendsto_mul_resonance_one`, `tendsto_resonance_one_nhdsGT`
 - `existsUnique_resonance_one_eq`: `I₁` takes every positive value exactly once on `(1, ∞)`
+- `one_sub_mul_arctan_inv_eq_integral`
+- `strictMonoOn_inv_resonance_one_sub`: `1/I₁(r) - g r` increases on `(1, ∞)` for `g < 3`
 -/
 
 @[expose] public section
@@ -321,6 +323,120 @@ theorem resonance_one_neg_sq (hσ : σ ≠ 0) :
     exact (by linarith [sq_nonneg x] : -σ ^ 2 - x ^ 2 < 0).ne
   rw [resonance, integral_eq_sub_of_hasDerivAt h hi]
   simp [one_div]
+
+/-- `1 - σ arctan(1/σ) = ∫₀¹ x²/(x² + σ²) dx`. -/
+theorem one_sub_mul_arctan_inv_eq_integral (hσ : σ ≠ 0) :
+    1 - σ * arctan σ⁻¹ = ∫ x in (0 : ℝ)..1, x ^ 2 / (x ^ 2 + σ ^ 2) := by
+  have h : resonance 1 (-σ ^ 2) = -∫ x in (0 : ℝ)..1, x ^ 2 / (x ^ 2 + σ ^ 2) := by
+    rw [resonance, ← intervalIntegral.integral_neg]
+    refine integral_congr fun x _ => ?_
+    rw [mul_one, show -σ ^ 2 - x ^ 2 = -(x ^ 2 + σ ^ 2) by ring, div_neg]
+  rw [resonance_one_neg_sq hσ] at h
+  linear_combination -h
+
+/-! ### Two points above the cut -/
+
+/-- Chebyshev's inequality for the weight `x²` and the increasing functions `1/(p - x²)` and
+`1/(q - x²)`. -/
+theorem three_mul_resonance_one_mul_le {p q : ℝ} (hp : 1 < p) (hq : 1 < q) :
+    3 * resonance 1 p * resonance 1 q
+      ≤ ∫ x in (0 : ℝ)..1, x ^ 2 / ((p - x ^ 2) * (q - x ^ 2)) := by
+  have den : ∀ {r : ℝ}, 1 < r → ∀ x ∈ Icc (0 : ℝ) 1, 0 < r - x ^ 2 := fun hr x hx => by
+    have : x ^ 2 ≤ 1 := pow_le_one₀ hx.1 hx.2
+    linarith
+  set m := 3 * resonance 1 q with hm
+  have hm0 : 0 < m := mul_pos three_pos (resonance_pos hq 1)
+  -- `1/(q - x²)` takes the value `m`, its mean with the weight `3x²`, at `x² = t`
+  set t := q - m⁻¹ with ht
+  have htq : 0 < q - t := by
+    rw [ht, sub_sub_cancel]
+    exact inv_pos.2 hm0
+  have hmq : m = (q - t)⁻¹ := by rw [ht, sub_sub_cancel, inv_inv]
+  have hm1 : m ≤ (q - 1)⁻¹ := by
+    have h := integral_mono_on zero_le_one (intervalIntegrable_resonance hq 1)
+      (Continuous.intervalIntegrable (μ := volume)
+        (show Continuous fun x : ℝ => x ^ 2 / (q - 1) by fun_prop) 0 1) fun x hx => by
+        rw [mul_one]
+        exact div_le_div_of_nonneg_left (sq_nonneg x) (by linarith)
+          (by linarith [pow_le_one₀ (n := 2) hx.1 hx.2])
+    rw [← resonance, intervalIntegral.integral_div, integral_pow] at h
+    norm_num at h
+    rw [show (1 : ℝ) / 3 / (q - 1) = (q - 1)⁻¹ / 3 by ring] at h
+    rw [hm]
+    linarith
+  have ht1 : t ≤ 1 := by
+    have := inv_anti₀ hm0 hm1
+    rw [inv_inv] at this
+    linarith
+  have htp : 0 < p - t := by linarith
+  have hi1 := intervalIntegrable_resonance hp 1
+  have hi2 := intervalIntegrable_resonance hq 1
+  have hi0 : IntervalIntegrable (fun x : ℝ => x ^ 2) volume 0 1 :=
+    (continuous_pow 2).intervalIntegrable _ _
+  have hK : IntervalIntegrable (fun x : ℝ => x ^ 2 / ((p - x ^ 2) * (q - x ^ 2))) volume 0 1 :=
+    (ContinuousOn.div (by fun_prop) (by fun_prop) fun x hx =>
+      (mul_pos (den hp x hx) (den hq x hx)).ne').intervalIntegrable_of_Icc zero_le_one
+  have h0 : 0 ≤ ∫ x in (0 : ℝ)..1, (x ^ 2 / ((p - x ^ 2) * (q - x ^ 2))
+      - m * (x ^ (2 * 1) / (p - x ^ 2)) - (p - t)⁻¹ * (x ^ (2 * 1) / (q - x ^ 2))
+      + (p - t)⁻¹ * m * x ^ 2) := by
+    refine integral_nonneg zero_le_one fun x hx => ?_
+    have a1 := (den hp x hx).ne'
+    have a2 := (den hq x hx).ne'
+    have e : x ^ 2 / ((p - x ^ 2) * (q - x ^ 2)) - m * (x ^ (2 * 1) / (p - x ^ 2))
+        - (p - t)⁻¹ * (x ^ (2 * 1) / (q - x ^ 2)) + (p - t)⁻¹ * m * x ^ 2
+        = x ^ 2 * (x ^ 2 - t) ^ 2
+          / ((p - x ^ 2) * (q - x ^ 2) * ((p - t) * (q - t))) := by
+      rw [hmq]
+      have := htp.ne'
+      have := htq.ne'
+      field_simp
+      ring
+    rw [e]
+    exact div_nonneg (mul_nonneg (sq_nonneg x) (sq_nonneg _))
+      (mul_nonneg (mul_nonneg (den hp x hx).le (den hq x hx).le) (mul_nonneg htp.le htq.le))
+  rw [integral_add ((hK.sub (hi1.const_mul _)).sub (hi2.const_mul _)) (hi0.const_mul _),
+    integral_sub (hK.sub (hi1.const_mul _)) (hi2.const_mul _),
+    integral_sub hK (hi1.const_mul _), intervalIntegral.integral_const_mul,
+    intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul, integral_pow,
+    ← resonance, ← resonance] at h0
+  have e : m * resonance 1 p + (p - t)⁻¹ * resonance 1 q
+      - (p - t)⁻¹ * m * ((1 ^ (2 + 1) - 0 ^ (2 + 1)) / ((2 : ℕ) + 1))
+      = 3 * resonance 1 p * resonance 1 q := by
+    rw [hm]
+    norm_num
+    ring
+  linarith
+
+/-- `1/I₁(r) - g r` increases above the cut for every slope `g < 3`. -/
+theorem strictMonoOn_inv_resonance_one_sub {g : ℝ} (hg : g < 3) :
+    StrictMonoOn (fun r => (resonance 1 r)⁻¹ - g * r) (Ioi 1) := by
+  intro p (hp : 1 < p) q (hq : 1 < q) hpq
+  have den : ∀ {r : ℝ}, 1 < r → ∀ x ∈ Icc (0 : ℝ) 1, 0 < r - x ^ 2 := fun hr x hx => by
+    have : x ^ 2 ≤ 1 := pow_le_one₀ hx.1 hx.2
+    linarith
+  have hP := resonance_pos hp 1
+  have hQ := resonance_pos hq 1
+  have hdiff : resonance 1 p - resonance 1 q
+      = (q - p) * ∫ x in (0 : ℝ)..1, x ^ 2 / ((p - x ^ 2) * (q - x ^ 2)) := by
+    rw [resonance, resonance, ← integral_sub (intervalIntegrable_resonance hp 1)
+      (intervalIntegrable_resonance hq 1), ← intervalIntegral.integral_const_mul]
+    refine integral_congr fun x hx => ?_
+    rw [uIcc_of_le zero_le_one] at hx
+    have a1 := (den hp x hx).ne'
+    have a2 := (den hq x hx).ne'
+    field_simp
+    ring
+  have h := mul_le_mul_of_nonneg_left (three_mul_resonance_one_mul_le hp hq) (sub_pos.2 hpq).le
+  rw [← hdiff] at h
+  have h3 := mul_lt_mul_of_pos_left hg (mul_pos (sub_pos.2 hpq) (mul_pos hP hQ))
+  have e : (resonance 1 q)⁻¹ - (resonance 1 p)⁻¹
+      = (resonance 1 p - resonance 1 q) / (resonance 1 p * resonance 1 q) := by
+    field_simp
+  have key : g * (q - p) < (resonance 1 q)⁻¹ - (resonance 1 p)⁻¹ := by
+    rw [e, lt_div_iff₀ (mul_pos hP hQ)]
+    linarith
+  dsimp only
+  linarith
 
 /-! ### The moments of `x/(s - x)` over `[-1, 1]` -/
 

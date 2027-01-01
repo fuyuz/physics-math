@@ -55,9 +55,6 @@ structure IsStaticEquilibrium (p : (Fin 3 → ℝ) → ℝ) (B : (Fin 3 → ℝ)
 
 variable {p : (Fin 3 → ℝ) → ℝ} {B : (Fin 3 → ℝ) → Fin 3 → ℝ}
 
-private theorem contDiff_tail {n : ℕ∞ω} : ContDiff ℝ n fun e : Event => Fin.tail e :=
-  contDiff_pi.2 fun i => contDiff_pi.1 contDiff_id (Fin.succ i)
-
 private theorem contDiff_event {n : ℕ∞ω} (t : ℝ) : ContDiff ℝ n (event t) :=
   contDiff_pi.2 fun μ => Fin.cases contDiff_const (fun i => contDiff_pi.1 contDiff_id i) μ
 
