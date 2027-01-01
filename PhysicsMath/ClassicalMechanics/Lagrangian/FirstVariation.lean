@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.LocalExtension
 public import Mathlib.Analysis.Calculus.ContDiff.Comp
 public import Mathlib.Analysis.Calculus.ContDiff.Deriv
 public import Mathlib.Analysis.Calculus.Deriv.Add
@@ -7,7 +8,6 @@ public import Mathlib.Analysis.Calculus.Deriv.Comp
 public import Mathlib.Analysis.Calculus.Deriv.Mul
 public import Mathlib.Analysis.Calculus.Deriv.Prod
 public import Mathlib.Analysis.Calculus.ParametricIntervalIntegral
-public import Mathlib.Geometry.Manifold.PartitionOfUnity
 public import PhysicsMath.ClassicalMechanics.Lagrangian.Basic
 
 /-!
@@ -22,7 +22,6 @@ Differentiates the action `S[x + ε η]` with respect to `ε`. No physical assum
   is `C¹`
 - `continuousOn_force_path`, `continuous_force_path`: the force along a `C¹` path in the domain is
   continuous
-- `exists_contDiff_eqOn`: a path on an open set agrees near `[a, b]` with a path on all times
 - `hasDerivAt_action`, `hasDerivAt_action_of_contDiffOn`:
   `d/dε S[x + ε η] = ∫ (∂L/∂x) η + (∂L/∂v) η' dt` at `ε = 0`
 
@@ -32,7 +31,7 @@ Differentiates the action `S[x + ε η]` with respect to `ε`. No physical assum
 
 @[expose] public section
 
-open MeasureTheory Set
+open MeasureTheory Set PhysicsMath.Mathematics
 open scoped Interval Topology
 
 namespace PhysicsMath.ClassicalMechanics.Lagrangian
@@ -194,35 +193,6 @@ theorem hasDerivAt_action (L : Lagrangian E) {x η : ℝ → E} (hx : ContDiff �
       ContinuousLinearMap.inr_apply, ← map_add, Prod.mk_add_mk, zero_add, ← hLf]
   rw [hfun, ← hval]
   exact key
-
-/-- A path that is `Cⁿ` on an open set `s` of times agrees, on a neighbourhood of an interval
-`[a, b]` contained in `s`, with a path that is `Cⁿ` at all times. -/
-theorem exists_contDiff_eqOn {x : ℝ → E} {s : Set ℝ} {n : ℕ∞} (hs : IsOpen s)
-    (hx : ContDiffOn ℝ n x s) {a b : ℝ} (hab : uIcc a b ⊆ s) :
-    ∃ y : ℝ → E, ContDiff ℝ n y ∧ ∃ u, IsOpen u ∧ uIcc a b ⊆ u ∧ u ⊆ s ∧ EqOn y x u := by
-  obtain ⟨δ, hδ, hsub⟩ := isCompact_uIcc.exists_cthickening_subset_open hs hab
-  have h2 : 0 < δ / 2 := half_pos hδ
-  -- a smooth cutoff, equal to `1` near the interval and supported in `s`
-  obtain ⟨χ, hχ, -, hsupp, hone⟩ := exists_contDiff_support_eq_eq_one_iff
-    (s := Metric.thickening δ (uIcc a b)) (t := Metric.cthickening (δ / 2) (uIcc a b))
-    (n := n) Metric.isOpen_thickening Metric.isClosed_cthickening
-    (Metric.cthickening_subset_thickening' hδ (half_lt_self hδ) _)
-  have htsupp : tsupport χ ⊆ s := by
-    rw [tsupport, hsupp]
-    exact (Metric.closure_thickening_subset_cthickening _ _).trans hsub
-  have husub : Metric.thickening (δ / 2) (uIcc a b) ⊆ s :=
-    (Metric.thickening_subset_cthickening _ _).trans
-      ((Metric.cthickening_mono (half_le_self hδ.le) _).trans hsub)
-  refine ⟨fun t => χ t • x t, contDiff_iff_contDiffAt.2 fun t => ?_,
-    Metric.thickening (δ / 2) (uIcc a b), Metric.isOpen_thickening,
-    Metric.self_subset_thickening h2 _, husub, fun t ht => ?_⟩
-  · by_cases ht : t ∈ s
-    · exact hχ.contDiffAt.smul (hx.contDiffAt (hs.mem_nhds ht))
-    · have h0 : χ =ᶠ[𝓝 t] 0 := notMem_tsupport_iff_eventuallyEq.1 fun h => ht (htsupp h)
-      exact contDiffAt_const.congr_of_eventuallyEq
-        (h0.mono fun r hr => show χ r • x r = (0 : E) by rw [hr, Pi.zero_apply, zero_smul])
-  · have h1 : χ t = 1 := (hone t).1 (Metric.thickening_subset_cthickening _ _ ht)
-    simp only [h1, one_smul]
 
 /-- **First variation of the action** for a path that is described on an open set `s` of times
 containing `[a, b]`. -/

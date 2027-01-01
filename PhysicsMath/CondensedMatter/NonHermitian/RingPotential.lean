@@ -123,51 +123,20 @@ theorem exists_nonreal_eigenvalue (hn : 3 ≤ n) (V : ZMod n → ℝ) {t : ℝ} 
   refine ⟨(M + 1) / (t ^ n * n), fun h hh => ?_⟩
   set A := ringMatrix (fun j => (V j : ℂ)) (t * Real.exp h : ℝ) (t * Real.exp (-h) : ℝ) with hA
   by_contra! hreal
-  have hre : ∀ E ∈ A.charpoly.roots, E = (E.re : ℂ) := fun E hE => by
-    refine Complex.ext rfl ?_
-    by_contra h0
-    exact hreal E h0 (isRoot_of_mem_roots hE)
-  -- the squares of the eigenvalues add up to `S`, independently of `h`
-  have hsq : (A.charpoly.roots.map fun l => l.re ^ 2).sum = S := by
-    have h1 := trace_mul_self_eq_sum_roots_sq A
-    rw [hA, trace_ringMatrix_mul_self hn, ← hA] at h1
-    have h2 : ∑ j, ((V j : ℂ) ^ 2 + 2 * (((t * Real.exp h : ℝ) : ℂ)
-        * ((t * Real.exp (-h) : ℝ) : ℂ))) = (S : ℂ) := by
-      rw [hS, Complex.ofReal_sum]
-      refine sum_congr rfl fun j _ => ?_
-      rw [← Complex.ofReal_mul, mul_mul_mul_comm, ← Real.exp_add, add_neg_cancel, Real.exp_zero]
-      push_cast
-      ring
-    have h3 : A.charpoly.roots.map (fun l => l ^ 2)
-        = (A.charpoly.roots.map fun l => l.re ^ 2).map Complex.ofRealHom := by
-      rw [Multiset.map_map]
-      refine Multiset.map_congr rfl fun l hl => ?_
-      conv_lhs => rw [hre l hl]
-      exact (Complex.ofReal_pow _ _).symm
-    rw [h2, h3, ← map_multiset_sum] at h1
-    exact (Complex.ofReal_injective h1).symm
-  have hroot : ∀ E ∈ A.charpoly.roots, ‖E‖ ≤ √S := fun E hE => by
-    rw [hre E hE, Complex.norm_real, Real.norm_eq_abs]
-    refine Real.abs_le_sqrt (hsq ▸ ?_)
-    exact Multiset.single_le_sum
-      (fun x hx => by
-        obtain ⟨l, -, rfl⟩ := Multiset.mem_map.mp hx
-        exact sq_nonneg _)
-      _ (Multiset.mem_map_of_mem _ hE)
-  have hcard : A.charpoly.roots.card = n := by
-    rw [IsAlgClosed.card_roots_eq_natDegree, charpoly_natDegree_eq_dim, ZMod.card]
+  -- the trace of the square does not depend on `h`
+  have htr : (A * A).trace = (S : ℂ) := by
+    rw [hA, trace_ringMatrix_mul_self hn, hS, Complex.ofReal_sum]
+    refine sum_congr rfl fun j _ => ?_
+    rw [← Complex.ofReal_mul, mul_mul_mul_comm, ← Real.exp_add, add_neg_cancel, Real.exp_zero]
+    push_cast
+    ring
+  -- so real eigenvalues would be bounded, and with them `det A`
   have heval : ‖A.charpoly.eval 0‖ ≤ √S ^ n := by
-    have hprod : A.charpoly.eval 0 = (A.charpoly.roots.map fun l => 0 - l).prod := by
-      conv_lhs => rw [(IsAlgClosed.splits A.charpoly).eq_prod_roots_of_monic A.charpoly_monic]
-      rw [eval_multiset_prod, Multiset.map_map]
-      exact congrArg _ (Multiset.map_congr rfl fun l _ => by simp)
-    have hnorm : ‖A.charpoly.eval 0‖ = (A.charpoly.roots.map fun l => ‖l‖).prod := by
-      rw [hprod, ← normHom_apply, map_multiset_prod, Multiset.map_map]
-      exact congrArg _ (Multiset.map_congr rfl fun l _ => by simp)
-    rw [hnorm]
-    refine (Multiset.prod_map_le_prod_map₀ _ (fun _ => √S) (fun _ _ => norm_nonneg _)
-      hroot).trans_eq ?_
-    rw [Multiset.map_const', Multiset.prod_replicate, hcard]
+    have h1 : ∀ E ∈ A.charpoly.roots, ‖E‖ ≤ √S := fun E hE => by
+      have h2 := norm_le_sqrt_trace_of_real_roots (A := A)
+        (fun l hl => by_contra fun h0 => hreal l h0 (isRoot_of_mem_roots hl)) hE
+      rwa [htr, Complex.ofReal_re] at h2
+    simpa only [ZMod.card] using norm_eval_zero_charpoly_le h1
   have hlow : M + 1 ≤ 2 * t ^ n * Real.cosh (n * h) := by
     have h1 : n * h ≤ 2 * Real.cosh (n * h) := by
       have := Real.add_one_le_exp (n * h)
@@ -176,17 +145,13 @@ theorem exists_nonreal_eigenvalue (hn : 3 ≤ n) (V : ZMod n → ℝ) {t : ℝ} 
       linarith
     have h2 : M + 1 ≤ h * (t ^ n * n) := (div_le_iff₀ (mul_pos htn hn0)).mp hh
     nlinarith [mul_le_mul_of_nonneg_left h1 htn.le]
-  have hP : (ringPolynomial (fun j => (V j : ℂ)) t).eval 0
-      = A.charpoly.eval 0 + ((2 * t ^ n * Real.cosh (n * h) : ℝ) : ℂ) := by
-    rw [hA, charpoly_ringMatrix hn, eval_sub, eval_C, sub_add_cancel]
+  have hP : ((2 * t ^ n * Real.cosh (n * h) : ℝ) : ℂ)
+      = (ringPolynomial (fun j => (V j : ℂ)) t).eval 0 - A.charpoly.eval 0 := by
+    rw [hA, charpoly_ringMatrix hn, eval_sub, eval_C, sub_sub_cancel]
+  have h0 : 0 ≤ 2 * t ^ n * Real.cosh (n * h) := mul_nonneg (by positivity) (Real.cosh_pos _).le
+  have h2 := congrArg norm hP
+  rw [Complex.norm_real, Real.norm_of_nonneg h0] at h2
   have : 2 * t ^ n * Real.cosh (n * h) ≤ M := by
-    have h0 : 0 ≤ 2 * t ^ n * Real.cosh (n * h) :=
-      mul_nonneg (by positivity) (Real.cosh_pos _).le
-    have h1 : ((2 * t ^ n * Real.cosh (n * h) : ℝ) : ℂ)
-        = (ringPolynomial (fun j => (V j : ℂ)) t).eval 0 - A.charpoly.eval 0 := by
-      rw [hP, add_sub_cancel_left]
-    have h2 := congrArg norm h1
-    rw [Complex.norm_real, Real.norm_of_nonneg h0] at h2
     rw [h2, hM]
     exact (norm_sub_le _ _).trans (by gcongr)
   linarith

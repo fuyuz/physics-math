@@ -149,7 +149,7 @@ theorem eventually_lt_meanResetTime
 omit [IsProbabilityMeasure μ] hμ h2
 
 /-- The Laplace transform of the exponential distribution of rate `γ`. -/
-theorem searchLaplace_expMeasure {γ s : ℝ} (hγ : 0 < γ) (hs : 0 ≤ s) :
+theorem searchLaplace_expMeasure {γ s : ℝ} (hγ : 0 < γ) (hs : -γ < s) :
     searchLaplace (expMeasure γ) s = γ / (γ + s) := by
   have h : expMeasure γ = volume.withDensity (exponentialPDF γ) := rfl
   have hd : ∀ t, (exponentialPDF γ t).toReal • exp (-(s * t))
@@ -171,7 +171,7 @@ theorem searchLaplace_expMeasure {γ s : ℝ} (hγ : 0 < γ) (hs : 0 ≤ s) :
 /-- **For an exponential search time restarts change nothing**: the mean is `1/γ` at every rate. -/
 theorem meanResetTime_expMeasure {γ r : ℝ} (hγ : 0 < γ) (hr : 0 < r) :
     meanResetTime (expMeasure γ) r = 1 / γ := by
-  rw [meanResetTime, searchLaplace_expMeasure hγ hr.le]
+  rw [meanResetTime, searchLaplace_expMeasure hγ (by linarith)]
   have : γ + r ≠ 0 := (add_pos hγ hr).ne'
   have := hγ.ne'
   have := hr.ne'

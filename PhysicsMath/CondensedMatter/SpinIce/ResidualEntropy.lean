@@ -163,7 +163,9 @@ theorem two_mul_pow_le_card_iceStates [Nonempty V] :
   rw [e, ← mul_assoc] at h'
   exact le_of_mul_le_mul_right h' (by positivity)
 
-theorem iceStates_nonempty [Nonempty V] : (iceStates C).Nonempty := by
+theorem iceStates_nonempty : (iceStates C).Nonempty := by
+  rcases isEmpty_or_nonempty V with hV | hV
+  · exact ⟨⟨fun _ => false, fun x => (hV.false x.1).elim⟩, (mem_iceStates C).2 isEmptyElim⟩
   have h := two_mul_pow_le_card_iceStates C
   have h0 : (0 : ℝ) < (iceStates C).card := lt_of_lt_of_le (by positivity) h
   exact card_pos.1 (by exact_mod_cast h0)
@@ -248,7 +250,7 @@ private theorem sum_charge_sq_eq_zero_iff (s : V × Fin 4 → Bool) :
   simp [IsIce]
 
 /-- **The ground states are the ice states** if the exchange is ferromagnetic. -/
-theorem groundStates_energy_eq [Nonempty V] {K : ℝ} (hK : 0 < K) :
+theorem groundStates_energy_eq {K : ℝ} (hK : 0 < K) :
     groundStates (energy C K) = iceStates C := by
   have hK' : 0 < 2 * K / 3 := by positivity
   have h : ∀ s t, energy C K s ≤ energy C K t
@@ -266,12 +268,12 @@ theorem groundStates_energy_eq [Nonempty V] {K : ℝ} (hK : 0 < K) :
     rw [hs]
     exact sum_nonneg fun _ _ => sq_nonneg _
 
-theorem nonempty_state [Nonempty V] : Nonempty C.State :=
+theorem nonempty_state : Nonempty C.State :=
   let ⟨s, _⟩ := iceStates_nonempty C
   ⟨s⟩
 
 /-- **The entropy at zero temperature** is the logarithm of the number of ice states. -/
-theorem tendsto_entropy_atTop [Nonempty V] {K : ℝ} (hK : 0 < K) :
+theorem tendsto_entropy_atTop {K : ℝ} (hK : 0 < K) :
     Tendsto (fun β => entropy (canonical (energy C K) β)) atTop
       (𝓝 (log (iceStates C).card)) := by
   have := nonempty_state C
@@ -280,7 +282,7 @@ theorem tendsto_entropy_atTop [Nonempty V] {K : ℝ} (hK : 0 < K) :
 
 /-- The entropy is continuous in the inverse temperature; at `β = 0` it is that of `2N` free
 spins. -/
-theorem tendsto_entropy_zero [Nonempty V] (K : ℝ) :
+theorem tendsto_entropy_zero (K : ℝ) :
     Tendsto (fun β => entropy (canonical (energy C K) β)) (𝓝 0)
       (𝓝 (2 * Fintype.card V * log 2)) := by
   have := nonempty_state C

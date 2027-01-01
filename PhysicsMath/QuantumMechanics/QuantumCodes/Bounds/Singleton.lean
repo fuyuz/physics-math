@@ -101,24 +101,20 @@ private def threeParts {A B : Finset E} (h : Disjoint A B) :
       rw [mem_union, not_or] at hq
       exact (dite_eq_right hq.1).trans (dite_eq_right hq.2)
 
-/-- **The argument for two disjoint sets of qubits** that the code cannot be read from: the
-dimension of the code is at most that of the remaining qubits. -/
-private theorem finrank_le_of_disjoint {P : QubitOp E} (hP : IsStarProjection P)
-    {A B : Finset E} (h : Disjoint A B)
-    (hA : ∀ O : QubitOp E, IsSupportedOn A O → ∃ c : ℂ, P * O * P = c • P)
-    (hB : ∀ O : QubitOp E, IsSupportedOn B O → ∃ c : ℂ, P * O * P = c • P) :
-    Module.finrank ℂ (LinearMap.range (Complex2.toHilbert P).toLinearMap)
-      ≤ 2 ^ #((A ∪ B)ᶜ) := by
+/-- An orthonormal basis of the code, as functions of the configuration: the matrix elements of
+an operator that the code detects are a multiple of the unit matrix. -/
+private theorem exists_detecting_basis {P : QubitOp E} (hP : IsStarProjection P) {K : ℕ}
+    (hK : Module.finrank ℂ (LinearMap.range (Complex2.toHilbert P).toLinearMap) = K) :
+    ∃ v : Fin K → (E → ZMod 2) → ℂ, (∀ r, ∑ σ, ‖v r σ‖ ^ 2 = 1) ∧
+      ∀ O : QubitOp E, (∃ c : ℂ, P * O * P = c • P) → ∃ c : ℂ, ∀ r r',
+        star (v r') ⬝ᵥ (O *ᵥ v r) = if r = r' then c else 0 := by
   classical
+  subst hK
   set W := LinearMap.range (Complex2.toHilbert P).toLinearMap with hW
-  set K := Module.finrank ℂ W with hK
-  rcases Nat.eq_zero_or_pos K with hK0 | hKpos
-  · rw [hK0]
-    exact Nat.zero_le _
-  have hKR : (0 : ℝ) < K := Nat.cast_pos.2 hKpos
   -- an orthonormal basis of the code, as functions of the configuration
   let b := stdOrthonormalBasis ℂ W
-  set v : Fin K → (E → ZMod 2) → ℂ := fun r => (b r : EuclideanSpace ℂ (E → ZMod 2)).ofLp with hv
+  set v : Fin (Module.finrank ℂ W) → (E → ZMod 2) → ℂ :=
+    fun r => (b r : EuclideanSpace ℂ (E → ZMod 2)).ofLp with hv
   have hPv : ∀ r, P *ᵥ v r = v r := by
     intro r
     obtain ⟨x, hx⟩ := (b r).2
@@ -134,10 +130,11 @@ private theorem finrank_le_of_disjoint {P : QubitOp E} (hP : IsStarProjection P)
     rw [Submodule.coe_inner, EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm] at h'
     rw [hv]
     simpa only [eq_comm (a := r')] using h'
-  -- the matrix elements of operators on a part that the code detects
-  have hdet : ∀ O : QubitOp E, (∃ c : ℂ, P * O * P = c • P) → ∃ c : ℂ, ∀ r r',
-      star (v r') ⬝ᵥ (O *ᵥ v r) = if r = r' then c else 0 := by
-    rintro O ⟨c, hc⟩
+  refine ⟨v, fun r => ?_, ?_⟩
+  · have h' : ‖(b r : EuclideanSpace ℂ (E → ZMod 2))‖ = 1 := b.norm_eq_one r
+    rw [EuclideanSpace.norm_eq, Real.sqrt_eq_one] at h'
+    exact h'
+  · rintro O ⟨c, hc⟩
     refine ⟨c, fun r r' => ?_⟩
     have hstar : star (v r') ᵥ* P = star (v r') := by
       have h1 := star_mulVec P (v r')
@@ -147,6 +144,48 @@ private theorem finrank_le_of_disjoint {P : QubitOp E} (hP : IsStarProjection P)
       rw [← mulVec_mulVec, ← mulVec_mulVec, hPv, dotProduct_mulVec (star (v r')) P, hstar]
     rw [h1, hc, smul_mulVec, hPv, dotProduct_smul, horth, smul_eq_mul, mul_ite, mul_one,
       mul_zero]
+
+/-- The reduced state of the reference and of a set `S` of qubits that the code cannot be read
+from is a product. -/
+private theorem exists_reducedState {K : ℕ} (v : Fin K → (E → ZMod 2) → ℂ) {s : ℂ}
+    (hss : s * conj s = (K : ℂ)⁻¹) {T : Type*} [Fintype T] (S : Finset E)
+    (e' : (E → ZMod 2) ≃ ({q // q ∈ S} → ZMod 2) × T)
+    (h1 : ∀ σ, (e' σ).1 = fun q : {q // q ∈ S} => σ q)
+    (h2 : ∀ σ τ, (∀ q ∉ S, σ q = τ q) ↔ (e' σ).2 = (e' τ).2)
+    (hS : ∀ O : QubitOp E, IsSupportedOn S O → ∃ c : ℂ, ∀ r r',
+      star (v r') ⬝ᵥ (O *ᵥ v r) = if r = r' then c else 0) :
+    ∃ σ : ({q // q ∈ S} → ZMod 2) → ({q // q ∈ S} → ZMod 2) → ℂ, ∀ r r' x x',
+      ∑ t : T, s * v r (e'.symm (x, t)) * conj (s * v r' (e'.symm (x', t)))
+        = if r = r' then σ x x' else 0 := by
+  choose c hc using fun x x' : {q // q ∈ S} → ZMod 2 =>
+    hS _ (isSupportedOn_onSites (Matrix.single x' x 1))
+  refine ⟨fun x x' => (K : ℂ)⁻¹ * c x x', fun r r' x x' => ?_⟩
+  have h3 := hc x x' r r'
+  rw [dotProduct_onSites_single S e' h1 h2] at h3
+  have h4 : ∑ t : T, s * v r (e'.symm (x, t)) * conj (s * v r' (e'.symm (x', t)))
+      = (K : ℂ)⁻¹ * ∑ t : T, star (v r') (e'.symm (x', t)) * v r (e'.symm (x, t)) := by
+    rw [← hss, mul_sum]
+    refine sum_congr rfl fun t _ => ?_
+    rw [map_mul, Pi.star_apply, RCLike.star_def]
+    ring
+  rw [h4, h3, mul_ite, mul_zero]
+
+/-- **The argument for two disjoint sets of qubits** that the code cannot be read from: the
+dimension of the code is at most that of the remaining qubits. -/
+private theorem finrank_le_of_disjoint {P : QubitOp E} (hP : IsStarProjection P)
+    {A B : Finset E} (h : Disjoint A B)
+    (hA : ∀ O : QubitOp E, IsSupportedOn A O → ∃ c : ℂ, P * O * P = c • P)
+    (hB : ∀ O : QubitOp E, IsSupportedOn B O → ∃ c : ℂ, P * O * P = c • P) :
+    Module.finrank ℂ (LinearMap.range (Complex2.toHilbert P).toLinearMap)
+      ≤ 2 ^ #((A ∪ B)ᶜ) := by
+  classical
+  set W := LinearMap.range (Complex2.toHilbert P).toLinearMap with hW
+  set K := Module.finrank ℂ W with hK
+  rcases Nat.eq_zero_or_pos K with hK0 | hKpos
+  · rw [hK0]
+    exact Nat.zero_le _
+  have hKR : (0 : ℝ) < K := Nat.cast_pos.2 hKpos
+  obtain ⟨v, h1, hdet⟩ := exists_detecting_basis hP hK.symm
   set s : ℂ := (√K : ℂ)⁻¹ with hs
   have hss : s * conj s = (K : ℂ)⁻¹ := by
     rw [hs, map_inv₀, Complex.conj_ofReal, ← mul_inv, ← Complex.ofReal_mul,
@@ -154,32 +193,10 @@ private theorem finrank_le_of_disjoint {P : QubitOp E} (hP : IsStarProjection P)
   set e := threeParts h with he
   set f : Fin K → ({q // q ∈ A} → ZMod 2) → ({q // q ∈ B} → ZMod 2)
       → ({q // q ∈ (A ∪ B)ᶜ} → ZMod 2) → ℂ := fun r x y z => s * v r (e.symm (x, y, z)) with hf
-  -- the reduced state of the reference and one of the two parts
-  have key : ∀ {T : Type _} [Fintype T] (S : Finset E)
-      (e' : (E → ZMod 2) ≃ ({q // q ∈ S} → ZMod 2) × T),
-      (∀ σ, (e' σ).1 = fun q : {q // q ∈ S} => σ q) →
-      (∀ σ τ, (∀ q ∉ S, σ q = τ q) ↔ (e' σ).2 = (e' τ).2) →
-      (∀ O : QubitOp E, IsSupportedOn S O → ∃ c : ℂ, P * O * P = c • P) →
-      ∃ σ : ({q // q ∈ S} → ZMod 2) → ({q // q ∈ S} → ZMod 2) → ℂ, ∀ r r' x x',
-        ∑ t : T, s * v r (e'.symm (x, t)) * conj (s * v r' (e'.symm (x', t)))
-          = if r = r' then σ x x' else 0 := by
-    intro T _ S e' h1 h2 hS
-    choose c hc using fun x x' : {q // q ∈ S} → ZMod 2 =>
-      hdet _ (hS _ (isSupportedOn_onSites (Matrix.single x' x 1)))
-    refine ⟨fun x x' => (K : ℂ)⁻¹ * c x x', fun r r' x x' => ?_⟩
-    have h3 := hc x x' r r'
-    rw [dotProduct_onSites_single S e' h1 h2] at h3
-    have h4 : ∑ t : T, s * v r (e'.symm (x, t)) * conj (s * v r' (e'.symm (x', t)))
-        = (K : ℂ)⁻¹ * ∑ t : T, star (v r') (e'.symm (x', t)) * v r (e'.symm (x, t)) := by
-      rw [← hss, mul_sum]
-      refine sum_congr rfl fun t _ => ?_
-      rw [map_mul, Pi.star_apply, RCLike.star_def]
-      ring
-    rw [h4, h3, mul_ite, mul_zero]
   have hoff : ∀ (σ τ : E → ZMod 2) (S : Finset E),
       (∀ q ∉ S, σ q = τ q) ↔ (fun q : {q // q ∉ S} => σ q) = fun q : {q // q ∉ S} => τ q :=
     fun σ τ S => ⟨fun h => funext fun q => h q q.2, fun h q hq => congrFun h ⟨q, hq⟩⟩
-  obtain ⟨σA, hσA⟩ := key A e (fun _ => rfl) (fun σ τ => by
+  obtain ⟨σA, hσA⟩ := exists_reducedState v hss A e (fun _ => rfl) (fun σ τ => by
     constructor
     · intro h'
       refine Prod.ext (funext fun q => h' q fun hq => disjoint_left.1 h hq q.2)
@@ -188,12 +205,13 @@ private theorem finrank_le_of_disjoint {P : QubitOp E} (hP : IsStarProjection P)
       by_cases hqB : q ∈ B
       · exact congrFun (congrArg Prod.fst h') ⟨q, hqB⟩
       · exact congrFun (congrArg Prod.snd h')
-          ⟨q, mem_compl.2 fun hm => (mem_union.1 hm).elim hq hqB⟩) hA
+          ⟨q, mem_compl.2 fun hm => (mem_union.1 hm).elim hq hqB⟩)
+    fun O hO => hdet O (hA O hO)
   let e₂ : (E → ZMod 2) ≃ ({q // q ∈ B} → ZMod 2) × ({q // q ∈ A} → ZMod 2)
       × ({q // q ∈ (A ∪ B)ᶜ} → ZMod 2) :=
     e.trans ((Equiv.prodAssoc _ _ _).symm.trans
       (((Equiv.prodComm _ _).prodCongr (Equiv.refl _)).trans (Equiv.prodAssoc _ _ _)))
-  obtain ⟨σB, hσB⟩ := key B e₂ (fun _ => rfl) (fun σ τ => by
+  obtain ⟨σB, hσB⟩ := exists_reducedState v hss B e₂ (fun _ => rfl) (fun σ τ => by
     constructor
     · intro h'
       refine Prod.ext (funext fun q => h' q fun hq => disjoint_left.1 h q.2 hq)
@@ -202,14 +220,11 @@ private theorem finrank_le_of_disjoint {P : QubitOp E} (hP : IsStarProjection P)
       by_cases hqA : q ∈ A
       · exact congrFun (congrArg Prod.fst h') ⟨q, hqA⟩
       · exact congrFun (congrArg Prod.snd h')
-          ⟨q, mem_compl.2 fun hm => (mem_union.1 hm).elim hqA hq⟩) hB
+          ⟨q, mem_compl.2 fun hm => (mem_union.1 hm).elim hqA hq⟩)
+    fun O hO => hdet O (hB O hO)
   have hnorm : ∑ x : (Fin K × ({q // q ∈ A} → ZMod 2))
       × (({q // q ∈ B} → ZMod 2) × ({q // q ∈ (A ∪ B)ᶜ} → ZMod 2)),
       ‖f x.1.1 x.1.2 x.2.1 x.2.2‖ ^ 2 = 1 := by
-    have h1 : ∀ r, ∑ σ, ‖v r σ‖ ^ 2 = 1 := fun r => by
-      have h' : ‖(b r : EuclideanSpace ℂ (E → ZMod 2))‖ = 1 := b.norm_eq_one r
-      rw [EuclideanSpace.norm_eq, Real.sqrt_eq_one] at h'
-      exact h'
     have h2 : ‖s‖ ^ 2 = (K : ℝ)⁻¹ := by
       rw [hs, norm_inv, Complex.norm_real, Real.norm_of_nonneg (Real.sqrt_nonneg _), inv_pow,
         Real.sq_sqrt hKR.le]

@@ -91,7 +91,7 @@ noncomputable def coupledModes (m k κ : ℝ) (hm : 0 < m) :
 
 /-- **The motion of the coupled masses**: a superposition of the motion in phase, with frequency
 `√(k/m)`, and in opposite phase, with frequency `√((k + 2κ)/m)`. -/
-theorem isSolution_coupled_iff {m k κ : ℝ} (hm : 0 < m) (hk : 0 < k) (hκ : 0 ≤ κ)
+theorem isSolution_coupled_iff {m k κ : ℝ} (hm : 0 < m) (hk : 0 < k) (hκ : 0 < k + 2 * κ)
     (q : ℝ → Fin 2 → ℝ) :
     (coupledMasses m k κ hm).IsSolution q ↔ ∃ a b c d : ℝ, q = fun t =>
       (a * cos (√(k / m) * t) + b * sin (√(k / m) * t)) • ![1, 1]
@@ -99,7 +99,7 @@ theorem isSolution_coupled_iff {m k κ : ℝ} (hm : 0 < m) (hk : 0 < k) (hκ : 0
   have hpos : ∀ i, 0 < (coupledModes m k κ hm).eigenvalue i := fun i => by
     fin_cases i
     · exact div_pos hk hm
-    · exact div_pos (by linarith) hm
+    · exact div_pos hκ hm
   set s := (√(2 * m))⁻¹ with hs
   have hs0 : s ≠ 0 := inv_ne_zero (sqrt_pos.2 (by positivity)).ne'
   have hb : ∀ i, (coupledModes m k κ hm).basis i = s • ![![1, 1], ![1, -1]] i := fun i => by

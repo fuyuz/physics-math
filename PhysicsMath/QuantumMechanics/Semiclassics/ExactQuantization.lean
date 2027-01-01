@@ -562,7 +562,7 @@ theorem hasDerivAt_coulombAction {m k L E : ℝ} (hm : 0 < m) (hk : 0 < k) (hL :
 /-- A bound motion in the potential `-k/‖x‖` with energy `E` has the period `d(2∫p dr)/dE`,
 with the angular momentum `L` of the motion, for eccentric orbits. -/
 theorem periodic_of_coulombAction {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
-    [CompleteSpace F] {m k t₁ : ℝ} {hm : 0 < m} {x : ℝ → F} (hk : 0 < k)
+    [CompleteSpace F] {m k t₁ : ℝ} {hm : 0 < m} {x : ℝ → F}
     (hx : IsStationary (keplerLagrangian F m k hm) x)
     (hE : energy m k (x t₁) (deriv x t₁) < 0)
     (hℓ : angularMomentumNorm m (x t₁) (deriv x t₁) ≠ 0)
@@ -571,6 +571,13 @@ theorem periodic_of_coulombAction {F : Type*} [NormedAddCommGroup F] [InnerProdu
     Function.Periodic x (deriv (fun e => 2 * coulombAction m k
       (angularMomentumNorm m (x t₁) (deriv x t₁)) e) (energy m k (x t₁) (deriv x t₁))) := by
   have l0 : 0 ≤ angularMomentumNorm m (x t₁) (deriv x t₁) := mul_nonneg hm.le (sqrt_nonneg _)
+  -- a negative energy needs an attractive potential
+  have hk : 0 < k := by
+    by_contra hk
+    refine hE.not_ge ?_
+    rw [ClassicalMechanics.Kepler.energy, sub_nonneg]
+    exact (div_nonpos_of_nonpos_of_nonneg (not_lt.1 hk) (norm_nonneg _)).trans
+      (mul_nonneg (by positivity) (sq_nonneg _))
   rw [(hasDerivAt_coulombAction hm hk (l0.lt_of_ne' hℓ) hE h).deriv]
   exact periodic_of_isStationary hx hE hℓ
 

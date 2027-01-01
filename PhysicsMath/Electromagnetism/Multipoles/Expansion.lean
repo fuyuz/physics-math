@@ -1,6 +1,7 @@
 module
 
 public import PhysicsMath.Electromagnetism.Electrostatics.Spherical
+public import PhysicsMath.Mathematics.InverseDistance
 public import PhysicsMath.Mathematics.LegendreGenerating
 public import PhysicsMath.Mathematics.NewtonPotential
 public import PhysicsMath.Mathematics.PathSpeed
@@ -28,7 +29,8 @@ Heaviside–Lorentz units.
 - `totalCharge ρ`, `dipoleMoment ρ`, `quadrupoleMoment ρ`
 
 ## Main results
-- `hasSum_inv_radius_sub`, `hasSum_multipoleTerm`
+- `hasSum_multipoleTerm`, by the expansion `hasSum_inv_radius_sub` of
+  `Mathematics/InverseDistance.lean`
 - `abs_newtonPotential_sub_sum_le`, `abs_newtonPotential_sub_quadrupole_le`
 - `dipoleMoment_shift`, `quadrupoleMoment_shift`
 - `dipoleMoment_radial`, `quadrupoleMoment_radial`; all higher multipoles of a spherical
@@ -47,56 +49,6 @@ open scoped Real
 namespace PhysicsMath.Electromagnetism.Multipoles
 
 variable {ρ : Space → ℝ} {s : ℝ} {x y : Space}
-
-/-- The cosine of the angle between two vectors; `0` if one of them vanishes. -/
-noncomputable def cosAngle (x y : Space) : ℝ :=
-  x ⬝ᵥ y / (radius x * radius y)
-
-theorem abs_cosAngle_le_one (x y : Space) : |cosAngle x y| ≤ 1 := by
-  rw [cosAngle, abs_div, abs_of_nonneg (mul_nonneg (radius_nonneg x) (radius_nonneg y))]
-  refine div_le_one_of_le₀ ?_ (mul_nonneg (radius_nonneg x) (radius_nonneg y))
-  exact abs_dotProduct_le_radius_mul x y
-
-theorem radius_mul_cosAngle (hx : x ≠ 0) (y : Space) :
-    radius y * cosAngle x y = x ⬝ᵥ y / radius x := by
-  rcases eq_or_ne y 0 with rfl | hy
-  · simp [cosAngle]
-  · have h1 := (radius_pos hx).ne'
-    have h2 := (radius_pos hy).ne'
-    rw [cosAngle]
-    field_simp
-
-/-- **The expansion of the Coulomb kernel**: for `|y| < |x|`,
-`1/|x - y| = ∑ (|y|^l/|x|^{l+1}) P_l(cos θ)`. -/
-theorem hasSum_inv_radius_sub (h : radius y < radius x) :
-    HasSum (fun l => radius y ^ l / radius x ^ (l + 1) * (legendrePoly l).eval (cosAngle x y))
-      (radius (x - y))⁻¹ := by
-  have hr : 0 < radius x := (radius_nonneg y).trans_lt h
-  have hx : x ≠ 0 := fun h0 => by
-    rw [h0, radius_zero] at hr
-    exact lt_irrefl _ hr
-  set t := radius y / radius x with ht
-  have ht1 : |t| < 1 := by
-    rw [abs_of_nonneg (div_nonneg (radius_nonneg y) hr.le), div_lt_one hr]
-    exact h
-  have hg := (hasSum_legendrePoly_mul_pow (abs_cosAngle_le_one x y) ht1).mul_left (radius x)⁻¹
-  have e : radius (x - y) = radius x * √(1 - 2 * cosAngle x y * t + t ^ 2) := by
-    have h1 : radiusSq (x - y)
-        = radius x ^ 2 * (1 - 2 * cosAngle x y * t + t ^ 2) := by
-      have h2 : radiusSq (x - y) = radius x ^ 2 - 2 * (x ⬝ᵥ y) + radius y ^ 2 := by
-        rw [radius_sq, radius_sq]
-        simp only [radiusSq, dotProduct, Pi.sub_apply, Finset.mul_sum, ← Finset.sum_sub_distrib,
-          ← Finset.sum_add_distrib]
-        exact Finset.sum_congr rfl fun i _ => by ring
-      have h3 : x ⬝ᵥ y = cosAngle x y * radius y * radius x := by
-        rw [mul_comm (cosAngle x y), radius_mul_cosAngle hx, div_mul_cancel₀ _ hr.ne']
-      rw [h2, h3, ht]
-      field_simp
-    rw [radius, h1, Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq hr.le]
-  rw [e, mul_inv]
-  refine hg.congr_fun fun l => ?_
-  rw [ht, div_pow, pow_succ]
-  field_simp
 
 /-- The term of order `l` of the multipole expansion of the potential. -/
 noncomputable def multipoleTerm (ρ : Space → ℝ) (x : Space) (l : ℕ) : ℝ :=

@@ -1,5 +1,6 @@
 module
 
+public import Mathlib.Analysis.SpecificLimits.Normed
 public import Mathlib.Analysis.Calculus.Deriv.Comp
 public import Mathlib.Analysis.Calculus.Deriv.Mul
 public import Mathlib.Analysis.Calculus.MeanValue
@@ -12,11 +13,14 @@ public import Mathlib.Analysis.SpecialFunctions.Exponential
 /-!
 # An approximate eigenvector evolves almost like an eigenvector for a while
 
-`‖exp(tB) ψ - e^{tz} ψ‖ ≤ t e^{t(‖B‖+‖z‖)} ‖B ψ - z ψ‖`. Pure mathematics; no physical
-assumption is used.
+`‖exp(tB) ψ - e^{tz} ψ‖ ≤ t e^{t(‖B‖+‖z‖)} ‖B ψ - z ψ‖`. So a vector with a small residual grows
+like an eigenvector for a long time. Pure mathematics; no physical assumption is used.
 
 ## Main results
 - `norm_exp_smul_apply_sub_le`
+- `le_norm_exp_smul_apply`: half of the growth of an eigenvector while the error is small
+- `exists_eventually_mul_exp_mul_pow_le`: a residual of order `n ρⁿ`, `ρ < 1`, stays negligible for
+  times of order `n`
 -/
 
 @[expose] public section
@@ -88,5 +92,56 @@ theorem norm_exp_smul_apply_sub_le (B : E →L[ℂ] E) (z : ℂ) (ψ : E) {t : �
     one_apply_eq_self] at h
   rw [norm_sub_rev]
   exact h.trans_eq (by ring)
+
+/-- **An approximate eigenvector grows like an eigenvector** as long as the error of Duhamel's
+estimate is at most half of `e^{t Re z}`. -/
+theorem le_norm_exp_smul_apply (B : E →L[ℂ] E) (z : ℂ) (ψ : E) {t δ : ℝ} (ht : 0 ≤ t)
+    (hres : ‖B ψ - z • ψ‖ ≤ δ * ‖ψ‖)
+    (hsmall : t * Real.exp (t * (‖B‖ + ‖z‖)) * δ ≤ Real.exp (t * z.re) / 2) :
+    Real.exp (t * z.re) / 2 * ‖ψ‖ ≤ ‖exp (t • B) ψ‖ := by
+  have hclose : ‖exp (t • B) ψ - Complex.exp (t * z) • ψ‖
+      ≤ Real.exp (t * z.re) / 2 * ‖ψ‖ := by
+    refine (norm_exp_smul_apply_sub_le B z ψ ht).trans
+      ((mul_le_mul_of_nonneg_left hres (by positivity)).trans ?_)
+    rw [← mul_assoc]
+    exact mul_le_mul_of_nonneg_right hsmall (norm_nonneg _)
+  have h1 : ‖Complex.exp (t * z) • ψ‖ = Real.exp (t * z.re) * ‖ψ‖ := by
+    rw [norm_smul, Complex.norm_exp, Complex.re_ofReal_mul]
+  have h2 := norm_sub_norm_le (Complex.exp (t * z) • ψ) (exp (t • B) ψ)
+  rw [norm_sub_rev, h1] at h2
+  linarith
+
+/-- A residual of order `M (n + 1) ρⁿ` with `ρ < 1` stays negligible, also after the growth
+`t e^{tK}`, for all times of order `n`. -/
+theorem exists_eventually_mul_exp_mul_pow_le {K M ρ ε : ℝ} (hK : 0 ≤ K) (hM : 0 ≤ M)
+    (hρ0 : 0 ≤ ρ) (hρ1 : ρ < 1) (hε : 0 < ε) :
+    ∃ c > (0 : ℝ), ∀ᶠ n : ℕ in Filter.atTop, ∀ t : ℝ, 0 ≤ t → t ≤ c * n →
+      t * Real.exp (t * K) * (M * (n + 1) * ρ ^ n) ≤ ε := by
+  set q : ℝ := (ρ + 1) / 2 with hq
+  have hq0 : 0 ≤ q := by positivity
+  have hq1 : q < 1 := by linarith
+  have hρq : ρ < q := by linarith
+  -- a time per site `c` with `e^{cK} ρ < q`
+  have hcont : Continuous fun c : ℝ => Real.exp (c * K) * ρ := by fun_prop
+  have hnhds : ∀ᶠ c in nhds (0 : ℝ), Real.exp (c * K) * ρ < q :=
+    hcont.continuousAt.eventually_lt_const (by simpa using hρq)
+  obtain ⟨c, hcq, hc0 : 0 < c⟩ := ((hnhds.filter_mono nhdsWithin_le_nhds).and
+    (self_mem_nhdsWithin (s := Ioi (0 : ℝ)))).exists
+  have hlim : Filter.Tendsto (fun n : ℕ => c * M * ((n : ℝ) ^ 2 * q ^ n + n * q ^ n))
+      Filter.atTop (nhds (c * M * (0 + 0))) :=
+    ((tendsto_pow_const_mul_const_pow_of_lt_one 2 hq0 hq1).add
+      (tendsto_self_mul_const_pow_of_lt_one hq0 hq1)).const_mul _
+  rw [add_zero, mul_zero] at hlim
+  refine ⟨c, hc0, (hlim.eventually_le_const hε).mono fun n hn t ht htc => ?_⟩
+  have hexp : Real.exp (t * K) * ρ ^ n ≤ q ^ n := by
+    refine (mul_le_mul_of_nonneg_right (Real.exp_le_exp.2 (mul_le_mul_of_nonneg_right htc hK))
+      (pow_nonneg hρ0 n)).trans ?_
+    rw [show c * n * K = n * (c * K) by ring, Real.exp_natCast_mul, ← mul_pow]
+    exact pow_le_pow_left₀ (by positivity) hcq.le n
+  calc t * Real.exp (t * K) * (M * (n + 1) * ρ ^ n)
+      = t * (M * (n + 1)) * (Real.exp (t * K) * ρ ^ n) := by ring
+    _ ≤ c * n * (M * (n + 1)) * q ^ n := by gcongr
+    _ = c * M * ((n : ℝ) ^ 2 * q ^ n + n * q ^ n) := by ring
+    _ ≤ ε := hn
 
 end PhysicsMath.Mathematics

@@ -2,7 +2,7 @@ module
 
 public import PhysicsMath.CondensedMatter.SpinIce.Monopoles
 public import PhysicsMath.Electromagnetism.Magnetostatics.FarCoupling
-public import PhysicsMath.Electromagnetism.Multipoles.Expansion
+public import PhysicsMath.Mathematics.InverseDistance
 
 /-!
 # Spin ice: the dumbbell model and Coulomb's law between magnetic charges
@@ -50,7 +50,7 @@ distance, which lift the degeneracy of the ice states.
 
 open Finset Matrix Real
 open PhysicsMath.Mathematics PhysicsMath.Electromagnetism.Electrostatics
-open PhysicsMath.Electromagnetism.Multipoles PhysicsMath.Electromagnetism.Magnetostatics
+open PhysicsMath.Electromagnetism.Magnetostatics
 
 namespace PhysicsMath.CondensedMatter.SpinIce
 
@@ -152,115 +152,6 @@ end Lattice
 section Error
 
 variable {a w : Space}
-
-private theorem eval_legendrePoly_three (x : ℝ) :
-    (legendrePoly 3).eval x = (5 * x ^ 3 - 3 * x) / 2 := by
-  have h1 : Nat.choose 5 2 = 10 := by decide
-  have h2 : Nat.choose 6 3 = 20 := by decide
-  rw [eval_legendrePoly_eq_sum]
-  simp [sum_range_succ, h1, h2]
-  ring
-
-private noncomputable def term (a w : Space) (l : ℕ) : ℝ :=
-  radius w ^ l / radius a ^ (l + 1) * (legendrePoly l).eval (cosAngle a w)
-
-private theorem hasSum_term (h : radius w < radius a) :
-    HasSum (term a w) (radius (a - w))⁻¹ :=
-  hasSum_inv_radius_sub h
-
-private theorem cosAngle_neg (a w : Space) : cosAngle a (-w) = -cosAngle a w := by
-  rw [cosAngle, cosAngle, dotProduct_neg, radius_neg, neg_div]
-
-private theorem abs_term_le (a w : Space) (l : ℕ) :
-    |term a w l| ≤ radius w ^ l / radius a ^ (l + 1) := by
-  have h : 0 ≤ radius w ^ l / radius a ^ (l + 1) :=
-    div_nonneg (pow_nonneg (radius_nonneg w) _) (pow_nonneg (radius_nonneg a) _)
-  rw [term, abs_mul, abs_of_nonneg h]
-  exact mul_le_of_le_one_right h
-    (abs_eval_legendrePoly_le_one (abs_cosAngle_le_one a w) l)
-
-/-- The tail of a series whose terms are bounded by twice those of the multipole series. -/
-private theorem abs_tail_le {f : ℕ → ℝ} {S : ℝ} (hf : HasSum f S) (ha : a ≠ 0)
-    (hw : radius w ≤ radius a / 2) (hb : ∀ l, |f l| ≤ 2 * (radius w ^ l / radius a ^ (l + 1)))
-    (N : ℕ) :
-    |S - ∑ l ∈ range N, f l| ≤ 4 * radius w ^ N / radius a ^ (N + 1) := by
-  set r := radius a with hr
-  set v := radius w with hv
-  have hr0 : 0 < r := radius_pos ha
-  have hv0 : 0 ≤ v := radius_nonneg w
-  have ht : v / r ≤ 1 / 2 := by
-    rw [div_le_iff₀ hr0]
-    linarith
-  have ht0 : 0 ≤ v / r := div_nonneg hv0 hr0.le
-  have hg : HasSum (fun l => 2 * v ^ N / r ^ (N + 1) * (v / r) ^ l)
-      (2 * v ^ N / r ^ (N + 1) * (1 - v / r)⁻¹) :=
-    (hasSum_geometric_of_lt_one ht0 (by linarith)).mul_left _
-  have h := tsum_of_norm_bounded (f := fun l => f (l + N)) hg fun l => by
-    rw [Real.norm_eq_abs]
-    refine (hb _).trans_eq ?_
-    rw [div_pow, pow_add, show l + N + 1 = N + 1 + l by omega, pow_add r]
-    field_simp
-  rw [((hasSum_nat_add_iff' N).2 hf).tsum_eq, Real.norm_eq_abs] at h
-  refine h.trans ?_
-  have h2 : (1 - v / r)⁻¹ ≤ 2 := by
-    rw [inv_le_comm₀ (by linarith) two_pos]
-    linarith
-  refine (mul_le_mul_of_nonneg_left h2 (by positivity)).trans_eq ?_
-  ring
-
-/-- **The even part of the inverse distance** to third order: the odd terms cancel, and the error is
-of fourth order. -/
-theorem abs_inv_radius_even_sub_le (ha : a ≠ 0) (hw : radius w ≤ radius a / 2) :
-    |(radius (a - w))⁻¹ + (radius (a + w))⁻¹ - (2 / radius a
-        + (3 * (a ⬝ᵥ w) ^ 2 - radius a ^ 2 * radius w ^ 2) / radius a ^ 5)|
-      ≤ 4 * radius w ^ 4 / radius a ^ 5 := by
-  have hr0 : 0 < radius a := radius_pos ha
-  have hlt : radius w < radius a := by linarith
-  have h := (hasSum_term hlt).add (hasSum_term (a := a) (w := -w) (by rwa [radius_neg]))
-  rw [sub_neg_eq_add] at h
-  have hb : ∀ l, |term a w l + term a (-w) l|
-      ≤ 2 * (radius w ^ l / radius a ^ (l + 1)) := fun l => by
-    refine (abs_add_le _ _).trans ?_
-    have h' := abs_term_le a (-w) l
-    rw [radius_neg] at h'
-    linarith [abs_term_le a w l]
-  have e : ∑ l ∈ range 4, (term a w l + term a (-w) l) = 2 / radius a
-      + (3 * (a ⬝ᵥ w) ^ 2 - radius a ^ 2 * radius w ^ 2) / radius a ^ 5 := by
-    have hc : a ⬝ᵥ w = radius a * (radius w * cosAngle a w) := by
-      rw [radius_mul_cosAngle ha, mul_div_cancel₀ _ hr0.ne']
-    have := hr0.ne'
-    simp only [sum_range_succ, sum_range_zero, term, cosAngle_neg, radius_neg, legendrePoly_zero,
-      Polynomial.eval_one, eval_legendrePoly_one, eval_legendrePoly_two, eval_legendrePoly_three,
-      hc]
-    field_simp
-    ring
-  rw [← e]
-  exact abs_tail_le h ha hw hb 4
-
-/-- **The odd part of the inverse distance** to second order; the error is of third order. -/
-theorem abs_inv_radius_odd_sub_le (ha : a ≠ 0) (hw : radius w ≤ radius a / 2) :
-    |(radius (a - w))⁻¹ - (radius (a + w))⁻¹ - 2 * (a ⬝ᵥ w) / radius a ^ 3|
-      ≤ 4 * radius w ^ 3 / radius a ^ 4 := by
-  have hr0 : 0 < radius a := radius_pos ha
-  have hlt : radius w < radius a := by linarith
-  have h := (hasSum_term hlt).sub (hasSum_term (a := a) (w := -w) (by rwa [radius_neg]))
-  rw [sub_neg_eq_add] at h
-  have hb : ∀ l, |term a w l - term a (-w) l|
-      ≤ 2 * (radius w ^ l / radius a ^ (l + 1)) := fun l => by
-    refine (abs_sub _ _).trans ?_
-    have h' := abs_term_le a (-w) l
-    rw [radius_neg] at h'
-    linarith [abs_term_le a w l]
-  have e : ∑ l ∈ range 3, (term a w l - term a (-w) l) = 2 * (a ⬝ᵥ w) / radius a ^ 3 := by
-    have hc : a ⬝ᵥ w = radius a * (radius w * cosAngle a w) := by
-      rw [radius_mul_cosAngle ha, mul_div_cancel₀ _ hr0.ne']
-    have := hr0.ne'
-    simp only [sum_range_succ, sum_range_zero, term, cosAngle_neg, radius_neg, legendrePoly_zero,
-      Polynomial.eval_one, eval_legendrePoly_one, eval_legendrePoly_two, hc]
-    field_simp
-    ring
-  rw [← e]
-  exact abs_tail_le h ha hw hb 3
 
 /-- The magnetic potential of a dumbbell: poles `+Q` at `d/2` and `-Q` at `-d/2`. -/
 noncomputable def dipolePotential (Q : ℝ) (d x : Space) : ℝ :=

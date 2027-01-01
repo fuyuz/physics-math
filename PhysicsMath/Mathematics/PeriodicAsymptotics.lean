@@ -48,8 +48,19 @@ theorem eq_of_periodic_of_tendsto_sub {f g : ℝ → E} {T T' : ℝ} (hf : Funct
 
 /-- The integral over `[s, s + T]` of a function that tends to zero tends to zero. -/
 theorem tendsto_intervalIntegral_window [NormedSpace ℝ E] {g : ℝ → E}
-    (h : Tendsto g atTop (𝓝 0)) {T : ℝ} (hT : 0 ≤ T) :
+    (h : Tendsto g atTop (𝓝 0)) (T : ℝ) :
     Tendsto (fun s => ∫ t in s..s + T, g t) atTop (𝓝 0) := by
+  -- for `T < 0` the window is `[s + T, s]`
+  suffices H : ∀ T : ℝ, 0 ≤ T → Tendsto (fun s => ∫ t in s..s + T, g t) atTop (𝓝 0) by
+    rcases le_total 0 T with hT | hT
+    · exact H T hT
+    have h1 := (H (-T) (neg_nonneg.2 hT)).comp (tendsto_atTop_add_const_right atTop T tendsto_id)
+    have e : (fun s => ∫ t in s..s + T, g t)
+        = fun s => -∫ t in (s + T)..(s + T + -T), g t := funext fun s => by
+      rw [add_neg_cancel_right, intervalIntegral.integral_symm]
+    rw [e, ← neg_zero]
+    exact h1.neg
+  intro T hT
   rw [Metric.tendsto_atTop]
   intro ε hε
   obtain ⟨N, hN⟩ := Metric.tendsto_atTop.1 h (ε / (T + 1)) (by positivity)

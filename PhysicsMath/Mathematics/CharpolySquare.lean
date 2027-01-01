@@ -3,6 +3,7 @@ module
 public import Mathlib.Algebra.Polynomial.Expand
 public import Mathlib.Analysis.Complex.Polynomial.Basic
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
+public import Mathlib.Topology.Algebra.Polynomial
 
 /-!
 # The trace of the square of a matrix from its characteristic polynomial
@@ -12,6 +13,8 @@ public import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 
 ## Main results
 - `charpoly_mul_self_eq_prod`, `trace_mul_self_eq_sum_roots_sq`
+- `norm_le_sqrt_trace_of_real_roots`: a bound of real eigenvalues by `Tr A²`
+- `norm_eval_zero_charpoly_le`: `|det A| ≤ rⁿ` if all eigenvalues have `|E| ≤ r`
 -/
 
 @[expose] public section
@@ -63,5 +66,32 @@ theorem trace_mul_self_eq_sum_roots_sq (A : Matrix m m ℂ) :
       Multiset.map_map]
     rfl
   rw [trace_eq_sum_roots_charpoly, h]
+
+/-- **Real eigenvalues are bounded by the trace of the square**: if all eigenvalues of `A` are
+real, each of them satisfies `|E| ≤ √(Re Tr A²)`. -/
+theorem norm_le_sqrt_trace_of_real_roots {A : Matrix m m ℂ}
+    (h : ∀ E ∈ A.charpoly.roots, E.im = 0) {E : ℂ} (hE : E ∈ A.charpoly.roots) :
+    ‖E‖ ≤ √(A * A).trace.re := by
+  have hre : ∀ l ∈ A.charpoly.roots, l = (l.re : ℂ) := fun l hl =>
+    Complex.ext rfl (by rw [Complex.ofReal_im, h l hl])
+  have hsq : (A * A).trace = ((A.charpoly.roots.map fun l => l.re ^ 2).sum : ℝ) := by
+    rw [trace_mul_self_eq_sum_roots_sq, ← Complex.ofRealHom_eq_coe, map_multiset_sum,
+      Multiset.map_map]
+    refine congrArg _ (Multiset.map_congr rfl fun l hl => ?_)
+    conv_lhs => rw [hre l hl]
+    exact (Complex.ofReal_pow _ _).symm
+  rw [hsq, Complex.ofReal_re, hre E hE, Complex.norm_real, Real.norm_eq_abs]
+  refine Real.abs_le_sqrt (Multiset.single_le_sum (fun x hx => ?_) _
+    (Multiset.mem_map_of_mem _ hE))
+  obtain ⟨l, -, rfl⟩ := Multiset.mem_map.mp hx
+  exact sq_nonneg _
+
+/-- If all eigenvalues of an `n × n` matrix have `|E| ≤ r`, then `|det A| ≤ rⁿ`, in the form of
+the constant term of the characteristic polynomial. -/
+theorem norm_eval_zero_charpoly_le {A : Matrix m m ℂ} {r : ℝ}
+    (h : ∀ E ∈ A.charpoly.roots, ‖E‖ ≤ r) : ‖A.charpoly.eval 0‖ ≤ r ^ Fintype.card m := by
+  have := coeff_le_of_roots_le (f := RingHom.id ℂ) (B := r) 0 A.charpoly_monic
+    (IsAlgClosed.splits _) (by simpa using h)
+  simpa [coeff_zero_eq_eval_zero, charpoly_natDegree_eq_dim] using this
 
 end PhysicsMath.Mathematics

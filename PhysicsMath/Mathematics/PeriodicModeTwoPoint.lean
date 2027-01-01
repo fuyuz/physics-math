@@ -36,15 +36,8 @@ variable {ℓ s : ℝ} {k M : ℝ → ℝ} {lam : ℂ} {u v : ℝ → ℂ}
 /-- The quotient `v/u` of an oscillating mode is a closed solution of the Riccati equation. -/
 theorem isClosedRiccati (h : IsPeriodicMode ℓ 1 k M lam u v) (him : 0 < lam.im) :
     IsClosedRiccati ℓ k M lam fun x => v x / u x where
-  im_pos x _ := by
-    rw [div_im, ← sub_div]
-    exact div_pos (by linarith [h.angular_pos him x]) (normSq_pos.2 (h.ne_zero_apply him x))
-  hasDerivAt x _ := by
-    have h0 := h.ne_zero_apply him x
-    refine ((h.hasDerivAt_v x).div (h.hasDerivAt_u x) h0).congr_deriv ?_
-    rw [ofReal_one]
-    field_simp
-    ring
+  im_pos x _ := h.im_quotient_pos him x
+  hasDerivAt x _ := (h.hasDerivAt_quotient him x).congr_deriv (by ring)
   closed := by rw [h.periodic.eq, h.periodic_velocity.eq]
 
 /-- The inequality for `s = 1` and `Im λ > 0`. -/

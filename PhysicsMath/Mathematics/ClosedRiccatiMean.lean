@@ -129,31 +129,19 @@ private theorem exists_normSq_slope_sub_le
     have h4 := (hR v hv0).im_pos x hx
     have hMx := hM0 x hx
     have hkx := hk0 x hx
-    have hn := normSq_nonneg (w - v)
-    have hmm : m ^ 2 / 4 ≤ w.im * v.im := by nlinarith
-    have hmz : m ^ 2 / 2 ≤ v.im * m := by nlinarith
-    have hmw : m ^ 2 / 2 ≤ m * w.im := by nlinarith
     have h5 : normSq (R w x - R v x) ≤ normSq (w - v) * (16 * B ^ 2 / m ^ 2) := by
-      have h6 := (hR w hw0).normSq_sub_mul_im_le (hR v hv0) hℓ hM0 hw0 hv0 hx
-      have h7 : normSq (R w x - R v x) * (m ^ 2 / 4) ≤ normSq (w - v) * (2 * B * (2 * B)) :=
-        (mul_le_mul_of_nonneg_left hmm (normSq_nonneg _)).trans (h6.trans
-          (mul_le_mul_of_nonneg_left (mul_le_mul (hY hw x hx) (hY hv x hx) h4.le (by positivity))
-            hn))
-      rw [← le_div_iff₀ (by positivity)] at h7
-      refine h7.trans_eq ?_
+      refine ((hR w hw0).normSq_sub_le (hR v hv0) hℓ hM0 hw0 hv0 (c := m ^ 2 / 4) hx
+        (by positivity) (by nlinarith) (hY hw x hx) (hY hv x hx)).trans_eq ?_
       field_simp
       ring
     have h8 : normSq ((R v x - R z x) / (v - z)) ≤ 4 * B ^ 2 / m ^ 2 := by
-      have h6 := (hR v hv0).normSq_sub_mul_im_le (hR z hz) hℓ hM0 hv0 hz hx
       rw [normSq_div, div_le_iff₀ (normSq_pos.2 hvz')]
-      have h7 : normSq (R v x - R z x) * (m ^ 2 / 2) ≤ normSq (v - z) * (2 * B * B) :=
-        (mul_le_mul_of_nonneg_left hmz (normSq_nonneg _)).trans (h6.trans
-          (mul_le_mul_of_nonneg_left (mul_le_mul (hY hv x hx) (hB x hx) h2.le (by positivity))
-            (normSq_nonneg _)))
-      rw [← le_div_iff₀ (by positivity)] at h7
-      refine h7.trans_eq ?_
+      refine ((hR v hv0).normSq_sub_le (hR z hz) hℓ hM0 hv0 hz (c := m ^ 2 / 2) hx
+        (by positivity) (by rw [← hm]; nlinarith) (hY hv x hx) (hB x hx)).trans_eq ?_
       field_simp
       ring
+    have hmw : m ^ 2 / 2 ≤ m * w.im := by nlinarith
+    have hn := normSq_nonneg (w - v)
     have h9 : k x * k x ≤ K * M x * (K * M x) :=
       mul_le_mul (hK x hx) (hK x hx) hkx.le (by positivity)
     rw [normSq_neg, normSq_mul, normSq_mul, normSq_ofReal]
@@ -327,6 +315,67 @@ private theorem norm_le {ε c : ℝ} (hz : z = ε * I) (hε : 0 < ε) (hℓ : 0 
 
 end IsClosedRiccati
 
+/-- The integral of `k f` is bounded by `∫ k` times a bound of `f`. -/
+private theorem norm_integral_ofReal_mul_le {f : ℝ → ℂ} {C : ℝ} (hℓ : 0 < ℓ) (hk : Continuous k)
+    (hk0 : ∀ x ∈ Icc 0 ℓ, 0 < k x) (hf : ∀ x ∈ Icc 0 ℓ, ‖f x‖ ≤ C) :
+    ‖∫ x in 0..ℓ, (k x : ℂ) * f x‖ ≤ (∫ x in 0..ℓ, k x) * C := by
+  rw [← intervalIntegral.integral_mul_const]
+  refine intervalIntegral.norm_integral_le_of_norm_le hℓ.le (.of_forall fun x hx => ?_)
+    ((hk.mul continuous_const).intervalIntegrable _ _)
+  have hx' := Ioc_subset_Icc_self hx
+  rw [norm_mul, norm_real, Real.norm_of_nonneg (hk0 x hx').le]
+  exact mul_le_mul_of_nonneg_left (hf x hx') (hk0 x hx').le
+
+/-- **The boundary point `0`**: on the imaginary axis `∫ k r` tends to `0`, and its imaginary part
+divided by the exponent tends to `∫ M`. -/
+private theorem tendsto_integral_closedRiccati {R : ℂ → ℝ → ℂ}
+    (hR : ∀ z : ℂ, 0 < z.im → IsClosedRiccati ℓ k M z (R z)) (hℓ : 0 < ℓ) (hk : Continuous k)
+    (hM : Continuous M) (hk0 : ∀ x ∈ Icc 0 ℓ, 0 < k x) (hM0 : ∀ x ∈ Icc 0 ℓ, 0 < M x) :
+    Tendsto (fun ε : ℝ => ∫ x in 0..ℓ, (k x : ℂ) * R (ε * I) x) (𝓝[>] 0) (𝓝 0) ∧
+      Tendsto (fun ε : ℝ => (∫ x in 0..ℓ, (k x : ℂ) * R (ε * I) x).im / ε) (𝓝[>] 0)
+        (𝓝 (∫ x in 0..ℓ, M x)) := by
+  obtain ⟨c, hc0, hc⟩ := exists_le_mul hM.continuousOn hk.continuousOn hk0
+  have hε : ∀ {ε : ℝ}, 0 < ε → 0 < ((ε : ℂ) * I).im := fun h => by simpa using h
+  have hn : ∀ {ε : ℝ}, 0 < ε → ∀ x ∈ Icc 0 ℓ, ‖R (ε * I) x‖ ≤ c * ε := fun h x hx =>
+    (hR _ (hε h)).norm_le rfl h hℓ hM0 hk0 hc0 hc hx
+  set A := ∫ x in 0..ℓ, k x with hA
+  have hid : Tendsto (fun ε : ℝ => ε) (𝓝[>] 0) (𝓝 0) :=
+    tendsto_nhdsWithin_of_tendsto_nhds tendsto_id
+  constructor
+  · refine squeeze_zero_norm' (a := fun ε => A * (c * ε)) ?_ ?_
+    · filter_upwards [self_mem_nhdsWithin] with ε h
+      exact norm_integral_ofReal_mul_le hℓ hk hk0 (hn h)
+    · simpa using (hid.const_mul c).const_mul A
+  · rw [tendsto_iff_norm_sub_tendsto_zero]
+    refine squeeze_zero' (.of_forall fun _ => norm_nonneg _)
+      (g := fun ε => A * (c ^ 2 * ε)) ?_ ?_
+    · filter_upwards [self_mem_nhdsWithin] with ε (h : 0 < ε)
+      have h2 := norm_integral_ofReal_mul_le hℓ hk hk0 (f := fun x => R (ε * I) x ^ 2)
+        (C := (c * ε) ^ 2) fun x hx => by
+          rw [norm_pow]
+          exact pow_le_pow_left₀ (norm_nonneg _) (hn h x hx) 2
+      have h3 : (∫ x in 0..ℓ, (k x : ℂ) * R (ε * I) x).im / ε - ∫ x in 0..ℓ, M x
+          = -(∫ x in 0..ℓ, (k x : ℂ) * R (ε * I) x ^ 2).im / ε := by
+        rw [(hR _ (hε h)).integral_eq hℓ hk hM, sub_im, im_mul_ofReal, im_ofReal_mul, I_im]
+        field_simp
+        ring
+      rw [h3, norm_div, norm_neg, Real.norm_of_nonneg h.le, div_le_iff₀ h]
+      exact (abs_im_le_norm _).trans (h2.trans_eq (by rw [← hA]; ring))
+    · simpa using (hid.const_mul (c ^ 2)).const_mul A
+
+/-- The imaginary part of `(1/2 + F/A)²` for real `A`. -/
+private theorem im_sq_half_add (F : ℂ) {A : ℝ} (hA : A ≠ 0) :
+    ((1 / 2 + F / A) ^ 2).im = (A + 2 * F.re) * F.im / A ^ 2 := by
+  have e1 : (1 / 2 + F / A).re = 1 / 2 + F.re / A := by
+    rw [add_re, div_ofReal_re]
+    norm_num
+  have e2 : (1 / 2 + F / A).im = F.im / A := by
+    rw [add_im, div_ofReal_im]
+    norm_num
+  rw [pow_two, mul_im, e1, e2]
+  field_simp
+  ring
+
 /-- **The map of the mean solution.** There is a holomorphic map `H` of the upper half-plane into
 itself with `H z = (1/2 + ∫ k r / ∫ k)²` for the closed solution `r` with the exponent `z`; at the
 boundary point `0` it has the value `1/4` and the slope `∫ M / ∫ k`. -/
@@ -350,61 +399,13 @@ theorem exists_floquetMap (hℓ : 0 < ℓ) (hk : Continuous k) (hM : Continuous 
     (fun x hx => (hk0 x (Ioc_subset_Icc_self hx)).le) ⟨0, hl, hk0 0 hl⟩
   have hA1 : (A : ℂ) ≠ 0 := ofReal_ne_zero.2 hA0.ne'
   set F : ℂ → ℂ := fun z => ∫ x in 0..ℓ, (k x : ℂ) * R z x with hF
-  have him : ∀ z, ((1 / 2 + F z / A) ^ 2).im = (A + 2 * (F z).re) * (F z).im / A ^ 2 := fun z => by
-    have e1 : (1 / 2 + F z / A).re = 1 / 2 + (F z).re / A := by
-      rw [add_re, div_ofReal_re]
-      norm_num
-    have e2 : (1 / 2 + F z / A).im = (F z).im / A := by
-      rw [add_im, div_ofReal_im]
-      norm_num
-    rw [pow_two, mul_im, e1, e2]
-    field_simp
-    ring
-  obtain ⟨c, hc0, hc⟩ := exists_le_mul hM.continuousOn hk.continuousOn hk0
-  have hε : ∀ {ε : ℝ}, 0 < ε → 0 < ((ε : ℂ) * I).im := fun h => by simpa using h
-  obtain ⟨K, hK0, hK⟩ := exists_le_mul (ℓ := ℓ) hk.continuousOn continuousOn_const
-    fun _ _ => one_pos
-  simp only [mul_one] at hK
-  have hn : ∀ {ε : ℝ}, 0 < ε → ∀ x ∈ Icc 0 ℓ, ‖R (ε * I) x‖ ≤ c * ε := fun h x hx =>
-    (hR _ (hε h)).norm_le rfl h hℓ hM0 hk0 hc0 hc hx
-  have hbound : ∀ {f : ℝ → ℂ} {C : ℝ}, (∀ x ∈ Icc 0 ℓ, ‖f x‖ ≤ C) →
-      ‖∫ x in 0..ℓ, (k x : ℂ) * f x‖ ≤ K * C * ℓ := fun {f C} hf => by
-    refine (intervalIntegral.norm_integral_le_of_norm_le_const (C := K * C)
-      fun x hx => ?_).trans_eq (by rw [sub_zero, abs_of_pos hℓ])
-    rw [uIoc_of_le hℓ.le] at hx
-    have hx' := Ioc_subset_Icc_self hx
-    rw [norm_mul, norm_real, Real.norm_of_nonneg (hk0 x hx').le]
-    exact mul_le_mul (hK x hx') (hf x hx') (norm_nonneg _) hK0.le
-  have hid : Tendsto (fun ε : ℝ => ε) (𝓝[>] 0) (𝓝 0) :=
-    tendsto_nhdsWithin_of_tendsto_nhds tendsto_id
-  have hF0 : Tendsto (fun ε : ℝ => F (ε * I)) (𝓝[>] 0) (𝓝 0) := by
-    refine squeeze_zero_norm' (a := fun ε => K * (c * ε) * ℓ) ?_ ?_
-    · filter_upwards [self_mem_nhdsWithin] with ε h
-      exact hbound (hn h)
-    · simpa using ((hid.const_mul c).const_mul K).mul_const ℓ
-  have hF1 : Tendsto (fun ε : ℝ => (F (ε * I)).im / ε) (𝓝[>] 0) (𝓝 (∫ x in 0..ℓ, M x)) := by
-    rw [tendsto_iff_norm_sub_tendsto_zero]
-    refine squeeze_zero' (.of_forall fun _ => norm_nonneg _)
-      (g := fun ε => K * (c ^ 2 * ε) * ℓ) ?_ ?_
-    · filter_upwards [self_mem_nhdsWithin] with ε (h : 0 < ε)
-      have h1 := (hR _ (hε h)).integral_eq hℓ hk hM
-      have h2 := hbound (f := fun x => R (ε * I) x ^ 2) (C := (c * ε) ^ 2) fun x hx => by
-        rw [norm_pow]
-        exact pow_le_pow_left₀ (norm_nonneg _) (hn h x hx) 2
-      have h3 : (F (ε * I)).im / ε - ∫ x in 0..ℓ, M x
-          = -(∫ x in 0..ℓ, (k x : ℂ) * R (ε * I) x ^ 2).im / ε := by
-        rw [hF]
-        beta_reduce
-        rw [h1, sub_im, im_mul_ofReal, im_ofReal_mul, I_im]
-        field_simp
-        ring
-      rw [h3, norm_div, norm_neg, Real.norm_of_nonneg h.le, div_le_iff₀ h]
-      exact (abs_im_le_norm _).trans (h2.trans_eq (by ring))
-    · simpa using ((hid.const_mul (c ^ 2)).const_mul K).mul_const ℓ
+  obtain ⟨hF0, hF1⟩ := tendsto_integral_closedRiccati hR hℓ hk hM hk0 hM0
+  change Tendsto (fun ε : ℝ => F (ε * I)) (𝓝[>] 0) (𝓝 0) at hF0
+  change Tendsto (fun ε : ℝ => (F (ε * I)).im / ε) (𝓝[>] 0) (𝓝 (∫ x in 0..ℓ, M x)) at hF1
   refine ⟨fun z => (1 / 2 + F z / A) ^ 2, ?_, fun z hz => ?_, fun z r hz hr => ?_, ?_, ?_⟩
   · exact (((differentiableOn_integral_closedRiccati hR hℓ hk hM hk0 hM0).div_const _).const_add
       _).pow 2
-  · rw [him]
+  · rw [im_sq_half_add _ hA0.ne']
     exact div_pos (mul_pos ((hR z hz).integral_re_pos hℓ hk hM hM0 hz)
       ((hR z hz).integral_im_pos hℓ hk hk0)) (by positivity)
   · have h1 : F z = ∫ x in 0..ℓ, (k x : ℂ) * r x := by
@@ -415,7 +416,7 @@ theorem exists_floquetMap (hℓ : 0 < ℓ) (hk : Continuous k) (hM : Continuous 
   · have h1 := ((hF0.div_const (A : ℂ)).const_add (1 / 2)).pow 2
     convert h1 using 2
     norm_num
-  · simp only [him]
+  · simp only [im_sq_half_add _ hA0.ne']
     have h1 := (((continuous_re.tendsto _).comp hF0).const_mul 2).const_add A
     have h2 := (h1.mul hF1).div_const (A ^ 2)
     have e : (A + 2 * (0 : ℂ).re) * (∫ x in 0..ℓ, M x) / A ^ 2 = (∫ x in 0..ℓ, M x) / A := by

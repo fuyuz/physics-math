@@ -453,7 +453,7 @@ theorem exists_distortion_le_of_isMinimizer (hκ : 0 < κ) (hb : 0 < b) :
   set C := 4 * π * (2 * R + (|x₁| + |δ₁|)) with hC
   obtain ⟨N₀, hN₀⟩ := exists_nat_gt (2 * C / g)
   refine ⟨g / 4, by positivity, N₀, fun N _ hN hle w hw => ?_⟩
-  obtain ⟨x, δ, rfl⟩ := eq_alternating_of_isMinimizer hN hκ hb hw
+  obtain ⟨x, δ, rfl⟩ := eq_alternating_of_isMinimizer hN hκ hb.ne' hw
   refine ⟨x, δ, rfl, ?_⟩
   by_contra hcon
   rw [not_le] at hcon

@@ -165,6 +165,22 @@ noncomputable def nonHermitianPropagator (K : Op H) (t : ℝ) : Op H :=
   exp (t • (-Complex.I • K))
 
 omit [FiniteDimensional ℂ H] in
+/-- **A uniform loss factors out**: `K - iκ` evolves like `K`, damped with `e^{-κt}`. -/
+theorem nonHermitianPropagator_sub_loss (K : Op H) (κ t : ℝ) :
+    nonHermitianPropagator (K - (Complex.I * κ) • 1) t
+      = Real.exp (-κ * t) • nonHermitianPropagator K t := by
+  have e : t • (-Complex.I • (K - (Complex.I * κ) • 1))
+      = t • (-Complex.I • K) + algebraMap ℝ (Op H) (-κ * t) := by
+    have e2 : -Complex.I • (Complex.I * (κ : ℂ)) • (1 : Op H) = (κ : ℂ) • 1 := by
+      rw [smul_smul, ← mul_assoc, neg_mul, Complex.I_mul_I, neg_neg, one_mul]
+    rw [smul_sub, e2, smul_sub, Algebra.algebraMap_eq_smul_one, Complex.coe_smul]
+    module
+  let : NormedAlgebra ℚ (Op H) := NormedAlgebra.restrictScalars ℚ ℂ _
+  rw [nonHermitianPropagator, nonHermitianPropagator, e,
+    exp_add_of_commute (Algebra.commutes _ _).symm, ← algebraMap_exp_comm, ← Real.exp_eq_exp_ℝ,
+    ← Algebra.commutes, Algebra.algebraMap_eq_smul_one, smul_mul_assoc, one_mul]
+
+omit [FiniteDimensional ℂ H] in
 theorem hasDerivAt_nonHermitianPropagator_mul (K X : Op H) (t : ℝ) :
     HasDerivAt (fun s => nonHermitianPropagator K s * X * star (nonHermitianPropagator K s))
       (-Complex.I • (K * (nonHermitianPropagator K t * X * star (nonHermitianPropagator K t))
