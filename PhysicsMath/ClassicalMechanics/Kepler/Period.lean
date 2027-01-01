@@ -1,7 +1,6 @@
 module
 
 public import Mathlib.Analysis.Calculus.ContDiff.RCLike
-public import Mathlib.Analysis.ODE.ExistUnique
 public import Mathlib.Analysis.SpecialFunctions.Complex.Arg
 public import PhysicsMath.ClassicalMechanics.Kepler.EllipticMotion
 public import PhysicsMath.Mathematics.AutonomousUniqueness
@@ -9,8 +8,8 @@ public import PhysicsMath.Mathematics.AutonomousUniqueness
 /-!
 # Every bound orbit is elliptic: Kepler's third law
 
-A motion in the potential `-k/‖x‖` with `k > 0`, negative energy and nonzero angular momentum is, on
-every open interval of times, one of the elliptic motions of `Kepler/EllipticMotion.lean`: the
+A motion in the potential `-k/‖x‖` with negative energy (which needs `k > 0`) and nonzero angular
+momentum is, on every open interval of times, one of the elliptic motions of `Kepler/EllipticMotion.lean`: the
 position and velocity at one time determine `e`, `P`, `Q` and the time of periapsis, and solutions
 of `m x'' = -k x/‖x‖³` are determined by their position and velocity at one time.
 
@@ -27,7 +26,6 @@ they are not covered. Orbits of nonnegative energy are not parametrized here.
 The system itself is an input: a particle of mass `m` in the potential `-k/‖x‖`.
 
 ## Main results
-- `eqOn_of_hasDerivAt`: uniqueness of solutions of a `C¹` differential equation
 - `exists_eqOn_ellipsePosition`: every bound orbit is an elliptic motion
 - `periodic_of_isStationary`, `eq_int_mul_period`: the period of a bound motion
 
@@ -43,16 +41,6 @@ open scoped InnerProductSpace Topology
 namespace PhysicsMath.ClassicalMechanics.Kepler
 
 open Newtonian Lagrangian
-
-/-- Two solutions of `y' = f(y)` with a `C¹` vector field `f` on an open set, during an open
-interval of times, that agree at one time agree at all times. -/
-theorem eqOn_of_hasDerivAt {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {f : F → F}
-    {U : Set F} (hU : IsOpen U) (hf : ContDiffOn ℝ 1 f U) {y z : ℝ → F} {s : Set ℝ}
-    (hs : IsOpen s) (hs' : IsPreconnected s)
-    (hy : ∀ t ∈ s, y t ∈ U ∧ HasDerivAt y (f (y t)) t)
-    (hz : ∀ t ∈ s, z t ∈ U ∧ HasDerivAt z (f (z t)) t) {t₀ : ℝ} (h₀ : t₀ ∈ s)
-    (h : y t₀ = z t₀) : EqOn y z s := by
-  exact Mathematics.eqOn_of_hasDerivAt_contDiffOn hU hf hs hs' hy hz h₀ h
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
@@ -216,12 +204,14 @@ private theorem velocity_components {m k a b e ω cs sn α β γ δ D r : ℝ} {
 
 /-- **Matching an ellipse to initial conditions**: a state of negative energy with nonzero angular
 momentum is the state of an elliptic motion at the time `t₁`. -/
-theorem exists_ellipse_state {m k : ℝ} (hm : 0 < m) (hk : 0 < k) {x v : E} (hx : x ≠ 0)
+theorem exists_ellipse_state {m k : ℝ} (hm : 0 < m) {x v : E}
     (hE : energy m k x v < 0) (hℓ : angularMomentumNorm m x v ≠ 0) (t₁ : ℝ) :
     ∃ (e ω t₀ : ℝ) (P Q : E), IsEllipseData (k / (-2 * energy m k x v)) e ω P Q
       ∧ ω ^ 2 * (k / (-2 * energy m k x v)) ^ 3 = k / m
       ∧ ellipsePosition (k / (-2 * energy m k x v)) e ω t₀ P Q t₁ = x
       ∧ ellipseVelocity (k / (-2 * energy m k x v)) e ω t₀ P Q t₁ = v := by
+  have hk := pos_of_energy_neg hm hE
+  have hx := ne_zero_of_energy_neg hm hE
   set a := k / (-2 * energy m k x v) with ha
   set ev := eccentricityVector m k x v with hev
   set e := ‖ev‖ with he
@@ -229,7 +219,7 @@ theorem exists_ellipse_state {m k : ℝ} (hm : 0 < m) (hk : 0 < k) {x v : E} (hx
   have hD : 0 < D := by
     refine (arealSq_nonneg x v).lt_of_ne fun h => hℓ ?_
     rw [angularMomentumNorm, ← h, sqrt_zero, mul_zero]
-  have he1 : e < 1 := norm_eccentricityVector_lt_one hm hk.ne' hx hE hℓ
+  have he1 : e < 1 := norm_eccentricityVector_lt_one hm hE hℓ
   have he0 : 0 ≤ e := norm_nonneg _
   have ha0 : 0 < a := div_pos hk (by linarith)
   have hr : 0 < ‖x‖ := norm_pos_iff.2 hx
@@ -340,7 +330,7 @@ variable [CompleteSpace E] {m k : ℝ} {hm : 0 < m} {x : ℝ → E} {s : Set ℝ
 /-- **Every bound orbit is elliptic**: a stationary path with negative energy and nonzero angular
 momentum at one time `t₁` of an open interval `s` agrees on `s` with an elliptic motion with the
 semi-major axis `a = k/(-2 E)` and `ω² a³ = k/m`. -/
-theorem exists_eqOn_ellipsePosition (hk : 0 < k)
+theorem exists_eqOn_ellipsePosition
     (hx : IsStationaryOn (keplerLagrangian E m k hm) s x) (hs : IsPreconnected s) (h₁ : t₁ ∈ s)
     (hE : energy m k (x t₁) (deriv x t₁) < 0)
     (hℓ : angularMomentumNorm m (x t₁) (deriv x t₁) ≠ 0) :
@@ -350,10 +340,10 @@ theorem exists_eqOn_ellipsePosition (hk : 0 < k)
       ∧ EqOn x (ellipsePosition (k / (-2 * energy m k (x t₁) (deriv x t₁))) e ω t₀ P Q) s := by
   set a := k / (-2 * energy m k (x t₁) (deriv x t₁)) with ha
   obtain ⟨e, ω, t₀, P, Q, hdata, h3, hpos, hvel⟩ :=
-    exists_ellipse_state hm hk (newton_kepler hx h₁).1 hE hℓ t₁
+    exists_ellipse_state hm hE hℓ t₁
   rw [← ha] at hdata h3 hpos hvel
   refine ⟨e, ω, t₀, P, Q, hdata, h3, ?_⟩
-  have h := eqOn_of_hasDerivAt (U := {y : E × E | y.1 ≠ 0})
+  have h := Mathematics.eqOn_of_hasDerivAt_contDiffOn (U := {y : E × E | y.1 ≠ 0})
     (f := fun y => (y.2, -((k / m) / ‖y.1‖ ^ 3) • y.1))
     (isOpen_ne.preimage continuous_fst) (contDiffOn_inverseSquare (k / m))
     (y := fun t => (x t, deriv x t))
@@ -369,13 +359,14 @@ theorem exists_eqOn_ellipsePosition (hk : 0 < k)
 
 /-- **Kepler's third law** for every bound motion: a motion for all times with negative energy `E`
 and nonzero angular momentum has the period `T = 2π √(m a³/k)` with `a = k/(-2 E)`. -/
-theorem periodic_of_isStationary (hk : 0 < k) (hx : IsStationary (keplerLagrangian E m k hm) x)
+theorem periodic_of_isStationary (hx : IsStationary (keplerLagrangian E m k hm) x)
     (hE : energy m k (x t₁) (deriv x t₁) < 0)
     (hℓ : angularMomentumNorm m (x t₁) (deriv x t₁) ≠ 0) :
     Function.Periodic x
       (2 * π * √(m * (k / (-2 * energy m k (x t₁) (deriv x t₁))) ^ 3 / k)) := by
+  have hk := pos_of_energy_neg hm hE
   set a := k / (-2 * energy m k (x t₁) (deriv x t₁)) with ha
-  obtain ⟨e, ω, t₀, P, Q, hdata, h3, heq⟩ := exists_eqOn_ellipsePosition hk
+  obtain ⟨e, ω, t₀, P, Q, hdata, h3, heq⟩ := exists_eqOn_ellipsePosition
     (isStationary_iff_isStationaryOn_univ.1 hx) isPreconnected_univ (mem_univ t₁) hE hℓ
   rw [← ha] at hdata h3 heq
   have hxeq : x = ellipsePosition a e ω t₀ P Q := funext fun t => heq (mem_univ t)
@@ -396,12 +387,13 @@ theorem periodic_of_isStationary (hk : 0 < k) (hx : IsStationary (keplerLagrangi
 
 /-- The period of `periodic_of_isStationary` is the smallest one: every period of a bound motion is
 an integer multiple of `2π √(m a³/k)`. -/
-theorem eq_int_mul_period (hk : 0 < k) (hx : IsStationary (keplerLagrangian E m k hm) x)
+theorem eq_int_mul_period (hx : IsStationary (keplerLagrangian E m k hm) x)
     (hE : energy m k (x t₁) (deriv x t₁) < 0)
     (hℓ : angularMomentumNorm m (x t₁) (deriv x t₁) ≠ 0) {τ : ℝ} (hτ : Function.Periodic x τ) :
     ∃ n : ℤ, τ = n * (2 * π * √(m * (k / (-2 * energy m k (x t₁) (deriv x t₁))) ^ 3 / k)) := by
+  have hk := pos_of_energy_neg hm hE
   set a := k / (-2 * energy m k (x t₁) (deriv x t₁)) with ha
-  obtain ⟨e, ω, t₀, P, Q, hdata, h3, heq⟩ := exists_eqOn_ellipsePosition hk
+  obtain ⟨e, ω, t₀, P, Q, hdata, h3, heq⟩ := exists_eqOn_ellipsePosition
     (isStationary_iff_isStationaryOn_univ.1 hx) isPreconnected_univ (mem_univ t₁) hE hℓ
   rw [← ha] at hdata h3 heq
   have hxeq : x = ellipsePosition a e ω t₀ P Q := funext fun t => heq (mem_univ t)

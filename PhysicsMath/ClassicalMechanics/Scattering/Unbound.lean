@@ -359,7 +359,7 @@ theorem exists_eqOn_hyperbolicPosition (hk : k ≠ 0)
     exists_hyperbola_state hm hk (newton_kepler hx h₁).1 hE hℓ t₁
   rw [← ha, ← hσ] at hdata h3 hpos hvel
   refine ⟨e, ω, t₀, P, Q, hdata, h3, ?_⟩
-  have h := eqOn_of_hasDerivAt (U := {y : E × E | y.1 ≠ 0})
+  have h := Mathematics.eqOn_of_hasDerivAt_contDiffOn (U := {y : E × E | y.1 ≠ 0})
     (f := fun y => (y.2, -((k / m) / ‖y.1‖ ^ 3) • y.1))
     (isOpen_ne.preimage continuous_fst) (contDiffOn_inverseSquare (k / m))
     (y := fun t => (x t, deriv x t))
