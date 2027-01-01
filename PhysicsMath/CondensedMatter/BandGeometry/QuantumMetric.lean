@@ -32,6 +32,10 @@ None beyond the description of the system: the family `P(k)` is an input.
 - `isLittleO_distance`: `tr P(k) - tr (P(k) P(k+q)) = Σ g_ij q_i q_j + o(|q|²)`
 - `isLittleO_overlap`: the same for one state `u`
 
+The metric is measured by the absorption of light (`OpticalMoments.lean`), bounds the gap of a band
+with a Chern number (`GapBound.lean`) and gives pairs of electrons in a flat band their mass
+(`FlatBandPairs/PairMass.lean`).
+
 ## References
 - J. P. Provost, G. Vallee, *Riemannian structure on manifolds of quantum states*, Commun. Math.
   Phys. **76**, 289 (1980)
