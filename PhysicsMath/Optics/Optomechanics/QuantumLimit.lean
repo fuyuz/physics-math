@@ -46,6 +46,11 @@ Detuned light, losses of the light before detection, thermal noise of the mirror
 
 ## References
 - C. M. Caves, *Quantum-mechanical noise in an interferometer*, Phys. Rev. D 23, 1693 (1981)
+- H. J. Kimble, Y. Levin, A. B. Matsko, K. S. Thorne, S. P. Vyatchanin, *Conversion of conventional
+  gravitational-wave interferometers into quantum nondemolition interferometers by modifying their
+  input and/or output optics*, Phys. Rev. D 65, 022002 (2001)
+- C. Fabre, M. Pinard, S. Bourzeix, A. Heidmann, E. Giacobino, S. Reynaud, *Quantum-noise reduction
+  using a cavity with a movable mirror*, Phys. Rev. A 49, 1337 (1994)
 - M. Aspelmeyer, T. J. Kippenberg, F. Marquardt, *Cavity optomechanics*, Rev. Mod. Phys. 86, 1391
   (2014)
 -/

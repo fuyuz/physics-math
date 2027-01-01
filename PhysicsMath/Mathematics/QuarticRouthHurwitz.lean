@@ -14,6 +14,10 @@ two real quadratics. Pure algebra; no physical assumption is used.
 ## Main results
 - `exists_quadratic_factors_of_quartic`: a real quartic is a product of two real quadratics
 - `forall_re_neg_of_quartic_iff`
+
+## References
+- A. Hurwitz, *Ueber die Bedingungen, unter welchen eine Gleichung nur Wurzeln mit negativen reellen
+  Theilen besitzt*, Math. Ann. 46, 273 (1895)
 -/
 
 @[expose] public section

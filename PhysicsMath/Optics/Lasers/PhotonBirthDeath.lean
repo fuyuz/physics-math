@@ -33,7 +33,8 @@ input that describes the model. `A ≥ 0`, `C > 0`, `s > 0`.
 
 ## Not covered
 The quantum master equation of the field, of which this is the equation for the diagonal elements;
-the time dependence of the distribution.
+the time dependence of the distribution (for the mean with linear rates see
+`Mathematics/LinearBirthDeath.lean`).
 
 ## References
 - M. O. Scully, W. E. Lamb, *Quantum Theory of an Optical Maser. I. General Theory*, Phys. Rev.

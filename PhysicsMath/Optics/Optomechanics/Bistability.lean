@@ -28,6 +28,8 @@ Those of `RadiationPressure.lean`.
   window of powers, two at the drive of the fold `u₁`
 
 ## References
+- A. Dorsel, J. D. McCullen, P. Meystre, E. Vignes, H. Walther, *Optical bistability and mirror
+  confinement induced by radiation pressure*, Phys. Rev. Lett. 51, 1550 (1983)
 - M. Aspelmeyer, T. J. Kippenberg, F. Marquardt, *Cavity optomechanics*, Rev. Mod. Phys. 86, 1391
   (2014)
 -/

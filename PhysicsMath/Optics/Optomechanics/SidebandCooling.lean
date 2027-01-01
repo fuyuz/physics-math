@@ -72,7 +72,7 @@ theorem forceSpectrum_sub (g2 κ δ Ω : ℝ) :
 
 variable {Am Ap Γ nb : ℝ}
 
-/-- The rate of `n → n+1` of the mirror: `(A₊ + Γ n̄)(n+1)`. -/
+/-- The rate `A (n+1)` of the jump `n → n+1`; for the mirror `A = A₊ + Γ n̄`. -/
 def ladderRate (A : ℝ) (n : ℕ) : ℝ := A * (n + 1)
 
 /-- The mean number of quanta `(A₊ + Γ n̄)/(A₋ - A₊ + Γ)` of the stationary state. -/

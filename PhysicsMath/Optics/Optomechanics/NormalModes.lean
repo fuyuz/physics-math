@@ -41,6 +41,8 @@ the equations of Heisenberg for the moments `⟨a†a⟩`, `⟨b†b⟩`, `⟨a 
 The quantum noise of the losses, and the corrections to the rotating wave approximation.
 
 ## References
+- J. M. Dobrindt, I. Wilson-Rae, T. J. Kippenberg, *Parametric normal-mode splitting in cavity
+  optomechanics*, Phys. Rev. Lett. 101, 263602 (2008)
 - M. Aspelmeyer, T. J. Kippenberg, F. Marquardt, *Cavity optomechanics*, Rev. Mod. Phys. 86, 1391
   (2014)
 -/
