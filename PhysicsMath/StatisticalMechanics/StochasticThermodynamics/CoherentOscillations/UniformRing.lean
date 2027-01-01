@@ -159,8 +159,8 @@ theorem isSlowestMode_uniform :
     have hk : k ≠ 0 := fun hk => hmu (by
       rw [hk, ZMod.val_zero]
       apply Complex.ext <;> simp [waveExponent])
-    exact neg_le_neg (mul_le_mul_of_nonneg_left (sub_le_sub_left (Mathematics.cos_two_pi_mul_val_le hk) 1)
-      (add_pos ha hb).le)
+    exact neg_le_neg (mul_le_mul_of_nonneg_left
+      (sub_le_sub_left (Mathematics.cos_two_pi_mul_val_le hk) 1) (add_pos ha hb).le)
 
 /-- **The entropy production of a uniform ring**: `σ = (a - b) log (a / b)`. -/
 theorem entropyRate_uniform : (uniform hN ha hb).entropyRate = (a - b) * log (a / b) := by

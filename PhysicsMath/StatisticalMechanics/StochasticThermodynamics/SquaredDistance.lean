@@ -105,7 +105,8 @@ private theorem sum_mul_masterRHS (hπ : ∀ i, π i ≠ 0) (hst : IsStationaryD
     rw [h]
     exact Finset.sum_eq_zero fun j _ => by rw [hst j, mul_zero]
   have h3 : ∑ i, ∑ j, flux r π i j * (2 * g i * (g j - g i))
-      = (∑ i, ∑ j, flux r π i j * (g j ^ 2 - g i ^ 2)) - ∑ i, ∑ j, flux r π i j * (g i - g j) ^ 2 := by
+      = (∑ i, ∑ j, flux r π i j * (g j ^ 2 - g i ^ 2))
+        - ∑ i, ∑ j, flux r π i j * (g i - g j) ^ 2 := by
     rw [← Finset.sum_sub_distrib]
     refine Finset.sum_congr rfl fun i _ => ?_
     rw [← Finset.sum_sub_distrib]

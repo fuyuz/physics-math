@@ -370,7 +370,7 @@ theorem cloakMaterial_axis (hr : 0 < r) :
 
 /-- **A plane wave in a medium with the values of the cloak** at the radius `r`, running across the
 radius with `E` along it. Its wave number is `q = ω √(ε_r μ_t)`, so its phase velocity is
-`1/√(ε_r μ_t)`. -/
+`1/√(ε_r μ_t)`. The cloak occupies `a < r < b`; the formulas hold for every `r > 0`. -/
 theorem solvesMaterial_cloak_wave (ha : 0 < a) (hab : a < b) (hr : 0 < r) (hω : ω ≠ 0) :
     let M := cloakMaterial a b ![r, 0, 0]
     let q := ω * √(cloakRadial a b r * (b / (b - a)))

@@ -117,8 +117,10 @@ theorem integral_resetDensity_mul_generator (α D : ℝ) {φ : ℝ → ℝ}
     integral_Ioi_exp_mul_sub α hd1 hd2 hcψ'' hsψ hsψ' hsψ''
   have hleft : ∫ y in Iic 0, exp (α * y) * F y = ψ' 0 - α * ψ 0 := by
     have h := integral_Ioi_exp_mul_sub α (ψ := fun y => ψ (-y)) (ψ' := fun y => -ψ' (-y))
-      (ψ'' := fun y => ψ'' (-y)) (fun y => ((hd1 (-y)).comp y (hasDerivAt_neg y)).congr_deriv (mul_neg_one _))
-      (fun y => (((hd2 (-y)).comp y (hasDerivAt_neg y)).fun_neg).congr_deriv (by ring)) (hcψ''.comp continuous_neg)
+      (ψ'' := fun y => ψ'' (-y))
+      (fun y => ((hd1 (-y)).comp y (hasDerivAt_neg y)).congr_deriv (mul_neg_one _))
+      (fun y => (((hd2 (-y)).comp y (hasDerivAt_neg y)).fun_neg).congr_deriv (by ring))
+      (hcψ''.comp continuous_neg)
       (hsψ.comp_homeomorph (Homeomorph.neg ℝ)) (hsψ'.comp_homeomorph (Homeomorph.neg ℝ)).neg
       (hsψ''.comp_homeomorph (Homeomorph.neg ℝ))
     rw [neg_zero, neg_neg] at h

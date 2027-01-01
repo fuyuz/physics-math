@@ -92,7 +92,8 @@ theorem tendsto_of_solvesMasterEquation (hr : IsRateMatrix r) (hirr : IsIrreduci
       (fun t ht => (hgd t (interior_subset ht)).mono interior_subset)
       fun t ht => ?_
     have h := hle (w t) (hsum t (interior_subset ht))
-    exact mul_nonpos_of_nonpos_of_nonneg (by simp only [hV, sqDistance, hw] at h ⊢; linarith) (Real.exp_pos _).le
+    exact mul_nonpos_of_nonpos_of_nonneg
+      (by simp only [hV, sqDistance, hw] at h ⊢; linarith) (Real.exp_pos _).le
   have hbound : ∀ t, 0 ≤ t → w t i ^ 2 ≤ π i * (g 0 * Real.exp (-(m * t))) := fun t ht => by
     have h2 : w t i ^ 2 / π i ≤ V t :=
       Finset.single_le_sum (f := fun j => w t j ^ 2 / π j)
