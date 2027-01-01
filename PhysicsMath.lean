@@ -1210,6 +1210,7 @@ public import PhysicsMath.Mathematics.CurveDerivatives
 public import PhysicsMath.Mathematics.CycleAverage
 public import PhysicsMath.Mathematics.CycleSteps
 public import PhysicsMath.Mathematics.CyclicArgumentSum
+public import PhysicsMath.Mathematics.CyclicCosine
 public import PhysicsMath.Mathematics.CyclicSums
 public import PhysicsMath.Mathematics.CyclicTridiagonal
 public import PhysicsMath.Mathematics.CyclicWave
@@ -1280,11 +1281,10 @@ public import PhysicsMath.Mathematics.ExponentialBounds
 public import PhysicsMath.Mathematics.ExponentialCoulomb
 public import PhysicsMath.Mathematics.ExponentialDecay
 public import PhysicsMath.Mathematics.ExponentialDecayFourier
+public import PhysicsMath.Mathematics.ExponentialDistribution
 public import PhysicsMath.Mathematics.ExponentialHalfLine
 public import PhysicsMath.Mathematics.ExponentialIntegral
 public import PhysicsMath.Mathematics.ExponentialIntegralLog
-public import PhysicsMath.Mathematics.ExponentialLaw
-public import PhysicsMath.Mathematics.ExponentialMinimum
 public import PhysicsMath.Mathematics.ExponentialMoments
 public import PhysicsMath.Mathematics.ExponentialMomentsVanishing
 public import PhysicsMath.Mathematics.ExponentialOrbit
@@ -1794,6 +1794,7 @@ public import PhysicsMath.Mathematics.SectorMinimum
 public import PhysicsMath.Mathematics.SectorTrace
 public import PhysicsMath.Mathematics.SecularZeros
 public import PhysicsMath.Mathematics.SegmentAverage
+public import PhysicsMath.Mathematics.SegmentParametricDeriv
 public import PhysicsMath.Mathematics.SemicircleIntegral
 public import PhysicsMath.Mathematics.SemicircleTransform
 public import PhysicsMath.Mathematics.SeriesIntegral
