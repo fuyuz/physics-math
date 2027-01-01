@@ -36,6 +36,8 @@ The logarithmic behaviour of `δ` near the photon sphere (only `δ → ∞` is p
 - R. M. Wald, *General Relativity*, §6.3
 - F. W. Dyson, A. S. Eddington, C. Davidson, *A determination of the deflection of light by the
   sun's gravitational field*, Phil. Trans. R. Soc. Lond. A 220, 291 (1920)
+- A. Prša et al., *Nominal values for selected solar and planetary quantities: IAU 2015
+  Resolution B3*, Astron. J. 152, 41 (2016): the radius of the sun and `G M`, which gives `r_s`
 -/
 
 @[expose] public section
