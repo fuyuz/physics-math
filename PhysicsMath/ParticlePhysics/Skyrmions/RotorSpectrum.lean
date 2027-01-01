@@ -36,8 +36,8 @@ number of colours).
 
 ## Not covered
 The other eigenfunctions of each level and the completeness of the spectrum. That the derivatives
-along the two frames of `S³` are the operators of spin and of isospin is how they are read here; what
-is proved is that their sums of squares are equal.
+along the two frames of `S³` are the operators of spin and of isospin is how they are read here;
+what is proved is that their sums of squares are equal.
 
 ## References
 - D. Finkelstein, J. Rubinstein, *Connection between spin, statistics, and kinks*,

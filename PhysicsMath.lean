@@ -1199,6 +1199,7 @@ public import PhysicsMath.Mathematics.ConicCaratheodory
 public import PhysicsMath.Mathematics.ConjugateLinearDeterminant
 public import PhysicsMath.Mathematics.ConjugationFlow
 public import PhysicsMath.Mathematics.ConjugationProduct
+public import PhysicsMath.Mathematics.ConservationLaw
 public import PhysicsMath.Mathematics.ConstantCoefficient
 public import PhysicsMath.Mathematics.ConstantOfDerivZero
 public import PhysicsMath.Mathematics.ConstantOnClosedInterval
@@ -1473,6 +1474,7 @@ public import PhysicsMath.Mathematics.IntervalMeasure
 public import PhysicsMath.Mathematics.InverseBranch
 public import PhysicsMath.Mathematics.InverseCorrelation
 public import PhysicsMath.Mathematics.InverseCubeIntegrals
+public import PhysicsMath.Mathematics.InverseDistance
 public import PhysicsMath.Mathematics.InverseDistanceExpansion
 public import PhysicsMath.Mathematics.InverseOnOpen
 public import PhysicsMath.Mathematics.InverseRadiusDerivatives
@@ -1767,6 +1769,7 @@ public import PhysicsMath.Mathematics.QuasimonotoneComparison
 public import PhysicsMath.Mathematics.QuaternionicStructure
 public import PhysicsMath.Mathematics.RadialBallIntegrals
 public import PhysicsMath.Mathematics.RadialDerivative
+public import PhysicsMath.Mathematics.RadialDirection
 public import PhysicsMath.Mathematics.RadialFunctions
 public import PhysicsMath.Mathematics.RadialInitialValue
 public import PhysicsMath.Mathematics.RadialIntegralFour
