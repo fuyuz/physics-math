@@ -28,7 +28,7 @@ band, and the general bound for the continuum is not proved (`GapBound.lean` tre
 orbitals).
 
 ## References
-- Y. Onishi, L. Fu, Phys. Rev. X **14**, 011052 (2024)
+- Y. Onishi, L. Fu, *Fundamental bound on topological gap*, Phys. Rev. X **14**, 011052 (2024)
 -/
 
 @[expose] public section

@@ -29,8 +29,10 @@ Those of `ProjectedOperators.lean`, with a vacuum.
 - `inner_pairCorrelation`: **the correlation of the pairs**
 
 ## References
-- J. Herzog-Arbeitman, A. Chew, K.-E. Huhtinen, P. Törmä, B. A. Bernevig, arXiv:2209.00007
-- M. Tovmasyan, S. Peotta, P. Törmä, S. D. Huber, Phys. Rev. B **94**, 245149 (2016)
+- J. Herzog-Arbeitman, A. Chew, K.-E. Huhtinen, P. Törmä, B. A. Bernevig, *Many-body
+  superconductivity in topological flat bands*, arXiv:2209.00007 (2022)
+- M. Tovmasyan, S. Peotta, P. Törmä, S. D. Huber, *Effective theory and emergent SU(2) symmetry in
+  the flat bands of attractive Hubbard models*, Phys. Rev. B **94**, 245149 (2016)
 -/
 
 @[expose] public section

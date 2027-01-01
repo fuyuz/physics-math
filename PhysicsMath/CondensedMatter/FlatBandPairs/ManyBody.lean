@@ -34,9 +34,12 @@ everywhere. The Hamiltonian is an input.
 Whether the ground states are unique; bands of a finite width; sites that are not equally filled.
 
 ## References
-- M. Tovmasyan, S. Peotta, P. Törmä, S. D. Huber, Phys. Rev. B **94**, 245149 (2016)
-- J. Herzog-Arbeitman, A. Chew, K.-E. Huhtinen, P. Törmä, B. A. Bernevig, arXiv:2209.00007
-- S. Peotta, P. Törmä, Nat. Commun. **6**, 8944 (2015)
+- M. Tovmasyan, S. Peotta, P. Törmä, S. D. Huber, *Effective theory and emergent SU(2) symmetry in
+  the flat bands of attractive Hubbard models*, Phys. Rev. B **94**, 245149 (2016)
+- J. Herzog-Arbeitman, A. Chew, K.-E. Huhtinen, P. Törmä, B. A. Bernevig, *Many-body
+  superconductivity in topological flat bands*, arXiv:2209.00007 (2022)
+- S. Peotta, P. Törmä, *Superfluidity in topologically nontrivial flat bands*, Nat. Commun. **6**,
+  8944 (2015)
 -/
 
 @[expose] public section

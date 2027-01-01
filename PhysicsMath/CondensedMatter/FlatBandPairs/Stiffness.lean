@@ -33,7 +33,8 @@ The relation of the stiffness to the transition temperature; degenerate ground s
 `E(φ)` is not twice differentiable.
 
 ## References
-- T. Hazra, N. Verma, M. Randeria, Phys. Rev. X **9**, 031049 (2019)
+- T. Hazra, N. Verma, M. Randeria, *Bounds on the superconducting transition temperature:
+  applications to twisted bilayer graphene and cold atoms*, Phys. Rev. X **9**, 031049 (2019)
 -/
 
 @[expose] public section

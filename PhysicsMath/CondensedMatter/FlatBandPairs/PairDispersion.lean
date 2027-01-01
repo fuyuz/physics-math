@@ -40,8 +40,10 @@ Those of `TwoBody.lean`; time-reversal symmetry of the bands; equal filling of t
 The other eigenvalues of `h(q)`; interactions that differ from orbital to orbital.
 
 ## References
-- P. Törmä, L. Liang, S. Peotta, Phys. Rev. B **98**, 220511 (2018)
-- J. Herzog-Arbeitman, A. Chew, K.-E. Huhtinen, P. Törmä, B. A. Bernevig, arXiv:2209.00007
+- P. Törmä, L. Liang, S. Peotta, *Quantum metric and effective mass of a two-body bound state in a
+  flat band*, Phys. Rev. B **98**, 220511 (2018)
+- J. Herzog-Arbeitman, A. Chew, K.-E. Huhtinen, P. Törmä, B. A. Bernevig, *Many-body
+  superconductivity in topological flat bands*, arXiv:2209.00007 (2022)
 -/
 
 @[expose] public section

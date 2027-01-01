@@ -34,9 +34,12 @@ orbitals at the sampled momenta.
 - `isLittleO_energy_of_symmetric`: **the case of equality**
 
 ## References
-- P. Törmä, L. Liang, S. Peotta, Phys. Rev. B **98**, 220511 (2018)
-- S. Peotta, P. Törmä, Nat. Commun. **6**, 8944 (2015)
-- P. Törmä, S. Peotta, B. A. Bernevig, Nat. Rev. Phys. **4**, 528 (2022)
+- P. Törmä, L. Liang, S. Peotta, *Quantum metric and effective mass of a two-body bound state in a
+  flat band*, Phys. Rev. B **98**, 220511 (2018)
+- S. Peotta, P. Törmä, *Superfluidity in topologically nontrivial flat bands*, Nat. Commun. **6**,
+  8944 (2015)
+- P. Törmä, S. Peotta, B. A. Bernevig, *Superconductivity, superfluidity and quantum geometry in
+  twisted multilayer systems*, Nat. Rev. Phys. **4**, 528 (2022)
 -/
 
 @[expose] public section

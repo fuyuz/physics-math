@@ -43,8 +43,9 @@ Disorder, interactions, the light field beyond the golden rule, and the Hall (an
 of the absorption.
 
 ## References
-- I. Souza, T. Wilkens, R. M. Martin, Phys. Rev. B **62**, 1666 (2000)
-- Y. Onishi, L. Fu, Phys. Rev. X **14**, 011052 (2024)
+- I. Souza, T. Wilkens, R. M. Martin, *Polarization and localization in insulators: generating
+  function approach*, Phys. Rev. B **62**, 1666 (2000)
+- Y. Onishi, L. Fu, *Fundamental bound on topological gap*, Phys. Rev. X **14**, 011052 (2024)
 -/
 
 @[expose] public section

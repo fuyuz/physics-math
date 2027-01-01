@@ -25,8 +25,9 @@ Those of `ChernInsulators/TwoBand.lean` and `GapBound.lean`.
 - `QiWuZhang.four_pi_mul_gap_le`
 
 ## References
-- X.-L. Qi, Y.-S. Wu, S.-C. Zhang, Phys. Rev. B **74**, 085308 (2006)
-- Y. Onishi, L. Fu, Phys. Rev. X **14**, 011052 (2024)
+- X.-L. Qi, Y.-S. Wu, S.-C. Zhang, *Topological quantization of the spin Hall effect in
+  two-dimensional paramagnetic semiconductors*, Phys. Rev. B **74**, 085308 (2006)
+- Y. Onishi, L. Fu, *Fundamental bound on topological gap*, Phys. Rev. X **14**, 011052 (2024)
 -/
 
 @[expose] public section

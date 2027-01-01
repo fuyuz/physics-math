@@ -28,7 +28,8 @@ a pair, and `[n̄_{i↑} - n̄_{i↓}, η†] = 0` at every site.
 - `commute_numberDiff_eta`: **`η†` commutes with `n̄_{i↑} - n̄_{i↓}`**
 
 ## References
-- M. Tovmasyan, S. Peotta, P. Törmä, S. D. Huber, Phys. Rev. B **94**, 245149 (2016)
+- M. Tovmasyan, S. Peotta, P. Törmä, S. D. Huber, *Effective theory and emergent SU(2) symmetry in
+  the flat bands of attractive Hubbard models*, Phys. Rev. B **94**, 245149 (2016)
 -/
 
 @[expose] public section

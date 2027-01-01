@@ -39,7 +39,8 @@ More than two electrons (`ManyBody.lean`), a finite width of the bands, interact
 different sites.
 
 ## References
-- P. Törmä, L. Liang, S. Peotta, Phys. Rev. B **98**, 220511 (2018)
+- P. Törmä, L. Liang, S. Peotta, *Quantum metric and effective mass of a two-body bound state in a
+  flat band*, Phys. Rev. B **98**, 220511 (2018)
 -/
 
 @[expose] public section
