@@ -14,6 +14,8 @@ differential equations for `A` and `B` with constant coefficients.
 **All these modes decay for `k ∉ {0, ±q}` iff `q² ≤ 1/3`**: the Eckhaus boundary of the equilibrium
 model, unchanged by the non-reciprocity `δ`. (The non-conserved real equation of Ginzburg and Landau
 has the same boundary, `StatisticalMechanics/SelfOrganization/AmplitudeEquations/Eckhaus.lean`.)
+The boundary is known from Zimmermann (1997) and quoted by Rana and Golestanian; the proof here is
+by the criterion of Routh and Hurwitz for the characteristic polynomial.
 
 ## Physical assumptions
 The equation of `TravellingStates.lean`, linearized around the wave.
@@ -36,6 +38,10 @@ behaviour beyond the instability.
   Proc. Natl. Acad. Sci. USA **117**, 19767 (2020)
 - S. Saha, J. Agudo-Canalejo, R. Golestanian, *Scalar active mixtures: the nonreciprocal
   Cahn–Hilliard model*, Phys. Rev. X **10**, 041009 (2020)
+- W. Zimmermann, *Stability of traveling waves for a conserved field*, Physica A **237**, 405
+  (1997)
+- N. Rana, R. Golestanian, *Disorder to order transition in 1D non-reciprocal Cahn–Hilliard model*,
+  arXiv:2510.11580 (2025)
 -/
 
 @[expose] public section
