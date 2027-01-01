@@ -18,8 +18,9 @@ again at infinite temperature `x = 1`. So a system that starts infinitely hot re
 rate `21`, every other one only with the rate `8`; and of two warm systems the hot enough one
 overtakes the other, although it starts farther away.
 
-This is a statement about a Markov process. It does not explain the observation of Mpemba and
-Osborne on water, which is disputed.
+This is a theorem about a Markov process (the mechanism of Lu and Raz; an experiment with a
+colloidal particle is that of Kumar and Bechhoefer). It does not explain the observation of Mpemba
+and Osborne on water, which is disputed (Burridge and Linden).
 
 ## Physical assumptions
 The master equation of a Markov jump process (`StochasticThermodynamics/Postulates.lean`). The
