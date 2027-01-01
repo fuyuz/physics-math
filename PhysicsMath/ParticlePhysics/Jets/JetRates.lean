@@ -46,6 +46,11 @@ in every order, is not proved.
 - T. Kinoshita, *Mass singularities of Feynman amplitudes*, J. Math. Phys. **3**, 650 (1962)
 - T. D. Lee, M. Nauenberg, *Degenerate systems and mass singularities*, Phys. Rev. **133**, B1549
   (1964)
+- W. Bartel et al. (JADE), *Experimental studies on multijet production in e⁺e⁻ annihilation at
+  PETRA energies*, Z. Phys. C **33**, 23 (1986)
+- G. Kramer, B. Lampe, *Jet cross sections in e⁺e⁻ annihilation*, Fortschr. Phys. **37**, 161
+  (1989)
+- R. D. Field, *Applications of Perturbative QCD* (1989), for the calculation with a massive gluon
 - R. K. Ellis, W. J. Stirling, B. R. Webber, *QCD and Collider Physics* (1996)
 -/
 

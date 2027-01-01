@@ -13,8 +13,8 @@ uniform in the triangle `xᵢ ≤ 1`, and the rate to final states with `(x₁, 
 
 `Γ₀ (C_F α_s/2π) ∫_S (x₁² + x₂²)/((1-x₁)(1-x₂)) dx₁ dx₂`, `α_s = g²/4π`, `C_F = 4/3`.
 
-For a gluon of spin zero, with the
-coupling `g'`, the distribution is `(C_F α'/4π) x₃²/((1-x₁)(1-x₂))`.
+For a gluon of spin zero, with the coupling `g'`, the distribution is
+`(C_F α'/4π) x₃²/((1-x₁)(1-x₂))`.
 
 ## Physical assumptions
 The golden rule (`DecaysAndCollisions/Postulates.lean`), the free Dirac equation, and the

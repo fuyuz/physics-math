@@ -32,6 +32,12 @@ Hadronization and higher orders.
 
 ## References
 - E. Farhi, *Quantum chromodynamics test for jets*, Phys. Rev. Lett. **39**, 1587 (1977)
+- A. De Rújula, J. Ellis, E. G. Floratos, M. K. Gaillard, *QCD predictions for hadronic final states
+  in e⁺e⁻ annihilation*, Nucl. Phys. B **138**, 387 (1978)
+- J. Ellis, I. Karliner, *Measuring the spin of the gluon in e⁺e⁻ annihilation*, Nucl. Phys. B
+  **148**, 141 (1979)
+- R. Brandelik et al. (TASSO), *Evidence for a spin-1 gluon in three-jet events*, Phys. Lett. B
+  **97**, 453 (1980)
 - R. K. Ellis, W. J. Stirling, B. R. Webber, *QCD and Collider Physics* (1996)
 -/
 

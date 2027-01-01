@@ -99,7 +99,7 @@ theorem regulatedPoles_nonneg {β : ℝ} (hβ : 0 ≤ β) {x : ℝ × ℝ} (hx :
   refine mul_le_mul_of_nonneg_left ?_ hβ
   nlinarith [mul_nonneg (show 0 ≤ 1 + β by linarith) (sub_nonneg.2 h4)]
 
-/-- In the region both poles are at a distance of at least `β` or so. -/
+/-- In the region both variables are smaller than one, so that the integrand has no pole there. -/
 theorem lt_one_of_mem_regulatedTriangle {β : ℝ} (hβ : 0 < β) {x : ℝ × ℝ}
     (hx : x ∈ regulatedTriangle β) : x.1 < 1 ∧ x.2 < 1 := by
   obtain ⟨h1, h2, h3, -⟩ := hx
