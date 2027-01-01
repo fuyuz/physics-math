@@ -7,11 +7,10 @@ public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.Coherent
 # The cost of a coherent clock
 
 A single cycle with arbitrary rates has an oscillating mode with the exponent `λ = -λ_R ± i λ_I`.
-It was conjectured that the entropy production obeys `σ ≥ λ_I² / λ_R` if `λ_I ≥ λ_R`. In terms of
-the number `𝒩 = λ_I / (2π λ_R)` of coherent periods, the entropy produced in one period is then at
-least `4π² 𝒩`. Here the conjectured inequality is proved for every number of states and for all
-rates, if the clock is coherent for at least one period: for a mode whose phase turns `W` times
-around the ring, `𝒩 ≥ W` is sufficient.
+In terms of the number `𝒩 = λ_I / (2π λ_R)` of coherent periods, the inequality `σ ≥ λ_I² / λ_R`
+means that the entropy produced in one period is at least `4π² 𝒩`. Here it is proved for every mode
+that is sufficiently coherent: if the phase of the mode turns `W` times around the ring, `𝒩 ≥ |W|`
+is sufficient. For modes that turn once, `𝒩 ≥ 1/(2π)` is sufficient (`DissipationCoherence.lean`).
 
 ## Physical assumptions
 The system is a Markov jump process on a single cycle with arbitrary positive rates, in its
@@ -25,9 +24,11 @@ stationary state.
 - `SingleCycle.sq_im_le_of_winding_le`: **`λ_I² ≤ λ_R σ` if `|W| ≤ 𝒩`**
 - `SingleCycle.coherentPeriods_le_entropyPerPeriod`: **`4π² 𝒩 ≤ ΔS` if `|W| ≤ 𝒩`**
 
-The result was not found in the literature in a search in January 2027. Open as of January 2027, as
-far as a search showed: the inequality for all modes with `λ_I ≥ λ_R`, that is for
-`𝒩 ≥ 1/(2π)`. For networks that are not a single cycle the conjecture is false (Shiraishi).
+The result was not found in the literature in a search in January 2027. For networks that are not a
+single cycle it can fail (Shiraishi).
+
+## Not covered
+Modes with `|W| ≥ 2` and `1/(2π) ≤ 𝒩 < |W|`. They are not the slowest mode (`Winding.lean`).
 
 ## References
 - L. Oberreiter, U. Seifert, A. C. Barato, *Universal minimal cost of coherent biochemical

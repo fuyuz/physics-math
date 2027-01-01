@@ -10,8 +10,8 @@ public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.Coherent
 
 For a single cycle with arbitrary rates, and without any condition on the coherence, the entropy
 `ΔS` produced in one period of the slowest mode is at least `4π² 𝒩 e^{-1/𝒩}`, where `𝒩` is the
-number of coherent periods. So the conjectured cost `4π² 𝒩` is right up to a factor that tends to
-`1` for a coherent clock. For `𝒩 ≥ 1` the factor can be left out.
+number of coherent periods. For `𝒩 ≥ 1/(2π)` the factor can be left out
+(`DissipationCoherence.lean`).
 
 ## Physical assumptions
 The system is a Markov jump process on a single cycle with arbitrary positive rates, in its
@@ -22,12 +22,9 @@ stationary state.
   `SingleCycle.coherentPeriods_mul_tan_le`: `2π 𝒩 tan (π/N) ≤ 1`
 - `SingleCycle.exp_mul_sq_im_le`: `σ ≥ e^{-2π|W| λ_R/λ_I} λ_I²/λ_R` for every mode
 - `SingleCycle.exp_mul_coherentPeriods_le`: **`ΔS ≥ 4π² 𝒩 e^{-1/𝒩}` for every single cycle**
-- `SingleCycle.cost_of_coherence`: **`ΔS ≥ 4π² 𝒩` for every single cycle with `𝒩 ≥ 1`**
 
-The last two results were not found in the literature in a search in January 2027. Open as of
-January 2027, as far as a search showed: `ΔS ≥ 4π² 𝒩` for `1/(2π) ≤ 𝒩 < 1`, which is the rest of the
-conjecture `σ ≥ λ_I²/λ_R` for `λ_I ≥ λ_R`. For networks that are not a single cycle the conjecture
-is false (Shiraishi).
+The last two results were not found in the literature in a search in January 2027. For networks that
+are not a single cycle the conjectured bound `σ ≥ λ_I²/λ_R` for `λ_I ≥ λ_R` is false (Shiraishi).
 
 ## References
 - L. Oberreiter, U. Seifert, A. C. Barato, *Universal minimal cost of coherent biochemical
@@ -90,18 +87,18 @@ theorem exp_mul_sq_im_le (h : IsRelaxationMode S.rates lam v) (him : 0 < lam.im)
     _ = Φ * (Real.exp (-lam.re / lam.im * Φ) * (-lam.re * S.entropyRate)) := by ring
 
 /-- A statement about the slowest mode may be proved for a positive frequency only. -/
-private theorem of_im_pos {P : ℂ → Prop} (hP : ∀ lam, P (starRingEnd ℂ lam) → P lam)
+theorem of_im_pos {P : ℂ → Prop} (hP : ∀ lam, P (starRingEnd ℂ lam) → P lam)
     (h : ∀ {lam : ℂ} {v : ZMod N → ℂ}, IsSlowestMode S.rates lam v → 0 < lam.im → P lam)
     (hv : IsSlowestMode S.rates lam v) (him : lam.im ≠ 0) : P lam := by
   rcases him.lt_or_gt with h1 | h1
   · exact hP _ (h hv.conj (by rw [Complex.conj_im]; exact neg_pos.2 h1))
   · exact h hv h1
 
-private theorem coherentPeriods_conj (lam : ℂ) :
+theorem coherentPeriods_conj (lam : ℂ) :
     coherentPeriods (starRingEnd ℂ lam) = coherentPeriods lam := by
   rw [coherentPeriods, coherentPeriods, Complex.conj_im, Complex.conj_re, abs_neg]
 
-private theorem entropyPerPeriod_conj (lam : ℂ) :
+theorem entropyPerPeriod_conj (lam : ℂ) :
     S.entropyPerPeriod (starRingEnd ℂ lam) = S.entropyPerPeriod lam := by
   rw [entropyPerPeriod, entropyPerPeriod, Complex.conj_im, abs_neg]
 
@@ -136,20 +133,5 @@ theorem exp_mul_coherentPeriods_le (h : IsSlowestMode S.rates lam v) (him : lam.
   convert h1 using 4
   rw [coherentPeriods, abs_of_pos him, inv_div]
   ring
-
-/-- **The cost of coherence.** If the slowest mode of a single cycle oscillates coherently for
-`𝒩 ≥ 1` periods, at least the entropy `4π² 𝒩` is produced in every period, for any number of
-states and arbitrary rates. -/
-theorem cost_of_coherence (h : IsSlowestMode S.rates lam v) (hc : 1 ≤ coherentPeriods lam) :
-    4 * Real.pi ^ 2 * coherentPeriods lam ≤ S.entropyPerPeriod lam := by
-  have him : lam.im ≠ 0 := fun h0 => by
-    rw [coherentPeriods, h0, abs_zero, zero_div] at hc
-    exact hc.not_gt one_pos
-  refine S.of_im_pos (P := fun lam => 1 ≤ coherentPeriods lam →
-    4 * Real.pi ^ 2 * coherentPeriods lam ≤ S.entropyPerPeriod lam)
-    (fun lam h1 => by rwa [coherentPeriods_conj, entropyPerPeriod_conj] at h1)
-    (fun {lam v} h him hc => ?_) h him hc
-  exact S.coherentPeriods_le_entropyPerPeriod h.toIsRelaxationMode him
-    (by rwa [S.abs_windingNumber_eq_one h him])
 
 end PhysicsMath.StatisticalMechanics.StochasticThermodynamics.CoherentOscillations.SingleCycle
