@@ -32,6 +32,7 @@ The dispersion `ω(k) - ω_p`, damping by pairs of excitations, screening of `F�
 
 ## References
 - L. D. Landau, *Oscillations in a Fermi liquid*, Sov. Phys. JETP **5**, 101 (1957)
+- V. P. Silin, *Theory of a degenerate electron liquid*, Sov. Phys. JETP **6**, 387 (1958)
 -/
 
 @[expose] public section

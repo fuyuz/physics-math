@@ -26,6 +26,7 @@ parameters. The dispersion relations for `F₀` and `F₁` are in `DispersionRel
 ## Main results
 - `isKineticSolution_planeWave_iff`
 - `IsCollisionlessMode.im_eq_zero`: stability of the equilibrium implies real frequencies
+- `im_eq_zero_of_isKineticSolution`: **no plane wave grows or decays**
 
 ## Not covered
 The initial value problem: solutions with `s` in `[-1, 1]` are singular (Case and van Kampen) and
@@ -67,14 +68,14 @@ theorem interaction_mul_const (F : ℝ → ℝ) (u : Space3 → ℂ) (e : ℂ) (
   simp only [interaction, sphereAverage, ← smul_mul_assoc]
   rw [integral_mul_const, smul_mul_assoc]
 
-/-- The plane wave `u(n) e^{i(kξ - ωt)}` solves the kinetic equation iff `u` obeys the equation of
-a mode with `s = ω/(k v_F)`. -/
+/-- The plane wave `u(n) e^{i(kξ - ωt)}`, `ω` complex, solves the kinetic equation iff `u` obeys the
+equation of a mode with `s = ω/(k v_F)`. -/
 theorem isKineticSolution_planeWave_iff (F : ℝ → ℝ) {vF k : ℝ} (hv : vF ≠ 0) (hk : k ≠ 0)
-    (ω : ℝ) (a : Space3) (u : Space3 → ℂ) :
+    (ω : ℂ) (a : Space3) (u : Space3 → ℂ) :
     IsKineticSolution F vF a
         (fun t ξ n => u n * Complex.exp (Complex.I * (k * ξ - ω * t)))
       ↔ ∀ n : Space3, n ⬝ᵥ n = 1 →
-        (((ω / (k * vF) : ℝ) : ℂ) - (n ⬝ᵥ a : ℝ)) * u n
+        (ω / (k * vF) - (n ⬝ᵥ a : ℝ)) * u n
           = (n ⬝ᵥ a : ℝ) * interaction F u n := by
   have hv' : (vF : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hv
   have hk' : (k : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hk
@@ -105,10 +106,9 @@ theorem isKineticSolution_planeWave_iff (F : ℝ → ℝ) {vF k : ℝ} (hv : vF 
         + vF * (n ⬝ᵥ a : ℝ) * ((u n + interaction F u n)
           * Complex.exp (Complex.I * (k * ξ - ω * t)) * (Complex.I * k))
       = -(Complex.I * k * vF * Complex.exp (Complex.I * (k * ξ - ω * t)))
-        * ((((ω / (k * vF) : ℝ) : ℂ) - (n ⬝ᵥ a : ℝ)) * u n
+        * ((ω / (k * vF) - (n ⬝ᵥ a : ℝ)) * u n
           - (n ⬝ᵥ a : ℝ) * interaction F u n) := by
     intro t ξ n
-    push_cast
     field_simp
     ring
   constructor
@@ -271,5 +271,19 @@ theorem IsCollisionlessMode.im_eq_zero {c : ℕ → ℝ} (hc : Summable fun l =>
   have h2 := congrArg Complex.im key
   rw [Complex.im_mul_ofReal, Complex.ofReal_im] at h2
   exact (mul_eq_zero.1 h2).resolve_right hP0.ne'
+
+/-- **No plane wave grows or decays** in a stable Fermi liquid: if `u(n) e^{i(kξ - ωt)}` solves the
+kinetic equation, then `ω` is real. -/
+theorem im_eq_zero_of_isKineticSolution {c : ℕ → ℝ} (hc : Summable fun l => |c l|)
+    (hstab : ∀ l : ℕ, -(2 * (l : ℝ) + 1) < c l) {vF k : ℝ} (hv : vF ≠ 0) (hk : k ≠ 0) {ω : ℂ}
+    {a : Space3} {u : Space3 → ℂ} (hu : Continuous u) (hne : ∃ n : Space3, n ⬝ᵥ n = 1 ∧ u n ≠ 0)
+    (h : IsKineticSolution (legendreKernel c) vF a
+      (fun t ξ n => u n * Complex.exp (Complex.I * (k * ξ - ω * t)))) : ω.im = 0 := by
+  have h' : (ω / ((k * vF : ℝ) : ℂ)).im = 0 := by
+    push_cast
+    exact IsCollisionlessMode.im_eq_zero hc hstab
+      ⟨hu, hne, (isKineticSolution_planeWave_iff _ hv hk ω a u).1 h⟩
+  rw [Complex.div_ofReal_im] at h'
+  exact (div_eq_zero_iff.1 h').resolve_right (mul_ne_zero hk hv)
 
 end PhysicsMath.CondensedMatter.FermiLiquids
