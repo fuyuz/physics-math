@@ -233,8 +233,8 @@ private theorem integral_fermi_mul_bose (b : ℝ) :
       rw [← h1]
       exact setIntegral_congr_fun measurableSet_Ioi fun v (hv : 0 < v) => refl v hv.ne'
     have e' : ∫ u in Ioi (0 : ℝ), h u
-        = ∫ v in Ioi (0 : ℝ), (v * fermi (v - b) + v / (exp v - 1)) :=
-      rfl
+        = ∫ v in Ioi (0 : ℝ), (v * fermi (v - b) + v / (exp v - 1)) := by
+      simp only [hh]
     rw [e, e', integral_add hm hB.1, integral_add (integrableOn_mul_fermi_sub_shift b) hB.1]
     have hs := integral_id_mul_fermi_shifts b
     rw [integral_add (integrableOn_mul_fermi_sub_shift b) hm] at hs

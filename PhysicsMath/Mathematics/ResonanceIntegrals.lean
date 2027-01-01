@@ -17,7 +17,7 @@ along the wave fill the interval `[-1, 1]`. Pure mathematics; no physical assump
 
 ## Main results
 - `mul_resonanceIntegral`: `z I_k = 1/(2k + 1) + I_{k+1}`
-- `im_eq_zero_of_resonanceIntegral_combination`
+- `im_eq_zero_of_mul_resonanceIntegral_eq_one`
 - `resonance_one_sq`: `I₁(s²) = (s/2) log((s+1)/(s-1)) - 1` for `s > 1`
 - `resonance_one_neg_sq`: `I₁(-σ²) = σ arctan(1/σ) - 1`
 - `strictAntiOn_resonance`, `tendsto_mul_resonance_one`, `tendsto_resonance_one_nhdsGT`
@@ -75,10 +75,9 @@ theorem mul_resonanceIntegral (hz : ∀ x ∈ Icc (0 : ℝ) 1, z ≠ (x : ℂ) ^
   · exact (Complex.continuous_ofReal.pow _).intervalIntegrable _ _
   · exact (continuousOn_resonance_integrand hz _).intervalIntegrable
 
-/-- A combination `a I₁ + b I₂` with real `a, b` that is real and positive definite cannot be taken
-at a point off the real axis: `a I₁(z) + b z I₁(z) = 1` forces `z` to be real, when the
-imaginary part of `I₁` has a fixed sign. -/
-theorem im_eq_zero_of_resonanceIntegral_combination
+/-- A solution of `F I₁(z) = 1` with a real `F` is real: off the real axis the imaginary part of
+`I₁` does not vanish. -/
+theorem im_eq_zero_of_mul_resonanceIntegral_eq_one
     (hz : ∀ x ∈ Icc (0 : ℝ) 1, z ≠ (x : ℂ) ^ 2) {F : ℝ}
     (h : (F : ℂ) * resonanceIntegral 1 z = 1) : z.im = 0 := by
   by_contra him

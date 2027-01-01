@@ -235,7 +235,7 @@ theorem tendsto_zeroSoundSpeed_sub_one :
 private theorem cases_of_relation {s : ℂ} (hs : ∀ x ∈ Icc (-1 : ℝ) 1, s ≠ x)
     (h : (F₀ : ℂ) * resonanceIntegral 1 (s ^ 2) = 1) :
     ∃ r : ℝ, s ^ 2 = r ∧ F₀ * resonance 1 r = 1 ∧ (0 < F₀ ∧ 1 < r ∨ F₀ < -1 ∧ r < 0) := by
-  have him := im_eq_zero_of_resonanceIntegral_combination (sq_ne_sq_of_off_interval hs) h
+  have him := im_eq_zero_of_mul_resonanceIntegral_eq_one (sq_ne_sq_of_off_interval hs) h
   set r := (s ^ 2).re with hr
   have e : s ^ 2 = r := Complex.ext (by simp [hr]) (by simpa using him)
   have hrel : F₀ * resonance 1 r = 1 := by
