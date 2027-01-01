@@ -113,7 +113,8 @@ private theorem exists_detecting_basis {P : QubitOp E} (hP : IsStarProjection P)
   set W := LinearMap.range (Complex2.toHilbert P).toLinearMap with hW
   -- an orthonormal basis of the code, as functions of the configuration
   let b := stdOrthonormalBasis ℂ W
-  set v : Fin (Module.finrank ℂ W) → (E → ZMod 2) → ℂ := fun r => (b r : EuclideanSpace ℂ (E → ZMod 2)).ofLp with hv
+  set v : Fin (Module.finrank ℂ W) → (E → ZMod 2) → ℂ :=
+    fun r => (b r : EuclideanSpace ℂ (E → ZMod 2)).ofLp with hv
   have hPv : ∀ r, P *ᵥ v r = v r := by
     intro r
     obtain ⟨x, hx⟩ := (b r).2
