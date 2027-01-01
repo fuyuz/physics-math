@@ -186,11 +186,16 @@ noncomputable def couplingModes {m : ℝ} (hm : 0 < m) (R : Finset (Fin d → �
     rw [hm', smul_eq_mul, mul_ite, mul_one, mul_zero]
 
 /-- **Sound waves**: if `Q` is positive definite, `ω(θ)²/(4π² Q(θ)/m) → 1` as `θ → 0`. -/
-theorem tendsto_couplingDispersionSq_div [NeZero d] {m : ℝ} (hm : 0 < m)
+theorem tendsto_couplingDispersionSq_div {m : ℝ} (hm : m ≠ 0)
     (R : Finset (Fin d → ℤ)) (K : (Fin d → ℤ) → ℝ)
     (hQ : ∀ θ : Fin d → ℝ, θ ≠ 0 → 0 < couplingForm R K θ) :
     Tendsto (fun θ => couplingDispersionSq m R K θ / (4 * π ^ 2 * couplingForm R K θ / m))
       (𝓝[≠] 0) (𝓝 1) := by
+  rcases eq_zero_or_neZero d with rfl | _
+  · have : ({0}ᶜ : Set (Fin 0 → ℝ)) = ∅ :=
+      Set.eq_empty_of_forall_notMem fun θ h => h (Subsingleton.elim _ _)
+    rw [this, nhdsWithin_empty]
+    exact tendsto_bot
   have hpair : ∀ r : Fin d → ℤ, Continuous fun θ : Fin d → ℝ => pairing θ r := fun r => by
     unfold pairing
     fun_prop
@@ -289,7 +294,6 @@ theorem tendsto_couplingDispersionSq_div [NeZero d] {m : ℝ} (hm : 0 < m)
   refine key.congr' ?_
   filter_upwards [self_mem_nhdsWithin] with θ hθ
   have h1 := (hQ θ hθ).ne'
-  have h2 := hm.ne'
   have h3 := pi_ne_zero
   rw [hsin]
   field_simp

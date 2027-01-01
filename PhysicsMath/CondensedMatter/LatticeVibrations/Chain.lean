@@ -7,16 +7,17 @@ public import PhysicsMath.CondensedMatter.LatticeVibrations.MinMax
 
 A ring of `N` masses `a j` joined by springs `k j` (between the masses `j` and `j+1`), neither
 necessarily periodic in `j` with a smaller period. Its variables can be exchanged for the forces in
-the springs: **the ring with masses `a` and springs `k` has the same nonzero frequencies as the ring
-with masses `1/k` and springs `1/a`.**
+the springs, which are the displacements of a ring with masses `1/k` and springs `1/a` (shifted by
+one site): **the dual ring has at least as many modes below every frequency.** That the nonzero
+frequencies of the two rings are the same is not proved here.
 
 ## Physical assumptions
 - The principle of stationary action (through `OscillatingSystem`).
 
 ## Main results
 - `chainCount_eq_modes`
-- `chainCount_shift_le`
-- `chainCount_le_chainCount_dual`
+- `chainCount_shift_le`: shifting the springs, with equal masses
+- `chainCount_le_chainCount_dual`: the duality of masses and springs
 
 ## References
 - F. J. Dyson, *The dynamics of a disordered linear chain*, Phys. Rev. 92 (1953) 1331
@@ -97,7 +98,8 @@ theorem chainCount_eq_modes (ha : ∀ j, 0 < a j) {ι : Type*} [Fintype ι] [Dec
 @[simp] theorem ringStiffness_zero : ringStiffness k (0 : Site 1 N → ℝ) = 0 := by
   simp [ringStiffness]
 
-/-- Shifting the springs, with equal masses, does not change the frequencies. -/
+/-- Shifting the springs by one site, with equal masses, does not increase the number of modes
+below `t`. -/
 theorem chainCount_shift_le (b : ℝ) (k : ZMod N → ℝ) (t : ℝ) :
     chainCount (fun _ => b) (fun j => k (j + 1)) t ≤ chainCount (fun _ => b) k t := by
   set P : (Site 1 N → ℝ) →ₗ[ℝ] (Site 1 N → ℝ) :=
@@ -253,10 +255,9 @@ private theorem zeroMode_unique (ha : ∀ j, 0 < a j) (hk : ∀ j, 0 < k j) {ι 
   exact hne h.symm
 
 /-- **Duality of masses and springs**: the ring with masses `a` and springs `k` has at most as many
-modes below any `t ≥ 0` as the ring with masses `1/kⱼ` and springs `1/aⱼ₊₁`, whose displacements
+modes below any `t` as the ring with masses `1/kⱼ` and springs `1/aⱼ₊₁`, whose displacements
 are the forces `kⱼ (qⱼ₊₁ - qⱼ)` of the first. -/
-theorem chainCount_le_chainCount_dual (ha : ∀ j, 0 < a j) (hk : ∀ j, 0 < k j) {t : ℝ}
-    (ht : 0 ≤ t) :
+theorem chainCount_le_chainCount_dual (ha : ∀ j, 0 < a j) (hk : ∀ j, 0 < k j) (t : ℝ) :
     chainCount a k t ≤ chainCount (fun j => (k j)⁻¹) (fun j => (a (j + 1))⁻¹) t := by
   classical
   obtain ⟨n⟩ := exists_normalModes (ringSystem a ha k)
@@ -267,6 +268,11 @@ theorem chainCount_le_chainCount_dual (ha : ∀ j, 0 < a j) (hk : ∀ j, 0 < k j
     rw [ite_eq_left rfl, ringSystem_stiffness] at h
     rw [hμ, ← h]
     exact Finset.sum_nonneg fun j _ => mul_nonneg (hk j).le (sq_nonneg _)
+  -- below zero there is no mode
+  rcases lt_or_ge t 0 with ht | ht
+  · have : IsEmpty {i // μ i ≤ t} := ⟨fun i => (i.2.trans_lt ht).not_ge (hμ0 i)⟩
+    rw [chainCount_eq_modes ha n, ← hμ, Nat.card_of_isEmpty]
+    exact Nat.zero_le _
   have hzero := fun i j => zeroMode_unique (i := i) (j := j) ha hk n
   -- the span of the modes with `0 < μ ≤ t`
   set p : ι → Prop := fun i => μ i ≤ t ∧ μ i ≠ 0 with hp

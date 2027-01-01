@@ -36,7 +36,7 @@ Anharmonicity, thermal expansion (`C` is at fixed lattice spacing), electrons.
 
 ## Main results
 - `hasDerivAt_modeEnergy_temperature`: the heat capacity of a mode
-- `deriv_crystalEnergy_div`, `tendsto_crystalHeatCapacity`: the finite crystal and the limit
+- `hasDerivAt_crystalEnergy_div`, `tendsto_crystalHeatCapacity`: the finite crystal and the limit
 - `hasDerivAt_thermalEnergy`: `C = ∂U/∂T` in the limit
 - `tendsto_heatCapacity_div_pow`, `tendsto_heatCapacity_three`: the `T^d` law
 - `tendsto_heatCapacity_atTop`: Dulong–Petit
@@ -156,7 +156,7 @@ noncomputable def crystalHeatCapacity (d N : ℕ) [NeZero N] (ħ c T : ℝ) : �
   (∑ k : Site d N, oscillatorHeat (dispersion (ħ * c) (latticePoint k) / T) - 1) / (N : ℝ) ^ d
 
 /-- `C = ∂U/∂T` per site for the finite crystal. -/
-theorem deriv_crystalEnergy_div {N : ℕ} [NeZero N] {ħ c T : ℝ} (hħ : 0 < ħ) (hc : 0 < c)
+theorem hasDerivAt_crystalEnergy_div {N : ℕ} [NeZero N] {ħ c T : ℝ} (hħ : 0 < ħ) (hc : 0 < c)
     (hT : 0 < T) :
     HasDerivAt (fun T => crystalEnergy d N ħ c T / (N : ℝ) ^ d)
       (crystalHeatCapacity d N ħ c T) T := by
