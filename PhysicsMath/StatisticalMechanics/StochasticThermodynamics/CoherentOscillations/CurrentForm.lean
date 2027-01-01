@@ -57,8 +57,8 @@ open Mathematics
 
 variable {N : ℕ} [NeZero N] (S : SingleCycle N) {lam : ℂ} {v : ZMod N → ℂ}
 
-/-- The mean increment of a phase per time in the stationary state, if the phase increases by `d i j`
-in the jump `i → j`. -/
+/-- The mean increment of a phase per time in the stationary state, if the phase increases by
+`d i j` in the jump `i → j`. -/
 noncomputable def meanPhaseVelocity (d : ZMod N → ZMod N → ℝ) : ℝ :=
   ∑ i, ∑ j, flux S.rates S.stationary i j * d i j
 
