@@ -276,7 +276,11 @@ public import PhysicsMath.CondensedMatter.AndersonLocalization.Dynamics
 public import PhysicsMath.CondensedMatter.AndersonLocalization.Eigenfunctions
 public import PhysicsMath.CondensedMatter.AndersonLocalization.FractionalMoments
 public import PhysicsMath.CondensedMatter.AndersonLocalization.SpectralAveraging
+public import PhysicsMath.CondensedMatter.BandGeometry.GapBound
+public import PhysicsMath.CondensedMatter.BandGeometry.GapBoundTwoBand
 public import PhysicsMath.CondensedMatter.BandGeometry.Kagome
+public import PhysicsMath.CondensedMatter.BandGeometry.LandauSaturation
+public import PhysicsMath.CondensedMatter.BandGeometry.OpticalMoments
 public import PhysicsMath.CondensedMatter.BandGeometry.QuantumMetric
 public import PhysicsMath.CondensedMatter.BandGeometry.Roy
 public import PhysicsMath.CondensedMatter.BandGeometry.Sublattices
@@ -385,6 +389,13 @@ public import PhysicsMath.CondensedMatter.Ferroelectrics.Polaritons
 public import PhysicsMath.CondensedMatter.Ferroelectrics.SeveralModes
 public import PhysicsMath.CondensedMatter.Ferroelectrics.Softening
 public import PhysicsMath.CondensedMatter.Ferroelectrics.TotalReflection
+public import PhysicsMath.CondensedMatter.FlatBandPairs.ManyBody
+public import PhysicsMath.CondensedMatter.FlatBandPairs.PairDispersion
+public import PhysicsMath.CondensedMatter.FlatBandPairs.PairMass
+public import PhysicsMath.CondensedMatter.FlatBandPairs.PairStates
+public import PhysicsMath.CondensedMatter.FlatBandPairs.ProjectedOperators
+public import PhysicsMath.CondensedMatter.FlatBandPairs.Stiffness
+public import PhysicsMath.CondensedMatter.FlatBandPairs.TwoBody
 public import PhysicsMath.CondensedMatter.GrapheneLayers.Bilayer
 public import PhysicsMath.CondensedMatter.GrapheneLayers.Edges
 public import PhysicsMath.CondensedMatter.GrapheneLayers.LandauLevels
@@ -1431,6 +1442,7 @@ public import PhysicsMath.Mathematics.GradientComp
 public import PhysicsMath.Mathematics.GradientFlowPeriodic
 public import PhysicsMath.Mathematics.GramDerivative
 public import PhysicsMath.Mathematics.GramDeterminant
+public import PhysicsMath.Mathematics.GramEnergy
 public import PhysicsMath.Mathematics.GramIsometry
 public import PhysicsMath.Mathematics.GraphDistance
 public import PhysicsMath.Mathematics.GraphSwaps
@@ -1976,6 +1988,7 @@ public import PhysicsMath.Mathematics.TorusMatrix
 public import PhysicsMath.Mathematics.TorusRadius
 public import PhysicsMath.Mathematics.TorusReflection
 public import PhysicsMath.Mathematics.TorusStep
+public import PhysicsMath.Mathematics.TorusTotalDerivative
 public import PhysicsMath.Mathematics.TorusTranslation
 public import PhysicsMath.Mathematics.TorusWeights
 public import PhysicsMath.Mathematics.TracePower
