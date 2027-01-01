@@ -18,7 +18,9 @@ where the two particles meet. At rest the amplitude for two photons with the mom
 
 and `v̄ γ⁵ u` vanishes for the three states of the triplet (total spin one) and not for the singlet.
 So only the singlet (parapositronium) decays into two photons, and these have perpendicular
-polarizations. Its rate is `4 |ψ(0)|² lim (2β σ) = mα⁵/2`: a life of `1.24·10⁻¹⁰ s`.
+polarizations. (That no particle of spin one decays into two photons follows from the symmetries
+alone: `LightByLight/LandauYang.lean`.) Its rate is `4 |ψ(0)|² lim (2β σ) = mα⁵/2`: a life of
+`1.24·10⁻¹⁰ s`.
 
 ## Physical assumptions
 The free Dirac equation; the amplitude `annihilationAmplitude`, an input. For the levels and for

@@ -1110,6 +1110,7 @@ public import PhysicsMath.Mathematics.ChernFrames
 public import PhysicsMath.Mathematics.ChernGauge
 public import PhysicsMath.Mathematics.ChernIntegral
 public import PhysicsMath.Mathematics.ChernTwisted
+public import PhysicsMath.Mathematics.CircularVectors
 public import PhysicsMath.Mathematics.CliffordPairs
 public import PhysicsMath.Mathematics.CoexistingMaxima
 public import PhysicsMath.Mathematics.CoinAveraging
@@ -1119,6 +1120,7 @@ public import PhysicsMath.Mathematics.CoinTosses
 public import PhysicsMath.Mathematics.CoinUnionBound
 public import PhysicsMath.Mathematics.CollapseIntegral
 public import PhysicsMath.Mathematics.CollectiveSpin
+public import PhysicsMath.Mathematics.CollinearSum
 public import PhysicsMath.Mathematics.ColourDecompositions
 public import PhysicsMath.Mathematics.CommonTangent
 public import PhysicsMath.Mathematics.CommutatorEquality
@@ -1172,6 +1174,7 @@ public import PhysicsMath.Mathematics.CosineLaplace
 public import PhysicsMath.Mathematics.CosineMoments
 public import PhysicsMath.Mathematics.CosineRootSums
 public import PhysicsMath.Mathematics.CothBounds
+public import PhysicsMath.Mathematics.CothCotExpansion
 public import PhysicsMath.Mathematics.CoulombGradientBound
 public import PhysicsMath.Mathematics.CoulombHalfLine
 public import PhysicsMath.Mathematics.CoulombKernelPositivity
@@ -1312,6 +1315,7 @@ public import PhysicsMath.Mathematics.FractionalSingularity
 public import PhysicsMath.Mathematics.Fragmentation
 public import PhysicsMath.Mathematics.FragmentationExistence
 public import PhysicsMath.Mathematics.FragmentationSolutions
+public import PhysicsMath.Mathematics.FrameRotations
 public import PhysicsMath.Mathematics.FreeDecayingSolution
 public import PhysicsMath.Mathematics.FrequencyAlgebra
 public import PhysicsMath.Mathematics.FrozenSolutions
@@ -1882,6 +1886,7 @@ public import PhysicsMath.Mathematics.TwoDenominators
 public import PhysicsMath.Mathematics.TwoLevelHeat
 public import PhysicsMath.Mathematics.UhrigTimes
 public import PhysicsMath.Mathematics.UniformAverage
+public import PhysicsMath.Mathematics.UniformAverageBounded
 public import PhysicsMath.Mathematics.UniformFarField
 public import PhysicsMath.Mathematics.UniformFloorSums
 public import PhysicsMath.Mathematics.UnimodularBounded
@@ -2186,6 +2191,15 @@ public import PhysicsMath.ParticlePhysics.InfraredPhotons.SoftPhotonProbability
 public import PhysicsMath.ParticlePhysics.LatticeFermions.Doubling
 public import PhysicsMath.ParticlePhysics.LatticeFermions.GinspargWilson
 public import PhysicsMath.ParticlePhysics.LatticeFermions.Wilson
+public import PhysicsMath.ParticlePhysics.LightByLight.Amplitude
+public import PhysicsMath.ParticlePhysics.LightByLight.CentreOfMomentum
+public import PhysicsMath.ParticlePhysics.LightByLight.CrossSection
+public import PhysicsMath.ParticlePhysics.LightByLight.Helicity
+public import PhysicsMath.ParticlePhysics.LightByLight.LandauYang
+public import PhysicsMath.ParticlePhysics.LightByLight.PhotonGas
+public import PhysicsMath.ParticlePhysics.LightByLight.ProbeEquations
+public import PhysicsMath.ParticlePhysics.LightByLight.ProbeIndex
+public import PhysicsMath.ParticlePhysics.LightByLight.Weights
 public import PhysicsMath.ParticlePhysics.NeutralMesons.Basic
 public import PhysicsMath.ParticlePhysics.NeutralMesons.Lindblad
 public import PhysicsMath.ParticlePhysics.NeutralMesons.Mixing

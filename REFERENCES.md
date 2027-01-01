@@ -930,6 +930,16 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | A. Einstein, *Über einen die Erzeugung und Verwandlung des Lichtes betreffenden heuristischen Gesichtspunkt*, [Ann. Phys. 322, 132 (1905)](https://doi.org/10.1002/andp.19053220607); M. Stobbe, *Zur Quantenmechanik photoelektrischer Prozesse*, [Ann. Phys. 399, 661 (1930)](https://doi.org/10.1002/andp.19303990604) | `AtomicPhysics/Photoionization/` | bibliographic data only |
 | H. B. G. Casimir, D. Polder, *The Influence of Retardation on the London-van der Waals Forces*, [Phys. Rev. 73, 360 (1948)](https://doi.org/10.1103/PhysRev.73.360) | `AtomicPhysics/Molecules/{PhotonExchange,CasimirPolder}.lean` | bibliographic data only |
 
+### Scattering of light by light
+
+| Source | Used for | Read |
+|---|---|---|
+| H. Euler, B. Kockel, *Über die Streuung von Licht an Licht nach der Diracschen Theorie*, [Naturwissenschaften 23, 246 (1935)](https://doi.org/10.1007/BF01493898); R. Karplus, M. Neuman, *The Scattering of Light by Light*, [Phys. Rev. 83, 776 (1951)](https://doi.org/10.1103/PhysRev.83.776) | `ParticlePhysics/LightByLight/{Amplitude,Helicity,CentreOfMomentum,CrossSection}.lean` | bibliographic data only |
+| W. Heisenberg, H. Euler, *Folgerungen aus der Diracschen Theorie des Positrons*, [Z. Phys. 98, 714 (1936)](https://doi.org/10.1007/BF01343663); J. Schwinger, *On Gauge Invariance and Vacuum Polarization*, [Phys. Rev. 82, 664 (1951)](https://doi.org/10.1103/PhysRev.82.664) | `ParticlePhysics/LightByLight/Weights.lean` | bibliographic data only |
+| L. D. Landau, *On the angular momentum of a system of two photons*, Dokl. Akad. Nauk SSSR 60, 207 (1948); C. N. Yang, *Selection Rules for the Dematerialization of a Particle into Two Photons*, [Phys. Rev. 77, 242 (1950)](https://doi.org/10.1103/PhysRev.77.242) | `ParticlePhysics/LightByLight/LandauYang.lean` | bibliographic data only |
+| J. I. Latorre, P. Pascual, R. Tarrach, *Speed of light in non-trivial vacua*, [Nucl. Phys. B 437, 60 (1995)](https://doi.org/10.1016/0550-3213%2894%2900490-6); S. L. Adler, *Photon splitting and photon dispersion in a strong magnetic field*, [Ann. Phys. 67, 599 (1971)](https://doi.org/10.1016/0003-4916%2871%2990154-0) | `ParticlePhysics/LightByLight/{ProbeEquations,ProbeIndex,PhotonGas}.lean` | bibliographic data only |
+| ATLAS Collaboration, *Evidence for light-by-light scattering in heavy-ion collisions with the ATLAS detector at the LHC*, [Nat. Phys. 13, 852 (2017)](https://doi.org/10.1038/nphys4208); ATLAS Collaboration, *Observation of Light-by-Light Scattering in Ultraperipheral Pb+Pb Collisions with the ATLAS Detector*, [Phys. Rev. Lett. 123, 052001 (2019)](https://doi.org/10.1103/PhysRevLett.123.052001); CMS Collaboration, *Measurement of light-by-light scattering and the Breit-Wheeler process, and search for axion-like particles in ultraperipheral PbPb collisions at √s_NN = 5.02 TeV*, [JHEP 08 (2025) 006](https://doi.org/10.1007/JHEP08%282025%29006) | That the scattering has been observed | bibliographic data only |
+
 ### Charged particles in matter
 
 | Source | Used for | Read |

@@ -7,7 +7,8 @@ public import PhysicsMath.Electromagnetism.NonlinearVacuum.Birefringence
 
 `L = b² (1 - √(1 - 2S/b² - P²/b⁴))`. On a constant magnetic field `B₀` both indices of
 refraction are `√(1 + B₀²/b²)`: the theory has no birefringence. The field of a point charge is in
-`BornInfeldCharge.lean`.
+`BornInfeldCharge.lean`; that two photons which collide keep the sum of their helicities is in
+`ParticlePhysics/LightByLight/CentreOfMomentum.lean`.
 
 ## Physical assumptions
 The equations of `Equations.lean` with the Lagrangian of Born and Infeld, an input with one

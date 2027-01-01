@@ -16,8 +16,9 @@ these are `1 + 7κB²` and `1 + 4κB²`. In SI units the difference is between `
 ## Physical assumptions
 The effective Lagrangian is an input: the term of fourth order in the fields of the loop of the
 electron, for fields that are weak against `m²/e` and vary little over `1/m`. Its part without
-electric field follows from the energies of the Landau levels (`HeisenbergEuler.lean`). The
-equations of `Electromagnetism/NonlinearVacuum/`. Heaviside–Lorentz units with `ħ = c = 1`;
+electric field follows from the energies of the Landau levels (`HeisenbergEuler.lean`), and both
+weights 4 and 7 from the integrand of Heisenberg, Euler and Schwinger (`LightByLight/Weights.lean`).
+The equations of `Electromagnetism/NonlinearVacuum/`. Heaviside–Lorentz units with `ħ = c = 1`;
 `α = e²/4π`.
 
 ## Main definitions
