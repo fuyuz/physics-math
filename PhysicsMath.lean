@@ -78,6 +78,14 @@ public import PhysicsMath.AtomicPhysics.ResonantCollisions.EfimovSpectrum
 public import PhysicsMath.AtomicPhysics.ResonantCollisions.FaddeevAnsatz
 public import PhysicsMath.AtomicPhysics.ResonantCollisions.FaddeevContact
 public import PhysicsMath.AtomicPhysics.ResonantCollisions.Feshbach
+public import PhysicsMath.AtomicPhysics.StoppingPower.BetheOscillator
+public import PhysicsMath.AtomicPhysics.StoppingPower.Bohr
+public import PhysicsMath.AtomicPhysics.StoppingPower.Channeling.AveragedMotion
+public import PhysicsMath.AtomicPhysics.StoppingPower.Channeling.Continuum
+public import PhysicsMath.AtomicPhysics.StoppingPower.Channeling.RowPotential
+public import PhysicsMath.AtomicPhysics.StoppingPower.CloseCollisions
+public import PhysicsMath.AtomicPhysics.StoppingPower.Pulse
+public import PhysicsMath.AtomicPhysics.StoppingPower.Range
 public import PhysicsMath.AtomicPhysics.Transitions.LightEmission
 public import PhysicsMath.AtomicPhysics.Transitions.Multiplets
 public import PhysicsMath.AtomicPhysics.Transitions.ProjectionTheorem
@@ -1035,6 +1043,7 @@ public import PhysicsMath.Mathematics.AngularPolySquare
 public import PhysicsMath.Mathematics.AnnulusIntegrals
 public import PhysicsMath.Mathematics.AnomalyTraces
 public import PhysicsMath.Mathematics.Anticommute
+public import PhysicsMath.Mathematics.AnticommutingInvolutions
 public import PhysicsMath.Mathematics.AnticommutingPairs
 public import PhysicsMath.Mathematics.AnticommutingQuadratic
 public import PhysicsMath.Mathematics.Antiderivative
@@ -1058,6 +1067,7 @@ public import PhysicsMath.Mathematics.BallotNumbers
 public import PhysicsMath.Mathematics.BallotPolynomials
 public import PhysicsMath.Mathematics.BallotRatios
 public import PhysicsMath.Mathematics.Barbalat
+public import PhysicsMath.Mathematics.BassetIntegrals
 public import PhysicsMath.Mathematics.BernoulliMean
 public import PhysicsMath.Mathematics.BernoulliSets
 public import PhysicsMath.Mathematics.BernoulliSetsCorrelation
@@ -1244,6 +1254,7 @@ public import PhysicsMath.Mathematics.ExponentialDecay
 public import PhysicsMath.Mathematics.ExponentialDecayFourier
 public import PhysicsMath.Mathematics.ExponentialHalfLine
 public import PhysicsMath.Mathematics.ExponentialIntegral
+public import PhysicsMath.Mathematics.ExponentialIntegralLog
 public import PhysicsMath.Mathematics.ExponentialLaw
 public import PhysicsMath.Mathematics.ExponentialMoments
 public import PhysicsMath.Mathematics.ExponentialMomentsVanishing
@@ -1257,6 +1268,7 @@ public import PhysicsMath.Mathematics.FactorialSeries
 public import PhysicsMath.Mathematics.FairSigns
 public import PhysicsMath.Mathematics.FallingFactorial
 public import PhysicsMath.Mathematics.FarField
+public import PhysicsMath.Mathematics.FastPeriodicForcing
 public import PhysicsMath.Mathematics.FeketeReal
 public import PhysicsMath.Mathematics.FermiBose
 public import PhysicsMath.Mathematics.FermiDerivative
@@ -1282,6 +1294,7 @@ public import PhysicsMath.Mathematics.FiniteSteps
 public import PhysicsMath.Mathematics.FiniteUnitaries
 public import PhysicsMath.Mathematics.FinsumOperator
 public import PhysicsMath.Mathematics.FinsuppSeries
+public import PhysicsMath.Mathematics.FirstExit
 public import PhysicsMath.Mathematics.FirstJumpSeries
 public import PhysicsMath.Mathematics.FisherInformation
 public import PhysicsMath.Mathematics.FixedPointStability
@@ -1303,6 +1316,7 @@ public import PhysicsMath.Mathematics.FreeDecayingSolution
 public import PhysicsMath.Mathematics.FrequencyAlgebra
 public import PhysicsMath.Mathematics.FrozenSolutions
 public import PhysicsMath.Mathematics.GammaModulus
+public import PhysicsMath.Mathematics.GammaThresholdSum
 public import PhysicsMath.Mathematics.GardnerRecursion
 public import PhysicsMath.Mathematics.GaugedSectorGround
 public import PhysicsMath.Mathematics.GaussAGM
@@ -1422,6 +1436,7 @@ public import PhysicsMath.Mathematics.LatticeFourierSmooth
 public import PhysicsMath.Mathematics.LatticeGreen
 public import PhysicsMath.Mathematics.LatticeHeatDisplacement
 public import PhysicsMath.Mathematics.LatticeRecurrence
+public import PhysicsMath.Mathematics.LatticeRowSums
 public import PhysicsMath.Mathematics.LatticeSums
 public import PhysicsMath.Mathematics.LatticeWalk
 public import PhysicsMath.Mathematics.LawLimit
@@ -1473,6 +1488,7 @@ public import PhysicsMath.Mathematics.LosslessMatrix
 public import PhysicsMath.Mathematics.LowerBound
 public import PhysicsMath.Mathematics.LpReindex
 public import PhysicsMath.Mathematics.MacdonaldImaginary
+public import PhysicsMath.Mathematics.MacdonaldZeroOne
 public import PhysicsMath.Mathematics.MassShellMeasure
 public import PhysicsMath.Mathematics.MatrixCalculus
 public import PhysicsMath.Mathematics.MatrixElements
@@ -1615,6 +1631,7 @@ public import PhysicsMath.Mathematics.PrimitiveAlongCurve
 public import PhysicsMath.Mathematics.PrimitiveBounds
 public import PhysicsMath.Mathematics.PrimitiveOnInterval
 public import PhysicsMath.Mathematics.ProcessSecondMoment
+public import PhysicsMath.Mathematics.ProductBases
 public import PhysicsMath.Mathematics.ProductBounds
 public import PhysicsMath.Mathematics.ProductFormula
 public import PhysicsMath.Mathematics.ProductIntegral
@@ -2512,6 +2529,17 @@ public import PhysicsMath.QuantumMechanics.ManyBody.SpectralGap.Examples.SpinSta
 public import PhysicsMath.QuantumMechanics.ManyBody.SpectralGap.ExponentialDecay
 public import PhysicsMath.QuantumMechanics.ManyBody.SpectralGap.GroundState
 public import PhysicsMath.QuantumMechanics.ManyBody.Support
+public import PhysicsMath.QuantumMechanics.ManyBodyLocalization.DisorderedChain.Chain
+public import PhysicsMath.QuantumMechanics.ManyBodyLocalization.DisorderedChain.Transport
+public import PhysicsMath.QuantumMechanics.ManyBodyLocalization.DisorderedChain.ZeroVelocity
+public import PhysicsMath.QuantumMechanics.ManyBodyLocalization.Dressed
+public import PhysicsMath.QuantumMechanics.ManyBodyLocalization.LocalSpins.Basic
+public import PhysicsMath.QuantumMechanics.ManyBodyLocalization.LocalSpins.Dephasing
+public import PhysicsMath.QuantumMechanics.ManyBodyLocalization.LocalSpins.EntanglementBound
+public import PhysicsMath.QuantumMechanics.ManyBodyLocalization.LocalSpins.LightCone
+public import PhysicsMath.QuantumMechanics.ManyBodyLocalization.LocalSpins.Saturation
+public import PhysicsMath.QuantumMechanics.ManyBodyLocalization.LocalSpins.TwoSpins
+public import PhysicsMath.QuantumMechanics.ManyBodyLocalization.ReducedState
 public import PhysicsMath.QuantumMechanics.ManyElectrons.Basic
 public import PhysicsMath.QuantumMechanics.ManyElectrons.DensityFunctionals
 public import PhysicsMath.QuantumMechanics.ManyElectrons.Exchange

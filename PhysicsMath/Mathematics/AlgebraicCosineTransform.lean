@@ -10,7 +10,7 @@ public import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 # The cosine transform of `(1 + u²)^(-3/2)`
 
 `g(ξ) = ∫₀^∞ cos(ξu) (1 + u²)^(-3/2) du`. It equals `ξ K₁(ξ)` with the Bessel function of
-Macdonald (not proved here). `g(0) = 1`, `|g| ≤ 1`, `|g(ξ) - 1| ≤ |ξ|`, `|g(ξ)| ≤ 1/|ξ|`, and
+Macdonald (`BassetIntegrals.lean`). `g(0) = 1`, `|g| ≤ 1`, `|g(ξ) - 1| ≤ |ξ|`, `|g(ξ)| ≤ 1/|ξ|`, and
 `∫_x^∞ g(ξ)² dξ/ξ` grows like `ln(1/x)` for `x → 0`.
 
 ## Main definitions

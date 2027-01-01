@@ -37,6 +37,7 @@ phase or two dimensions.
 
 ## Main definitions
 - `zString Z`: the product `σᶻ_Z`
+- `sigmaPlus i`: `σ⁺` of the site `i`
 - `localSpins J`: the interaction with the terms `J_Z σᶻ_Z`; `energy J σ`: the energy of a
   configuration
 

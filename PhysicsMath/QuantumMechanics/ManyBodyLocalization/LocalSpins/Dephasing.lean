@@ -26,7 +26,6 @@ a pulse on a physical spin is not a rotation of one conserved spin.
 ## Main definitions
 - `pairCouplings h V`: the couplings of fields `h` and pair interactions `V`
 - `xState N`: all spins along `x`
-- `sigmaPlus i`: `σ⁺` of the site `i`
 
 ## Main results
 - `inner_sigmaPlus_pairCouplings`, `norm_inner_sigmaPlus_pairCouplings`: the decay

@@ -33,8 +33,8 @@ out. The distance `b₁` is not derived.
 - `tendsto_equivalentPhotonDensity`: **the logarithm of Weizsäcker and Williams**
 
 ## Not covered
-That `g(ξ) = ξ K₁(ξ)`; the longitudinal part; the energy flux of the pulse is not derived from
-the Poynting vector.
+The longitudinal part; the energy flux of the pulse is not derived from the Poynting vector. (That
+`g(ξ) = ξ K₁(ξ)` is proved in `Mathematics/BassetIntegrals.lean`.)
 
 ## References
 - E. Fermi, *Über die Theorie des Stoßes zwischen Atomen und elektrisch geladenen Teilchen*,

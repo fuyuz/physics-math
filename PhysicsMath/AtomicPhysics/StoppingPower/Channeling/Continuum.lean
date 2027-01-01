@@ -231,8 +231,9 @@ theorem eventually_lt_norm (hκ : 0 < κ) (hd : 0 < d) (hA : 0 < A) (hM : 0 < M)
   obtain ⟨h1, h2⟩ := h s hs y q (hy.mono Icc_subset_Ici_self) hy0 hq0
   exact ⟨h1, fun x u hx hu hm t ht => (h2 x u hx hu hm t ht).1⟩
 
-/-- The same with Lindhard's critical angle: the transverse speed is `V sin ψ`, and `V` and `ψ`
-are fixed while the longitudinal speed `s` grows. -/
+/-- The same with Lindhard's critical angle. The condition depends on `V` and `ψ` only through the
+transverse speed `V sin ψ`, because `ψ₁²` is proportional to `1/V²`: for all faster ions with the
+same transverse speed it is the same condition. -/
 theorem eventually_lt_norm_of_lindhardAngle (hκ : 0 < κ) (hd : 0 < d) (hA : 0 < A) (hM : 0 < M)
     (hρc : 0 < ρc) {x₀ u₀ : E} (hx₀ : x₀ ≠ 0) (hV : V ≠ 0) (hu : ‖u₀‖ = V * sin ψ)
     (hψ : sin ψ ^ 2 < lindhardAngle κ d (M * V ^ 2 / 2) ^ 2
