@@ -121,10 +121,7 @@ theorem eval_X_sq_mul (g : ℝ[X]) :
 theorem HasCriticalPoints.sign_neg (h : IsBandPolynomial n c b p) (hb : 0 < b) {ξ : Fin m → ℝ}
     {a t : ℝ} (hξ : HasCriticalPoints p ξ a t) (j : Fin m) :
     (-1) ^ ((j : ℕ) + 1) * (a * ∏ l ∈ univ.erase j, (ξ j - ξ l)) < 0 := by
-  have h0 : p.derivative.eval (ξ j) = 0 := by
-    rw [derivative_eq_sub_mul hξ.derivative_eq j]
-    simp
-  have h1 := (h.two_le_abs_eval hb h0).2
+  have h1 := (h.two_le_abs_eval hb (hξ.eval_derivative j)).2
   rw [eval_derivative_derivative hξ.derivative_eq] at h1
   have h2 := hξ.two_le j
   set s : ℝ := (-1) ^ ((j : ℕ) + 1) with hs
@@ -211,7 +208,8 @@ theorem eventually_open_last_gap (h : IsBandPolynomial n c b p) (hc : 2 < c) (hb
     (fun i => if i = j then 0 else ξ i ^ 2 / (ξ i - ξ j)) fun i => ?_
   rcases eq_or_ne i j with rfl | hij
   · have hφ : Continuous fun ε : ℝ => (-1) ^ ((i : ℕ) + 1)
-        * (p.eval (ξ i) + ε * (-gapDirection ξ a i).eval (ξ i) + ε ^ 2 * (X ^ 2 * r).eval (ξ i)) := by
+        * (p.eval (ξ i) + ε * (-gapDirection ξ a i).eval (ξ i)
+          + ε ^ 2 * (X ^ 2 * r).eval (ξ i)) := by
       fun_prop
     refine ((hφ.continuousAt.tendsto.mono_left nhdsWithin_le_nhds).eventually_const_lt
       (by simpa using hj)).mono fun ε h => ?_
@@ -224,9 +222,7 @@ theorem eventually_open_last_gap (h : IsBandPolynomial n c b p) (hc : 2 < c) (hb
       rw [eval_derivative_derivative hξ.derivative_eq, hQ, erase_right_comm,
         ← mul_prod_erase _ _ (mem_erase.2 ⟨hij.symm, mem_univ j⟩)]
       ring
-    have e1 : p.derivative.eval (ξ i) = 0 := by
-      rw [derivative_eq_sub_mul hξ.derivative_eq i]
-      simp
+    have e1 := hξ.eval_derivative i
     have hsign : 0 < (-1) ^ ((i : ℕ) + 1) * Q := by
       have h2 := hξ.sign_neg h hb i
       rw [← eval_derivative_derivative hξ.derivative_eq, e2] at h2

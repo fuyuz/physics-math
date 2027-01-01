@@ -112,10 +112,7 @@ theorem im_pos (h : IsSlowestZero n c b u p μ) (hc : 2 < c) (hb : 0 < b) (hu : 
     have := h.aeval_eq
     rw [hcast] at this
     exact_mod_cast this
-  obtain ⟨j, hj⟩ : ∃ j, μ.re = ξ j := by
-    rw [hξ.derivative_eq, eval_mul, eval_C, eval_prod] at h1
-    obtain ⟨j, -, hj⟩ := prod_eq_zero_iff.1 ((mul_eq_zero.1 h1).resolve_left hξ.ne_zero)
-    exact ⟨j, by simpa [sub_eq_zero] using hj⟩
+  obtain ⟨j, hj⟩ := hξ.exists_eq h1
   have hopen : 2 < (-1) ^ ((j : ℕ) + 1) * p.eval (ξ j) := by
     have h3 := hξ.two_le j
     rw [← hj, h2] at h3 ⊢
@@ -207,18 +204,15 @@ theorem re_mul_nonneg (h : IsSlowestZero n c b u p μ) (hc : 2 < c) (hb : 0 < b)
   · rw [mul_zero, zero_add, map_zero, add_zero]
   · simp
 
-/-- **All gaps are closed at the slowest zero**: if `Re (u μ) > 0`, then `p = 2` or `p = -2` at every
-critical point of `p`. -/
+/-- **All gaps are closed at the slowest zero**: if `Re (u μ) > 0`, then `p = 2` or `p = -2` at
+every critical point of `p`. -/
 theorem abs_eval_eq_two (h : IsSlowestZero n c b u p μ) (hc : 2 < c) (hb : 0 < b) (hu : 0 < u.re)
     (hu' : 0 < u.im) (hG : 0 < (u * μ).re) {x : ℝ} (hx : p.derivative.eval x = 0) :
     |p.eval x| = 2 := by
   have him := h.im_pos hc hb hu'
   have hp := h.isBandPolynomial
   obtain ⟨m, ξ, a, t, hξ⟩ := hp.exists_critical hb
-  obtain ⟨j, rfl⟩ : ∃ j, x = ξ j := by
-    rw [hξ.derivative_eq, eval_mul, eval_C, eval_prod] at hx
-    obtain ⟨j, -, hj⟩ := prod_eq_zero_iff.1 ((mul_eq_zero.1 hx).resolve_left hξ.ne_zero)
-    exact ⟨j, by simpa [sub_eq_zero] using hj⟩
+  obtain ⟨j, rfl⟩ := hξ.exists_eq hx
   by_contra hopen
   replace hopen : 2 < (-1) ^ ((j : ℕ) + 1) * p.eval (ξ j) := by
     refine (hξ.two_le j).lt_of_ne fun h1 => hopen ?_
@@ -254,7 +248,8 @@ theorem abs_eval_eq_two (h : IsSlowestZero n c b u p μ) (hc : 2 < c) (hb : 0 < 
       (y := -(μ ^ 2 / (μ - ξ j))) (z := 0) (k := 1)
       (e := aeval μ p.derivative.derivative / 2 * (-(μ ^ 2 / (μ - ξ j))) ^ 2
         + aeval μ (gapDirection ξ a j).derivative * -(μ ^ 2 / (μ - ξ j)))
-      ?_ (fun ε => ?_) one_le_two (fun ε => ?_) (ρ := (u * -(μ ^ 2 / (μ - ξ j))).re) (by rw [mul_neg, Complex.neg_re]; linarith)
+      (ρ := (u * -(μ ^ 2 / (μ - ξ j))).re) ?_ (fun ε => ?_) one_le_two (fun ε => ?_)
+      (by rw [mul_neg, Complex.neg_re]; linarith)
     · rw [e1, e3]
       field_simp
       ring

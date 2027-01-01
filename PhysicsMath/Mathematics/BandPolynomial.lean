@@ -194,6 +194,19 @@ theorem eval_derivative_derivative {ξ : Fin m → ℝ} {a : ℝ}
     eval_mul, eval_sub, eval_X, eval_C, eval_C, sub_self, zero_mul, add_zero, eval_prod]
   simp only [eval_sub, eval_X, eval_C]
 
+/-- The `ξ i` are zeros of `p'`. -/
+theorem HasCriticalPoints.eval_derivative {ξ : Fin m → ℝ} {a t : ℝ}
+    (h : HasCriticalPoints p ξ a t) (i : Fin m) : p.derivative.eval (ξ i) = 0 := by
+  rw [derivative_eq_sub_mul h.derivative_eq i]
+  simp
+
+/-- There are no other zeros of `p'`. -/
+theorem HasCriticalPoints.exists_eq {ξ : Fin m → ℝ} {a t : ℝ} (h : HasCriticalPoints p ξ a t)
+    {x : ℝ} (hx : p.derivative.eval x = 0) : ∃ j, x = ξ j := by
+  rw [h.derivative_eq, eval_mul, eval_C, eval_prod] at hx
+  obtain ⟨j, -, hj⟩ := prod_eq_zero_iff.1 ((mul_eq_zero.1 hx).resolve_left h.ne_zero)
+  exact ⟨j, by simpa [sub_eq_zero] using hj⟩
+
 namespace IsBandPolynomial
 
 /-- The degree is not zero. -/
