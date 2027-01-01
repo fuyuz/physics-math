@@ -7,6 +7,7 @@ public import Mathlib.Analysis.Calculus.FDeriv.Prod
 public import Mathlib.Analysis.Calculus.FDeriv.Comp
 public import Mathlib.Analysis.Fourier.ZMod
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
+public import PhysicsMath.Mathematics.CyclicCosine
 public import PhysicsMath.Mathematics.DampedModes
 
 /-!
@@ -327,28 +328,7 @@ theorem eventually_unstable (hab : a < 2 * b) :
 theorem longest_wave_unstable (hb : 0 < b) {j : ZMod N} (hj : j ≠ 0)
     (hunst : a ≤ b * (1 + Real.cos (2 * π * j.val / N))) :
     a ≤ b * (1 + Real.cos (2 * π / N)) := by
-  refine hunst.trans (mul_le_mul_of_nonneg_left (add_le_add_right ?_ 1) hb.le)
-  have hN : (0 : ℝ) < N := Nat.cast_pos.2 (NeZero.pos N)
-  have hj0 : 1 ≤ j.val := Nat.pos_of_ne_zero fun c => hj ((ZMod.val_eq_zero j).1 c)
-  have hjN : j.val + 1 ≤ N := ZMod.val_lt j
-  set θ := 2 * π / N with hθ
-  have hθ0 : 0 ≤ θ := by positivity
-  have e : 2 * π * j.val / N = j.val * θ := by
-    rw [hθ]
-    ring
-  have h1 : (1 : ℝ) ≤ j.val := by exact_mod_cast hj0
-  have h2 : (j.val : ℝ) + 1 ≤ N := by exact_mod_cast hjN
-  have hN2 : θ * N = 2 * π := by
-    rw [hθ, div_mul_cancel₀ _ hN.ne']
-  have hlow : θ ≤ j.val * θ := le_mul_of_one_le_left hθ0 h1
-  have hhigh : j.val * θ ≤ 2 * π - θ := by
-    have := mul_le_mul_of_nonneg_right h2 hθ0
-    rw [add_mul, one_mul, mul_comm (N : ℝ), hN2] at this
-    linarith
-  rw [e]
-  rcases le_total (j.val * θ) π with h3 | h3
-  · exact Real.cos_le_cos_of_nonneg_of_le_pi hθ0 h3 hlow
-  · rw [← Real.cos_two_pi_sub]
-    exact Real.cos_le_cos_of_nonneg_of_le_pi hθ0 (by linarith) (by linarith)
+  exact hunst.trans (mul_le_mul_of_nonneg_left
+    (add_le_add_right (Mathematics.cos_two_pi_mul_val_le hj) 1) hb.le)
 
 end PhysicsMath.StatisticalMechanics.Traffic
