@@ -171,78 +171,90 @@ private theorem isDirectedPath_range (g : ℕ → D) (n : ℕ)
     rw [hv 0]
     exact ih (fun i => g (i + 1)) (fun i => hv (i + 1)) fun i => hs (i + 1)
 
-omit [DecidableEq D] in
-/-- Two orientations with the same net inflow which differ anywhere: there is a directed loop of `s`
-inside the set of edges where they differ. -/
-private theorem exists_loop [Finite D] (hs : IsAlternating ε s)
-    (ht : IsAlternating ε t) (h : ∀ a, netInflow v s a = netInflow v t a) (hne : s ≠ t) :
-    ∃ a p, p ≠ [] ∧ DistinctEdges ε p ∧ IsDirectedPath ε v s a a p ∧ ∀ y ∈ p, s y ≠ t y := by
-  set G := {x : D // s x ≠ t x ∧ s x = false}
-  have hflip : ∀ x, s x ≠ t x → s (ε x) ≠ t (ε x) := fun x hx h' =>
-    hx (Bool.not_inj (by rw [← hs x, ← ht x]; exact h'))
-  -- at every vertex which an edge of `G` reaches, another edge of `G` leaves
-  have hnext : ∀ x : G, ∃ y : G, v y.1 = v (ε x.1) := by
-    intro x
-    by_contra hcon
-    have hsx : s (ε x.1) = true := by rw [hs, x.2.2]; rfl
-    have htx : t (ε x.1) = false := by
-      have := hflip _ x.2.1
-      rw [hsx] at this
-      exact Bool.eq_false_of_not_eq_true (Ne.symm this)
-    refine (sum_lt_sum (s := univ.filter fun y => v y = v (ε x.1))
-      (f := fun y => if t y then (1 : ℤ) else -1) (g := fun y => if s y then (1 : ℤ) else -1)
-      (fun y hy => ?_) ⟨ε x.1, by simp, by simp [hsx, htx]⟩).ne' (h (v (ε x.1)))
-    have hy' : v y = v (ε x.1) := (mem_filter.1 hy).2
-    have hsy : s y = false → t y = false := fun h0 => by
-      by_contra h1
-      rw [Bool.not_eq_false] at h1
-      exact hcon ⟨⟨y, by rw [h0, h1]; decide, h0⟩, hy'⟩
-    cases h1 : s y
-    · simp [hsy h1]
-    · cases t y <;> decide
-  choose f hf using hnext
-  have hG : Nonempty G := by
-    obtain ⟨x, hx⟩ := Function.ne_iff.1 hne
-    cases h1 : s x
-    · exact ⟨⟨x, hx, h1⟩⟩
-    · refine ⟨⟨ε x, hflip x hx, ?_⟩⟩
-      rw [hs, h1]
-      rfl
-  obtain ⟨x0⟩ := hG
-  -- a periodic point of `f`
-  obtain ⟨x, hx⟩ : ∃ x, x ∈ Function.periodicPts f := by
-    obtain ⟨m, n, he, hmn⟩ : ∃ m n : ℕ, f^[m] x0 = f^[n] x0 ∧ m ≠ n := by
+omit [DecidableEq D] [Fintype D] [DecidableEq V] in
+/-- If the edges of a finite set of outgoing ends can be continued inside the set, the set
+contains a directed loop. -/
+private theorem exists_loop_of_next [Finite D] (hs : IsAlternating ε s) {G : Set D}
+    (hG : G.Nonempty) (hout : ∀ x ∈ G, s x = false) (hnext : ∀ x ∈ G, ∃ y ∈ G, v y = v (ε x)) :
+    ∃ a p, p ≠ [] ∧ DistinctEdges ε p ∧ IsDirectedPath ε v s a a p ∧ ∀ y ∈ p, y ∈ G := by
+  choose! f hfG hfv using hnext
+  obtain ⟨x0, hx0⟩ := hG
+  set F : G → G := fun x => ⟨f x.1, hfG x.1 x.2⟩ with hF
+  -- a periodic point of the continuation
+  obtain ⟨x, hx⟩ : ∃ x, x ∈ Function.periodicPts F := by
+    obtain ⟨m, n, he, hmn⟩ : ∃ m n : ℕ, F^[m] ⟨x0, hx0⟩ = F^[n] ⟨x0, hx0⟩ ∧ m ≠ n := by
       simpa only [Function.Injective, not_forall, exists_prop] using
-        not_injective_infinite_finite fun n => f^[n] x0
+        not_injective_infinite_finite fun n => F^[n] ⟨x0, hx0⟩
     wlog hlt : m < n generalizing m n
     · exact this n m he.symm hmn.symm (by omega)
-    refine ⟨f^[m] x0, n - m, by omega, ?_⟩
-    change f^[n - m] (f^[m] x0) = f^[m] x0
+    refine ⟨F^[m] ⟨x0, hx0⟩, n - m, by omega, ?_⟩
+    change F^[n - m] (F^[m] ⟨x0, hx0⟩) = F^[m] ⟨x0, hx0⟩
     rw [← Function.iterate_add_apply, Nat.sub_add_cancel hlt.le]
     exact he.symm
-  set n := Function.minimalPeriod f x with hn
+  set n := Function.minimalPeriod F x with hn
   have hn0 : 0 < n := Function.minimalPeriod_pos_of_mem_periodicPts hx
-  set g : ℕ → D := fun i => (f^[i] x).1 with hg
+  set g : ℕ → D := fun i => (F^[i] x).1 with hg
+  have hgout : ∀ i, s (g i) = false := fun i => hout _ (F^[i] x).2
   have hv : ∀ i, v (ε (g i)) = v (g (i + 1)) := fun i => by
     simp only [hg, Function.iterate_succ_apply']
-    exact (hf _).symm
-  have hpath := isDirectedPath_range (ε := ε) (v := v) (s := s) g n hv fun i => (f^[i] x).2.2
+    exact (hfv _ (F^[i] x).2).symm
+  have hpath := isDirectedPath_range (ε := ε) (v := v) (s := s) g n hv hgout
   have hgn : g n = g 0 := by
     simp only [hg, hn, Function.iterate_minimalPeriod, Function.iterate_zero_apply]
   rw [hgn] at hpath
-  refine ⟨v (g 0), (List.range n).map g, by simpa using hn0.ne', ?_, hpath, ?_⟩
+  refine ⟨v (g 0), (List.range n).map g, by simpa using hn0.ne', ?_, hpath, fun y hy => ?_⟩
   · rw [DistinctEdges, List.pairwise_map]
     refine List.Pairwise.imp_of_mem (fun {i j} hi hj (hij : i ≠ j) => ⟨fun he => hij ?_, ?_⟩)
       List.nodup_range
-    · refine Function.iterate_injOn_Iio_minimalPeriod (f := f) (x := x)
+    · exact Function.iterate_injOn_Iio_minimalPeriod (f := F) (x := x)
         (List.mem_range.1 hi) (List.mem_range.1 hj) (Subtype.ext he.symm)
     · intro he
-      have h1 : s (g j) = false := (f^[j] x).2.2
-      rw [he, hs, show s (g i) = false from (f^[i] x).2.2] at h1
+      have h1 := hgout j
+      rw [he, hs, hgout i] at h1
       exact absurd h1 (by decide)
-  · intro y hy
-    obtain ⟨i, _, rfl⟩ := List.mem_map.1 hy
-    exact (f^[i] x).2.1
+  · obtain ⟨i, _, rfl⟩ := List.mem_map.1 hy
+    exact (F^[i] x).2
+
+omit [DecidableEq D] in
+/-- Two orientations with the same net inflow at the vertex into which an edge points on which they
+differ: another such edge leaves this vertex. -/
+private theorem exists_differing_next (hs : IsAlternating ε s) (ht : IsAlternating ε t)
+    (h : ∀ a, netInflow v s a = netInflow v t a) {x : D} (hx : s x ≠ t x) (hx0 : s x = false) :
+    ∃ y, (s y ≠ t y ∧ s y = false) ∧ v y = v (ε x) := by
+  by_contra hcon
+  have hsx : s (ε x) = true := by rw [hs, hx0]; rfl
+  have htx : t (ε x) = false := by
+    have : s (ε x) ≠ t (ε x) := fun h' => hx (Bool.not_inj (by rw [← hs x, ← ht x]; exact h'))
+    rw [hsx] at this
+    exact Bool.eq_false_of_not_eq_true (Ne.symm this)
+  refine (sum_lt_sum (s := univ.filter fun y => v y = v (ε x))
+    (f := fun y => if t y then (1 : ℤ) else -1) (g := fun y => if s y then (1 : ℤ) else -1)
+    (fun y hy => ?_) ⟨ε x, by simp, by simp [hsx, htx]⟩).ne' (h (v (ε x)))
+  have hy' : v y = v (ε x) := (mem_filter.1 hy).2
+  have hsy : s y = false → t y = false := fun h0 => by
+    by_contra h1
+    rw [Bool.not_eq_false] at h1
+    exact hcon ⟨y, ⟨by rw [h0, h1]; decide, h0⟩, hy'⟩
+  cases h1 : s y
+  · simp [hsy h1]
+  · cases t y <;> decide
+
+omit [DecidableEq D] in
+/-- Two orientations with the same net inflow which differ anywhere: there is a directed loop of `s`
+inside the set of edges where they differ. -/
+private theorem exists_loop (hs : IsAlternating ε s)
+    (ht : IsAlternating ε t) (h : ∀ a, netInflow v s a = netInflow v t a) (hne : s ≠ t) :
+    ∃ a p, p ≠ [] ∧ DistinctEdges ε p ∧ IsDirectedPath ε v s a a p ∧ ∀ y ∈ p, s y ≠ t y := by
+  have hG : {x : D | s x ≠ t x ∧ s x = false}.Nonempty := by
+    obtain ⟨x, hx⟩ := Function.ne_iff.1 hne
+    cases h1 : s x
+    · exact ⟨x, hx, h1⟩
+    · refine ⟨ε x, fun h' => hx (Bool.not_inj (by rw [← hs x, ← ht x]; exact h')), ?_⟩
+      rw [hs, h1]
+      rfl
+  obtain ⟨a, p, h1, h2, h3, h4⟩ := exists_loop_of_next (v := v) hs hG (fun _ hx => hx.2)
+    fun x hx => exists_differing_next hs ht h hx.1 hx.2
+  exact ⟨a, p, h1, h2, h3, fun y hy => (h4 y hy).1⟩
 
 private theorem reflTransGen_of_excess_eq (hε : IsPairing ε) (ht : IsAlternating ε t)
     (hs : IsAlternating ε s) (h : ∀ a, netInflow v s a = netInflow v t a) :
