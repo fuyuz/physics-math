@@ -214,6 +214,31 @@ private theorem exists_gap {M : Matrix m m ℂ} {u : m → ℂ} {l : ℝ}
   rw [sub_sub_cancel]
   exact hmax hw
 
+/-- **Pythagoras for an eigenvector** `u` of a Hermitian matrix and a vector `w` orthogonal to
+it: neither the form nor the norm have cross terms. -/
+private theorem quadForm_smul_add_of_orthogonal {M : Matrix m m ℂ} (hM : M.IsHermitian)
+    {u w : m → ℂ} {l : ℝ} (hx : M *ᵥ u = (l : ℂ) • u) (orth : star u ⬝ᵥ w = 0) (c : ℂ) :
+    quadForm M (c • u + w) = Complex.normSq c * (l * sqNorm u) + quadForm M w
+      ∧ sqNorm (c • u + w) = Complex.normSq c * sqNorm u + sqNorm w := by
+  have orth' : star w ⬝ᵥ u = 0 := by rw [star_dotProduct, orth, star_zero]
+  have cross : star u ⬝ᵥ (M *ᵥ w) = 0 := by
+    rw [dotProduct_mulVec, ← hM.eq, ← star_mulVec, hx, star_smul, smul_dotProduct, orth,
+      smul_zero]
+  constructor
+  · rw [← quadForm_of_mulVec_eq hx, ← quadForm_smul]
+    simp only [quadForm, mulVec_add, star_add, add_dotProduct, dotProduct_add, Complex.add_re]
+    have z1 : star (c • u) ⬝ᵥ (M *ᵥ w) = 0 := by
+      rw [star_smul, smul_dotProduct, cross, smul_zero]
+    have z2 : star w ⬝ᵥ (M *ᵥ (c • u)) = 0 := by
+      rw [mulVec_smul, hx, dotProduct_smul, dotProduct_smul, orth', smul_zero, smul_zero]
+    rw [z1, z2]
+    simp
+  · have z1 : star (c • u) ⬝ᵥ w = 0 := by rw [star_smul, smul_dotProduct, orth, smul_zero]
+    have z2 : star w ⬝ᵥ (c • u) = 0 := by rw [dotProduct_smul, orth', smul_zero]
+    rw [← sqNorm_smul]
+    simp only [sqNorm, star_add, add_dotProduct, dotProduct_add, Complex.add_re, z1, z2]
+    simp
+
 /-- **A simple top eigenvalue persists**: if `u` is an eigenvector of `M x` for all `x` near `x₀`,
 with the largest eigenvalue at `x₀`, which is reached only by the multiples of `u`, then `u` has
 the largest eigenvalue of `M x` for all `x` near `x₀`. -/
@@ -262,24 +287,8 @@ theorem eventually_quadForm_le_of_eigenvector {X : Type*} [TopologicalSpace X]
   have orth' : star w ⬝ᵥ u = 0 := by
     rw [star_dotProduct, orth, star_zero]
   have hv : v = c • u + w := by rw [hw, add_sub_cancel]
-  have cross : star u ⬝ᵥ (M x *ᵥ w) = 0 := by
-    rw [dotProduct_mulVec, ← (hM x).eq, ← star_mulVec, hx, star_smul, smul_dotProduct, orth,
-      smul_zero]
-  have Q : quadForm (M x) v = Complex.normSq c * (l x * sqNorm u) + quadForm (M x) w := by
-    rw [← quadForm_of_mulVec_eq hx, ← quadForm_smul, hv]
-    simp only [quadForm, mulVec_add, star_add, add_dotProduct, dotProduct_add, Complex.add_re]
-    have z1 : star (c • u) ⬝ᵥ (M x *ᵥ w) = 0 := by
-      rw [star_smul, smul_dotProduct, cross, smul_zero]
-    have z2 : star w ⬝ᵥ (M x *ᵥ (c • u)) = 0 := by
-      rw [mulVec_smul, hx, dotProduct_smul, dotProduct_smul, orth', smul_zero, smul_zero]
-    rw [z1, z2]
-    simp
-  have N : sqNorm v = Complex.normSq c * sqNorm u + sqNorm w := by
-    have z1 : star (c • u) ⬝ᵥ w = 0 := by rw [star_smul, smul_dotProduct, orth, smul_zero]
-    have z2 : star w ⬝ᵥ (c • u) = 0 := by rw [dotProduct_smul, orth', smul_zero]
-    rw [← sqNorm_smul, hv]
-    simp only [sqNorm, star_add, add_dotProduct, dotProduct_add, Complex.add_re, z1, z2]
-    simp
+  obtain ⟨Q, N⟩ := quadForm_smul_add_of_orthogonal (hM x) hx orth c
+  rw [← hv] at Q N
   have diff : quadForm (M x) w - quadForm (M x₀) w
       ≤ (∑ i, ∑ j, ‖M x i j - M x₀ i j‖) * sqNorm w := by
     have e : quadForm (M x) w - quadForm (M x₀) w = quadForm (M x - M x₀) w := by
