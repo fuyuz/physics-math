@@ -27,6 +27,7 @@ The system is a Markov jump process on a single cycle with arbitrary positive ra
 
 ## Main results
 - `SingleCycle.weak_form`: the equation of a mode, multiplied by a function and added up
+- `SingleCycle.not_forall_im_mul_eq_zero`: an oscillating mode does not lie on a line
 - `SingleCycle.exists_orthogonal_coordinates`: two orthogonal coordinates of a mode, each with the
   Rayleigh quotient `λ_R`
 - `SingleCycle.exists_isotropic_polygon`: **the isotropic polygon of a mode**
@@ -114,6 +115,28 @@ private theorem sum_normSq_eq (h : IsRelaxationMode S.rates lam v) {u : ZMod N �
     sub_zero] at h1
   exact h1
 
+/-- **An oscillating mode does not lie on a line** through the origin: `ω v / π` with `ω ≠ 0` is not
+real at all sites. -/
+theorem not_forall_im_mul_eq_zero (h : IsRelaxationMode S.rates lam v) (him : lam.im ≠ 0)
+    {u : ZMod N → ℂ} (hu : ∀ i, u i = v i / S.stationary i) {ω : ℂ} (hω0 : ω ≠ 0) :
+    ¬∀ i, (ω * u i).im = 0 := fun h5 => h.ne_zero (funext fun i => by
+  have hp0 : (S.stationary i : ℂ) ≠ 0 := ofReal_ne_zero.2 (S.stationary_pos i).ne'
+  have h6 := S.density_eq h (i - 1)
+  rw [← hu, ← hu, ← hu, sub_add_cancel] at h6
+  have h7 := congrArg im (congrArg (ω * ·) h6)
+  have h8 : ω * (((S.stationary (i - 1) * S.a (i - 1) : ℝ) : ℂ) * (u (i - 1) - u i)
+      + ((S.stationary (i + 1) * S.b i : ℝ) : ℂ) * (u (i + 1) - u i))
+      = ((S.stationary (i - 1) * S.a (i - 1) : ℝ) : ℂ) * (ω * u (i - 1) - ω * u i)
+        + ((S.stationary (i + 1) * S.b i : ℝ) : ℂ) * (ω * u (i + 1) - ω * u i) := by ring
+  have h9 : ω * (lam * S.stationary i * u i) = S.stationary i * (lam * (ω * u i)) := by ring
+  simp only [h8, h9, add_im, im_ofReal_mul, sub_im, mul_im lam, h5, sub_zero, mul_zero, add_zero,
+    zero_add] at h7
+  have h10 : (ω * u i).re = 0 := ((mul_eq_zero.1
+    ((mul_eq_zero.1 h7.symm).resolve_left (S.stationary_pos i).ne')).resolve_left him)
+  have h11 := (mul_eq_zero.1 (Complex.ext h10 (h5 i) : ω * u i = 0)).resolve_left hω0
+  rw [hu] at h11
+  exact (div_eq_zero_iff.1 h11).resolve_right hp0)
+
 /-- **The two coordinates of an oscillating mode**: in the plane of `v / π` there are two orthogonal
 axes such that the coordinates `X` and `Y` have the mean zero, are orthogonal to each other with
 respect to the stationary distribution, and have the same Rayleigh quotient, the decay rate. -/
@@ -161,30 +184,14 @@ theorem exists_orthogonal_coordinates (h : IsRelaxationMode S.rates lam v) (him 
   rw [sum_mul_normSq_eq, sum_mul_normSq_eq] at h3
   simp only [sub_re, sub_im] at e2 h3
   have hR0 : 0 ≤ R := norm_nonneg _
-  -- the mode does not lie on a line
   have hY : 0 < ∑ i, S.stationary i * (ω * u i).im ^ 2 := by
     refine lt_of_le_of_ne (sum_nonneg fun i _ =>
-      mul_nonneg (S.stationary_pos i).le (sq_nonneg _)) fun h4 => h.ne_zero (funext fun i => ?_)
-    have h5 : ∀ i, (ω * u i).im = 0 := fun i => by
-      have h6 := (sum_eq_zero_iff_of_nonneg fun i _ =>
-        mul_nonneg (S.stationary_pos i).le (sq_nonneg (ω * u i).im)).1 h4.symm i (mem_univ i)
-      exact pow_eq_zero_iff two_ne_zero |>.1 ((mul_eq_zero.1 h6).resolve_left
-        (S.stationary_pos i).ne')
-    have h6 := S.density_eq h (i - 1)
-    rw [← hu, ← hu, ← hu, sub_add_cancel] at h6
-    have h7 := congrArg im (congrArg (ω * ·) h6)
-    have h8 : ω * (((S.stationary (i - 1) * S.a (i - 1) : ℝ) : ℂ) * (u (i - 1) - u i)
-        + ((S.stationary (i + 1) * S.b i : ℝ) : ℂ) * (u (i + 1) - u i))
-        = ((S.stationary (i - 1) * S.a (i - 1) : ℝ) : ℂ) * (ω * u (i - 1) - ω * u i)
-          + ((S.stationary (i + 1) * S.b i : ℝ) : ℂ) * (ω * u (i + 1) - ω * u i) := by ring
-    have h9 : ω * (lam * S.stationary i * u i) = S.stationary i * (lam * (ω * u i)) := by ring
-    simp only [h8, h9, add_im, im_ofReal_mul, sub_im, mul_im lam, h5, sub_zero, mul_zero, add_zero,
-      zero_add] at h7
-    have h10 : (ω * u i).re = 0 := ((mul_eq_zero.1
-      ((mul_eq_zero.1 h7.symm).resolve_left (S.stationary_pos i).ne')).resolve_left him)
-    have h11 := (mul_eq_zero.1 (Complex.ext h10 (h5 i) : ω * u i = 0)).resolve_left hω0
-    rw [hu] at h11
-    exact (div_eq_zero_iff.1 h11).resolve_right (hp0 i)
+      mul_nonneg (S.stationary_pos i).le (sq_nonneg _)) fun h4 => ?_
+    refine S.not_forall_im_mul_eq_zero h him hu hω0 fun i => ?_
+    have h5 := (sum_eq_zero_iff_of_nonneg fun i _ =>
+      mul_nonneg (S.stationary_pos i).le (sq_nonneg (ω * u i).im)).1 h4.symm i (mem_univ i)
+    exact pow_eq_zero_iff two_ne_zero |>.1 ((mul_eq_zero.1 h5).resolve_left
+      (S.stationary_pos i).ne')
   exact ⟨fun i => (ω * u i).re, fun i => (ω * u i).im, ⟨e0, e0'⟩,
     (mul_eq_zero.1 e1').resolve_left two_ne_zero, ⟨by linarith, hY⟩,
     by rw [← e1] at e2; linarith, by rw [← e1] at e2; linarith⟩
