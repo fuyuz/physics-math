@@ -3,6 +3,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Artanh
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
 public import PhysicsMath.Mathematics.HyperbolicBounds
+public import PhysicsMath.Mathematics.Tanhc
 
 /-!
 # An angle and a hyperbolic angle
@@ -25,32 +26,10 @@ namespace PhysicsMath.Mathematics
 
 /-- `tanh x / x` decreases for `x > 0`. -/
 theorem mul_tanh_le_mul_tanh {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) : a * tanh b ≤ b * tanh a := by
-  have hd : ∀ x : ℝ, x ≠ 0 → HasDerivAt (fun x => sinh x / (x * cosh x))
-      ((cosh x * (x * cosh x) - sinh x * (1 * cosh x + x * sinh x)) / (x * cosh x) ^ 2) x :=
-    fun x hx => (hasDerivAt_sinh x).div ((hasDerivAt_id x).mul (hasDerivAt_cosh x))
-      (mul_ne_zero hx (cosh_pos x).ne')
-  have h1 : AntitoneOn (fun x => sinh x / (x * cosh x)) (Icc a b) := by
-    refine antitoneOn_of_deriv_nonpos (convex_Icc a b)
-      (fun x hx => (hd x (ha.trans_le hx.1).ne').continuousAt.continuousWithinAt)
-      (fun x hx => ?_) fun x hx => ?_
-    · rw [interior_Icc] at hx
-      exact (hd x (ha.trans hx.1).ne').differentiableAt.differentiableWithinAt
-    · rw [interior_Icc] at hx
-      have hx0 := ha.trans hx.1
-      rw [(hd x hx0.ne').deriv]
-      refine div_nonpos_of_nonpos_of_nonneg ?_ (sq_nonneg _)
-      have h2 : x ≤ sinh x := self_le_sinh_iff.2 hx0.le
-      have h3 := mul_le_mul h2 (one_le_cosh x) zero_le_one (hx0.le.trans h2)
-      have h4 := cosh_sq x
-      nlinarith
-  have h2 := h1 (left_mem_Icc.2 hab) (right_mem_Icc.2 hab) hab
   have hb := ha.trans_le hab
-  have := cosh_pos a
-  have := cosh_pos b
-  beta_reduce at h2
-  rw [div_le_div_iff₀ (by positivity) (by positivity)] at h2
-  rw [tanh_eq_sinh_div_cosh, tanh_eq_sinh_div_cosh, ← mul_div_assoc, ← mul_div_assoc,
-    div_le_div_iff₀ (by positivity) (by positivity)]
+  have h := mul_le_mul_of_nonneg_left (strictAntiOn_tanhc.antitoneOn ha.le hb.le hab)
+    (mul_pos ha hb).le
+  rw [← mul_tanhc a, ← mul_tanhc b]
   linarith
 
 /-- The integral form of the inequality of Cauchy and Schwarz, for every multiplier `c`. -/

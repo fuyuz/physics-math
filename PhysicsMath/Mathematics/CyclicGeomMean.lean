@@ -87,6 +87,12 @@ theorem add_cyclicGeomMean_le (hf : ∀ i, 0 < f i) (hg : ∀ i, 0 < g i) :
     div_le_one (cyclicGeomMean_pos _)] at h1
   exact h1
 
+/-- Adding the constant `c > 0` increases the geometric mean by at least `c`. -/
+theorem cyclicGeomMean_add_const_le {c : ℝ} (hg : ∀ i, 0 < g i) (hc : 0 < c)
+    (h : ∀ i, f i = g i + c) : cyclicGeomMean g + c ≤ cyclicGeomMean f := by
+  have h1 := add_cyclicGeomMean_le hg fun _ => hc
+  rwa [cyclicGeomMean_const hc, ← funext h] at h1
+
 /-- The difference of two geometric means `x`, `y`: `x - y = (x + y) tanh (A / 2N)` with
 `A = ∑ log (f i / g i)`. -/
 theorem sub_cyclicGeomMean (hf : ∀ i, 0 < f i) (hg : ∀ i, 0 < g i) :

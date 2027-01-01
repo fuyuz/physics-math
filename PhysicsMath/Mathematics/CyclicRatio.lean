@@ -8,9 +8,9 @@ public import PhysicsMath.Mathematics.CyclicWave
 # The factors of a wave on a cycle as functions of the exponent
 
 For a wave with the exponent `z` on a cycle (`CyclicWave.lean`) the factors `r i = u (i+1) / u i`
-solve `F (i+1) (r (i+1) - 1) = G i (1 - 1 / r i) + z m (i+1)`. Here this equation is solved for every
-`z` in the upper half-plane, without the condition `∏ r i = 1`: there is exactly one solution with
-`Im (r i) > 0` on all bonds, and it is a holomorphic function of `z`.
+solve `F (i+1) (r (i+1) - 1) = G i (1 - 1 / r i) + z m (i+1)`. Here this equation is solved for
+every `z` in the upper half-plane, without the condition `∏ r i = 1`: there is exactly one solution
+with `Im (r i) > 0` on all bonds, and it is a holomorphic function of `z`.
 
 The equation determines each factor from the one before. This step maps the upper half-plane into
 itself and contracts the hyperbolic distance, `|r - s|² / (Im r Im s)`, by a factor that is smaller

@@ -96,7 +96,8 @@ theorem IsCyclicRatio.uniformSymbol_im_pos (h : IsCirculation F G m J) (hz : 0 <
     0 < (uniformSymbol (cyclicGeomMean F) (cyclicGeomMean G) (cyclicMeanLog r)).im := by
   have hN : (0 : ℝ) < N := Nat.cast_pos.2 (NeZero.pos N)
   have harg : ∀ i, 0 < arg (r i) ∧ arg (r i) < Real.pi := fun i =>
-    ⟨(arg_nonneg_iff.2 (hr i).1.le).lt_of_ne fun h0 => (hr i).1.ne (arg_eq_zero_iff.1 h0.symm).2.symm,
+    ⟨(arg_nonneg_iff.2 (hr i).1.le).lt_of_ne fun h0 =>
+        (hr i).1.ne (arg_eq_zero_iff.1 h0.symm).2.symm,
       (arg_le_pi _).lt_of_ne fun h0 => (hr i).1.ne' (arg_eq_pi_iff.1 h0).2⟩
   rw [uniformSymbol_im, cyclicMeanLog_im]
   refine mul_pos (Real.sin_pos_of_pos_of_lt_pi ?_ ?_) (sub_pos.2 ?_)
