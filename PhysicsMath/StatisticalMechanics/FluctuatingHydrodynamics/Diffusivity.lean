@@ -184,38 +184,51 @@ theorem tendsto_integral_bulkCorrelation_div_log (hw : Continuous w) (hw1 : ∀ 
 /-- **In two dimensions there is no diffusion constant**: the correlation is not integrable over
 all times. -/
 theorem not_integrableOn_bulkCorrelation (hw : Continuous w) (hw1 : ∀ k, |w k| ≤ 1)
-    (hw0 : w 0 ≠ 0) (hw2 : Integrable fun k => w k ^ 2) (ha : 0 < a) (hT : 0 < T) (hρ : 0 < ρ) :
+    (hw0 : w 0 ≠ 0) (hw2 : Integrable fun k => w k ^ 2) (ha : 0 < a) (hT : T ≠ 0) (hρ : ρ ≠ 0) :
     ¬ IntegrableOn (bulkCorrelation w a T ρ) (Ioi 0) := by
   intro hint
   have h := (intervalIntegral_tendsto_integral_Ioi 0 hint tendsto_id).div_atTop
     tendsto_log_atTop
   have h' := tendsto_integral_bulkCorrelation_div_log (T := T) (ρ := ρ) hw hw1 hw2 ha
-  have hpos : 0 < T * w 0 ^ 2 / (8 * π * ρ * a) := by positivity
-  exact hpos.ne (tendsto_nhds_unique h h')
+  have hne : T * w 0 ^ 2 / (8 * π * ρ * a) ≠ 0 := by
+    have := pi_ne_zero
+    have := ha.ne'
+    positivity
+  exact hne (tendsto_nhds_unique h' h)
 
 /-- **In two dimensions the mean square displacement grows like `t log t`**:
 `⟨X²⟩/(t log t) → T |w_0|²/(4πρa)`. -/
 theorem tendsto_meanSquareAdvection_div (hw : Continuous w) (hw1 : ∀ k, |w k| ≤ 1)
-    (hw2 : Integrable fun k => w k ^ 2) (ha : 0 < a) (hT : 0 ≤ T) (hρ : 0 ≤ ρ) :
+    (hw2 : Integrable fun k => w k ^ 2) (ha : 0 < a) :
     Tendsto (fun t => meanSquareAdvection (bulkCorrelation w a T ρ) t / (t * log t)) atTop
       (𝓝 (T * w 0 ^ 2 / (4 * π * ρ * a))) := by
-  have hc := continuousOn_bulkCorrelation (T := T) (ρ := ρ) hw hw2 ha.le
-  have h0 : ∀ s, 0 ≤ bulkCorrelation w a T ρ s := fun s =>
-    bulkCorrelation_nonneg hT hρ
-  have hint : ∀ x, 0 ≤ x → IntervalIntegrable (bulkCorrelation w a T ρ) volume 0 x :=
+  -- the correlation is `T/ρ` times the nonnegative one for `T = ρ = 1`
+  have hc := continuousOn_bulkCorrelation (T := 1) (ρ := 1) hw hw2 ha.le
+  have h0 : ∀ s, 0 ≤ bulkCorrelation w a 1 1 s := fun s =>
+    bulkCorrelation_nonneg zero_le_one zero_le_one
+  have hint : ∀ x, 0 ≤ x → IntervalIntegrable (bulkCorrelation w a 1 1) volume 0 x :=
     fun x hx => (hc.mono (by
       rw [uIcc_of_le hx]
       exact Icc_subset_Ici_self)).intervalIntegrable
   have h := (tendsto_integral_div_mul_log
-    (I := fun s => ∫ r in 0..s, bulkCorrelation w a T ρ r)
+    (I := fun s => ∫ r in 0..s, bulkCorrelation w a 1 1 r)
     (fun x hx y hy hxy => intervalIntegral.integral_mono_interval le_rfl hx hxy
       (ae_of_all _ h0) (hint y hy))
     (fun x hx => intervalIntegral.integral_nonneg hx fun s _ => h0 s)
-    (tendsto_integral_bulkCorrelation_div_log hw hw1 hw2 ha)).const_mul 2
-  rw [show 2 * (T * w 0 ^ 2 / (8 * π * ρ * a)) = T * w 0 ^ 2 / (4 * π * ρ * a) by ring] at h
+    (tendsto_integral_bulkCorrelation_div_log hw hw1 hw2 ha)).const_mul (T / ρ * 2)
+  rw [show T / ρ * 2 * (1 * w 0 ^ 2 / (8 * π * 1 * a)) = T * w 0 ^ 2 / (4 * π * ρ * a) by
+    ring] at h
+  have e : bulkCorrelation w a T ρ = fun t => T / ρ * bulkCorrelation w a 1 1 t := by
+    funext t
+    simp only [bulkCorrelation]
+    ring
   refine h.congr' ?_
   filter_upwards [eventually_ge_atTop 0] with t ht
-  rw [meanSquareAdvection_eq hc ht, integral_sub_mul_eq_integral_integral hc ht, mul_div_assoc]
+  have hm : meanSquareAdvection (bulkCorrelation w a T ρ) t
+      = T / ρ * meanSquareAdvection (bulkCorrelation w a 1 1) t := by
+    simp only [meanSquareAdvection, e, intervalIntegral.integral_const_mul]
+  rw [hm, meanSquareAdvection_eq hc ht, integral_sub_mul_eq_integral_integral hc ht]
+  ring
 
 /-! ### Without the fluid -/
 
