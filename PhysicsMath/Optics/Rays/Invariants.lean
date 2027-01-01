@@ -19,7 +19,7 @@ Not covered: reflection at the turning point as a wave.
 - `IsRayOn.inner_momentum_eq`: the conservation law for a symmetry `x ↦ Ax + b`
 - `IsRayOn.snell`, `IsRayOn.turningPoint_iff`: layered media
 - `IsRayOn.bouguer`: spherical symmetry
-- `isRayOn_parabola`: for `n²` linear in the height the rays are parabolas
+- `isRayOn_parabola`: for `n²` linear in the height, parabolas are rays
 
 ## References
 - M. Born, E. Wolf, *Principles of Optics*, 7th ed., Cambridge University Press (1999)

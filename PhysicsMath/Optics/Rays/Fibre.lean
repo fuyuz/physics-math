@@ -9,9 +9,9 @@ public import PhysicsMath.Optics.Rays.Basic
 # Graded-index fibres
 
 In the plane with the coordinate `x` across and `z` along a fibre, the index
-`n = n₀ sech αx` has the rays `sinh αx = U sin(αz + c)`: **all have the same period** `2π/α`, so
-that a pulse does not spread by the choice of different rays in this way. For the profile
-`n² = n₀²(1 - α²x²)` the period depends on the angle of the ray.
+`n = n₀ sech αx` has the rays `sinh αx = U sin(αz + c)`: **all have the same period** `2π/α`.
+For the profile `n² = n₀²(1 - α²x²)` the period depends on the angle of the ray. That rays with a
+common period also take the same time, so that a pulse does not spread, is not proved here.
 
 ## Physical assumptions
 Geometrical optics in an isotropic medium with the index `n`, as in `Rays/Basic.lean`.

@@ -10,8 +10,8 @@ public import PhysicsMath.Mathematics.VectorLaplacian
 For the field `U = A e^{ikS}` with a real phase `S` the wave operator is
 `(Δ + k²n²)U = e^{ikS}(k²(n² - |∇S|²)A + ik(2∇S·∇A + AΔS) + ΔA)`. If `S` solves the eikonal
 equation `|∇S| = n` and `A` the transport equation `2∇S·∇A + AΔS = 0`, the error is `ΔA e^{ikS}`
-and does not grow with `k`. The transport equation says that the current `|A|²∇S` has no
-divergence: the intensity follows the rays.
+and does not grow with `k`. By the transport equation the current `|A|²∇S` has no divergence: the
+intensity follows the rays.
 
 ## Physical assumptions
 A monochromatic scalar wave in a medium with the index `n`, `(Δ + k²n²)U = 0` (an input that
@@ -22,7 +22,7 @@ Not covered: an asymptotic expansion in `1/k` that solves the wave equation up t
 ## Main results
 - `wave_operator_mul_phase`: the identity
 - `norm_wave_operator_of_eikonal_transport`: the error for solutions of both equations
-- `sum_partialDeriv_normSq_mul`: the transport equation as the conservation of `|A|²∇S`
+- `sum_partialDeriv_normSq_mul`: the transport equation implies the conservation of `|A|²∇S`
 
 ## References
 - M. Born, E. Wolf, *Principles of Optics*, 7th ed., Cambridge University Press (1999)
@@ -125,8 +125,8 @@ theorem norm_wave_operator_of_eikonal_transport (k : ℝ) {n : ℝ} (hA : ContDi
   rw [wave_operator_mul_phase k n hA hS, he, sub_self, ht]
   simp [norm_exp]
 
-/-- `∇·(|A|²∇S) = Re(Ā (2∇S·∇A + AΔS))`: the transport equation is the conservation of the current
-`|A|²∇S`. -/
+/-- `∇·(|A|²∇S) = Re(Ā (2∇S·∇A + AΔS))`: for a solution of the transport equation the current
+`|A|²∇S` is conserved. -/
 theorem sum_partialDeriv_normSq_mul (hA : DifferentiableAt ℝ A x) (hS : ContDiffAt ℝ 2 S x) :
     ∑ i, partialDeriv i (fun y => normSq (A y) * partialDeriv i S y) x
       = (conj (A x) * transport S A x).re := by
