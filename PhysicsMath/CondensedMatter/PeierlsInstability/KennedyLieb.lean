@@ -150,28 +150,34 @@ theorem exists_alternating_le (hN : Even N) (hκ : 0 ≤ κ) (w : ZMod N → ℝ
 
 /-- **The theorem of Kennedy and Lieb**: every configuration that minimizes the energy of a ring
 of even length has period two. -/
-theorem eq_alternating_of_isMinimizer (hN : Even N) (hκ : 0 < κ) (hb : 0 < b)
+theorem eq_alternating_of_isMinimizer (hN : Even N) (hκ : 0 < κ) (hb : b ≠ 0)
     {w : ZMod N → ℝ} (hw : IsMinimizer κ b w) : ∃ x δ, w = alternating x δ := by
   set m := meanHop w with hm
   have hN0 : (0 : ℝ) < N := Nat.cast_pos.2 (Nat.pos_of_ne_zero (NeZero.ne N))
-  -- the mean of `w` is the square root of `(y + z)/2`
-  have hx : √((meanSq w + meanProd w) / 2) = m := by
-    refine le_antisymm ?_ ((le_abs_self _).trans (abs_meanHop_le w))
-    have h1 := hw (alternating (√((meanSq w + meanProd w) / 2))
-      (√((meanSq w - meanProd w) / 2)))
+  -- the square of the mean of `w` is `(y + z)/2`
+  have hx : (meanSq w + meanProd w) / 2 = m ^ 2 := by
+    set r := √((meanSq w + meanProd w) / 2) with hr
+    have hm' := abs_le.1 (abs_meanHop_le w)
+    obtain ⟨x, hx, hbx⟩ : ∃ x, x ^ 2 = r ^ 2 ∧ 0 ≤ b * (x - m) := by
+      rcases le_total 0 b with hb | hb
+      · exact ⟨r, rfl, mul_nonneg hb (sub_nonneg.2 hm'.2)⟩
+      · exact ⟨-r, neg_sq r, mul_nonneg_of_nonpos_of_nonpos hb (sub_nonpos.2 hm'.1)⟩
+    have hx2 := hx.trans (sq_sqrt_meanSq_add_meanProd w)
+    have h1 := hw (alternating x (√((meanSq w - meanProd w) / 2)))
     rw [peierlsEnergy_alternating hN] at h1
-    have h2 := chainEnergy_add_le κ b w (sq_sqrt_meanSq_add_meanProd w)
-    have h3 : N * (κ * b * (√((meanSq w + meanProd w) / 2) - meanHop w)) ≤ 0 := by linarith
-    have h4 := nonpos_of_mul_nonpos_right h3 hN0
-    exact sub_nonpos.1 (nonpos_of_mul_nonpos_right h4 (mul_pos hκ hb))
+    have h2 := chainEnergy_add_le κ b w hx2
+    have h3 : N * κ * (b * (x - m)) ≤ 0 := by
+      rw [← hm, mul_assoc κ, ← mul_assoc (N : ℝ)] at h2
+      linarith
+    have h4 : b * (x - m) = 0 :=
+      le_antisymm (nonpos_of_mul_nonpos_right h3 (mul_pos hN0 hκ)) hbx
+    rw [← sub_eq_zero.1 ((mul_eq_zero.1 h4).resolve_left hb), hx2]
   -- hence `w_i + w_{i+1}` is constant
   have hsum : ∀ i, w i + w (i + 1) = 2 * m := by
     intro i
     have h := sum_sq_add_succ w m
-    have h2 : (meanSq w + meanProd w) / 2 = m ^ 2 := by
-      rw [← hx, Real.sq_sqrt (div_nonneg (meanSq_add_meanProd_nonneg w) two_pos.le)]
     have h0 : ∑ i, (w i + w (i + 1) - 2 * m) ^ 2 = 0 := by
-      rw [h, h2, ← hm]
+      rw [h, hx, ← hm]
       ring
     have h3 := (sum_eq_zero_iff_of_nonneg fun i _ => sq_nonneg _).1 h0 i (mem_univ i)
     exact sub_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 h3)
@@ -375,7 +381,7 @@ private theorem four_mul_abs_le (hN : 4 ∣ N) (x δ : ℝ) :
 theorem apply_zero_ne_apply_one_of_isMinimizer (hN : 4 ∣ N) (hκ : 0 < κ) (hb : 0 < b)
     {w : ZMod N → ℝ} (hw : IsMinimizer κ b w) : w 0 ≠ w 1 := by
   have heven : Even N := even_iff_two_dvd.2 ((by norm_num : (2 : ℕ) ∣ 4).trans hN)
-  obtain ⟨x, δ, rfl⟩ := eq_alternating_of_isMinimizer heven hκ hb hw
+  obtain ⟨x, δ, rfl⟩ := eq_alternating_of_isMinimizer heven hκ hb.ne' hw
   intro h
   have h1 : altSign (1 : ZMod N) = -1 := by
     have h := altSign_add_one heven (0 : ZMod N)

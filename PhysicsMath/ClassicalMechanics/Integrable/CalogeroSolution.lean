@@ -312,20 +312,20 @@ theorem IsCalogeroSolution.exists_velocities (h : IsCalogeroSolution g 0 q p)
     filter_upwards [eventually_lt_atBot 0] with t ht a b hab
     exact div_le_div_of_nonpos_of_le ht.le (ordered t (Fin.rev_le_rev.2 hab))
 
-/-- Two particles at rest in a harmonic potential, at the distance `d` with `ω² d⁴ = 4 g²`. -/
-theorem isCalogeroSolution_equilibrium {g ω d : ℝ} (hd : 0 < d) (h : ω ^ 2 * d ^ 4 = 4 * g ^ 2) :
+/-- Two particles at rest in a harmonic potential, at `∓d/2` with `ω² d⁴ = 4 g²`. -/
+theorem isCalogeroSolution_equilibrium {g ω d : ℝ} (hd : d ≠ 0) (h : ω ^ 2 * d ^ 4 = 4 * g ^ 2) :
     IsCalogeroSolution g ω (fun _ => ![-(d / 2), d / 2]) fun _ => 0 where
   injective _ i j hij := by
-    fin_cases i <;> fin_cases j <;> simp at hij ⊢ <;> linarith
+    have : -(d / 2) ≠ d / 2 := fun h => hd (by linarith)
+    fin_cases i <;> fin_cases j <;> simp [this, this.symm] at hij ⊢
   velocity t i := by
     simpa using hasDerivAt_const t (![-(d / 2), d / 2] i)
   force t i := by
     have e : ω ^ 2 = 4 * g ^ 2 / d ^ 4 := by
-      rw [eq_div_iff (pow_ne_zero 4 hd.ne'), h]
+      rw [eq_div_iff (pow_ne_zero 4 hd), h]
     have e' : -(d / 2) - d / 2 = -d := by ring
     have e'' : d / 2 - -(d / 2) = d := by ring
     refine (hasDerivAt_const t (0 : ℝ)).congr_deriv ?_
-    have := hd.ne'
     fin_cases i
     · simp only [Fin.zero_eta, Fin.sum_univ_two, cons_val_zero, cons_val_one, cons_val_fin_one,
         sub_self, _root_.inv_zero, e', inv_neg, e]

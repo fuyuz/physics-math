@@ -212,12 +212,11 @@ theorem mean_friction_loss_eq (hγ : 0 < γ) (hω₀ : 0 < ω₀) (hω : ω ≠ 
   ring
 
 /-- **For every motion** the mean work over one period of the force tends to `P`. -/
-theorem tendsto_mean_work (hγ : 0 < γ) (hω₀ : 0 < ω₀) (hω : 0 < ω)
+theorem tendsto_mean_work (hγ : 0 < γ) (hω₀ : 0 < ω₀) (hω : ω ≠ 0)
     (h : IsOscillatorMotion γ ω₀ (cosineDrive f ω) x v) :
     Tendsto (fun s => ω / (2 * π) * ∫ t in s..s + 2 * π / ω, cosineDrive f ω t * v t) atTop
       (𝓝 (absorbedPower γ ω₀ f ω)) := by
   set T := 2 * π / ω with hT
-  have hT0 : 0 ≤ T := by positivity
   have hv : Continuous v :=
     continuous_iff_continuousAt.2 fun t => (h.hasDerivAt_velocity t).continuousAt
   have hsv : Continuous (steadyVelocity γ ω₀ f ω) := by
@@ -229,8 +228,8 @@ theorem tendsto_mean_work (hγ : 0 < γ) (hω₀ : 0 < ω₀) (hω : 0 < ω)
   have hper : Function.Periodic (fun t => cosineDrive f ω t * steadyVelocity γ ω₀ f ω t) T :=
     fun t => by
       dsimp only
-      rw [periodic_steadyVelocity hω.ne' t]
-      simp only [cosineDrive, hT, mul_add, mul_div_cancel₀ _ hω.ne', cos_add_two_pi]
+      rw [periodic_steadyVelocity hω t]
+      simp only [cosineDrive, hT, mul_add, mul_div_cancel₀ _ hω, cos_add_two_pi]
   have hz : Tendsto (fun t => cosineDrive f ω t * (v t - steadyVelocity γ ω₀ f ω t)) atTop
       (𝓝 0) := by
     refine squeeze_zero_norm (a := fun t => |f| * ‖v t - steadyVelocity γ ω₀ f ω t‖)
@@ -240,9 +239,9 @@ theorem tendsto_mean_work (hγ : 0 < γ) (hω₀ : 0 < ω₀) (hω : 0 < ω)
       rw [cosineDrive, norm_mul]
       exact mul_le_of_le_one_right (abs_nonneg _) (abs_cos_le_one _)
     · simpa using ((tendsto_sub_steady hγ hω₀ h).2.norm).const_mul |f|
-  have := ((tendsto_intervalIntegral_window hz hT0).const_add
+  have := ((tendsto_intervalIntegral_window hz T).const_add
     (∫ t in (0 : ℝ)..T, cosineDrive f ω t * steadyVelocity γ ω₀ f ω t)).const_mul (ω / (2 * π))
-  rw [add_zero, mean_work_eq hγ hω₀ hω.ne'] at this
+  rw [add_zero, mean_work_eq hγ hω₀ hω] at this
   refine this.congr fun s => ?_
   have hp := Function.Periodic.intervalIntegral_add_eq hper s 0
   rw [zero_add] at hp
