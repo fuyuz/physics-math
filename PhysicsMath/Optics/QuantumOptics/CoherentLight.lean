@@ -108,7 +108,8 @@ theorem splitWave_coherentWave (U : Matrix.unitaryGroup κ ℂ) (α : κ → ℂ
     Finset.sum_add_distrib]
   have hn : ∑ k, (-(‖(U.1 *ᵥ α) k‖ ^ 2 / 2 : ℝ) : ℂ) = ∑ k, (-(‖α k‖ ^ 2 / 2 : ℝ) : ℂ) := by
     rw [Finset.sum_neg_distrib, Finset.sum_neg_distrib, ← Complex.ofReal_sum,
-      ← Complex.ofReal_sum, ← Finset.sum_div, ← Finset.sum_div, PhysicsMath.Mathematics.sum_norm_sq_mulVec U.2]
+      ← Complex.ofReal_sum, ← Finset.sum_div, ← Finset.sum_div,
+      PhysicsMath.Mathematics.sum_norm_sq_mulVec U.2]
   have hz : α ⬝ᵥ (U.1ᵀ *ᵥ z) = (U.1 *ᵥ α) ⬝ᵥ z := by
     rw [dotProduct_mulVec, vecMul_transpose]
   rw [hn]

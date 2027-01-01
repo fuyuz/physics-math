@@ -214,7 +214,8 @@ private theorem exists_basis_phase [DecidableEq ι] (b : OrthonormalBasis ι ℂ
     (hkl : k ≠ l) :
     ∃ b'' : OrthonormalBasis ι ℂ K, (∀ ψ, ⟪b'' k, ψ⟫_ℂ = ⟪b k, ψ⟫_ℂ)
       ∧ ∀ ψ, ⟪b'' l, ψ⟫_ℂ = -Complex.I * ⟪b l, ψ⟫_ℂ := by
-  obtain ⟨b'', hb''⟩ := exists_basis_of_orthonormal b (fun n => if n = l then Complex.I • b l else b n) (by
+  obtain ⟨b'', hb''⟩ := exists_basis_of_orthonormal b
+    (fun n => if n = l then Complex.I • b l else b n) (by
     rw [orthonormal_iff_ite]
     intro n n'
     have h0 : ∀ x y, x ≠ y → ⟪b x, b y⟫_ℂ = 0 := fun x y h => by
