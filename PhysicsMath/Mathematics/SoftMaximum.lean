@@ -91,7 +91,8 @@ theorem softMean_lt_softMax [Nontrivial ι] (hn : 0 < n) (y : ι → ℝ) :
   have h1 : ∀ i, y i < softMax n y := fun i => by
     obtain ⟨j, hj⟩ := exists_ne i
     rw [softMax, lt_div_iff₀ hn, lt_log_iff_exp_lt hS, mul_comm]
-    exact single_lt_sum (f := fun i => exp (n * y i)) hj (mem_univ i) (mem_univ j) (exp_pos _) fun _ _ _ => (exp_pos _).le
+    exact single_lt_sum (f := fun i => exp (n * y i)) hj (mem_univ i) (mem_univ j)
+      (exp_pos _) fun _ _ _ => (exp_pos _).le
   rw [softMean, div_lt_iff₀ hS, mul_comm, sum_mul]
   exact sum_lt_sum_of_nonempty univ_nonempty fun i _ =>
     mul_lt_mul_of_pos_left (h1 i) (exp_pos _)

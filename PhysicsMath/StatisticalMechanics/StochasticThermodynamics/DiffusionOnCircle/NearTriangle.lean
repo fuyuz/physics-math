@@ -8,16 +8,16 @@ public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.Diffusio
 /-!
 # Cheap clocks: diffusions whose mode is close to a triangle
 
-Every strictly convex curve around the origin is the amplitude of a mode of a diffusion on a circle
-(`FromCurve.lean`). For curves that approach an equilateral triangle, with the decay rate `λ_R` of
-the mode, the stationary current `J` and the affinity `A`,
+Every strictly convex curve `e^{iθ}/g(θ)` around the origin with `g + g'' > 0` is the amplitude of a
+mode of a diffusion on a circle (`FromCurve.lean`). For curves that approach an equilateral
+triangle, with the decay rate `λ_R` of the mode, the stationary current `J` and the affinity `A`,
 
   **`λ_R A/J` comes as close as desired to `(9/2) A coth (A/6)`**, for every affinity `A > 0`,
 
 and the ratio of the frequency and the decay rate comes as close as desired to `tanh (A/6)/√3`. For
-constant coefficients `λ_R A/J` is `(2π)²` for the modes that turn once (`Uniform.lean`), which is
-larger if `A` is not too large. What follows from this for the bounds of the other files is in
-`BestConstant.lean`.
+constant coefficients `λ_R A/J` is `(2π)²` for the modes that turn once (`Uniform.lean`); this is
+larger for weak and smaller for strong driving. What follows for the bounds of the other files is
+in `BestConstant.lean`.
 
 For a ring of three states with uniform rates `λ_R = (9/2) J coth (A/6)` holds exactly
 (`CoherentOscillations/UnconditionalBound.lean`). The result was not found in the literature in a
@@ -26,8 +26,8 @@ search in January 2027.
 ## Physical assumptions
 Those of `Basic.lean`; drift and diffusion coefficient are constructed.
 
-Not covered: whether `(9/2) A coth (A/6)` is the smallest possible value for a given affinity `A`,
-and whether the mode is the slowest one of its diffusion.
+Not covered: whether for weak driving `(9/2) A coth (A/6)` is the smallest possible value for a
+given affinity `A`, and whether the mode is the slowest one of its diffusion.
 
 ## Main results
 - `exists_diffusion_near_triangle`: **diffusions with the affinity `A` and with
@@ -97,7 +97,8 @@ private theorem exists_solution_near_triangle {A δ : ℝ} (hA : 0 < A) (hδ : 0
     field_simp
     linear_combination 3 * h5
   rw [hval] at hlim
-  obtain ⟨p1, hp1, p2, hp2, hp⟩ := eventually_prod_iff.1 (hlim.eventually (Metric.ball_mem_nhds _ hδ))
+  obtain ⟨p1, hp1, p2, hp2, hp⟩ := eventually_prod_iff.1
+    (hlim.eventually (Metric.ball_mem_nhds _ hδ))
   obtain ⟨η, hη, hball⟩ := Metric.eventually_nhds_iff_ball.1
     ((hp2.and (Metric.ball_mem_nhds ε hδ)).and hε1)
   -- two values of `ε`, one with a smaller and one with a larger affinity

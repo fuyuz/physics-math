@@ -10,9 +10,9 @@ The amplitude `u = q/P` of an oscillating mode of a diffusion on a circle, relat
 stationary density, is a closed curve around the origin. Here the curve is given and the diffusion
 is constructed: let `u(θ) = e^{iθ}/g(θ)` be a strictly convex curve, `g + g'' > 0`, and let `ε > 0`
 be a number with `g + ε g' > 0`. Then there is a diffusion on the circle of the angles `θ` with the
-mode `u` and the exponent `-(1 + iε)`. So every strictly convex curve of class `C²` around the
-origin occurs, and for the ratio `ε` of the frequency and the decay rate every small positive
-number is possible.
+mode `u P` and the exponent `-(1 + iε)`. So every closed curve of class `C²` and positive curvature
+around the origin occurs, and the ratio `ε` of the frequency and the decay rate can be any small
+positive number (`IsConvexGauge.exists_forall_add_pos`).
 
 With `μ = (g + g'')/(g + ε g')`, `K = ε μ - 2 g'/g` and the positive periodic solution `v` of
 `v' = 1 - K v` the diffusion coefficient is `T = 1/μ`, the drift `f = T (2/v - K)`, the stationary

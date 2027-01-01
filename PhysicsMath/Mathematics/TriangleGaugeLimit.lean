@@ -209,11 +209,11 @@ private theorem limit_pos (h0 : 0 < ε) (h1 : √3 * ε < 1) (hx : x ∈ Icc 0 (
 
 private theorem hasDerivAt_sin_shift (x : ℝ) :
     HasDerivAt (fun x => sin (x - π / 3)) (cos (x - π / 3)) x :=
-  (((hasDerivAt_id x).sub_const (π / 3)).sin).congr_deriv (mul_one _)
+  (((hasDerivAt_id' x).sub_const (π / 3)).sin).congr_deriv (mul_one _)
 
 private theorem hasDerivAt_cos_shift (x : ℝ) :
     HasDerivAt (fun x => cos (x - π / 3)) (-sin (x - π / 3)) x :=
-  (((hasDerivAt_id x).sub_const (π / 3)).cos).congr_deriv (mul_one _)
+  (((hasDerivAt_id' x).sub_const (π / 3)).cos).congr_deriv (mul_one _)
 
 private theorem sin_start : sin (0 - π / 3) = -(√3 / 2) := by
   rw [zero_sub, sin_neg, sin_pi_div_three]
@@ -270,7 +270,8 @@ private theorem tendsto_exp_integral_decay (hx : x ∈ Icc 0 (2 * π / 3)) :
   have hgood := eventually_good hN hE h0 h1
   rw [← exp_integral_limit h0 h1 hx]
   refine (continuous_exp.tendsto _).comp (hE.mul (tendsto_intervalIntegral_of_bounded
-    (C := 4 / ((1 - √3 * ε) / 2)) hx.1 (hgood.mono fun i h => h.isConvexGauge.continuous_gaugeDecay h.add_pos)
+    (C := 4 / ((1 - √3 * ε) / 2)) hx.1
+    (hgood.mono fun i h => h.isConvexGauge.continuous_gaugeDecay h.add_pos)
     (hgood.mono fun i h y _ => ?_) fun y hy => ?_))
   · rw [abs_of_nonneg (decay_nonneg h y)]
     exact decay_le h y
@@ -282,7 +283,7 @@ private theorem tendsto_exp_integral_decay (hx : x ∈ Icc 0 (2 * π / 3)) :
     have h6 := ((h4.pow 2).add (h5.pow 2)).div (h4.mul (h4.add (hE.mul h5)))
       (mul_pos (by linarith) (by linarith)).ne'
     rw [neg_sq, cos_sq_add_sin_sq, mul_neg, ← sub_eq_add_neg, one_div] at h6
-    exact h6
+    exact h6.congr fun i => by simp only [gaugeDecay, Function.comp_apply, Pi.div_apply]
 
 /-- The limit of `e^{∫K}` between two corners. -/
 private theorem tendsto_exp_phase (hx : x ∈ Ioo 0 (2 * π / 3)) :

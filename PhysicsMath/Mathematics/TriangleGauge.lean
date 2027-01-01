@@ -41,35 +41,41 @@ noncomputable def triangleAngle : Fin 3 → ℝ := ![π / 3, π, -(π / 3)]
 /-- **The gauge of a smooth curve near the triangle**: the smooth maximum of `cos (x - θᵢ)`. -/
 noncomputable def triangleGauge (n x : ℝ) : ℝ := softMax n fun i => cos (x - triangleAngle i)
 
+private theorem angle_zero : triangleAngle 0 = π / 3 := by simp [triangleAngle]
+
+private theorem angle_one : triangleAngle 1 = π := by simp [triangleAngle]
+
+private theorem angle_two : triangleAngle 2 = -(π / 3) := by simp [triangleAngle]
+
 private theorem cos_zero (x : ℝ) : cos (x - triangleAngle 0) = cos x / 2 + √3 / 2 * sin x := by
-  rw [triangleAngle, Matrix.cons_val_zero, cos_sub, cos_pi_div_three, sin_pi_div_three]
+  rw [angle_zero, cos_sub, cos_pi_div_three, sin_pi_div_three]
   ring
 
-private theorem cos_one (x : ℝ) : cos (x - triangleAngle 1) = -cos x := cos_sub_pi x
+private theorem cos_one (x : ℝ) : cos (x - triangleAngle 1) = -cos x := by
+  rw [angle_one, cos_sub_pi]
 
 private theorem cos_two (x : ℝ) : cos (x - triangleAngle 2) = cos x / 2 - √3 / 2 * sin x := by
-  have h : triangleAngle 2 = -(π / 3) := rfl
-  rw [h, sub_neg_eq_add, cos_add, cos_pi_div_three, sin_pi_div_three]
+  rw [angle_two, sub_neg_eq_add, cos_add, cos_pi_div_three, sin_pi_div_three]
   ring
 
 private theorem sin_zero' (x : ℝ) : sin (x - triangleAngle 0) = sin x / 2 - √3 / 2 * cos x := by
-  rw [triangleAngle, Matrix.cons_val_zero, sin_sub, cos_pi_div_three, sin_pi_div_three]
+  rw [angle_zero, sin_sub, cos_pi_div_three, sin_pi_div_three]
   ring
 
-private theorem sin_one (x : ℝ) : sin (x - triangleAngle 1) = -sin x := sin_sub_pi x
+private theorem sin_one (x : ℝ) : sin (x - triangleAngle 1) = -sin x := by
+  rw [angle_one, sin_sub_pi]
 
 private theorem sin_two (x : ℝ) : sin (x - triangleAngle 2) = sin x / 2 + √3 / 2 * cos x := by
-  have h : triangleAngle 2 = -(π / 3) := rfl
-  rw [h, sub_neg_eq_add, sin_add, cos_pi_div_three, sin_pi_div_three]
+  rw [angle_two, sub_neg_eq_add, sin_add, cos_pi_div_three, sin_pi_div_three]
   ring
 
 private theorem hasDerivAt_cos_sub (θ x : ℝ) :
     HasDerivAt (fun x => cos (x - θ)) (-sin (x - θ)) x :=
-  (((hasDerivAt_id x).sub_const θ).cos).congr_deriv (mul_one _)
+  (((hasDerivAt_id' x).sub_const θ).cos).congr_deriv (mul_one _)
 
 private theorem hasDerivAt_neg_sin_sub (θ x : ℝ) :
     HasDerivAt (fun x => -sin (x - θ)) (-cos (x - θ)) x :=
-  (((hasDerivAt_id x).sub_const θ).sin).neg.congr_deriv (by rw [mul_one]; rfl)
+  (((hasDerivAt_id' x).sub_const θ).sin).neg.congr_deriv (by rw [mul_one])
 
 theorem deriv_triangleGauge (hn : n ≠ 0) : deriv (triangleGauge n) = fun x =>
     softMean n (fun i => cos (x - triangleAngle i)) fun i => -sin (x - triangleAngle i) :=
@@ -77,8 +83,9 @@ theorem deriv_triangleGauge (hn : n ≠ 0) : deriv (triangleGauge n) = fun x =>
     (b := fun i x => -sin (x - triangleAngle i)) hn
     fun i => hasDerivAt_cos_sub (triangleAngle i) x).deriv
 
-theorem le_triangleGauge (hn : 0 < n) (x : ℝ) : cos (x - π / 3) ≤ triangleGauge n x :=
-  le_softMax hn (fun i => cos (x - triangleAngle i)) 0
+theorem le_triangleGauge (hn : 0 < n) (x : ℝ) : cos (x - π / 3) ≤ triangleGauge n x := by
+  have h := le_softMax hn (fun i => cos (x - triangleAngle i)) 0
+  rwa [angle_zero] at h
 
 theorem triangleGauge_le (hn : 1 ≤ n) (x : ℝ) : triangleGauge n x ≤ 3 := by
   have h1 := softMax_le (zero_lt_one.trans_le hn) fun i => cos_le_one (x - triangleAngle i)
@@ -93,16 +100,16 @@ theorem triangleGauge_le (hn : 1 ≤ n) (x : ℝ) : triangleGauge n x ≤ 3 := b
 theorem periodic_triangleGauge (n : ℝ) : Periodic (triangleGauge n) (2 * π / 3) := fun x => by
   have e0 : cos (x + 2 * π / 3 - triangleAngle 0) = cos (x - triangleAngle 2) := by
     congr 1
-    simp only [triangleAngle, Matrix.cons_val]
+    rw [angle_zero, angle_two]
     ring
   have e1 : cos (x + 2 * π / 3 - triangleAngle 1) = cos (x - triangleAngle 0) := by
     congr 1
-    simp only [triangleAngle, Matrix.cons_val]
+    rw [angle_one, angle_zero]
     ring
   have e2 : cos (x + 2 * π / 3 - triangleAngle 2) = cos (x - triangleAngle 1) := by
     rw [← cos_sub_two_pi]
     congr 1
-    simp only [triangleAngle, Matrix.cons_val]
+    rw [angle_two, angle_one]
     ring
   simp only [triangleGauge, softMax, Fin.sum_univ_three, e0, e1, e2]
   congr 2
@@ -121,8 +128,8 @@ theorem abs_deriv_triangleGauge_lt (hn : 0 < n) (x : ℝ) :
     Fin.sum_univ_three] at h1 h2
   have h4 : |√3 * deriv (triangleGauge n) x| ≤ 3 * softMean n y y := by
     simp only [deriv_triangleGauge hn.ne', softMean]
-    rw [← mul_div_assoc, ← mul_div_assoc, abs_div, abs_of_pos hS, div_le_div_iff_of_pos_right hS, Fin.sum_univ_three, Fin.sum_univ_three,
-      abs_le]
+    rw [← mul_div_assoc, ← mul_div_assoc, abs_div, abs_of_pos hS, div_le_div_iff_of_pos_right hS,
+      Fin.sum_univ_three, Fin.sum_univ_three, abs_le]
     have r0 : (finRotate 3) 0 = 1 := rfl
     have r1 : (finRotate 3) 1 = 2 := rfl
     have r2 : (finRotate 3) 2 = 0 := rfl
@@ -159,7 +166,8 @@ theorem triangleGauge_add_pos (hn : 0 < n) {ε : ℝ} (h0 : 0 ≤ ε) (h1 : √3
 /-- **The curve with this gauge is smooth and strictly convex.** -/
 theorem isConvexGauge_triangleGauge (hn : 0 < n) : IsConvexGauge (triangleGauge n) where
   contDiff := by
-    refine (ContDiff.log (ContDiff.sum fun i _ => ?_) fun x => (sum_exp_mul_pos n _).ne').div_const n
+    refine (ContDiff.log (ContDiff.sum fun i _ => ?_) fun x =>
+      (sum_exp_mul_pos n _).ne').div_const n
     exact (contDiff_const.mul (contDiff_cos.comp (contDiff_id.sub contDiff_const))).exp
   periodic := by
     have h := (periodic_triangleGauge n).nat_mul 3
@@ -181,48 +189,49 @@ theorem deriv_triangleGauge_zero (hn : n ≠ 0) : deriv (triangleGauge n) 0 = 0 
     sin_zero', sin_one, sin_two, sin_zero]
   ring_nf
 
-private theorem cos_sub_le (hx : x ∈ Icc 0 (2 * π / 3)) (j : Fin 3) :
-    cos (x - triangleAngle j) ≤ cos (x - triangleAngle 0) := by
-  have h3 : √3 * √3 = 3 := mul_self_sqrt (by norm_num)
-  have h1 := mul_nonneg (sqrt_nonneg 3)
-    (sin_nonneg_of_nonneg_of_le_pi hx.1 (by linarith [hx.2, pi_pos]))
-  have h2 := mul_nonneg (sqrt_nonneg 3) (cos_nonneg_of_neg_pi_div_two_le_of_le (x := x - π / 6)
-    (by linarith [hx.1, pi_pos]) (by linarith [hx.2, pi_pos]))
-  rw [cos_sub, cos_pi_div_six, sin_pi_div_six] at h2
-  rw [cos_zero]
-  fin_cases j
-  · exact (cos_zero x).le
-  · refine (cos_one x).trans_le ?_
-    linear_combination h2 + cos x / 2 * h3
-  · refine (cos_two x).trans_le ?_
-    linarith
+private theorem cos_zero_sub_one (x : ℝ) :
+    cos (x - triangleAngle 0) - cos (x - triangleAngle 1) = √3 * cos (x - π / 6) := by
+  rw [cos_zero, cos_one, cos_sub, cos_pi_div_six, sin_pi_div_six]
+  linear_combination -cos x / 2 * mul_self_sqrt (by norm_num : (0 : ℝ) ≤ 3)
 
-private theorem cos_sub_lt (hx : x ∈ Ioo 0 (2 * π / 3)) {j : Fin 3} (hj : j ≠ 0) :
+private theorem cos_zero_sub_two (x : ℝ) :
+    cos (x - triangleAngle 0) - cos (x - triangleAngle 2) = √3 * sin x := by
+  rw [cos_zero, cos_two]
+  ring
+
+private theorem cos_sub_le (hx : x ∈ Icc 0 (2 * π / 3)) (j : Fin 3) :
+    cos (x - triangleAngle j) ≤ cos (x - triangleAngle 0) :=
+  match j with
+  | 0 => le_rfl
+  | 1 => sub_nonneg.1 (cos_zero_sub_one x ▸ mul_nonneg (sqrt_nonneg 3)
+      (cos_nonneg_of_neg_pi_div_two_le_of_le (by linarith [hx.1, pi_pos])
+        (by linarith [hx.2, pi_pos])))
+  | 2 => sub_nonneg.1 (cos_zero_sub_two x ▸ mul_nonneg (sqrt_nonneg 3)
+      (sin_nonneg_of_nonneg_of_le_pi hx.1 (by linarith [hx.2, pi_pos])))
+
+private theorem cos_sub_lt (hx : x ∈ Ioo 0 (2 * π / 3)) (j : Fin 3) (hj : j ≠ 0) :
     cos (x - triangleAngle j) < cos (x - triangleAngle 0) := by
-  have h3 : √3 * √3 = 3 := mul_self_sqrt (by norm_num)
   have h0 : 0 < √3 := sqrt_pos.2 (by norm_num)
-  have h1 := mul_pos h0 (sin_pos_of_pos_of_lt_pi hx.1 (by linarith [hx.2, pi_pos]))
-  have h2 := mul_pos h0 (cos_pos_of_mem_Ioo (x := x - π / 6)
-    ⟨by linarith [hx.1, pi_pos], by linarith [hx.2, pi_pos]⟩)
-  rw [cos_sub, cos_pi_div_six, sin_pi_div_six] at h2
-  rw [cos_zero]
-  fin_cases j
-  · exact absurd rfl hj
-  · refine (cos_one x).trans_lt ?_
-    linear_combination h2 + cos x / 2 * h3
-  · refine (cos_two x).trans_lt ?_
-    linarith
+  match j with
+  | 0 => exact absurd rfl hj
+  | 1 => exact sub_pos.1 (cos_zero_sub_one x ▸ mul_pos h0 (cos_pos_of_mem_Ioo
+      ⟨by linarith [hx.1, pi_pos], by linarith [hx.2, pi_pos]⟩))
+  | 2 => exact sub_pos.1 (cos_zero_sub_two x ▸ mul_pos h0
+      (sin_pos_of_pos_of_lt_pi hx.1 (by linarith [hx.2, pi_pos])))
 
 /-- **The limit of the gauge** is that of the side of the triangle. -/
 theorem tendsto_triangleGauge (hx : x ∈ Icc 0 (2 * π / 3)) :
-    Tendsto (fun n => triangleGauge n x) atTop (𝓝 (cos (x - π / 3))) :=
-  tendsto_softMax (i := (0 : Fin 3)) (cos_sub_le hx)
+    Tendsto (fun n => triangleGauge n x) atTop (𝓝 (cos (x - π / 3))) := by
+  have h := tendsto_softMax (i := (0 : Fin 3)) (cos_sub_le hx)
+  rwa [angle_zero] at h
 
 /-- **The limit of the slope** between two corners. -/
 theorem tendsto_deriv_triangleGauge (hx : x ∈ Ioo 0 (2 * π / 3)) :
     Tendsto (fun n => deriv (triangleGauge n) x) atTop (𝓝 (-sin (x - π / 3))) := by
-  refine (tendsto_softMean (i := (0 : Fin 3)) (y := fun i => cos (x - triangleAngle i))
-    (fun j hj => cos_sub_lt hx hj) fun i => -sin (x - triangleAngle i)).congr' ?_
+  have h := tendsto_softMean (i := (0 : Fin 3)) (y := fun i => cos (x - triangleAngle i))
+    (cos_sub_lt hx) fun i => -sin (x - triangleAngle i)
+  rw [angle_zero] at h
+  refine h.congr' ?_
   filter_upwards [eventually_ne_atTop 0] with n hn
   rw [deriv_triangleGauge hn]
 

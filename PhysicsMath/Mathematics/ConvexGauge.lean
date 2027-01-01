@@ -5,6 +5,7 @@ public import Mathlib.Analysis.Calculus.Deriv.Star
 public import Mathlib.Analysis.Complex.RealDeriv
 public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
+public import Mathlib.Topology.Instances.Real.Lemmas
 public import PhysicsMath.Mathematics.PeriodicDeriv
 public import PhysicsMath.Mathematics.PeriodicLinearSource
 
@@ -12,9 +13,9 @@ public import PhysicsMath.Mathematics.PeriodicLinearSource
 # Convex curves around the origin and a periodic linear equation
 
 A closed curve around the origin that is given by the angle is `u(θ) = e^{iθ}/g(θ)` with a positive
-function `g` of period `2π`, the gauge of the curve. Its curvature has the sign of `g + g''`. For
-`g + g'' > 0` the curve is the boundary of a strictly convex body; `g` on the circle is then also
-the support function of the polar body.
+function `g` of period `2π`, the gauge of the curve. Its curvature has the sign of `g + g''`, and
+for `g + g'' > 0` the curve is the boundary of a strictly convex body; `g` is then also the support
+function of the polar body.
 
 For a number `ε` with `g + ε g' > 0` let `μ = (g + g'')/(g + ε g')` and `K = ε μ - 2 g'/g`. The
 positive periodic solution `v` of `v' = 1 - K v` exists for `ε > 0`. With it `u` solves a linear
@@ -28,6 +29,8 @@ assumption is used.
 - `IsGaugeSolution g ε ℓ v`: a positive solution of `v' = 1 - K v` with the period `ℓ`
 
 ## Main results
+- `IsConvexGauge.im_conj_deriv_mul_deriv`: the sign of the curvature
+- `IsConvexGauge.exists_forall_add_pos`: `g + ε g' > 0` for every small `ε`
 - `IsConvexGauge.exists_isGaugeSolution`
 - `IsConvexGauge.exp_periodicPhase_gaugeRate`: `e^{∫K}` without the second derivative of `g`
 - `IsGaugeSolution.integral_inv`: `∫ 1/v = ε ∫ μ`
@@ -37,6 +40,7 @@ assumption is used.
 @[expose] public section
 
 open Function Real
+open scoped ComplexConjugate
 
 namespace PhysicsMath.Mathematics
 
@@ -127,6 +131,47 @@ theorem periodic_gaugeCurve (hg : IsConvexGauge g) : Periodic (gaugeCurve g) (2 
 
 theorem gaugeCurve_ne_zero (hg : IsConvexGauge g) (x : ℝ) : gaugeCurve g x ≠ 0 :=
   div_ne_zero (Complex.exp_ne_zero _) (Complex.ofReal_ne_zero.2 (hg.pos x).ne')
+
+/-- **The sign of the curvature** is that of `g + g''`: the cross product of `u'` and `u''` is
+`(g + g'')/g³`. -/
+theorem im_conj_deriv_mul_deriv (hg : IsConvexGauge g) (x : ℝ) :
+    (conj (deriv (gaugeCurve g) x) * deriv (deriv (gaugeCurve g)) x).im
+      = (g x + deriv (deriv g) x) / g x ^ 3 := by
+  have h0 := (hg.pos x).ne'
+  have h1 : deriv (gaugeCurve g)
+      = fun x => (Complex.I - (deriv g x / g x : ℝ)) * gaugeCurve g x :=
+    funext fun x => (hg.hasDerivAt_gaugeCurve x).deriv
+  have h2 := ((((hg.hasDerivAt_deriv x).fun_div (hg.hasDerivAt x) h0).ofReal_comp.const_sub
+    Complex.I).fun_mul (hg.hasDerivAt_gaugeCurve x)).deriv
+  have h3 : Complex.normSq (gaugeCurve g x) = (g x ^ 2)⁻¹ := by
+    rw [gaugeCurve, Complex.normSq_div, Complex.normSq_ofReal, Complex.normSq_eq_norm_sq,
+      Complex.norm_exp_ofReal_mul_I, one_pow, one_div, pow_two]
+  have h4 : ∀ (u : ℂ) (q d : ℝ), (conj ((Complex.I - q) * u)
+      * (-(d : ℂ) * u + (Complex.I - q) * ((Complex.I - q) * u))).im
+        = Complex.normSq u * (d + 1 + q ^ 2) := fun u q d => by
+    simp [Complex.normSq_apply]
+    ring
+  rw [h1, h2, h4, h3]
+  field_simp
+  ring
+
+/-- **The condition `g + ε g' > 0` holds for every small `ε`.** -/
+theorem exists_forall_add_pos (hg : IsConvexGauge g) :
+    ∃ r > 0, ∀ ε ∈ Set.Icc (-r) r, ∀ x, 0 < g x + ε * deriv g x := by
+  have hp : Periodic (fun x => deriv g x / g x) (2 * π) := fun x => by
+    simp only [periodic_deriv hg.periodic x, hg.periodic x]
+  obtain ⟨M, hM0, hM⟩ :=
+    (hp.isBounded_of_continuous two_pi_pos.ne' hg.continuous_div).exists_pos_norm_le
+  refine ⟨(2 * M)⁻¹, by positivity, fun ε hε x => ?_⟩
+  have h1 : |ε * (deriv g x / g x)| ≤ 1 / 2 := by
+    rw [abs_mul]
+    refine (mul_le_mul (abs_le.2 hε) (hM _ ⟨x, rfl⟩) (abs_nonneg _) (by positivity)).trans_eq ?_
+    field_simp
+  have h2 : g x + ε * deriv g x = g x * (1 + ε * (deriv g x / g x)) := by
+    have := (hg.pos x).ne'
+    field_simp
+  rw [h2]
+  exact mul_pos (hg.pos x) (by linarith [neg_le_of_abs_le h1])
 
 section Weight
 
