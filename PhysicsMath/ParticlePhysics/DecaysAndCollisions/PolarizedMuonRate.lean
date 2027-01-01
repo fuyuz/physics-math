@@ -95,27 +95,19 @@ private theorem isDecayRate_polarizedMuonOn_iff (h : IsGammaFamily γ)
       dalitz_spinWeight hk0 (Or.inr rfl) hS hs hs0 hsT hSs hE, ← ENNReal.ofReal_mul ha,
       ← ENNReal.ofReal_mul hb, ← ENNReal.ofReal_add (mul_nonneg ha h1) (mul_nonneg hb h2),
       ENNReal.toReal_ofReal (add_nonneg (mul_nonneg ha h1) (mul_nonneg hb h2)), hsum]
-  have hrule : IsDecayRate₃ M 0 0 0 (polarizedMuonSquareOn S c γ G u uν ue v n)
-      (G ^ 2 / (16 * π ^ 3) * (c + 1)
+  have hrule := isGoldenRate_of_integral_eq (n := 3) (F := 2 * M) (fun E => (hstates E).1) hM
+    hfc.continuousOn fun E hE => (hstates E).2.trans (hW E hE.le)
+  have h2 : (2 * M)⁻¹ * ((2 * π) ^ (3 * 3 - 4))⁻¹ * (π ^ 2 * f M)
+      = G ^ 2 / (16 * π ^ 3) * (c + 1)
         * ((c + 1) * (2 * M ^ 2 * s M ^ 3 / 9 - M * s M ^ 4 / 3)
-          + (3 - c) * (M ^ 2 * s M ^ 3 / 9))) := by
-    refine ⟨fun E => (hstates E).1, ?_⟩
-    have h1 := ((hfc.integral_hasStrictDerivAt 0 M).hasDerivAt.const_mul (π ^ 2)).const_mul
-      ((2 * M)⁻¹ * ((2 * π) ^ (3 * 3 - 4))⁻¹)
-    have h2 : (2 * M)⁻¹ * ((2 * π) ^ (3 * 3 - 4))⁻¹ * (π ^ 2 * f M)
-        = G ^ 2 / (16 * π ^ 3) * (c + 1)
-          * ((c + 1) * (2 * M ^ 2 * s M ^ 3 / 9 - M * s M ^ 4 / 3)
-            + (3 - c) * (M ^ 2 * s M ^ 3 / 9)) := by
-      have := pi_ne_zero
-      have := hM.ne'
-      rw [show 3 * 3 - 4 = 5 from rfl]
-      simp only [hf, hg, hk]
-      field_simp
-      ring
-    rw [h2] at h1
-    refine h1.congr_of_eventuallyEq ?_
-    filter_upwards [eventually_gt_nhds hM] with E hE
-    exact congrArg _ ((hstates E).2.trans (hW E hE.le))
+          + (3 - c) * (M ^ 2 * s M ^ 3 / 9)) := by
+    have := pi_ne_zero
+    have := hM.ne'
+    rw [show 3 * 3 - 4 = 5 from rfl]
+    simp only [hf, hg, hk]
+    field_simp
+    ring
+  rw [h2] at hrule
   exact hrule.iff_eq
 
 /-- The integral of the distribution in energy and angle. -/
