@@ -196,31 +196,17 @@ private theorem differentiableOn_ratioIter (h : IsCirculation F G m J) (n : ℕ)
         exact this.false
     fun_prop
 
-/-- **The iteration converges like a geometric series**, uniformly on bounded sets with a positive
-distance from the real axis. -/
-private theorem exists_ratioIter_bound (h : IsCirculation F G m J) {η B : ℝ} (hη : 0 < η) :
-    ∃ K q : ℝ, 0 ≤ q ∧ q < 1 ∧ ∀ z : ℂ, η < z.im → ‖z‖ < B → ∀ n,
-      ‖ratioIter F G m z (n + N) - ratioIter F G m z n‖ ≤ K * q ^ n := by
-  obtain ⟨a, ha0, ha⟩ := exists_le_of_pos fun i => div_pos (h.m_pos i) (h.F_pos i)
-  obtain ⟨b, hb0, hb⟩ := exists_le_of_pos fun i => div_pos (h.m_pos (i + 1)) (h.G_pos i)
-  set p := η * a with hp
-  have hp0 : 0 < p := mul_pos hη ha0
+/-- The iterates are bounded, uniformly for `z` in a bounded set with a positive distance from
+the real axis. -/
+private theorem exists_norm_ratioIter_le (h : IsCirculation F G m J) {p : ℝ} (hp0 : 0 < p)
+    (B : ℝ) : ∃ D : ℝ, ∀ z : ℂ, ‖z‖ < B → (∀ n, p ≤ (ratioIter F G m z n).im) →
+      ∀ n, ‖ratioIter F G m z n‖ ≤ D := by
   obtain ⟨k, hk⟩ := Finite.exists_max fun i : ZMod N =>
     1 + (G i * (1 + p⁻¹) + B * m (i + 1)) / F (i + 1)
-  set D := 1 + (G k * (1 + p⁻¹) + B * m (k + 1)) / F (k + 1) with hD
-  set Q := 1 + η * b * p with hQ
-  have hQ1 : 1 < Q := lt_add_of_pos_right _ (by positivity)
-  have hQ0 : 0 < Q := by linarith
-  refine ⟨2 * D ^ 2 / p, √Q⁻¹, Real.sqrt_nonneg _, ?_, fun z hzη hzB n => ?_⟩
-  · rw [Real.sqrt_lt' one_pos, one_pow]
-    exact inv_lt_one_of_one_lt₀ hQ1
-  have hz : 0 < z.im := hη.trans hzη
-  have hB : 0 < B := (norm_nonneg z).trans_lt hzB
-  have hlow : ∀ n, p ≤ (ratioIter F G m z n).im := fun n =>
-    (mul_le_mul_of_nonneg_right hzη.le ha0.le).trans (le_im_ratioIter h ha0 ha hz n)
-  have hup : ∀ n, ‖ratioIter F G m z n‖ ≤ D := fun n => by
-    have key : ∀ (i : ZMod N) (r w : ℂ), F (i + 1) * (r - 1) = w + z * m (i + 1) →
-        ‖w‖ ≤ G i * (1 + p⁻¹) → ‖r‖ ≤ D := fun i r w h1 h2 => by
+  refine ⟨1 + (G k * (1 + p⁻¹) + B * m (k + 1)) / F (k + 1), fun z hzB hlow n => ?_⟩
+  have key : ∀ (i : ZMod N) (r w : ℂ), F (i + 1) * (r - 1) = w + z * m (i + 1) →
+      ‖w‖ ≤ G i * (1 + p⁻¹) → ‖r‖ ≤ 1 + (G k * (1 + p⁻¹) + B * m (k + 1)) / F (k + 1) :=
+    fun i r w h1 h2 => by
       have hF := h.F_pos (i + 1)
       have h3 : F (i + 1) * ‖r - 1‖ ≤ G i * (1 + p⁻¹) + B * m (i + 1) := by
         have h4 := congrArg norm h1
@@ -234,35 +220,91 @@ private theorem exists_ratioIter_bound (h : IsCirculation F G m J) {η B : ℝ} 
         rwa [add_sub_cancel, norm_one] at this
       refine h5.trans ((add_le_add_right ?_ 1).trans (hk i))
       rwa [le_div_iff₀ hF, mul_comm]
-    cases n with
-    | zero =>
-      refine key (-1) _ 0 ?_ ?_
-      · rw [neg_add_cancel, zero_add, ratioIter_zero h]
-      · rw [norm_zero]
-        exact mul_nonneg (h.G_pos _).le (by positivity)
-    | succ n =>
-      refine key n _ _ (ratioIter_succ h z n) ?_
-      rw [norm_mul, norm_real, Real.norm_of_nonneg (h.G_pos _).le]
-      refine mul_le_mul_of_nonneg_left ?_ (h.G_pos _).le
-      refine (norm_sub_le _ _).trans ?_
-      rw [norm_one, norm_inv]
-      exact add_le_add_right (inv_anti₀ hp0 ((hlow n).trans ((le_abs_self _).trans
-        (abs_im_le_norm _)))) 1
+  cases n with
+  | zero =>
+    refine key (-1) _ 0 ?_ ?_
+    · rw [neg_add_cancel, zero_add, ratioIter_zero h]
+    · rw [norm_zero]
+      exact mul_nonneg (h.G_pos _).le (by positivity)
+  | succ n =>
+    refine key n _ _ (ratioIter_succ h z n) ?_
+    rw [norm_mul, norm_real, Real.norm_of_nonneg (h.G_pos _).le]
+    refine mul_le_mul_of_nonneg_left ?_ (h.G_pos _).le
+    refine (norm_sub_le _ _).trans ?_
+    rw [norm_one, norm_inv]
+    exact add_le_add_right (inv_anti₀ hp0 ((hlow n).trans ((le_abs_self _).trans
+      (abs_im_le_norm _)))) 1
+
+/-- Two sequences in the strip `p ≤ Im`, bounded imaginary parts, whose hyperbolic distance
+shrinks by the factor `Q⁻¹` in every step approach each other like `√Q⁻¹ ^ n`. -/
+private theorem norm_sub_le_of_contraction {x y : ℕ → ℂ} {p D Q : ℝ} (hp : 0 < p) (hQ : 0 < Q)
+    (hx : ∀ n, p ≤ (x n).im ∧ (x n).im ≤ D) (hy : ∀ n, p ≤ (y n).im ∧ (y n).im ≤ D)
+    (h : ∀ n, Q * (normSq (x (n + 1) - y (n + 1)) / ((x (n + 1)).im * (y (n + 1)).im))
+      ≤ normSq (x n - y n) / ((x n).im * (y n).im)) (n : ℕ) :
+    ‖x n - y n‖ ≤ D / p * ‖x 0 - y 0‖ * √Q⁻¹ ^ n := by
+  set δ : ℕ → ℝ := fun n => normSq (x n - y n) / ((x n).im * (y n).im) with hδ
+  have hD : 0 ≤ D := hp.le.trans ((hx 0).1.trans (hx 0).2)
+  have him : ∀ n, 0 < (x n).im * (y n).im := fun n =>
+    mul_pos (hp.trans_le (hx n).1) (hp.trans_le (hy n).1)
+  have hδn : δ n ≤ δ 0 * Q⁻¹ ^ n := by
+    induction n with
+    | zero => rw [pow_zero, mul_one]
+    | succ n ih =>
+      rw [pow_succ, ← mul_assoc, ← div_eq_mul_inv, le_div_iff₀ hQ, mul_comm]
+      exact (h n).trans ih
+  have hδ0 : δ 0 ≤ ‖x 0 - y 0‖ ^ 2 / (p * p) := by
+    simp only [hδ]
+    rw [normSq_eq_norm_sq]
+    exact div_le_div_of_nonneg_left (sq_nonneg _) (mul_pos hp hp)
+      (mul_le_mul (hx 0).1 (hy 0).1 hp.le (hp.le.trans (hx 0).1))
+  refine (sq_le_sq₀ (norm_nonneg _) (by positivity)).1 ?_
+  rw [← normSq_eq_norm_sq]
+  refine ((div_le_iff₀ (him n)).1 hδn).trans ?_
+  have h3 : 0 ≤ Q⁻¹ ^ n := by positivity
+  calc δ 0 * Q⁻¹ ^ n * ((x n).im * (y n).im)
+      ≤ ‖x 0 - y 0‖ ^ 2 / (p * p) * Q⁻¹ ^ n * (D * D) :=
+        mul_le_mul (mul_le_mul_of_nonneg_right hδ0 h3)
+          (mul_le_mul (hx n).2 (hy n).2 (hp.le.trans (hy n).1) hD) (him n).le (by positivity)
+    _ = (D / p * ‖x 0 - y 0‖ * √Q⁻¹ ^ n) ^ 2 := by
+        have h4 : (√Q⁻¹ ^ n) ^ 2 = Q⁻¹ ^ n := by
+          rw [← pow_mul, mul_comm n 2, pow_mul, Real.sq_sqrt (inv_nonneg.2 hQ.le)]
+        rw [mul_pow (D / p * _), h4]
+        ring
+
+/-- **The iteration converges like a geometric series**, uniformly on bounded sets with a positive
+distance from the real axis. -/
+private theorem exists_ratioIter_bound (h : IsCirculation F G m J) {η B : ℝ} (hη : 0 < η) :
+    ∃ K q : ℝ, 0 ≤ q ∧ q < 1 ∧ ∀ z : ℂ, η < z.im → ‖z‖ < B → ∀ n,
+      ‖ratioIter F G m z (n + N) - ratioIter F G m z n‖ ≤ K * q ^ n := by
+  obtain ⟨a, ha0, ha⟩ := exists_le_of_pos fun i => div_pos (h.m_pos i) (h.F_pos i)
+  obtain ⟨b, hb0, hb⟩ := exists_le_of_pos fun i => div_pos (h.m_pos (i + 1)) (h.G_pos i)
+  set p := η * a with hp
+  have hp0 : 0 < p := mul_pos hη ha0
+  obtain ⟨D, hD⟩ := exists_norm_ratioIter_le h hp0 B
+  set Q := 1 + η * b * p with hQ
+  have hQ1 : 1 < Q := lt_add_of_pos_right _ (by positivity)
+  have hQ0 : 0 < Q := by linarith
+  refine ⟨D / p * (2 * D), √Q⁻¹, Real.sqrt_nonneg _, ?_, fun z hzη hzB n => ?_⟩
+  · rw [Real.sqrt_lt' one_pos, one_pow]
+    exact inv_lt_one_of_one_lt₀ hQ1
+  have hz : 0 < z.im := hη.trans hzη
+  have hlow : ∀ n, p ≤ (ratioIter F G m z n).im := fun n =>
+    (mul_le_mul_of_nonneg_right hzη.le ha0.le).trans (le_im_ratioIter h ha0 ha hz n)
+  have hup := hD z hzB hlow
   have hD0 : 0 ≤ D := (norm_nonneg _).trans (hup 0)
   have him : ∀ n, (ratioIter F G m z n).im ≤ D := fun n =>
     (le_abs_self _).trans ((abs_im_le_norm _).trans (hup n))
-  set δ : ℕ → ℝ := fun n => normSq (ratioIter F G m z (n + N) - ratioIter F G m z n)
-    / ((ratioIter F G m z (n + N)).im * (ratioIter F G m z n).im) with hδ
-  have hstep : ∀ n, Q * δ (n + 1) ≤ δ n := fun n => by
+  have hstep : ∀ n,
+      Q * (normSq (ratioIter F G m z (n + 1 + N) - ratioIter F G m z (n + 1))
+          / ((ratioIter F G m z (n + 1 + N)).im * (ratioIter F G m z (n + 1)).im))
+        ≤ normSq (ratioIter F G m z (n + N) - ratioIter F G m z n)
+          / ((ratioIter F G m z (n + N)).im * (ratioIter F G m z n).im) := fun n => by
     have e1 : ((n + N : ℕ) : ZMod N) = n := by simp
-    have e2 : δ (n + 1) = normSq (ratioIter F G m z (n + N + 1) - ratioIter F G m z (n + 1))
-        / ((ratioIter F G m z (n + N + 1)).im * (ratioIter F G m z (n + 1)).im) := by
-      simp only [hδ, Nat.add_right_comm n 1 N]
+    rw [Nat.add_right_comm n 1 N]
     have h1 := ratioIter_succ h z (n + N)
     rw [e1] at h1
     have h2 := ratio_step_contraction (h.F_pos _) (h.G_pos _) (h.m_pos _) hz
       (hp0.trans_le (hlow (n + N))) (hp0.trans_le (hlow n)) h1 (ratioIter_succ h z n)
-    rw [e2]
     refine le_trans (mul_le_mul_of_nonneg_right ?_ ?_) h2
     · have h3 : η * b * p ≤ z.im * (m (n + 1) / G n) * (ratioIter F G m z (n + N)).im :=
         mul_le_mul (mul_le_mul hzη.le (hb n) hb0.le hz.le) (hlow _) hp0.le
@@ -272,34 +314,12 @@ private theorem exists_ratioIter_bound (h : IsCirculation F G m J) {η B : ℝ} 
       ring
     · exact div_nonneg (normSq_nonneg _) (mul_nonneg (hp0.le.trans (hlow _))
         (hp0.le.trans (hlow _)))
-  have hδn : ∀ n, δ n ≤ δ 0 * Q⁻¹ ^ n := fun n => by
-    induction n with
-    | zero => rw [pow_zero, mul_one]
-    | succ n ih =>
-      rw [pow_succ, ← mul_assoc, ← div_eq_mul_inv, le_div_iff₀ hQ0, mul_comm]
-      exact (hstep n).trans ih
   have hsub : ‖ratioIter F G m z (0 + N) - ratioIter F G m z 0‖ ≤ 2 * D :=
     (norm_sub_le _ _).trans (by linarith [hup (0 + N), hup 0])
-  have hδ0 : δ 0 ≤ (2 * D) ^ 2 / (p * p) := by
-    simp only [hδ]
-    rw [normSq_eq_norm_sq]
-    exact div_le_div₀ (sq_nonneg _) (pow_le_pow_left₀ (norm_nonneg _) hsub 2) (by positivity)
-      (mul_le_mul (hlow _) (hlow _) hp0.le (hp0.le.trans (hlow _)))
-  have h1 := mul_pos (hp0.trans_le (hlow (n + N))) (hp0.trans_le (hlow n))
-  have h2 := (div_le_iff₀ h1).1 (hδn n)
-  refine (sq_le_sq₀ (norm_nonneg _) (by positivity)).1 ?_
-  rw [← normSq_eq_norm_sq]
-  refine h2.trans ?_
-  have h3 : 0 ≤ Q⁻¹ ^ n := by positivity
-  calc δ 0 * Q⁻¹ ^ n * ((ratioIter F G m z (n + N)).im * (ratioIter F G m z n).im)
-      ≤ (2 * D) ^ 2 / (p * p) * Q⁻¹ ^ n * (D * D) :=
-        mul_le_mul (mul_le_mul_of_nonneg_right hδ0 h3)
-          (mul_le_mul (him _) (him _) (hp0.le.trans (hlow _)) hD0) h1.le (by positivity)
-    _ = (2 * D ^ 2 / p * √Q⁻¹ ^ n) ^ 2 := by
-        have h4 : (√Q⁻¹ ^ n) ^ 2 = Q⁻¹ ^ n := by
-          rw [← pow_mul, mul_comm n 2, pow_mul, Real.sq_sqrt (inv_nonneg.2 hQ0.le)]
-        rw [mul_pow (2 * D ^ 2 / p), h4]
-        field_simp
+  refine (norm_sub_le_of_contraction (x := fun n => ratioIter F G m z (n + N))
+    (y := ratioIter F G m z) hp0 hQ0 (fun n => ⟨hlow _, him _⟩) (fun n => ⟨hlow _, him _⟩)
+    hstep n).trans ?_
+  gcongr
 
 /-- **Near `0` the factors stay near `1`.** -/
 private theorem exists_ratioIter_sub_one_le (h : IsCirculation F G m J) :
