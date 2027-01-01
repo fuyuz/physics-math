@@ -94,9 +94,61 @@ private theorem lintegral_resetRoundTime_mul_failed :
     · rw [mul_zero]
   simp only [e]
   rw [lintegral_expMeasure_ite hr (g := fun s => s) continuous_id (fun _ h => h) ht,
-    integral_rate_mul_exp_one hr]
+    integral_rate_mul_exp_one]
 
 /-! ### The second moment of the total time -/
+
+omit [IsProbabilityMeasure μ] hμ hr in
+/-- The recursion over the first round for the total time. -/
+private theorem resetTime_eq_first_add (ω : ℕ → ℝ × ℝ) :
+    resetTime ω
+      = resetRoundTime (ω 0) + resetFailed (ω 0) * resetTime (fun m => ω (m + 1)) := by
+  rw [resetTime_eq_tsum, resetTime_eq_tsum, tsum_eq_zero_add' CompleteLattice.summable,
+    ← ENNReal.tsum_mul_left]
+  congr 1
+  · simp [resetContribution]
+  · exact tsum_congr fun k => resetContribution_succ k ω
+
+/-- The second moment of a first round followed, if interrupted, by a quantity `G` of the later
+rounds. -/
+private theorem lintegral_first_add_tail_sq {G : (ℕ → ℝ × ℝ) → ℝ≥0∞} (hG : Measurable G) :
+    ∫⁻ ω, (resetRoundTime (ω 0) + resetFailed (ω 0) * G (fun m => ω (m + 1))) ^ 2
+        ∂resetMeasure μ r
+      = ENNReal.ofReal
+          (2 * (1 - searchLaplace μ r - r * ∫ t, t * exp (-(r * t)) ∂μ) / r ^ 2)
+        + 2 * ENNReal.ofReal
+            ((1 - searchLaplace μ r - r * ∫ t, t * exp (-(r * t)) ∂μ) / r)
+          * ∫⁻ ω, G ω ∂resetMeasure μ r
+        + ENNReal.ofReal (1 - searchLaplace μ r) * ∫⁻ ω, G ω ^ 2 ∂resetMeasure μ r := by
+  have := isProbabilityMeasure_round (μ := μ) hr
+  have e : ∀ ω : ℕ → ℝ × ℝ,
+      (resetRoundTime (ω 0) + resetFailed (ω 0) * G (fun m => ω (m + 1))) ^ 2
+        = resetRoundTime (ω 0) ^ 2
+          + (resetRoundTime (ω 0) * resetFailed (ω 0)) * (2 * G (fun m => ω (m + 1)))
+          + resetFailed (ω 0) * G (fun m => ω (m + 1)) ^ 2 := fun ω => by
+    have hf : resetFailed (ω 0) ^ 2 = resetFailed (ω 0) := by
+      unfold resetFailed
+      split_ifs <;> simp
+    rw [add_sq, mul_pow, hf]
+    ring
+  have h1 : Measurable fun ω : ℕ → ℝ × ℝ => resetRoundTime (ω 0) ^ 2 :=
+    (measurable_resetRoundTime.comp (measurable_pi_apply 0)).pow_const 2
+  have hshift : Measurable fun ω : ℕ → ℝ × ℝ => fun m => ω (m + 1) :=
+    Measurable.of_eval fun m => measurable_pi_apply _
+  have h3 : Measurable fun ω : ℕ → ℝ × ℝ => resetFailed (ω 0) * G (fun m => ω (m + 1)) ^ 2 :=
+    (measurable_resetFailed.comp (measurable_pi_apply 0)).mul ((hG.comp hshift).pow_const 2)
+  simp only [e]
+  rw [lintegral_add_right _ h3, lintegral_add_left h1,
+    lintegral_first (μ := μ) hr (φ := fun a => resetRoundTime a ^ 2)
+      (measurable_resetRoundTime.pow_const 2),
+    lintegral_resetFailed_mul_tail (μ := μ) hr (G := fun ω => 2 * G ω) (hG.const_mul 2)
+      (φ := fun a => resetRoundTime a * resetFailed a)
+      (measurable_resetRoundTime.fun_mul measurable_resetFailed),
+    lintegral_resetFailed_mul_tail (μ := μ) hr (G := fun ω => G ω ^ 2) (hG.pow_const 2)
+      measurable_resetFailed,
+    lintegral_resetRoundTime_sq hμ hr, lintegral_resetRoundTime_mul_failed hμ hr,
+    lintegral_resetFailed hμ hr, lintegral_const_mul _ hG]
+  ring
 
 /-- **The second moment of the total time**: `2 (1 - L(r) - r B) / (r L(r))²` with
 `B = E T e^{-rT}`, which is `-L'(r)`. -/
@@ -104,7 +156,6 @@ theorem lintegral_resetTime_sq :
     ∫⁻ ω, resetTime ω ^ 2 ∂resetMeasure μ r = ENNReal.ofReal
       (2 * (1 - searchLaplace μ r - r * ∫ t, t * exp (-(r * t)) ∂μ)
         / (r * searchLaplace μ r) ^ 2) := by
-  have := isProbabilityMeasure_round (μ := μ) hr
   set L : ℝ := searchLaplace μ r with hL
   set K : ℝ := 1 - L - r * ∫ t, t * exp (-(r * t)) ∂μ with hK
   have hL0 : 0 < L := searchLaplace_pos hμ hr.le
@@ -115,73 +166,18 @@ theorem lintegral_resetTime_sq :
     exact integral_nonneg_of_ae (hμ.mono fun t ht => second_kernel_nonneg t)
   set M : ℝ := (1 - L) / (r * L) with hM
   have hM0 : 0 ≤ M := div_nonneg (sub_nonneg.2 hL1) (mul_pos hr hL0).le
+  have hmean : ∫⁻ ω, resetTime ω ∂resetMeasure μ r = ENNReal.ofReal M :=
+    lintegral_resetTime hμ hr
   set D : ℝ := 2 * K / (r * L) ^ 2 with hD
   have hD0 : 0 ≤ D := div_nonneg (mul_nonneg two_pos.le hK0) (sq_nonneg _)
-  -- The partial sums `S n` and their first and second moments.
-  set S : ℕ → (ℕ → ℝ × ℝ) → ℝ≥0∞ := fun n ω => ∑ k ∈ Finset.range n, resetContribution k ω
-    with hS
-  have hSm : ∀ n, Measurable (S n) := fun n =>
-    Finset.measurable_sum _ fun k _ => measurable_resetContribution k
+  set c := ENNReal.ofReal (2 * K / r ^ 2) + 2 * ENNReal.ofReal (K / r) * ENNReal.ofReal M with hc
   set q := ENNReal.ofReal (1 - L) with hq
-  set I : ℕ → ℝ≥0∞ := fun n => ∫⁻ ω, S n ω ∂resetMeasure μ r with hI
-  set J : ℕ → ℝ≥0∞ := fun n => ∫⁻ ω, S n ω ^ 2 ∂resetMeasure μ r with hJ
-  have hImono : Monotone S := fun a b h ω =>
-    Finset.sum_le_sum_of_subset (Finset.range_mono h)
-  have hIlim : Tendsto I atTop (𝓝 (ENNReal.ofReal M)) := by
-    have e : I = fun n => ∑ k ∈ Finset.range n,
-        q ^ k * ENNReal.ofReal ((1 - L) / r) := by
-      funext n
-      simp only [hI, hS]
-      rw [lintegral_finsetSum _ fun k _ => measurable_resetContribution k]
-      exact Finset.sum_congr rfl fun k _ => lintegral_resetContribution hμ hr k
-    rw [e, show ENNReal.ofReal M = ∑' k, q ^ k * ENNReal.ofReal ((1 - L) / r) by
-      rw [ENNReal.tsum_mul_right]
-      exact (tsum_pow_failed hμ hr).symm]
-    exact ENNReal.tendsto_nat_tsum _
-  have hrec : ∀ n, J (n + 1) = ENNReal.ofReal (2 * K / r ^ 2)
-      + 2 * ENNReal.ofReal (K / r) * I n + q * J n := fun n => by
-    have e : ∀ ω, S (n + 1) ω ^ 2 = resetRoundTime (ω 0) ^ 2
-        + (resetRoundTime (ω 0) * resetFailed (ω 0)) * (2 * S n (fun m => ω (m + 1)))
-        + resetFailed (ω 0) * S n (fun m => ω (m + 1)) ^ 2 := fun ω => by
-      have h : S (n + 1) ω
-          = resetRoundTime (ω 0) + resetFailed (ω 0) * S n (fun m => ω (m + 1)) := by
-        simp only [hS]
-        rw [Finset.sum_range_succ', add_comm, Finset.mul_sum]
-        congr 1
-        · simp [resetContribution]
-        · exact Finset.sum_congr rfl fun k _ => resetContribution_succ k ω
-      have hf : resetFailed (ω 0) ^ 2 = resetFailed (ω 0) := by
-        unfold resetFailed
-        split_ifs <;> simp
-      rw [h, add_sq, mul_pow, hf]
-      ring
-    have h1 : Measurable fun ω : ℕ → ℝ × ℝ => resetRoundTime (ω 0) ^ 2 :=
-      (measurable_resetRoundTime.comp (measurable_pi_apply 0)).pow_const 2
-    have hshift : Measurable fun ω : ℕ → ℝ × ℝ => fun m => ω (m + 1) :=
-      Measurable.of_eval fun m => measurable_pi_apply _
-    have h3 : Measurable fun ω : ℕ → ℝ × ℝ =>
-        resetFailed (ω 0) * S n (fun m => ω (m + 1)) ^ 2 :=
-      (measurable_resetFailed.comp (measurable_pi_apply 0)).mul (((hSm n).comp hshift).pow_const 2)
-    simp only [hJ, e]
-    rw [lintegral_add_right _ h3, lintegral_add_left h1,
-      lintegral_first (μ := μ) hr (φ := fun a => resetRoundTime a ^ 2)
-        (measurable_resetRoundTime.pow_const 2),
-      lintegral_resetFailed_mul_tail (μ := μ) hr (G := fun ω => 2 * S n ω) ((hSm n).const_mul 2)
-        (φ := fun a => resetRoundTime a * resetFailed a)
-        (measurable_resetRoundTime.fun_mul measurable_resetFailed),
-      lintegral_resetFailed_mul_tail (μ := μ) hr (G := fun ω => S n ω ^ 2) ((hSm n).pow_const 2)
-        measurable_resetFailed,
-      lintegral_resetRoundTime_sq hμ hr, lintegral_resetRoundTime_mul_failed hμ hr,
-      lintegral_resetFailed hμ hr,
-      lintegral_const_mul _ (hSm n)]
-    simp only [hI, ← hL, ← hK, ← hq]
-    ring
-  have hfix : ENNReal.ofReal (2 * K / r ^ 2) + 2 * ENNReal.ofReal (K / r) * ENNReal.ofReal M
-      + q * ENNReal.ofReal D = ENNReal.ofReal D := by
+  -- `D` solves the linear equation `X = c + q X`.
+  have hfix : c + q * ENNReal.ofReal D = ENNReal.ofReal D := by
     have h1 : 0 ≤ 2 * K / r ^ 2 := div_nonneg (mul_nonneg two_pos.le hK0) (sq_nonneg _)
     have h2 : 0 ≤ 2 * (K / r) * M :=
       mul_nonneg (mul_nonneg two_pos.le (div_nonneg hK0 hr.le)) hM0
-    rw [hq, ← ENNReal.ofReal_ofNat 2, ← ENNReal.ofReal_mul two_pos.le,
+    rw [hc, hq, ← ENNReal.ofReal_ofNat 2, ← ENNReal.ofReal_mul two_pos.le,
       ← ENNReal.ofReal_mul (mul_nonneg two_pos.le (div_nonneg hK0 hr.le)),
       ← ENNReal.ofReal_mul (sub_nonneg.2 hL1), ← ENNReal.ofReal_add h1 h2,
       ← ENNReal.ofReal_add (add_nonneg h1 h2) (mul_nonneg (sub_nonneg.2 hL1) hD0)]
@@ -189,47 +185,59 @@ theorem lintegral_resetTime_sq :
     rw [hM, hD]
     field_simp
     ring
-  have hIle : ∀ n, I n ≤ ENNReal.ofReal M := fun n =>
-    (show Monotone I from fun a b h => lintegral_mono (hImono h)).ge_of_tendsto hIlim n
-  have hJle : ∀ n, J n ≤ ENNReal.ofReal D := fun n => by
+  -- The partial sums are at most `D`.
+  set S : ℕ → (ℕ → ℝ × ℝ) → ℝ≥0∞ := fun n ω => ∑ k ∈ Finset.range n, resetContribution k ω
+    with hS
+  have hSm : ∀ n, Measurable (S n) := fun n =>
+    Finset.measurable_sum _ fun k _ => measurable_resetContribution k
+  have hSsucc : ∀ n ω, S (n + 1) ω
+      = resetRoundTime (ω 0) + resetFailed (ω 0) * S n (fun m => ω (m + 1)) := fun n ω => by
+    simp only [hS]
+    rw [Finset.sum_range_succ', add_comm, Finset.mul_sum]
+    congr 1
+    · simp [resetContribution]
+    · exact Finset.sum_congr rfl fun k _ => resetContribution_succ k ω
+  have hSle : ∀ n, ∫⁻ ω, S n ω ∂resetMeasure μ r ≤ ENNReal.ofReal M := fun n => by
+    rw [← hmean]
+    refine lintegral_mono fun ω => ?_
+    rw [resetTime_eq_tsum]
+    exact sum_le_tsum _
+  have hJle : ∀ n, ∫⁻ ω, S n ω ^ 2 ∂resetMeasure μ r ≤ ENNReal.ofReal D := fun n => by
     induction n with
-    | zero => simp [hJ, hS]
+    | zero => simp [hS]
     | succ n ih =>
-      rw [hrec]
-      exact le_of_le_of_eq (add_le_add (add_le_add le_rfl (mul_le_mul' le_rfl (hIle n)))
+      simp only [hSsucc]
+      rw [lintegral_first_add_tail_sq hμ hr (hSm n), ← hL, ← hK, ← hq]
+      exact le_of_le_of_eq (add_le_add (add_le_add le_rfl (mul_le_mul' le_rfl (hSle n)))
         (mul_le_mul' le_rfl ih)) hfix
-  -- Monotone convergence.
-  have hSq : ∀ ω, resetTime ω ^ 2 = ⨆ n, S n ω ^ 2 := fun ω => by
-    rw [resetTime_eq_tsum, ENNReal.tsum_eq_iSup_nat]
-    exact (ENNReal.iSup_pow _ _)
-  have hJmono : Monotone J := fun a b h =>
-    lintegral_mono fun ω => pow_le_pow_left (hImono h ω) 2
-  have hJsup : ∫⁻ ω, resetTime ω ^ 2 ∂resetMeasure μ r = ⨆ n, J n := by
-    simp only [hSq]
-    exact lintegral_iSup (fun n => (hSm n).pow_const 2)
-      fun a b h ω => pow_le_pow_left (hImono h ω) 2
-  have hJlim := tendsto_atTop_iSup hJmono
-  set X := ⨆ n, J n with hX
-  have hXtop : X ≠ ∞ := ne_top_of_le_ne_top ENNReal.ofReal_ne_top (iSup_le hJle)
-  have hXeq : X = ENNReal.ofReal (2 * K / r ^ 2)
-      + 2 * ENNReal.ofReal (K / r) * ENNReal.ofReal M + q * X := by
-    refine tendsto_nhds_unique (hJlim.comp (tendsto_add_atTop_nat 1)) ?_
-    have h := ((ENNReal.Tendsto.const_mul hIlim (a := 2 * ENNReal.ofReal (K / r))
-      (Or.inr (ENNReal.mul_ne_top ENNReal.ofNat_ne_top ENNReal.ofReal_ne_top))).const_add
-      (ENNReal.ofReal (2 * K / r ^ 2))).add (ENNReal.Tendsto.const_mul hJlim (a := q)
-      (Or.inr ENNReal.ofReal_ne_top))
-    exact h.congr fun n => (hrec n).symm
-  rw [hJsup]
-  -- The linear equation `X = c + q X` has one finite solution.
+  -- Monotone convergence and the recursion over the first round.
+  set X := ∫⁻ ω, resetTime ω ^ 2 ∂resetMeasure μ r with hX
+  have hXle : X ≤ ENNReal.ofReal D := by
+    have hmono : ∀ ω, Monotone fun n => S n ω := fun ω a b h =>
+      Finset.sum_le_sum_of_subset (Finset.range_mono h)
+    have hSq : ∀ ω, resetTime ω ^ 2 = ⨆ n, S n ω ^ 2 := fun ω => by
+      rw [resetTime_eq_tsum, ENNReal.tsum_eq_iSup_nat]
+      exact ENNReal.iSup_pow _ _
+    simp only [hX, hSq]
+    rw [lintegral_iSup (fun n => (hSm n).pow_const 2)
+      fun a b h ω => pow_le_pow_left (hmono ω h) 2]
+    exact iSup_le hJle
+  have hXeq : X = c + q * X := by
+    have hm : Measurable resetTime := by
+      rw [funext resetTime_eq_tsum]
+      exact Measurable.tsum measurable_resetContribution
+    have h := lintegral_first_add_tail_sq hμ hr hm
+    simp only [fun ω => (resetTime_eq_first_add ω).symm] at h
+    rwa [hmean, ← hL, ← hK, ← hq, ← hc, ← hX] at h
+  have hXtop : X ≠ ∞ := ne_top_of_le_ne_top ENNReal.ofReal_ne_top hXle
+  have hcX : c ≠ ∞ := ENNReal.add_ne_top.2 ⟨ENNReal.ofReal_ne_top, ENNReal.mul_ne_top
+    (ENNReal.mul_ne_top ENNReal.ofNat_ne_top ENNReal.ofReal_ne_top) ENNReal.ofReal_ne_top⟩
   have hq1 : q.toReal = 1 - L := ENNReal.toReal_ofReal (sub_nonneg.2 hL1)
-  have hc : ENNReal.ofReal (2 * K / r ^ 2) + 2 * ENNReal.ofReal (K / r) * ENNReal.ofReal M ≠ ∞ :=
-    ENNReal.add_ne_top.2 ⟨ENNReal.ofReal_ne_top, ENNReal.mul_ne_top
-      (ENNReal.mul_ne_top ENNReal.ofNat_ne_top ENNReal.ofReal_ne_top) ENNReal.ofReal_ne_top⟩
   have h1 := congrArg ENNReal.toReal hXeq
   have h2 := congrArg ENNReal.toReal hfix
-  rw [ENNReal.toReal_add hc (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hXtop),
+  rw [ENNReal.toReal_add hcX (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hXtop),
     ENNReal.toReal_mul, hq1] at h1
-  rw [ENNReal.toReal_add hc (ENNReal.mul_ne_top ENNReal.ofReal_ne_top ENNReal.ofReal_ne_top),
+  rw [ENNReal.toReal_add hcX (ENNReal.mul_ne_top ENNReal.ofReal_ne_top ENNReal.ofReal_ne_top),
     ENNReal.toReal_mul, hq1, ENNReal.toReal_ofReal hD0] at h2
   have h3 : X.toReal = D := by
     have : L * (X.toReal - D) = 0 := by linear_combination h1 + h2
