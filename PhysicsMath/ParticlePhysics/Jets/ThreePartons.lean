@@ -105,7 +105,9 @@ private theorem invariants {μ : ℝ} {p q : Momentum} (hE : 0 < totalEnergy μ 
 variable {μ : ℝ} {p q : Momentum}
 
 /-- **The square of the amplitude** in the rest frame of the photon, for a gluon of mass `μ`:
-`32 c² [((x₁+β)² + (x₂+β)²)/((1-x₁)(1-x₂)) - β (1/(1-x₁)² + 1/(1-x₂)²)]`, `β = μ²/E²`. -/
+`32 c² [((x₁+β)² + (x₂+β)²)/((1-x₁)(1-x₂)) - β (1/(1-x₁)² + 1/(1-x₂)²)]`, `β = μ²/E²`. At the
+poles `x₁ = 1` and `x₂ = 1` a propagator is infinite; there the equation only compares the values
+that Lean gives to both sides, with `1/0 = 0`. -/
 theorem threePartonSquare_momenta (h : IsGammaFamily γ) (hcard : Fintype.card n = 4) (c : ℝ)
     {u v : Fin 2 → n → ℂ} (hu : spinSum γ u = slash γ (fourMomentum 0 p))
     (hv : spinSum γ v = slash γ (fourMomentum 0 q)) (hE : 0 < totalEnergy μ p q) :
@@ -143,7 +145,8 @@ theorem threePartonSquare_momenta (h : IsGammaFamily γ) (hcard : Fintype.card n
     field_simp
     ring
 
-/-- **The square for the gluon of spin zero**: `16 c² x₃²/((1-x₁)(1-x₂))`. -/
+/-- **The square for the gluon of spin zero**: `16 c² x₃²/((1-x₁)(1-x₂))`. At the poles the equation
+only compares the values that Lean gives to both sides, with `1/0 = 0`. -/
 theorem scalarGluonSquare_momenta (h : IsGammaFamily γ) (hcard : Fintype.card n = 4) (c : ℝ)
     {u v : Fin 2 → n → ℂ} (hu : spinSum γ u = slash γ (fourMomentum 0 p))
     (hv : spinSum γ v = slash γ (fourMomentum 0 q)) (hE : 0 < totalEnergy 0 p q) :
