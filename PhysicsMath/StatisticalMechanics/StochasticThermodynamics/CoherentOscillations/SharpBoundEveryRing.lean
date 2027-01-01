@@ -44,7 +44,7 @@ stationary state.
 - `SingleCycle.exists_sharp_entropyRate_bound`: the same for the entropy production rate
 - `SingleCycle.min_le_of_four_states`: the two numbers for a ring of four states
 
-Not covered: which `k` gives the smallest number for a given affinity.
+The smallest number always belongs to `k = 3` or to `k = N` (`ThreeOrAllStates.lean`).
 
 ## References
 - L. Oberreiter, U. Seifert, A. C. Barato, *Universal minimal cost of coherent biochemical
