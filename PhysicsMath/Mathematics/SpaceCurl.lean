@@ -139,6 +139,23 @@ theorem hasCompactSupport_component (ha : HasCompactSupport a) (i : Fin 3) :
     HasCompactSupport fun x => a x i :=
   ha.comp_left (g := fun v : Fin 3 → ℝ => v i) rfl
 
+/-! ### Supports -/
+
+theorem vecDiv_eq_zero_of_notMem_tsupport (hx : x ∉ tsupport F) : vecDiv F x = 0 := by
+  have h : ∀ i j : Fin 3, partialDeriv i (fun y => F y j) x = 0 := fun i j => by
+    have he : (fun y => F y j) =ᶠ[nhds x] fun _ => 0 :=
+      (notMem_tsupport_iff_eventuallyEq.1 hx).mono fun y hy => by simp only [hy, Pi.zero_apply]
+    simp only [partialDeriv, he.fderiv_eq, fderiv_fun_const, zero_apply]
+  exact Finset.sum_eq_zero fun i _ => h i i
+
+theorem vecCurl_eq_zero_of_notMem_tsupport (hx : x ∉ tsupport F) : vecCurl F x = 0 := by
+  have h : ∀ i j : Fin 3, partialDeriv i (fun y => F y j) x = 0 := fun i j => by
+    have he : (fun y => F y j) =ᶠ[nhds x] fun _ => 0 :=
+      (notMem_tsupport_iff_eventuallyEq.1 hx).mono fun y hy => by simp only [hy, Pi.zero_apply]
+    simp only [partialDeriv, he.fderiv_eq, fderiv_fun_const, zero_apply]
+  funext i
+  fin_cases i <;> simp [vecCurl, h]
+
 /-- The integral of the divergence of a compactly supported `C¹` field is zero. -/
 theorem integral_vecDiv_eq_zero (hF : ContDiff ℝ 1 F) (hFs : HasCompactSupport F) :
     ∫ x, vecDiv F x = 0 := by
@@ -193,21 +210,50 @@ theorem integral_dotProduct_vecCurl (ha : ContDiff ℝ 1 a) (hb : ContDiff ℝ 1
       (continuous_apply i |>.comp (contDiff_vecCurl (n := 0) hb).continuous))
         |>.integrable_of_hasCompactSupport ?_
     refine HasCompactSupport.intro hbs fun x hx => ?_
-    have h0 : vecCurl b x = 0 := by
-      have he : ∀ i, (fun y => b y i) =ᶠ[nhds x] fun _ => 0 := fun i =>
-        (notMem_tsupport_iff_eventuallyEq.1 hx).mono fun y hy => by
-          simp only [hy, Pi.zero_apply]
-      have hd : ∀ i j : Fin 3, partialDeriv i (fun y => b y j) x = 0 := fun i j => by
-        simp only [partialDeriv, (he j).fderiv_eq, fderiv_fun_const, zero_apply]
-      funext i
-      fin_cases i <;> simp [vecCurl, hd]
     show a x ⬝ᵥ vecCurl b x = 0
-    rw [h0, dotProduct_zero]
+    rw [vecCurl_eq_zero_of_notMem_tsupport hx, dotProduct_zero]
   have h : ∫ x, vecDiv (fun y => b y ⨯₃ a y) x = 0 :=
     integral_vecDiv_eq_zero (contDiff_cross_field hb ha) (hasCompactSupport_cross hbs a)
   simp only [vecDiv_cross (hb.differentiable one_ne_zero _) (ha.differentiable one_ne_zero _)] at h
   rw [integral_sub h2 h1] at h
   exact sub_eq_zero.1 h
+
+theorem vecCurl_vecGrad (hf : ContDiff ℝ 2 f) (x : Fin 3 → ℝ) : vecCurl (vecGrad f) x = 0 := by
+  funext i
+  fin_cases i <;> simp only [vecCurl, vecGrad, Fin.reduceFinMk, Matrix.cons_val, Pi.zero_apply,
+    sub_eq_zero] <;> exact partialDeriv_comm hf _ _ _
+
+/-- The product rule for a scalar product of fields. -/
+theorem partialDeriv_dotProduct (ha : DifferentiableAt ℝ a x) (hb : DifferentiableAt ℝ b x)
+    (k : Fin 3) :
+    partialDeriv k (fun y => a y ⬝ᵥ b y) x
+      = (fun i => partialDeriv k (fun y => a y i) x) ⬝ᵥ b x
+        + a x ⬝ᵥ fun i => partialDeriv k (fun y => b y i) x := by
+  have ha' := differentiableAt_pi.1 ha
+  have hb' := differentiableAt_pi.1 hb
+  simp only [dotProduct, ← Finset.sum_add_distrib]
+  rw [partialDeriv_sum (f := fun i y => a y i * b y i) fun i _ => (ha' i).mul (hb' i)]
+  exact Finset.sum_congr rfl fun i _ => partialDeriv_mul (ha' i) (hb' i)
+
+/-- The product rule for a cross product of fields. -/
+theorem partialDeriv_cross (ha : DifferentiableAt ℝ a x) (hb : DifferentiableAt ℝ b x)
+    (k : Fin 3) :
+    (fun i => partialDeriv k (fun y => (a y ⨯₃ b y) i) x)
+      = (fun i => partialDeriv k (fun y => a y i) x) ⨯₃ b x
+        + a x ⨯₃ fun i => partialDeriv k (fun y => b y i) x := by
+  have ha' := differentiableAt_pi.1 ha
+  have hb' := differentiableAt_pi.1 hb
+  have h : ∀ i j : Fin 3, partialDeriv k (fun y => a y i * b y j - a y j * b y i) x
+      = partialDeriv k (fun y => a y i) x * b x j + a x i * partialDeriv k (fun y => b y j) x
+        - (partialDeriv k (fun y => a y j) x * b x i
+          + a x j * partialDeriv k (fun y => b y i) x) := by
+    intro i j
+    rw [partialDeriv_sub (f := fun y => a y i * b y j) (g := fun y => a y j * b y i)
+      ((ha' i).mul (hb' j)) ((ha' j).mul (hb' i)),
+      partialDeriv_mul (ha' i) (hb' j), partialDeriv_mul (ha' j) (hb' i)]
+  funext i
+  fin_cases i <;> simp only [cross_apply, Fin.reduceFinMk, Matrix.cons_val, h, Pi.add_apply] <;>
+    ring
 
 /-! ### Fields on spacetime that do not depend on the time -/
 
