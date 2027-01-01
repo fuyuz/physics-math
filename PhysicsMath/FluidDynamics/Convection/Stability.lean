@@ -6,7 +6,7 @@ public import PhysicsMath.FluidDynamics.Layers.Flow
 public import PhysicsMath.Mathematics.DecayBound
 
 /-!
-# Below Rayleigh's threshold every motion dies out
+# Below Rayleigh's threshold convection dies out
 
 For `0 ≤ Ra < 27π⁴/4`, every solution of the nonlinear equations of Boussinesq — of any size, in
 three dimensions, for every Prandtl number — loses its energy
