@@ -2,6 +2,9 @@ module
 
 public import Mathlib.Algebra.BigOperators.Field
 public import Mathlib.Analysis.Complex.Trigonometric
+public import Mathlib.Analysis.Convex.Jensen
+public import Mathlib.Analysis.Convex.SpecificFunctions.Deriv
+public import Mathlib.Analysis.SpecialFunctions.Complex.Arg
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import PhysicsMath.Mathematics.CyclicSums
 
@@ -17,6 +20,7 @@ the mean of their logarithms. Pure mathematics; no physical assumption is used.
 ## Main results
 - `cyclicGeomMean_mul`, `cyclicGeomMean_div`, `cyclicGeomMean_const`, `cyclicGeomMean_succ`
 - `cyclicGeomMean_le_mean`: the inequality of the arithmetic and the geometric mean
+- `cyclicGeomMean_sin_le`, `cyclicGeomMean_abs_im_le`: the geometric mean of sines
 - `add_cyclicGeomMean_le`: **the geometric mean is superadditive** (Mahler's inequality)
 - `sub_cyclicGeomMean`: the difference of two means in terms of `∑ log (f i / g i)`
 -/
@@ -111,5 +115,51 @@ theorem sub_cyclicGeomMean (hf : ∀ i, 0 < f i) (hg : ∀ i, 0 < g i) :
   have h3 := exp_pos (-((a - b) / 2))
   rw [h1, cyclicGeomMean, cyclicGeomMean, ← ha, ← hb, tanh_eq, e1, e2]
   field_simp
+
+/-- The ratios of consecutive values of a function on the cycle have the geometric mean `1` in
+absolute value. -/
+theorem cyclicGeomMean_norm_div_succ {v : ZMod N → ℂ} (hv : ∀ i, v i ≠ 0) :
+    cyclicGeomMean (fun i => ‖v (i + 1) / v i‖) = 1 := by
+  have h1 : ∀ i, 0 < ‖v i‖ := fun i => norm_pos_iff.2 (hv i)
+  simp only [norm_div]
+  rw [cyclicGeomMean_div (fun i => h1 (i + 1)) h1, cyclicGeomMean_succ fun i => ‖v i‖,
+    div_self (cyclicGeomMean_pos _).ne']
+
+/-- If two functions differ by the same number `c > 0` on every site, in one of the two orders, then
+their geometric means differ by at least `c`. -/
+theorem le_abs_sub_cyclicGeomMean {c : ℝ} (hf : ∀ i, 0 < f i) (hg : ∀ i, 0 < g i) (hc : 0 < c)
+    (h : (∀ i, f i = g i + c) ∨ ∀ i, g i = f i + c) :
+    c ≤ |cyclicGeomMean f - cyclicGeomMean g| := by
+  rcases h with h | h
+  · exact (le_sub_iff_add_le'.2 (cyclicGeomMean_add_const_le hg hc h)).trans (le_abs_self _)
+  · rw [abs_sub_comm]
+    exact (le_sub_iff_add_le'.2 (cyclicGeomMean_add_const_le hf hc h)).trans (le_abs_self _)
+
+/-- The geometric mean of the sines of angles between `0` and `π` is at most the sine of their
+mean. -/
+theorem cyclicGeomMean_sin_le {φ : ZMod N → ℝ} (h0 : ∀ i, 0 < φ i) (h1 : ∀ i, φ i < π) :
+    cyclicGeomMean (fun i => sin (φ i)) ≤ sin ((∑ i, φ i) / N) := by
+  have hN : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne N)
+  refine (cyclicGeomMean_le_mean fun i => sin_pos_of_pos_of_lt_pi (h0 i) (h1 i)).trans ?_
+  have h2 := strictConcaveOn_sin_Icc.concaveOn.le_map_sum (t := univ) (w := fun _ => (N : ℝ)⁻¹)
+    (p := φ) (fun _ _ => by positivity) (by simp [ZMod.card, hN]) fun i _ => ⟨(h0 i).le, (h1 i).le⟩
+  simp only [smul_eq_mul, ← mul_sum] at h2
+  rwa [inv_mul_eq_div, inv_mul_eq_div] at h2
+
+/-- For numbers `r i` off the real axis whose absolute values have the geometric mean `1`, the
+geometric mean of `|Im (r i)|` is at most the sine of the mean of `|arg (r i)|`. -/
+theorem cyclicGeomMean_abs_im_le {r : ZMod N → ℂ} (hr : ∀ i, (r i).im ≠ 0)
+    (h : cyclicGeomMean (fun i => ‖r i‖) = 1) :
+    cyclicGeomMean (fun i => |(r i).im|) ≤ sin ((∑ i, |Complex.arg (r i)|) / N) := by
+  have hn : ∀ i, 0 < ‖r i‖ := fun i => norm_pos_iff.2 fun h0 => hr i (by simp [h0])
+  have h1 : ∀ i, 0 < |Complex.arg (r i)| ∧ |Complex.arg (r i)| < π := fun i =>
+    ⟨abs_pos.2 fun h0 => hr i (Complex.arg_eq_zero_iff.1 h0).2,
+      abs_lt.2 ⟨Complex.neg_pi_lt_arg _, (Complex.arg_le_pi _).lt_of_ne fun h0 =>
+        hr i (Complex.arg_eq_pi_iff.1 h0).2⟩⟩
+  rw [funext fun i => show |(r i).im| = ‖r i‖ * sin |Complex.arg (r i)| by
+    rw [← abs_sin_eq_sin_abs_of_abs_le_pi (h1 i).2.le, ← Complex.norm_mul_sin_arg, abs_mul,
+      abs_of_pos (hn i)], cyclicGeomMean_mul hn fun i =>
+    sin_pos_of_pos_of_lt_pi (h1 i).1 (h1 i).2, h, one_mul]
+  exact cyclicGeomMean_sin_le (fun i => (h1 i).1) fun i => (h1 i).2
 
 end PhysicsMath.Mathematics

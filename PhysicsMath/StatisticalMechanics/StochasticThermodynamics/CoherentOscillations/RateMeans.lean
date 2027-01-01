@@ -1,7 +1,5 @@
 module
 
-public import Mathlib.Analysis.Convex.Jensen
-public import Mathlib.Analysis.Convex.SpecificFunctions.Deriv
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.CoherentOscillations.SharpCurrentForm
 
 /-!
@@ -94,16 +92,6 @@ theorem mul_current_div_tanh_le :
   rw [abs_mul, Nat.abs_cast, abs_div, ← mul_div_assoc]
   exact div_le_of_le_mul₀ (abs_nonneg _) hs.le h1
 
-/-- The mean of the sines of `N` angles between `0` and `π`. -/
-private theorem cyclicGeomMean_sin_le {φ : ZMod N → ℝ} (h0 : ∀ i, 0 < φ i) (h1 : ∀ i, φ i < π) :
-    cyclicGeomMean (fun i => sin (φ i)) ≤ sin ((∑ i, φ i) / N) := by
-  have hN : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne N)
-  refine (cyclicGeomMean_le_mean fun i => sin_pos_of_pos_of_lt_pi (h0 i) (h1 i)).trans ?_
-  have h2 := strictConcaveOn_sin_Icc.concaveOn.le_map_sum (t := univ) (w := fun _ => (N : ℝ)⁻¹)
-    (p := φ) (fun _ _ => by positivity) (by simp [ZMod.card, hN]) fun i _ => ⟨(h0 i).le, (h1 i).le⟩
-  simp only [smul_eq_mul, ← mul_sum] at h2
-  rwa [inv_mul_eq_div, inv_mul_eq_div] at h2
-
 /-- The imaginary part of the equation of a mode, divided by `v (i + 1)`. -/
 private theorem im_ratio_eq (h : IsRelaxationMode S.rates lam v) (hv : ∀ i, v i ≠ 0) (i : ZMod N) :
     S.b (i + 1) * (v (i + 1 + 1) / v (i + 1)).im
@@ -137,11 +125,7 @@ theorem abs_im_le (h : IsRelaxationMode S.rates lam v) (him : lam.im ≠ 0)
     have hr0 : ∀ i, r i ≠ 0 := fun i => div_ne_zero (hv _) (hv _)
     have hn0 : ∀ i, 0 < ‖r i‖ := fun i => norm_pos_iff.2 (hr0 i)
     have hn1 : ∀ i, 0 < Complex.normSq (r i) := fun i => Complex.normSq_pos.2 (hr0 i)
-    have hprod : cyclicGeomMean (fun i => ‖r i‖) = 1 := by
-      have h1 : ∀ i, 0 < ‖v i‖ := fun i => norm_pos_iff.2 (hv i)
-      simp only [hr, norm_div]
-      rw [cyclicGeomMean_div (fun i => h1 (i + 1)) h1, cyclicGeomMean_succ fun i => ‖v i‖,
-        div_self (cyclicGeomMean_pos _).ne']
+    have hprod : cyclicGeomMean (fun i => ‖r i‖) = 1 := cyclicGeomMean_norm_div_succ hv
     have hnorm : cyclicGeomMean (fun i => Complex.normSq (r i)) = 1 := by
       rw [funext fun i => (Complex.normSq_eq_norm_sq (r i)).trans (pow_two _),
         cyclicGeomMean_mul hn0 hn0, hprod, one_mul]
@@ -155,54 +139,38 @@ theorem abs_im_le (h : IsRelaxationMode S.rates lam v) (him : lam.im ≠ 0)
         = cyclicGeomMean S.a * g := by
       rw [cyclicGeomMean_mul S.a_pos fun i => div_pos (hy0 i) (hn1 i),
         cyclicGeomMean_div hy0 hn1, hnorm, div_one]
-    have hb0 := fun i => mul_pos (S.b_pos (i + 1)) (hy0 (i + 1))
-    have ha0 := fun i => mul_pos (S.a_pos i) (div_pos (hy0 i) (hn1 i))
-    have hmain : lam.im ≤ |cyclicGeomMean S.a - cyclicGeomMean S.b| * g
-        ∧ ∑ i, |Complex.arg (r i)| = |∑ i, Complex.arg (r i)| := by
+    -- all bonds turn in the same sense
+    have hsign : (∀ i, 0 < (r i).im) ∨ ∀ i, (r i).im < 0 := by
       rcases lt_or_gt_of_ne hJ with hJ | hJ
-      · have h1 : ∀ i, 0 < (r i).im := fun i => (neg_iff_pos_of_mul_neg (hturn i)).1 hJ
-        have h3 : ∀ i, 0 ≤ Complex.arg (r i) := fun i => Complex.arg_nonneg_iff.2 (h1 i).le
-        refine ⟨?_, ?_⟩
-        · have h2 := cyclicGeomMean_add_const_le ha0 him (f := fun i => S.b (i + 1) * y (i + 1))
-            fun i => by
-              simp only [hy, abs_of_pos (h1 _)]
-              linear_combination heq i
-          rw [hA, hB] at h2
-          rw [abs_sub_comm]
-          refine le_trans ?_ (mul_le_mul_of_nonneg_right (le_abs_self _)
-            (cyclicGeomMean_pos _).le)
-          linarith
-        · rw [abs_of_nonneg (sum_nonneg fun i _ => h3 i)]
+      · exact Or.inl fun i => (neg_iff_pos_of_mul_neg (hturn i)).1 hJ
+      · exact Or.inr fun i => (pos_iff_neg_of_mul_neg (hturn i)).1 hJ
+    have hmain : lam.im ≤ |cyclicGeomMean S.a - cyclicGeomMean S.b| * g := by
+      have h2 := le_abs_sub_cyclicGeomMean (f := fun i => S.b (i + 1) * y (i + 1))
+        (g := fun i => S.a i * (y i / Complex.normSq (r i)))
+        (fun i => mul_pos (S.b_pos _) (hy0 _))
+        (fun i => mul_pos (S.a_pos i) (div_pos (hy0 i) (hn1 i))) him <| by
+          rcases hsign with h1 | h1
+          · refine Or.inl fun i => ?_
+            simp only [hy, abs_of_pos (h1 _)]
+            linear_combination heq i
+          · refine Or.inr fun i => ?_
+            simp only [hy, abs_of_neg (h1 _)]
+            linear_combination heq i
+      rwa [hA, hB, ← sub_mul, abs_mul, abs_of_pos (show 0 < g from cyclicGeomMean_pos y),
+        abs_sub_comm] at h2
+    have harg : ∑ i, |Complex.arg (r i)| = 2 * π * |windingNumber v| := by
+      have h1 : ∑ i, |Complex.arg (r i)| = |∑ i, Complex.arg (r i)| := by
+        rcases hsign with h1 | h1
+        · have h3 : ∀ i, 0 ≤ Complex.arg (r i) := fun i => Complex.arg_nonneg_iff.2 (h1 i).le
+          rw [abs_of_nonneg (sum_nonneg fun i _ => h3 i)]
           exact sum_congr rfl fun i _ => abs_of_nonneg (h3 i)
-      · have h1 : ∀ i, (r i).im < 0 := fun i => (pos_iff_neg_of_mul_neg (hturn i)).1 hJ
-        have h3 : ∀ i, Complex.arg (r i) ≤ 0 := fun i => (Complex.arg_neg_iff.2 (h1 i)).le
-        refine ⟨?_, ?_⟩
-        · have h2 := cyclicGeomMean_add_const_le hb0 him
-            (f := fun i => S.a i * (y i / Complex.normSq (r i))) fun i => by
-              simp only [hy, abs_of_neg (h1 _)]
-              linear_combination heq i
-          rw [hA, hB] at h2
-          refine le_trans ?_ (mul_le_mul_of_nonneg_right (le_abs_self _)
-            (cyclicGeomMean_pos _).le)
-          linarith
-        · rw [abs_of_nonpos (sum_nonpos fun i _ => h3 i), ← sum_neg_distrib]
+        · have h3 : ∀ i, Complex.arg (r i) ≤ 0 := fun i => (Complex.arg_neg_iff.2 (h1 i)).le
+          rw [abs_of_nonpos (sum_nonpos fun i _ => h3 i), ← sum_neg_distrib]
           exact sum_congr rfl fun i _ => abs_of_nonpos (h3 i)
-    have hg1 : g ≤ sin (2 * π * |windingNumber v| / N) := by
-      have h1 : ∀ i, 0 < |Complex.arg (r i)| ∧ |Complex.arg (r i)| < π := fun i =>
-        ⟨abs_pos.2 fun h0 => hr1 i (Complex.arg_eq_zero_iff.1 h0).2,
-          abs_lt.2 ⟨Complex.neg_pi_lt_arg _, (Complex.arg_le_pi _).lt_of_ne fun h0 =>
-            hr1 i (Complex.arg_eq_pi_iff.1 h0).2⟩⟩
-      have h2 := cyclicGeomMean_sin_le (fun i => (h1 i).1) fun i => (h1 i).2
-      have h3 : ∑ i, |Complex.arg (r i)| = 2 * π * |windingNumber v| := by
-        rw [hmain.2, windingNumber, abs_div, abs_of_pos two_pi_pos,
-          mul_div_cancel₀ _ two_pi_pos.ne']
-      rw [h3] at h2
-      refine le_of_eq_of_le ?_ h2
-      rw [hg, hy, funext fun i => show |(r i).im| = ‖r i‖ * sin |Complex.arg (r i)| by
-        rw [← abs_sin_eq_sin_abs_of_abs_le_pi (h1 i).2.le, ← Complex.norm_mul_sin_arg, abs_mul,
-          abs_of_pos (hn0 i)], cyclicGeomMean_mul hn0 fun i =>
-        sin_pos_of_pos_of_lt_pi (h1 i).1 (h1 i).2, hprod, one_mul]
-    exact hmain.1.trans (mul_le_mul_of_nonneg_left hg1 (abs_nonneg _))
+      rw [h1, windingNumber, abs_div, abs_of_pos two_pi_pos, mul_div_cancel₀ _ two_pi_pos.ne']
+    have hg1 : g ≤ sin (2 * π * |windingNumber v| / N) :=
+      harg ▸ cyclicGeomMean_abs_im_le hr1 hprod
+    exact hmain.trans (mul_le_mul_of_nonneg_left hg1 (abs_nonneg _))
   have e1 : 2 * θ = 2 * π * |windingNumber v| / N := by
     rw [hθ]
     ring
