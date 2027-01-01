@@ -17,19 +17,18 @@ round. Then `J ≠ 0` and `W ≠ 0`, the mode has no zero, and
 
 For constant coefficients all three are equalities (`Uniform.lean`).
 
-Oberreiter, Seifert and Barato (2022) conjecture a bound of the last form for the slowest mode of a
-system with coherent oscillations; Santolin and Falasco (2025) prove it for limit cycles with weak
-noise. Kolchinsky (2026) gives the form with the current, a proof of both for weak noise and for
-Gaussian fluctuations, and for one-dimensional systems such as this one an equivalence. A proof for
-a diffusion on a circle with arbitrary coefficients was not found in the literature in a search in
-January 2027.
+Oberreiter, Seifert and Barato (2022) conjecture a bound of the last form for the slowest mode, and
+Santolin and Falasco (2025) prove it for limit cycles with weak noise. Kolchinsky (2026) states the
+form with the current, with a proof for weak noise and for Gaussian fluctuations, and for
+one-dimensional systems such as this one only with an equivalence. A proof for a diffusion on a
+circle with arbitrary coefficients was not found in the literature in a search in January 2027.
 
 ## Physical assumptions
 Those of `Basic.lean`: the Fokker–Planck equation with continuous periodic coefficients.
 
 Not covered: that the slowest mode turns once. For a ring of states this is proved in
 `CoherentOscillations/Winding.lean`; here the last inequality is stated for modes that turn once.
-The condition `λ_R ≤ λ_I` is not claimed to be optimal.
+For modes that turn twice it can fail (`TwoTurns.lean`).
 
 ## Main definitions
 - `modeWinding ℓ q`: the number of turns of a mode

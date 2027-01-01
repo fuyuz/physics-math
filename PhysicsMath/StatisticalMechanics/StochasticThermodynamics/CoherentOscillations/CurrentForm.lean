@@ -14,8 +14,8 @@ the entropy production obeys **`σ ≥ (2πJ)² / λ_R`**, and **`σ ≥ (2πWJ)
 mode turns `W` times around the ring.
 
 Kolchinsky (2026) states the inequality `σ ≥ (2πJ)² / λ_R` as the current-based form of the
-dissipation-coherence bound. He proves it for weak noise and for Gaussian fluctuations; for
-one-dimensional systems such as a single cycle he gives only an equivalence. A proof for a single
+dissipation-coherence bound, with a proof for weak noise and for Gaussian fluctuations; for
+one-dimensional systems such as a single cycle there is only an equivalence. A proof for a single
 cycle with arbitrary rates was not found in the literature in a search in January 2027. The form
 with the frequency, `σ ≥ λ_I² / λ_R`, is proved in `DissipationCoherence.lean`. It implies the form
 with the current if `λ_I ≥ 2π|J|`, but for uniform rates, for example, `λ_I` is smaller than
