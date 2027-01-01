@@ -600,6 +600,11 @@ public import PhysicsMath.CondensedMatter.Semiconductors.Light.Laser
 public import PhysicsMath.CondensedMatter.Semiconductors.Light.ShockleyQueisser
 public import PhysicsMath.CondensedMatter.Semiconductors.Light.SolarCell
 public import PhysicsMath.CondensedMatter.Semiconductors.ParabolicBands
+public import PhysicsMath.CondensedMatter.SpinIce.Dumbbells
+public import PhysicsMath.CondensedMatter.SpinIce.Monopoles
+public import PhysicsMath.CondensedMatter.SpinIce.ResidualEntropy
+public import PhysicsMath.CondensedMatter.SpinIce.Tetrahedron
+public import PhysicsMath.CondensedMatter.SpinIce.Tree
 public import PhysicsMath.CondensedMatter.Spintronics.Magnetoresistance
 public import PhysicsMath.CondensedMatter.Spintronics.Rashba
 public import PhysicsMath.CondensedMatter.Spintronics.SpinDiffusion
@@ -1269,6 +1274,7 @@ public import PhysicsMath.Mathematics.ErrorFunction
 public import PhysicsMath.Mathematics.ErrorFunctionCalculus
 public import PhysicsMath.Mathematics.EscapeTime
 public import PhysicsMath.Mathematics.EuclideanCross
+public import PhysicsMath.Mathematics.EulerianOrientations
 public import PhysicsMath.Mathematics.EvolutionRemainder
 public import PhysicsMath.Mathematics.ExhaustingCutoff
 public import PhysicsMath.Mathematics.ExpAbsDoubleIntegral
@@ -1565,6 +1571,7 @@ public import PhysicsMath.Mathematics.OperatorMultiplication
 public import PhysicsMath.Mathematics.OperatorSemigroup
 public import PhysicsMath.Mathematics.OrderedFunctional
 public import PhysicsMath.Mathematics.OrderedProductSum
+public import PhysicsMath.Mathematics.OrientationPaths
 public import PhysicsMath.Mathematics.OriginCutoff
 public import PhysicsMath.Mathematics.OrthogonalFamilyBound
 public import PhysicsMath.Mathematics.OrthogonallyAdditive
@@ -1579,6 +1586,7 @@ public import PhysicsMath.Mathematics.OtherPair
 public import PhysicsMath.Mathematics.OutgoingCylinderWave
 public import PhysicsMath.Mathematics.PairProductDerivatives
 public import PhysicsMath.Mathematics.PairSums
+public import PhysicsMath.Mathematics.Pairings
 public import PhysicsMath.Mathematics.PaleyZygmund
 public import PhysicsMath.Mathematics.ParameterDeriv
 public import PhysicsMath.Mathematics.ParametricHolomorphic
