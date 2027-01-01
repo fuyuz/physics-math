@@ -11,9 +11,6 @@ positive away from the origin is at least `κ ‖x‖²` with `κ > 0`. No physi
 
 ## Main results
 - `exists_pos_mul_sq_norm_le`
-
-## References
-- N. W. Ashcroft, N. D. Mermin, *Solid State Physics*, ch. 22
 -/
 
 @[expose] public section
