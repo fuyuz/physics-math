@@ -162,6 +162,48 @@ private theorem forall_mean_eq_zero_of_erase {f : SiteOp (Fin N) α →ₗ[ℂ] 
   rw [map_sub, h2 P hPs hPtr, sub_zero] at h3
   exact h3
 
+private theorem interval_eq_empty {u v : ℕ} (h : v ≤ u) : interval N u v = ∅ := by
+  refine eq_empty_of_forall_notMem fun y hy => ?_
+  rw [mem_interval] at hy
+  omega
+
+private theorem erase_interval_last {u v : ℕ} (x : Fin N) (hx : x.val = v - 1) :
+    (interval N u v).erase x = interval N u (v - 1) := by
+  ext z
+  simp only [mem_erase, mem_interval, ne_eq, Fin.ext_iff]
+  omega
+
+private theorem erase_interval_first {u v : ℕ} (y : Fin N) (hy : y.val = u) :
+    (interval N u v).erase y = interval N (u + 1) v := by
+  ext z
+  simp only [mem_erase, mem_interval, ne_eq, Fin.ext_iff]
+  omega
+
+/-- The mean value in `χ` of an operator that is evolved with a circuit, as a linear functional. -/
+private noncomputable def evolvedMean
+    (χ : State (EuclideanSpace ℂ (Config fun _ : Fin N => α))) (H : BrickGates α) (ρ s : ℕ) :
+    SiteOp (Fin N) α →ₗ[ℂ] ℂ where
+  toFun A := star ⇑χ.vec ⬝ᵥ (heisenberg (brickwork H ρ s) A *ᵥ ⇑χ.vec)
+  map_add' A B := by simp only [heisenberg_eq, mul_add, add_mul, add_mulVec, dotProduct_add]
+  map_smul' c A := by
+    simp only [heisenberg_eq, Matrix.mul_smul, Matrix.smul_mul, smul_mulVec, dotProduct_smul,
+      RingHom.id_apply]
+
+omit [Nonempty α] in
+/-- A layer whose gates do not cross the ends of an interval keeps the operators of the
+interval. -/
+private theorem isSupportedOn_heisenberg_brickLayer_interval {p u v : ℕ}
+    (hv : (v - 1) % 2 ≠ p % 2) (hu : u % 2 ≠ (p + 1) % 2)
+    {O : SiteOp (Fin N) α} (hO : IsSupportedOn (interval N u v) O) :
+    IsSupportedOn (interval N u v) (heisenberg (brickLayer G 0 p) O) := by
+  refine isSupportedOn_heisenberg_layer (isLayer_brickLayer G _ _) hO subset_rfl
+    fun g hg hd z hz => ?_
+  obtain ⟨w, hw, hwπ, rfl⟩ := (mem_brickLayer G).1 hg
+  obtain ⟨z', hz', h⟩ := Finset.not_disjoint_iff.1 hd
+  rw [mem_sites_gate] at hz hz'
+  rw [mem_interval] at h ⊢
+  omega
+
 include hG in
 /-- **Every traceless operator of an interval of at most `2t` sites has the mean value zero** at
 time `t`. -/
@@ -171,78 +213,37 @@ theorem dotProduct_heisenberg_interval_eq_zero {r p t u v : ℕ} (hχ : IsBellPa
     star ⇑χ.vec ⬝ᵥ (heisenberg (brickwork G p t) O *ᵥ ⇑χ.vec) = 0 := by
   induction t generalizing G p u v O with
   | zero =>
-    have h : interval N u v = ∅ := by
-      refine eq_empty_of_forall_notMem fun y hy => ?_
-      rw [mem_interval] at hy
-      omega
-    rw [h] at hO
+    rw [interval_eq_empty (by omega)] at hO
     rw [eq_zero_of_isSupportedOn_empty hO htr, brickwork_zero, heisenberg_nil, zero_mulVec,
       dotProduct_zero]
   | succ t ih =>
     induction hn : v - u using Nat.strong_induction_on generalizing u v O with
     | _ n ihn =>
       rcases le_or_gt v u with huv | huv
-      · have h : interval N u v = ∅ := by
-          refine eq_empty_of_forall_notMem fun y hy => ?_
-          rw [mem_interval] at hy
-          omega
-        rw [h] at hO
+      · rw [interval_eq_empty huv] at hO
         rw [eq_zero_of_isSupportedOn_empty hO htr, ← zero_smul ℂ (1 : SiteOp (Fin N) α),
           heisenberg_smul_one, zero_smul, zero_mulVec, dotProduct_zero]
-      have hx : v - 1 < N := by omega
-      have hy : u < N := by omega
-      set x : Fin N := ⟨v - 1, hx⟩ with hxdef
-      set y : Fin N := ⟨u, hy⟩ with hydef
-      have hxI : x ∈ interval N u v := by
-        rw [mem_interval]
-        exact ⟨show u ≤ v - 1 by omega, show v - 1 < v by omega⟩
-      have hyI : y ∈ interval N u v := by
-        rw [mem_interval]
-        exact ⟨le_rfl, huv⟩
-      have ex : (interval N u v).erase x = interval N u (v - 1) := by
-        ext z
-        simp only [mem_erase, mem_interval, hxdef, ne_eq, Fin.ext_iff]
-        omega
-      have ey : (interval N u v).erase y = interval N (u + 1) v := by
-        ext z
-        simp only [mem_erase, mem_interval, hydef, ne_eq, Fin.ext_iff]
-        omega
-      -- the mean value as a linear functional
-      let f : (ρ : ℕ) → (H : BrickGates α) → (s : ℕ) → SiteOp (Fin N) α →ₗ[ℂ] ℂ :=
-        fun ρ H s =>
-          { toFun := fun A => star ⇑χ.vec ⬝ᵥ (heisenberg (brickwork H ρ s) A *ᵥ ⇑χ.vec)
-            map_add' := fun A B => by
-              simp only [heisenberg_eq, mul_add, add_mul, add_mulVec, dotProduct_add]
-            map_smul' := fun c A => by
-              simp only [heisenberg_eq, Matrix.mul_smul, Matrix.smul_mul, smul_mulVec,
-                dotProduct_smul, RingHom.id_apply] }
+      obtain ⟨x, hx⟩ : ∃ x : Fin N, x.val = v - 1 := ⟨⟨v - 1, by omega⟩, rfl⟩
+      obtain ⟨y, hy⟩ : ∃ y : Fin N, y.val = u := ⟨⟨u, by omega⟩, rfl⟩
+      have hxI : x ∈ interval N u v := mem_interval.2 (by omega)
+      have hyI : y ∈ interval N u v := mem_interval.2 (by omega)
+      have ex := erase_interval_last (u := u) x hx
       by_cases h1 : (v - 1) % 2 = p % 2
-      · refine forall_mean_eq_zero_of_erase (f := f p G (t + 1)) hxI (fun A hA h0 => ?_)
-          (fun A hA hA0 => ?_) O hO htr
-        · exact mean_eq_zero_right hG hχ hr x h1 (show v - 1 + (t + 1) + 1 < N by omega)
-            (fun z hz => by
-              rw [mem_interval] at hz
-              exact show z.val ≤ v - 1 by omega) hA h0
+      · refine forall_mean_eq_zero_of_erase (f := evolvedMean χ G p (t + 1)) hxI
+          (fun A hA h0 => ?_) (fun A hA hA0 => ?_) O hO htr
+        · exact mean_eq_zero_right hG hχ hr x (by omega) (by omega)
+            (fun z hz => by rw [mem_interval] at hz; omega) hA h0
         · rw [ex] at hA
           exact ihn (v - 1 - u) (by omega) (by omega) hu (by omega) hA hA0 rfl
       by_cases h2 : u % 2 = (p + 1) % 2
-      · refine forall_mean_eq_zero_of_erase (f := f p G (t + 1)) hyI (fun A hA h0 => ?_)
-          (fun A hA hA0 => ?_) O hO htr
-        · exact mean_eq_zero_left hG hχ hr y h2 hu
-            (fun z hz => by
-              rw [mem_interval] at hz
-              exact hz.1) hA h0
-        · rw [ey] at hA
+      · refine forall_mean_eq_zero_of_erase (f := evolvedMean χ G p (t + 1)) hyI
+          (fun A hA h0 => ?_) (fun A hA hA0 => ?_) O hO htr
+        · exact mean_eq_zero_left hG hχ hr y (by omega) (by omega)
+            (fun z hz => by rw [mem_interval] at hz; omega) hA h0
+        · rw [erase_interval_first y hy] at hA
           exact ihn (v - (u + 1)) (by omega) (by omega) (by omega) hv hA hA0 rfl
       -- the interval fits the first layer: apply it, and peel both ends
-      have hlayer : IsSupportedOn (interval N u v) (heisenberg (brickLayer G 0 p) O) := by
-        refine isSupportedOn_heisenberg_layer (isLayer_brickLayer G _ _) hO subset_rfl
-          fun g hg hd z hz => ?_
-        obtain ⟨w, hw, hwπ, rfl⟩ := (mem_brickLayer G).1 hg
-        obtain ⟨z', hz', h⟩ := Finset.not_disjoint_iff.1 hd
-        rw [mem_sites_gate] at hz hz'
-        rw [mem_interval] at h ⊢
-        omega
+      have hlayer := isSupportedOn_heisenberg_brickLayer_interval (G := G) h1 h2 hO
       have hsplit : heisenberg (brickwork G p (t + 1)) O
           = heisenberg (brickwork G.tail (p + 1) t) (heisenberg (brickLayer G 0 p) O) := by
         rw [brickwork_succ_eq_cons, heisenberg_append]
@@ -250,29 +251,17 @@ theorem dotProduct_heisenberg_interval_eq_zero {r p t u v : ℕ} (hχ : IsBellPa
       have htr' : (heisenberg (brickLayer G 0 p) O).trace = 0 := by rw [trace_heisenberg, htr]
       have hG' : ∀ k x, IsDualUnitary (G.tail.U k x) := fun k x => hG _ _
       have hr' : r % 2 = (p + 1 + t) % 2 := by omega
-      have ex' : (interval N u (v - 1)).erase y = interval N (u + 1) (v - 1) := by
-        ext z
-        simp only [mem_erase, mem_interval, hydef, ne_eq, Fin.ext_iff]
-        omega
-      refine forall_mean_eq_zero_of_erase (f := f (p + 1) G.tail t) hxI (fun A hA h0 => ?_)
-        (fun A hA hA0 => ?_) _ hlayer htr'
-      · exact mean_eq_zero_right hG' hχ hr' x (show (v - 1) % 2 = (p + 1) % 2 by omega)
-          (show v - 1 + t + 1 < N by omega)
-          (fun z hz => by
-            rw [mem_interval] at hz
-            exact show z.val ≤ v - 1 by omega) hA h0
+      refine forall_mean_eq_zero_of_erase (f := evolvedMean χ G.tail (p + 1) t) hxI
+        (fun A hA h0 => ?_) (fun A hA hA0 => ?_) _ hlayer htr'
+      · exact mean_eq_zero_right hG' hχ hr' x (by omega) (by omega)
+          (fun z hz => by rw [mem_interval] at hz; omega) hA h0
       · rw [ex] at hA
-        have hyI' : y ∈ interval N u (v - 1) := by
-          rw [mem_interval]
-          exact ⟨le_rfl, show u < v - 1 by omega⟩
-        refine forall_mean_eq_zero_of_erase (f := f (p + 1) G.tail t) hyI' (fun B hB h0 => ?_)
-          (fun B hB hB0 => ?_) A hA hA0
-        · exact mean_eq_zero_left hG' hχ hr' y (show u % 2 = (p + 1 + 1) % 2 by omega)
-            (show t + 1 ≤ u by omega)
-            (fun z hz => by
-              rw [mem_interval] at hz
-              exact hz.1) hB h0
-        · rw [ex'] at hB
+        have hyI' : y ∈ interval N u (v - 1) := mem_interval.2 (by omega)
+        refine forall_mean_eq_zero_of_erase (f := evolvedMean χ G.tail (p + 1) t) hyI'
+          (fun B hB h0 => ?_) (fun B hB hB0 => ?_) A hA hA0
+        · exact mean_eq_zero_left hG' hχ hr' y (by omega) (by omega)
+            (fun z hz => by rw [mem_interval] at hz; omega) hB h0
+        · rw [erase_interval_first y hy] at hB
           exact ih (G := G.tail) hG' hr' (by omega) (by omega) (by omega) hB hB0
 
 include hG in
@@ -358,6 +347,28 @@ private theorem siteTrace_onSites_insert {x : Fin N} {X : Finset (Fin N)} (hx : 
       sub_eq_zero.2 (key _ _), smul_zero]
   exact sub_eq_zero.1 hL
 
+/-- **A site next to the cut adds `log d`**: at the time `t` the entropy of the first `m + 1`
+sites is the one of the first `m` sites plus `log d`, if a gate of the last layer crosses the
+cut behind the site `m`. -/
+private theorem entanglementEntropy_leftPart_succ {r p t m : ℕ}
+    (hG : ∀ k x, IsDualUnitary (G.U k x)) (hχ : IsBellPaired r χ) (hr : r % 2 = (p + t) % 2)
+    (hm : m % 2 = p % 2) (hN : m + t + 1 < N) :
+    entanglementEntropy (applyCircuit (brickwork G p t) χ) (leftPart N (m + 1))
+      = entanglementEntropy (applyCircuit (brickwork G p t) χ) (leftPart N m)
+        + log (Fintype.card α) := by
+  obtain ⟨x, hx⟩ : ∃ x : Fin N, x.val = m := ⟨⟨m, by omega⟩, rfl⟩
+  have hxX : x ∉ leftPart N m := by simp [hx]
+  have hins : leftPart N (m + 1) = insert x (leftPart N m) := by
+    ext y
+    simp only [mem_leftPart, mem_insert, Fin.ext_iff]
+    omega
+  rw [hins]
+  refine entanglementEntropy_insert_of_forall _ hxX fun M hM => ?_
+  rw [dotProduct_applyCircuit]
+  exact mean_eq_zero_right hG hχ hr x (by omega) (by omega) (Y := leftPart N (m + 1))
+    (fun y hy => by rw [mem_leftPart] at hy; omega) (by rw [hins]; exact isSupportedOn_onSites _)
+    (by rw [siteTrace_onSites_insert, hM, map_zero])
+
 /-- **The entropy grows at the largest rate**: for a cut that is crossed by a gate of the last
 layer, `S = min (m, t + 1) · log d`. -/
 theorem entanglementEntropy_leftPart_eq {r p t m : ℕ} (hG : ∀ k x, IsDualUnitary (G.U k x))
@@ -369,46 +380,13 @@ theorem entanglementEntropy_leftPart_eq {r p t m : ℕ} (hG : ∀ k x, IsDualUni
   | zero =>
     rcases m with - | m
     · rw [entanglementEntropy_leftPart_zero, Nat.zero_min, Nat.cast_zero, zero_mul]
-    have hx : m < N := by omega
-    set x : Fin N := ⟨m, hx⟩ with hxdef
-    have hxX : x ∉ leftPart N m := by simp [hxdef]
-    have hins : leftPart N (m + 1) = insert x (leftPart N m) := by
-      ext y
-      simp only [mem_leftPart, mem_insert, hxdef, Fin.ext_iff]
-      omega
     have hmin : min (m + 1) (0 + 1) = 1 := by omega
-    rw [brickwork_zero, applyCircuit_nil, hins, hmin, Nat.cast_one, one_mul,
-      entanglementEntropy_insert_of_forall χ hxX fun M hM => ?_,
-      hχ.unentangled m (by omega), zero_add]
-    have h := mean_eq_zero_right hG hχ hr x (show m % 2 = p % 2 by omega)
-      (show m + 0 + 1 < N by omega) (Y := leftPart N (m + 1))
-      (fun y hy => by
-        rw [mem_leftPart] at hy
-        exact show y.val ≤ m by omega)
-      (O := onSites (insert x (leftPart N m)) (M.submatrix (siteSplit hxX) (siteSplit hxX)))
-      (by rw [hins]; exact isSupportedOn_onSites _)
-      (by rw [siteTrace_onSites_insert, hM, map_zero])
-    exact h
+    rw [entanglementEntropy_leftPart_succ hG hχ hr (by omega) (by omega), hmin, Nat.cast_one,
+      one_mul, brickwork_zero, applyCircuit_nil, hχ.unentangled m (by omega), zero_add]
   | succ t ih =>
     rcases m with - | m
     · rw [entanglementEntropy_leftPart_zero, Nat.zero_min, Nat.cast_zero, zero_mul]
-    have hx : m < N := by omega
-    set x : Fin N := ⟨m, hx⟩ with hxdef
-    have hxX : x ∉ leftPart N m := by simp [hxdef]
-    have hins : leftPart N (m + 1) = insert x (leftPart N m) := by
-      ext y
-      simp only [mem_leftPart, mem_insert, hxdef, Fin.ext_iff]
-      omega
     have hmin : min (m + 1) (t + 1 + 1) = min m (t + 1) + 1 := by omega
-    rw [hins, entanglementEntropy_insert_of_forall _ hxX fun M hM => ?_]
-    swap
-    · rw [dotProduct_applyCircuit]
-      refine mean_eq_zero_right hG hχ hr x (show m % 2 = p % 2 by omega)
-        (show m + (t + 1) + 1 < N by omega) (Y := leftPart N (m + 1))
-        (fun y hy => by
-          rw [mem_leftPart] at hy
-          exact show y.val ≤ m by omega) (by rw [hins]; exact isSupportedOn_onSites _)
-        (by rw [siteTrace_onSites_insert, hM, map_zero])
     have hlayer : entanglementEntropy (applyCircuit (brickwork G p (t + 1)) χ) (leftPart N m)
         = entanglementEntropy (applyCircuit (brickwork G.tail (p + 1) t) χ) (leftPart N m) := by
       rw [brickwork_succ_eq_cons, applyCircuit_append]
@@ -418,7 +396,7 @@ theorem entanglementEntropy_leftPart_eq {r p t m : ℕ} (hG : ∀ k x, IsDualUni
       omega
     have hind := ih (G := G.tail) (p := p + 1) (m := m) (fun k x => hG _ _) (by omega) (by omega)
       (by omega)
-    rw [hlayer, hind, hmin]
+    rw [entanglementEntropy_leftPart_succ hG hχ hr (by omega) (by omega), hlayer, hind, hmin]
     push_cast
     ring
 
