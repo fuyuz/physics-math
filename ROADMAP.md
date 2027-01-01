@@ -253,6 +253,8 @@ Finite-dimensional subjects come first, because Mathlib already has the mathemat
 | | attainability for many copies (maximum likelihood), several parameters, joint measurements of copies, the best state under dephasing, infinite-dimensional state spaces, other monotone metrics, control on curved spaces of parameters | later |
 | Information thermodynamics | second law with quantum feedback, cost of measurement and erasure, information flow between two systems, thermodynamic uncertainty relation, speed limit | done |
 | | general causal networks; trajectories for rates that depend on time; quantum jump processes | later |
+| Cost of coherent oscillations | the dissipation-coherence bound `σ ≥ λ_I²/λ_R` for the slowest mode of a single cycle with arbitrary rates and `λ_I ≥ λ_R`, its sharpness, a bound without a condition on the coherence, the driving force, the winding number of the slowest mode | done |
+| | modes that wind more than once around at least eight states, the sharp bound by the affinity, conditions under which the inequality holds for networks with several cycles, the limit of diffusion on a circle | later |
 | Fluctuation theorems | Jarzynski, Crooks, Landauer, Maxwell's demon | done |
 | Quantum entropy | relative entropy, strong subadditivity, quantum Landauer principle | done |
 | Equilibration of isolated quantum systems | equilibration at almost all times, also of subsystems, recurrence, typicality of pure states, thermalization of eigenstates as a condition, Mazur's bound | done |

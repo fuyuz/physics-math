@@ -1049,6 +1049,7 @@ public import PhysicsMath.Mathematics.AnticommutingQuadratic
 public import PhysicsMath.Mathematics.Antiderivative
 public import PhysicsMath.Mathematics.AntidiagonalSums
 public import PhysicsMath.Mathematics.AntiperiodicCharacters
+public import PhysicsMath.Mathematics.AntipodalPoints
 public import PhysicsMath.Mathematics.AntisymmetricSquare
 public import PhysicsMath.Mathematics.AntisymmetricSum
 public import PhysicsMath.Mathematics.Antiunitary
@@ -1056,6 +1057,7 @@ public import PhysicsMath.Mathematics.ApproximateEigenvector
 public import PhysicsMath.Mathematics.ArccosEndpoint
 public import PhysicsMath.Mathematics.ArccosExpansion
 public import PhysicsMath.Mathematics.ArcsinLimit
+public import PhysicsMath.Mathematics.ArgumentHomotopy
 public import PhysicsMath.Mathematics.ArsinhBounds
 public import PhysicsMath.Mathematics.ArsinhGrowth
 public import PhysicsMath.Mathematics.ArtanhTail
@@ -1112,6 +1114,7 @@ public import PhysicsMath.Mathematics.ChernIntegral
 public import PhysicsMath.Mathematics.ChernTwisted
 public import PhysicsMath.Mathematics.CircularVectors
 public import PhysicsMath.Mathematics.CliffordPairs
+public import PhysicsMath.Mathematics.ClockComparison
 public import PhysicsMath.Mathematics.CoexistingMaxima
 public import PhysicsMath.Mathematics.CoinAveraging
 public import PhysicsMath.Mathematics.CoinEvents
@@ -1191,6 +1194,10 @@ public import PhysicsMath.Mathematics.CurrentMaps
 public import PhysicsMath.Mathematics.CurveDerivatives
 public import PhysicsMath.Mathematics.CycleAverage
 public import PhysicsMath.Mathematics.CycleSteps
+public import PhysicsMath.Mathematics.CyclicArgumentSum
+public import PhysicsMath.Mathematics.CyclicSums
+public import PhysicsMath.Mathematics.CyclicTridiagonal
+public import PhysicsMath.Mathematics.CyclicWave
 public import PhysicsMath.Mathematics.CycloidFunctions
 public import PhysicsMath.Mathematics.DalitzTriangle
 public import PhysicsMath.Mathematics.DampedIntegralEquation
@@ -1708,6 +1715,7 @@ public import PhysicsMath.Mathematics.RandomUnitVectors
 public import PhysicsMath.Mathematics.RankOneSmooth
 public import PhysicsMath.Mathematics.RapidDecay
 public import PhysicsMath.Mathematics.RayleighIdentity
+public import PhysicsMath.Mathematics.RealRootedWinding
 public import PhysicsMath.Mathematics.RealStructure
 public import PhysicsMath.Mathematics.RealSymmetricSpectrum
 public import PhysicsMath.Mathematics.RectangleCirculation
@@ -1767,6 +1775,7 @@ public import PhysicsMath.Mathematics.SetSums
 public import PhysicsMath.Mathematics.SewingSign
 public import PhysicsMath.Mathematics.ShearVolume
 public import PhysicsMath.Mathematics.ShiftRecurrence
+public import PhysicsMath.Mathematics.ShiftedArguments
 public import PhysicsMath.Mathematics.ShiftedRadialLog
 public import PhysicsMath.Mathematics.ShiftedThresholdCount
 public import PhysicsMath.Mathematics.SigmaDot
@@ -1786,6 +1795,10 @@ public import PhysicsMath.Mathematics.SinhProfiles
 public import PhysicsMath.Mathematics.SkewMaps
 public import PhysicsMath.Mathematics.SliceIntegrals
 public import PhysicsMath.Mathematics.Slices
+public import PhysicsMath.Mathematics.SlopeCycle
+public import PhysicsMath.Mathematics.SlopeCycleCalculus
+public import PhysicsMath.Mathematics.SlopeCycleCoherent
+public import PhysicsMath.Mathematics.SlopeCycleTurn
 public import PhysicsMath.Mathematics.SmoothPlaneAlgebra
 public import PhysicsMath.Mathematics.SmulVanishing
 public import PhysicsMath.Mathematics.SolidHarmonicOrthogonality
@@ -3495,6 +3508,16 @@ public import PhysicsMath.StatisticalMechanics.SpinGlasses.SherringtonKirkpatric
 public import PhysicsMath.StatisticalMechanics.StochasticResonance.Optimum
 public import PhysicsMath.StatisticalMechanics.StochasticResonance.Spectrum
 public import PhysicsMath.StatisticalMechanics.StochasticResonance.TwoState
+public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.CoherentOscillations.AffinityBound
+public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.CoherentOscillations.CoherentClock
+public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.CoherentOscillations.CurrentFormula
+public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.CoherentOscillations.Discriminant
+public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.CoherentOscillations.DissipationCoherence
+public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.CoherentOscillations.EveryRing
+public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.CoherentOscillations.Modes
+public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.CoherentOscillations.Ring
+public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.CoherentOscillations.UniformRing
+public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.CoherentOscillations.Winding
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.ConditionedEquilibrium
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.Covariance
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.CurrentMoments

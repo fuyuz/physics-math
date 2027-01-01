@@ -147,6 +147,21 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | T. R. Gingrich, J. M. Horowitz, N. Perunov, J. L. England, *Dissipation bounds all steady-state current fluctuations*, [Phys. Rev. Lett. 116, 120601 (2016)](https://doi.org/10.1103/PhysRevLett.116.120601) | The same in general | bibliographic data only |
 | N. Shiraishi, K. Funo, K. Saito, *Speed limit for classical stochastic processes*, [Phys. Rev. Lett. 121, 070601 (2018)](https://doi.org/10.1103/PhysRevLett.121.070601) | Theorem proved in `StatisticalMechanics/StochasticThermodynamics/SpeedLimit.lean` | bibliographic data only |
 
+### The cost of coherent oscillations
+
+The inequality proved in `DissipationCoherence.lean` was conjectured for all networks in 2022 and refuted for networks with several cycles in 2026. For a single cycle with arbitrary rates no proof and no counterexample was found in searches on 1 January 2027.
+
+| Source | Used for | Read |
+|---|---|---|
+| L. Oberreiter, U. Seifert, A. C. Barato, *Universal minimal cost of coherent biochemical oscillations*, [Phys. Rev. E 106, 014106 (2022)](https://doi.org/10.1103/PhysRevE.106.014106) | The conjecture; `StatisticalMechanics/StochasticThermodynamics/CoherentOscillations/DissipationCoherence.lean` | abstract only |
+| A. Kolchinsky, *Elementary derivation of the dissipation-coherence bound for stochastic oscillators*, [Phys. Rev. E 114, L012104 (2026)](https://doi.org/10.1103/yj2t-frgz) | The form of the conjecture with the condition `λ_I ≥ λ_R`, and that it was unproven | arXiv version 2510.14101 |
+| J. Gu, *Dissipation-coherence tradeoff for stochastic oscillations*, [Phys. Rev. E 113, 064130 (2026)](https://doi.org/10.1103/zxw1-zdb7) | That a weaker inequality holds for every finite network | abstract only |
+| N. Shiraishi, *Second largest eigenvalue does not bound stationary entropy production*, [arXiv:2609.34352 (2026)](https://arxiv.org/abs/2609.34352) | That the conjecture is false for networks with several cycles | abstract only |
+| A. C. Barato, U. Seifert, *Coherence of biochemical oscillations is bounded by driving force and network topology*, [Phys. Rev. E 95, 062409 (2017)](https://doi.org/10.1103/PhysRevE.95.062409); N. Ohga, S. Ito, A. Kolchinsky, *Thermodynamic bound on the asymmetry of cross-correlations*, [Phys. Rev. Lett. 131, 077101 (2023)](https://doi.org/10.1103/PhysRevLett.131.077101) | The bound by the affinity, of which `StatisticalMechanics/StochasticThermodynamics/CoherentOscillations/AffinityBound.lean` proves a weaker form | bibliographic data only |
+| A. Kolchinsky, N. Ohga, S. Ito, *Cycle affinity and winding localize eigenvalues of Markov generators*, [arXiv:2605.15884 (2026)](https://arxiv.org/abs/2605.15884) | Winding numbers of the modes, proved in another way in `StatisticalMechanics/StochasticThermodynamics/CoherentOscillations/Winding.lean` | main text |
+| R. Xu, C. Meng, *Kinetic heterogeneity tightens thermodynamic bounds on spectra of Markov cycles*, [arXiv:2608.22934 (2026)](https://arxiv.org/abs/2608.22934); C. Zheng, *Spectral-Current Bounds on Dissipation in Stochastic Oscillations*, [arXiv:2612.03519 (2026)](https://arxiv.org/abs/2612.03519) | Checked for a proof of the inequality for a single cycle; they contain other bounds | main text |
+| J. Schnakenberg, *Network theory of microscopic and macroscopic behavior of master equation systems*, [Rev. Mod. Phys. 48, 571 (1976)](https://doi.org/10.1103/RevModPhys.48.571) | Current and affinity of a cycle; `StatisticalMechanics/StochasticThermodynamics/CoherentOscillations/Ring.lean` | bibliographic data only |
+
 ### Superconductivity and Onsager's work
 
 | Source | Used for | Read |
