@@ -377,6 +377,15 @@ public import PhysicsMath.CondensedMatter.Excitons.Forster
 public import PhysicsMath.CondensedMatter.Excitons.FrenkelRing
 public import PhysicsMath.CondensedMatter.Excitons.PlanarExciton
 public import PhysicsMath.CondensedMatter.Excitons.Polariton
+public import PhysicsMath.CondensedMatter.FermiLiquids.Collisionless
+public import PhysicsMath.CondensedMatter.FermiLiquids.DispersionRelations
+public import PhysicsMath.CondensedMatter.FermiLiquids.EffectiveMass
+public import PhysicsMath.CondensedMatter.FermiLiquids.Lifetime
+public import PhysicsMath.CondensedMatter.FermiLiquids.Plasmon
+public import PhysicsMath.CondensedMatter.FermiLiquids.Stability
+public import PhysicsMath.CondensedMatter.FermiLiquids.Thermodynamics
+public import PhysicsMath.CondensedMatter.FermiLiquids.ZeroSound
+public import PhysicsMath.CondensedMatter.FermiLiquids.ZeroSoundDipole
 public import PhysicsMath.CondensedMatter.Ferroelectrics.CoerciveField
 public import PhysicsMath.CondensedMatter.Ferroelectrics.CrystalWaves
 public import PhysicsMath.CondensedMatter.Ferroelectrics.DomainWall
@@ -1375,6 +1384,7 @@ public import PhysicsMath.Mathematics.FermiLogIntegrals
 public import PhysicsMath.Mathematics.FermiMellin
 public import PhysicsMath.Mathematics.FermiMoments
 public import PhysicsMath.Mathematics.FermiMonotone
+public import PhysicsMath.Mathematics.FermiPairIntegrals
 public import PhysicsMath.Mathematics.FermiTail
 public import PhysicsMath.Mathematics.FermionBilinear
 public import PhysicsMath.Mathematics.FermionModes
@@ -1559,6 +1569,7 @@ public import PhysicsMath.Mathematics.LeeYang
 public import PhysicsMath.Mathematics.LegendreGenerating
 public import PhysicsMath.Mathematics.LegendreGrowth
 public import PhysicsMath.Mathematics.LegendrePolynomials
+public import PhysicsMath.Mathematics.LegendreProjection
 public import PhysicsMath.Mathematics.LegendreSeries
 public import PhysicsMath.Mathematics.LegendreTransform
 public import PhysicsMath.Mathematics.LeibnizRule
@@ -1857,6 +1868,7 @@ public import PhysicsMath.Mathematics.RelativisticRadialIntegrals
 public import PhysicsMath.Mathematics.RenewalEquation
 public import PhysicsMath.Mathematics.ResolventBounds
 public import PhysicsMath.Mathematics.ResolventDensity
+public import PhysicsMath.Mathematics.ResonanceIntegrals
 public import PhysicsMath.Mathematics.RestrictedResolvent
 public import PhysicsMath.Mathematics.RetardedPotential
 public import PhysicsMath.Mathematics.RetardedPotentialSmooth
@@ -1958,6 +1970,8 @@ public import PhysicsMath.Mathematics.SphereBilliard
 public import PhysicsMath.Mathematics.SphereBilliardMeasure
 public import PhysicsMath.Mathematics.SphereBilliardShadow
 public import PhysicsMath.Mathematics.SphereDoppler
+public import PhysicsMath.Mathematics.SphereFunkHecke
+public import PhysicsMath.Mathematics.SphereHarmonicExpansion
 public import PhysicsMath.Mathematics.SphereMeasure
 public import PhysicsMath.Mathematics.SphereMoments
 public import PhysicsMath.Mathematics.SphereMomentsFour
@@ -1967,6 +1981,7 @@ public import PhysicsMath.Mathematics.SphereThree
 public import PhysicsMath.Mathematics.SphereThreeCasimir
 public import PhysicsMath.Mathematics.SphereThreeFrame
 public import PhysicsMath.Mathematics.SphereZonal
+public import PhysicsMath.Mathematics.SphereZonalMoments
 public import PhysicsMath.Mathematics.SphericalBesselLimit
 public import PhysicsMath.Mathematics.SphericalWave
 public import PhysicsMath.Mathematics.SpinFlavourTensors
