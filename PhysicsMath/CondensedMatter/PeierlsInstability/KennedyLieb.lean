@@ -27,7 +27,8 @@ and `w_i w_{i+1}`. For plane waves `φ_k` the norm `‖T_w φ_k‖` depends only
 `∑ |λ|` is at most `∑_k ‖T_w φ_k‖`, which is the value for that chain.
 
 ## Physical assumptions
-Those of `PeierlsInstability/Ring.lean`; `κ, b > 0`.
+Those of `PeierlsInstability/Ring.lean`; `κ, b > 0`. The comparison with a chain of period two
+and the existence of a minimizer hold for every `b`.
 
 ## Main results
 - `exists_alternating_le`: **some chain of period two has at most the energy of `w`**
@@ -90,15 +91,13 @@ private theorem meanSq_sub_meanProd_nonneg (w : ZMod N → ℝ) : 0 ≤ meanSq w
   rw [meanSq, meanProd, ← sub_div]
   exact div_nonneg (by linarith) (Nat.cast_nonneg N)
 
-/-- The chain of period two with the same means of `w_i²` and `w_i w_{i+1}` has at most the energy
-of `w`, by the amount `N κ b (x - N⁻¹ ∑ w_i)`. -/
-private theorem chainEnergy_add_le (κ b : ℝ) (w : ZMod N → ℝ) :
-    chainEnergy N κ b (√((meanSq w + meanProd w) / 2)) (√((meanSq w - meanProd w) / 2))
-      + N * (κ * b * (√((meanSq w + meanProd w) / 2) - meanHop w)) ≤ peierlsEnergy κ b w := by
-  set x := √((meanSq w + meanProd w) / 2) with hx
+/-- A chain of period two with the same means of `w_i²` and `w_i w_{i+1}` has at most the energy
+of `w`, by the amount `N κ b (x - N⁻¹ ∑ w_i)`. Both signs of `x` are allowed. -/
+private theorem chainEnergy_add_le (κ b : ℝ) (w : ZMod N → ℝ) {x : ℝ}
+    (hx2 : x ^ 2 = (meanSq w + meanProd w) / 2) :
+    chainEnergy N κ b x (√((meanSq w - meanProd w) / 2))
+      + N * (κ * b * (x - meanHop w)) ≤ peierlsEnergy κ b w := by
   set δ := √((meanSq w - meanProd w) / 2) with hδ
-  have hx2 : x ^ 2 = (meanSq w + meanProd w) / 2 :=
-    Real.sq_sqrt (div_nonneg (meanSq_add_meanProd_nonneg w) two_pos.le)
   have hδ2 : δ ^ 2 = (meanSq w - meanProd w) / 2 :=
     Real.sq_sqrt (div_nonneg (meanSq_sub_meanProd_nonneg w) two_pos.le)
   have hlevel : levelSum w ≤ ∑ k : ZMod N, 2 * bandEnergy x δ (momentum k) := by
@@ -115,8 +114,9 @@ private theorem chainEnergy_add_le (κ b : ℝ) (w : ZMod N → ℝ) :
   rw [peierlsEnergy, elasticEnergy_eq, chainEnergy, hy]
   linear_combination hlevel
 
-private theorem meanHop_le (w : ZMod N → ℝ) : meanHop w ≤ √((meanSq w + meanProd w) / 2) := by
-  refine (le_abs_self _).trans (Real.abs_le_sqrt ?_)
+private theorem abs_meanHop_le (w : ZMod N → ℝ) :
+    |meanHop w| ≤ √((meanSq w + meanProd w) / 2) := by
+  refine Real.abs_le_sqrt ?_
   have h := sum_sq_add_succ w (meanHop w)
   have h0 : 0 ≤ ∑ i, (w i + w (i + 1) - 2 * meanHop w) ^ 2 := sum_nonneg fun i _ => sq_nonneg _
   have hN0 : (0 : ℝ) < 4 * N :=
@@ -126,14 +126,27 @@ private theorem meanHop_le (w : ZMod N → ℝ) : meanHop w ≤ √((meanSq w + 
 
 variable {κ b : ℝ}
 
+private theorem sq_sqrt_meanSq_add_meanProd (w : ZMod N → ℝ) :
+    √((meanSq w + meanProd w) / 2) ^ 2 = (meanSq w + meanProd w) / 2 :=
+  Real.sq_sqrt (div_nonneg (meanSq_add_meanProd_nonneg w) two_pos.le)
+
 /-- **Some chain of period two has at most the energy of `w`.** -/
-theorem exists_alternating_le (hN : Even N) (hκ : 0 ≤ κ) (hb : 0 ≤ b) (w : ZMod N → ℝ) :
+theorem exists_alternating_le (hN : Even N) (hκ : 0 ≤ κ) (w : ZMod N → ℝ) :
     ∃ x δ, peierlsEnergy κ b (alternating x δ : ZMod N → ℝ) ≤ peierlsEnergy κ b w := by
-  refine ⟨√((meanSq w + meanProd w) / 2), √((meanSq w - meanProd w) / 2), ?_⟩
+  set r := √((meanSq w + meanProd w) / 2) with hr
+  have hm := abs_le.1 (abs_meanHop_le w)
+  -- the mean hopping `x` of the chain gets the sign of `b`
+  obtain ⟨x, hx, hbx⟩ : ∃ x, x ^ 2 = r ^ 2 ∧ 0 ≤ b * (x - meanHop w) := by
+    rcases le_total 0 b with hb | hb
+    · exact ⟨r, rfl, mul_nonneg hb (sub_nonneg.2 hm.2)⟩
+    · exact ⟨-r, neg_sq r,
+        mul_nonneg_of_nonpos_of_nonpos hb (sub_nonpos.2 hm.1)⟩
+  refine ⟨x, √((meanSq w - meanProd w) / 2), ?_⟩
   rw [peierlsEnergy_alternating hN]
-  refine le_trans (le_add_of_nonneg_right ?_) (chainEnergy_add_le κ b w)
-  exact mul_nonneg (Nat.cast_nonneg N)
-    (mul_nonneg (mul_nonneg hκ hb) (sub_nonneg.2 (meanHop_le w)))
+  refine le_trans (le_add_of_nonneg_right ?_)
+    (chainEnergy_add_le κ b w (hx.trans (sq_sqrt_meanSq_add_meanProd w)))
+  rw [mul_assoc κ]
+  exact mul_nonneg (Nat.cast_nonneg N) (mul_nonneg hκ hbx)
 
 /-- **The theorem of Kennedy and Lieb**: every configuration that minimizes the energy of a ring
 of even length has period two. -/
@@ -143,11 +156,11 @@ theorem eq_alternating_of_isMinimizer (hN : Even N) (hκ : 0 < κ) (hb : 0 < b)
   have hN0 : (0 : ℝ) < N := Nat.cast_pos.2 (Nat.pos_of_ne_zero (NeZero.ne N))
   -- the mean of `w` is the square root of `(y + z)/2`
   have hx : √((meanSq w + meanProd w) / 2) = m := by
-    refine le_antisymm ?_ (meanHop_le w)
+    refine le_antisymm ?_ ((le_abs_self _).trans (abs_meanHop_le w))
     have h1 := hw (alternating (√((meanSq w + meanProd w) / 2))
       (√((meanSq w - meanProd w) / 2)))
     rw [peierlsEnergy_alternating hN] at h1
-    have h2 := chainEnergy_add_le κ b w
+    have h2 := chainEnergy_add_le κ b w (sq_sqrt_meanSq_add_meanProd w)
     have h3 : N * (κ * b * (√((meanSq w + meanProd w) / 2) - meanHop w)) ≤ 0 := by linarith
     have h4 := nonpos_of_mul_nonpos_right h3 hN0
     exact sub_nonpos.1 (nonpos_of_mul_nonpos_right h4 (mul_pos hκ hb))
@@ -251,11 +264,11 @@ theorem exists_forall_chainEnergy_le (hκ : 0 < κ) :
   exact ⟨p.1, p.2, fun x δ => hp (x, δ)⟩
 
 /-- **A minimizer exists.** -/
-theorem exists_isMinimizer (hN : Even N) (hκ : 0 < κ) (hb : 0 ≤ b) :
+theorem exists_isMinimizer (hN : Even N) (hκ : 0 < κ) :
     ∃ x δ, IsMinimizer κ b (alternating x δ : ZMod N → ℝ) := by
   obtain ⟨x, δ, h⟩ := exists_forall_chainEnergy_le (N := N) (b := b) hκ
   refine ⟨x, δ, fun w => ?_⟩
-  obtain ⟨x', δ', h'⟩ := exists_alternating_le hN hκ.le hb w
+  obtain ⟨x', δ', h'⟩ := exists_alternating_le hN hκ.le w
   rw [peierlsEnergy_alternating hN] at h' ⊢
   exact (h x' δ').trans h'
 
