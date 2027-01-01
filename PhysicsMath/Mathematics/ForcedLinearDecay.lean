@@ -14,6 +14,7 @@ physical assumption is used.
 
 ## Main results
 - `tendsto_zero_of_forced`, `tendsto_zero_of_forced_second_order`
+- `tendsto_zero_of_forced_second_order_real`
 -/
 
 @[expose] public section
@@ -113,7 +114,7 @@ theorem tendsto_zero_of_forced_second_order {p q : ℝ}
   rw [mul_zero, add_zero] at this
   exact this.congr fun t => by ring
 
-/-- `tendsto_zero_of_forced_second_order`, `tendsto_zero_of_forced_second_order_real` for real solutions. -/
+/-- `tendsto_zero_of_forced_second_order` for real solutions. -/
 theorem tendsto_zero_of_forced_second_order_real {p q : ℝ}
     (hroots : ∀ z : ℂ, z ^ 2 + p * z + q = 0 → z.re < 0) {u u' f : ℝ → ℝ}
     (h1 : ∀ t ∈ Ici (0 : ℝ), HasDerivWithinAt u (u' t) (Ici 0) t)
