@@ -708,7 +708,7 @@ Planned fields are included. A directory is created when its first file is writt
 | `Units/` | Units and dimensions |
 | `SpaceTime/` | Space and time |
 | `ClassicalFieldTheory/` | `Solitons/`, `KortewegDeVries/`, `Vortices/`, `VacuumDecay/`, `RelativisticStrings/` |
-| `ClassicalMechanics/` | `Newtonian/`, `Lagrangian/`, `Hamiltonian/`, `HamiltonJacobi/`, `Kepler/`, `Scattering/`, `Oscillations/`, `ForcedMotion/`, `Pendulum/`, `RotatingFrames/`, `ThreeBodies/`, `SlowChanges/`, `RigidBodies/`, `Chaos/`, `Integrable/` |
+| `ClassicalMechanics/` | `Newtonian/`, `Galilean/`, `Lagrangian/`, `Hamiltonian/`, `HamiltonJacobi/`, `Kepler/`, `Scattering/`, `Oscillations/`, `ForcedMotion/`, `Pendulum/`, `RotatingFrames/`, `ThreeBodies/`, `SlowChanges/`, `RigidBodies/`, `Chaos/`, `Integrable/` |
 | `ContinuumMechanics/` | What elastic bodies and fluids share |
 | `Elasticity/` | Elastic bodies |
 | `FluidDynamics/` | Fluid dynamics |

@@ -16,8 +16,8 @@ periapsis, and its length is the eccentricity.
 The orbit satisfies `‖x‖ + ⟪e, x⟫ = ℓ²/(m k)`, where `ℓ = m √(‖x‖²‖v‖² - ⟪x, v⟫²)` is the angular
 momentum, and `‖e‖² = 1 + 2 E ℓ²/(m k²)`. For negative energy, which needs `k > 0`, it lies on an
 ellipse with the centre of force in a focus: the sum of the distances from the two foci `0` and
-`-2 a e` is `2 a`, with the semi-major axis `a = k/(2|E|)`. Together with `exists_mem_span`, the motion is in a plane through
-both foci. If `ℓ = 0` the ellipse is degenerate, a segment (`‖e‖ = 1`).
+`-2 a e` is `2 a`, with the semi-major axis `a = k/(2|E|)`. Together with `exists_mem_span`, the
+motion is in a plane through both foci. If `ℓ = 0` the ellipse is degenerate, a segment (`‖e‖ = 1`).
 
 ## Physical assumptions
 - The principle of stationary action on an open set of times, `IsStationaryOn` (from
@@ -97,7 +97,8 @@ theorem norm_eccentricityVector_sq (hk : k ≠ 0) {x v : E} (hx : x ≠ 0) :
   ring
 
 omit [InnerProductSpace ℝ E] in
-/-- A state of negative energy is away from the centre, where the potential has the Lean value `0`. -/
+/-- A state of negative energy is away from the centre, where the potential has the Lean value
+`0`. -/
 theorem ne_zero_of_energy_neg (hm : 0 < m) {x v : E} (hE : energy m k x v < 0) : x ≠ 0 := by
   rintro rfl
   have : 0 ≤ m / 2 * ‖v‖ ^ 2 := by positivity
