@@ -35,7 +35,8 @@ temperature is that of the free gas with the mass `m*`.
 - `fieldEnergy N₀ c h u`
 
 ## Main results
-- `fieldEnergy_sub`, `fieldEnergy_lt`: **the equilibrium deformation** `h/(1 + F₀)`
+- `fieldEnergy_sub`, `fieldEnergy_lt`, `eq_of_isMinimizer`: **the equilibrium deformation** is
+  `h/(1 + F₀)`
 - `hasDerivAt_density`: `∂n/∂μ = N₀/(1 + F₀ˢ)`
 - `hasDerivAt_magnetization`: `χ = μ_B² N₀/(1 + F₀ᵃ)`
 - `tendsto_susceptibility_atTop`: `χ → ∞` as `F₀ᵃ → -1`
@@ -190,23 +191,48 @@ theorem fieldEnergy_lt {c : ℕ → ℝ} (hc : Summable fun l => |c l|)
   obtain ⟨n, hn, h1⟩ := hne
   exact ⟨n, hn, sub_ne_zero.2 h1⟩
 
-/-- **The compressibility**: the density `N₀ ⟨u⟩` added in equilibrium by `δμ` has the derivative
-`∂n/∂μ = N₀/(1 + F₀ˢ)`. -/
-theorem hasDerivAt_density (N₀ : ℝ) (c : ℕ → ℝ) (δμ : ℝ) :
-    HasDerivAt (fun h => N₀ * sphereAverage fun _ : Space3 => h / (1 + c 0))
-      (N₀ / (1 + c 0)) δμ := by
-  simp only [sphereAverage_const]
-  exact (((hasDerivAt_id' δμ).div_const _).const_mul N₀).congr_deriv (mul_one_div _ _)
+/-- A deformation that minimizes the energy in a field is `h/(1 + F₀)` in every direction. -/
+theorem eq_of_isMinimizer {c : ℕ → ℝ} (hc : Summable fun l => |c l|)
+    (hstab : ∀ l : ℕ, -(2 * (l : ℝ) + 1) < c l) {N₀ : ℝ} (hN : 0 < N₀) {h : ℝ} {u : Space3 → ℝ}
+    (hu : Continuous u)
+    (hmin : ∀ v : Space3 → ℝ, Continuous v → fieldEnergy N₀ c h u ≤ fieldEnergy N₀ c h v)
+    {n : Space3} (hn : n ⬝ᵥ n = 1) : u n = h / (1 + c 0) := by
+  by_contra hne
+  exact (fieldEnergy_lt hc hstab hN h hu ⟨n, hn, hne⟩).not_ge (hmin _ continuous_const)
 
-/-- **The susceptibility**: the magnetization `μ_B N₀ ⟨u⟩` in the equilibrium of the field
-`h = μ_B B` has the derivative `χ = μ_B² N₀/(1 + F₀ᵃ)`. -/
-theorem hasDerivAt_magnetization (μB N₀ : ℝ) (c : ℕ → ℝ) (B : ℝ) :
-    HasDerivAt (fun B => μB * (N₀ * sphereAverage fun _ : Space3 => μB * B / (1 + c 0)))
-      (μB ^ 2 * N₀ / (1 + c 0)) B := by
-  simp only [sphereAverage_const]
-  refine (((((hasDerivAt_id' B).const_mul μB).div_const _).const_mul N₀).const_mul μB).congr_deriv
-    ?_
-  ring
+private theorem hasDerivAt_of_minimizers {c : ℕ → ℝ} (hc : Summable fun l => |c l|)
+    (hstab : ∀ l : ℕ, -(2 * (l : ℝ) + 1) < c l) {N₀ : ℝ} (hN : 0 < N₀) {u : ℝ → Space3 → ℝ}
+    (hu : ∀ h, Continuous (u h))
+    (hmin : ∀ h, ∀ v : Space3 → ℝ, Continuous v →
+      fieldEnergy N₀ c h (u h) ≤ fieldEnergy N₀ c h v) (h : ℝ) :
+    HasDerivAt (fun h => sphereAverage (u h)) (1 / (1 + c 0)) h := by
+  have e : (fun h => sphereAverage (u h)) = fun h => h / (1 + c 0) := funext fun h => by
+    rw [sphereAverage_congr fun n hn => eq_of_isMinimizer hc hstab hN (hu h) (hmin h) hn,
+      sphereAverage_const]
+  rw [e]
+  exact (hasDerivAt_id' h).div_const _
+
+/-- **The compressibility**: let `u(δμ)` be equilibrium deformations. The density `N₀ ⟨u⟩` added
+by `δμ` has the derivative `∂n/∂μ = N₀/(1 + F₀ˢ)`. -/
+theorem hasDerivAt_density {c : ℕ → ℝ} (hc : Summable fun l => |c l|)
+    (hstab : ∀ l : ℕ, -(2 * (l : ℝ) + 1) < c l) {N₀ : ℝ} (hN : 0 < N₀) {u : ℝ → Space3 → ℝ}
+    (hu : ∀ h, Continuous (u h))
+    (hmin : ∀ h, ∀ v : Space3 → ℝ, Continuous v →
+      fieldEnergy N₀ c h (u h) ≤ fieldEnergy N₀ c h v) (δμ : ℝ) :
+    HasDerivAt (fun h => N₀ * sphereAverage (u h)) (N₀ / (1 + c 0)) δμ :=
+  ((hasDerivAt_of_minimizers hc hstab hN hu hmin δμ).const_mul N₀).congr_deriv (mul_one_div _ _)
+
+/-- **The susceptibility**: let `u(h)` be the equilibrium deformations in the field `h = μ_B B`.
+The magnetization `μ_B N₀ ⟨u⟩` has the derivative `χ = μ_B² N₀/(1 + F₀ᵃ)`. -/
+theorem hasDerivAt_magnetization {c : ℕ → ℝ} (hc : Summable fun l => |c l|)
+    (hstab : ∀ l : ℕ, -(2 * (l : ℝ) + 1) < c l) {N₀ : ℝ} (hN : 0 < N₀) {u : ℝ → Space3 → ℝ}
+    (hu : ∀ h, Continuous (u h))
+    (hmin : ∀ h, ∀ v : Space3 → ℝ, Continuous v →
+      fieldEnergy N₀ c h (u h) ≤ fieldEnergy N₀ c h v) (μB B : ℝ) :
+    HasDerivAt (fun B => μB * (N₀ * sphereAverage (u (μB * B)))) (μB ^ 2 * N₀ / (1 + c 0)) B := by
+  have h := ((hasDerivAt_of_minimizers hc hstab hN hu hmin (μB * B)).comp B
+    ((hasDerivAt_id' B).const_mul μB)).const_mul N₀ |>.const_mul μB
+  exact h.congr_deriv (by ring)
 
 /-- The susceptibility diverges at the ferromagnetic instability `F₀ᵃ → -1`. -/
 theorem tendsto_susceptibility_atTop {μB N₀ : ℝ} (hμ : μB ≠ 0) (hN : 0 < N₀) :

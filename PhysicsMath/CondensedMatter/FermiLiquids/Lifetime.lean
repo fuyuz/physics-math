@@ -137,7 +137,7 @@ theorem pairRateZero_of_nonpos (hε : ε ≤ 0) : pairRateZero ε = 0 := by
   rw [pairRateZero, e, measureReal_empty]
 
 /-- The rate at positive temperature tends to that at zero temperature. -/
-theorem tendsto_pairRate (hε : ε ≠ 0) :
+theorem tendsto_pairRate (ε : ℝ) :
     Tendsto (fun T => pairRate T ε) (𝓝[>] 0) (𝓝 (pairRateZero ε)) := by
   have hnum : Tendsto (fun T : ℝ => ε ^ 2 + π ^ 2 * T ^ 2) (𝓝[>] 0) (𝓝 (ε ^ 2)) := by
     have hc : Continuous fun T : ℝ => ε ^ 2 + π ^ 2 * T ^ 2 := by fun_prop
@@ -147,13 +147,19 @@ theorem tendsto_pairRate (hε : ε ≠ 0) :
     filter_upwards [self_mem_nhdsWithin] with T (hT : 0 < T)
     rw [pairRate_eq hT]
   refine Tendsto.congr' hform ?_
-  rcases lt_or_gt_of_ne hε with h | h
+  rcases lt_trichotomy ε 0 with h | h | h
   · rw [pairRateZero_of_nonpos h.le]
     have hexp : Tendsto (fun T => exp (-(ε / T))) (𝓝[>] 0) atTop := by
       refine tendsto_exp_atTop.comp ?_
       refine (tendsto_inv_nhdsGT_zero.const_mul_atTop (neg_pos.2 h)).congr fun T => ?_
       ring
     exact hnum.div_atTop ((tendsto_atTop_add_const_left _ 1 hexp).const_mul_atTop two_pos)
+  · rw [pairRateZero_of_nonpos h.le]
+    have := hnum.div_const 4
+    rw [h, zero_pow two_ne_zero, zero_div] at this
+    refine this.congr fun T => ?_
+    rw [h, zero_div, neg_zero, exp_zero]
+    ring
   · rw [pairRateZero_eq h.le]
     have hexp : Tendsto (fun T => exp (-(ε / T))) (𝓝[>] 0) (𝓝 0) := by
       refine tendsto_exp_neg_atTop_nhds_zero.comp ?_

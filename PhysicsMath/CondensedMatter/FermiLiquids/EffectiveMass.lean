@@ -36,7 +36,7 @@ excitation, which is its velocity `v_F n` together with the drag of the others, 
 - `quasiparticleCurrent_eq`: `J = (1 + F₁/3) v_F n`
 - `isGalileiInvariant_iff`: **`m*/m = 1 + F₁/3`**
 - `mass_pos_iff`: `m* > 0` iff `F₁ > -3`
-- `quasiparticleCurrent_eq_of_isGalileiInvariant`: **the current is `p/m`**
+- `quasiparticleCurrent_eq_div_mass`: **the current is `p/m`**
 - `exists_isSoundWave_iff`: the dispersion relation of sound
 - `firstSoundSq_eq`: **`c₁² = (v_F²/3)(1 + F₀)(1 + F₁/3)`**
 - `exists_isSoundWave_real_iff`: the frequencies are real iff the compressibility is positive
@@ -117,12 +117,14 @@ theorem mass_pos_iff {c : ℕ → ℝ} {m mstar : ℝ} (hm : 0 < m) (h : mstar /
   rw [show mstar = m * (1 + c 1 / 3) by rw [← h]; field_simp, mul_pos_iff_of_pos_left hm]
   constructor <;> intro <;> linarith
 
-/-- **In a Galilei invariant liquid the current of an excitation is `p/m`**, with the bare mass,
-although its group velocity is `p/m*`. -/
-theorem quasiparticleCurrent_eq_of_isGalileiInvariant {c : ℕ → ℝ} {pF m mstar : ℝ}
-    (h : IsGalileiInvariant c pF m mstar) (q : Space3) {n : Space3} (hn : n ⬝ᵥ n = 1) :
-    quasiparticleCurrent c (pF / mstar) q n = pF * (q ⬝ᵥ n) / m :=
-  h q n hn
+/-- **With the effective mass of Galilei invariance the current of an excitation is `p/m`**, with
+the bare mass, although its group velocity is `p/m*`. -/
+theorem quasiparticleCurrent_eq_div_mass {c : ℕ → ℝ} (hc : Summable fun l => |c l|)
+    {pF m mstar : ℝ} (hm : m ≠ 0) (hms : mstar ≠ 0) (h : mstar / m = 1 + c 1 / 3) (q : Space3)
+    {n : Space3} (hn : n ⬝ᵥ n = 1) :
+    quasiparticleCurrent c (pF / mstar) q n = pF * (q ⬝ᵥ n) / m := by
+  rw [quasiparticleCurrent_eq hc _ _ hn, ← h]
+  field_simp
 
 /-! ### First sound -/
 
