@@ -10,8 +10,9 @@ public import PhysicsMath.ClassicalMechanics.Hamiltonian.Evolution
 A function `S(t, q)` solves the **equation of Hamilton and Jacobi** `∂_t S + H(t, q, ∂_q S) = 0`.
 Then the curves with `q' = ∂H/∂p(t, q, ∂_q S)` carry solutions `(q, ∂_q S)` of Hamilton's
 equations, and `S` grows along them by the action `∫ (p q' - H) dt`. A family of solutions
-`S(t, q, α)` with a nondegenerate mixed derivative `∂²S/∂q∂α` gives all motions: along
-`p = ∂_q S` a curve solves Hamilton's equations exactly if `∂_α S` stays constant (Jacobi).
+`S(t, q, α)` with a nondegenerate mixed derivative `∂²S/∂q∂α` gives the motions without solving a
+differential equation: along `p = ∂_q S` a curve solves Hamilton's equations exactly if `∂_α S`
+stays constant (Jacobi). That every motion is obtained from some `α` is not proved here.
 
 ## Physical assumptions
 - Hamilton's equations (`Hamiltonian/Basic.lean`; that they describe nature follows from the
