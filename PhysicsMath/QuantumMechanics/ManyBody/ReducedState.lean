@@ -1,6 +1,5 @@
 module
 
-public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Continuity
 public import PhysicsMath.QuantumMechanics.Entropy.GibbsMatrix
 public import PhysicsMath.QuantumMechanics.Entropy.Measurement
 public import PhysicsMath.QuantumMechanics.ManyBody.Support
@@ -16,20 +15,20 @@ No new postulate: state vectors and density operators. The composition of the si
 `ManyBody/Support.lean`.
 
 ## Main definitions
+- `reducedMatrix ψ X`: the partial trace of `|ψ⟩⟨ψ|` for any amplitude `ψ`
 - `reducedState χ X`: the density operator of the sites in `X`
 - `entanglementEntropy χ X`: its von Neumann entropy
 
 ## Main results
-- `inner_onSites_eq_tr`: the reduced state gives the expectation values of all operators of `X`
+- `dotProduct_onSites_mulVec`, `inner_onSites_eq_tr`: the reduced state gives the expectation values
+  of all operators of `X`
 - `outcomeProb_reducedState`: the probabilities of a measurement on `X`
 - `purity_reducedState`: the purity in terms of the matrix elements
 - `entanglementEntropy_eq_zero_of_product`, `entanglementEntropy_eq_zero_of_basis`: product
   states and basis states are not entangled
-- `neg_log_purity_le_vonNeumannEntropy`: `S ≥ -log Tr ρ²`
-- `continuous_vonNeumannEntropy`: the entropy depends continuously on the state
 
 ## References
-- M. A. Nielsen, I. L. Chuang, *Quantum Computation and Quantum Information*, §2.4.3, §11.3
+- M. A. Nielsen, I. L. Chuang, *Quantum Computation and Quantum Information*, §2.4.3
 -/
 
 @[expose] public section
@@ -37,9 +36,9 @@ No new postulate: state vectors and density operators. The composition of the si
 open Matrix Finset
 open scoped Matrix.Norms.L2Operator InnerProductSpace ComplexConjugate ComplexOrder
 
-namespace PhysicsMath.QuantumMechanics.ManyBodyLocalization
+namespace PhysicsMath.QuantumMechanics.ManyBody
 
-open Foundations MixedStates MixedStates.DensityOperator Entropy ManyBody
+open Foundations MixedStates MixedStates.DensityOperator Entropy
 
 variable {Λ : Type*} [Fintype Λ] [DecidableEq Λ]
 variable {Q : Λ → Type*} [∀ x, Fintype (Q x)] [∀ x, DecidableEq (Q x)]
@@ -65,40 +64,11 @@ theorem sum_config_split {M : Type*} [AddCommMonoid M] (X : Finset Λ) (f : Conf
     ∑ σ, f σ = ∑ p, ∑ a, f ((splitConfig X).symm (a, p)) := by
   rw [← Equiv.sum_comp (splitConfig X).symm f, Fintype.sum_prod_type_right]
 
-omit [(x : Λ) → DecidableEq (Q x)] in
-theorem trace_reducedMatrix (χ : State (EuclideanSpace ℂ (Config Q))) (X : Finset Λ) :
-    (reducedMatrix (⇑χ.vec) X).trace = 1 := by
-  have h : ∑ σ, ‖χ.vec σ‖ ^ 2 = 1 := by
-    rw [← EuclideanSpace.norm_sq_eq, χ.norm_vec, one_pow]
-  rw [sum_config_split X, sum_comm] at h
-  simp only [Matrix.trace, diag_apply, reducedMatrix_apply, Complex.mul_conj']
-  exact_mod_cast h
-
-/-- The **state of the sites in `X`** when the whole system is in the state `χ`. -/
-noncomputable def reducedState (χ : State (EuclideanSpace ℂ (Config Q))) (X : Finset Λ) :
-    DensityOperator (EuclideanSpace ℂ (Inside Q X)) where
-  op := toEuclideanCLM (𝕜 := ℂ) (reducedMatrix (⇑χ.vec) X)
-  isPositive := by
-    rw [← ContinuousLinearMap.isPositive_toLinearMap_iff, coe_toEuclideanCLM_eq_toEuclideanLin,
-      isPositive_toEuclideanLin_iff]
-    exact posSemidef_self_mul_conjTranspose _
-  tr_op := by rw [tr_toEuclideanCLM, trace_reducedMatrix]
-
-/-- The **entanglement entropy** of the sites in `X` with the rest of the system. -/
-noncomputable def entanglementEntropy (χ : State (EuclideanSpace ℂ (Config Q)))
-    (X : Finset Λ) : ℝ :=
-  vonNeumannEntropy (reducedState χ X)
-
-/-- The reduced state gives the expectation values of all operators of the sites in `X`. -/
-theorem inner_onSites_eq_tr (χ : State (EuclideanSpace ℂ (Config Q))) (X : Finset Λ)
+/-- The reduced matrix gives the expectation values of all operators of the sites in `X`, for any
+amplitude `ψ`. -/
+theorem dotProduct_onSites_mulVec (ψ : Config Q → ℂ) (X : Finset Λ)
     (m : Matrix (Inside Q X) (Inside Q X) ℂ) :
-    ⟪χ.vec, toEuclideanCLM (𝕜 := ℂ) (onSites X m) χ.vec⟫_ℂ
-      = tr ((reducedState χ X).op * toEuclideanCLM (𝕜 := ℂ) m) := by
-  change _ = tr (toEuclideanCLM (𝕜 := ℂ) (reducedMatrix (⇑χ.vec) X)
-    * toEuclideanCLM (𝕜 := ℂ) m)
-  rw [← map_mul, tr_toEuclideanCLM, EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm]
-  change star ⇑χ.vec ⬝ᵥ (onSites X m *ᵥ ⇑χ.vec) = _
-  set ψ : Config Q → ℂ := ⇑χ.vec
+    star ψ ⬝ᵥ (onSites X m *ᵥ ψ) = (reducedMatrix ψ X * m).trace := by
   have hc : ∀ (a : Inside Q X) (p : Outside Q X),
       (fun x : {x // x ∈ X} => (splitConfig X).symm (a, p) x) = a := fun a p =>
     congrArg Prod.fst ((splitConfig X).apply_symm_apply (a, p))
@@ -128,6 +98,38 @@ theorem inner_onSites_eq_tr (χ : State (EuclideanSpace ℂ (Config Q))) (X : Fi
   exact sum_congr rfl fun b _ => sum_congr rfl fun p _ => by
     rw [← starRingEnd_apply]
     ring
+
+theorem trace_reducedMatrix (χ : State (EuclideanSpace ℂ (Config Q))) (X : Finset Λ) :
+    (reducedMatrix (⇑χ.vec) X).trace = 1 := by
+  rw [← mul_one (reducedMatrix (⇑χ.vec) X), ← dotProduct_onSites_mulVec, map_one, one_mulVec,
+    dotProduct_comm, ← EuclideanSpace.inner_eq_star_dotProduct, inner_self_eq_norm_sq_to_K,
+    χ.norm_vec]
+  simp
+
+/-- The **state of the sites in `X`** when the whole system is in the state `χ`. -/
+noncomputable def reducedState (χ : State (EuclideanSpace ℂ (Config Q))) (X : Finset Λ) :
+    DensityOperator (EuclideanSpace ℂ (Inside Q X)) where
+  op := toEuclideanCLM (𝕜 := ℂ) (reducedMatrix (⇑χ.vec) X)
+  isPositive := by
+    rw [← ContinuousLinearMap.isPositive_toLinearMap_iff, coe_toEuclideanCLM_eq_toEuclideanLin,
+      isPositive_toEuclideanLin_iff]
+    exact posSemidef_self_mul_conjTranspose _
+  tr_op := by rw [tr_toEuclideanCLM, trace_reducedMatrix]
+
+/-- The **entanglement entropy** of the sites in `X` with the rest of the system. -/
+noncomputable def entanglementEntropy (χ : State (EuclideanSpace ℂ (Config Q)))
+    (X : Finset Λ) : ℝ :=
+  vonNeumannEntropy (reducedState χ X)
+
+/-- The reduced state gives the expectation values of all operators of the sites in `X`. -/
+theorem inner_onSites_eq_tr (χ : State (EuclideanSpace ℂ (Config Q))) (X : Finset Λ)
+    (m : Matrix (Inside Q X) (Inside Q X) ℂ) :
+    ⟪χ.vec, toEuclideanCLM (𝕜 := ℂ) (onSites X m) χ.vec⟫_ℂ
+      = tr ((reducedState χ X).op * toEuclideanCLM (𝕜 := ℂ) m) := by
+  change _ = tr (toEuclideanCLM (𝕜 := ℂ) (reducedMatrix (⇑χ.vec) X)
+    * toEuclideanCLM (𝕜 := ℂ) m)
+  rw [← map_mul, tr_toEuclideanCLM, EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm]
+  exact dotProduct_onSites_mulVec _ X m
 
 /-- The probability of the outcome `k` of a measurement on the sites in `X` in the basis `b`:
 `∑_p |∑_a conj (b k a) ψ (a, p)|²`. -/
@@ -167,76 +169,6 @@ theorem purity_reducedState (χ : State (EuclideanSpace ℂ (Config Q))) (X : Fi
     congr 1
     exact ((isHermitian_mul_conjTranspose_self (amplitudeMatrix (⇑χ.vec) X)).apply b a).symm
   rw [DensityOperator.purity, h, Complex.ofReal_re]
-
-/-! ### Facts about the entropy -/
-
-section Facts
-
-variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [FiniteDimensional ℂ H]
-
-/-- The entropy of the second order is at most the entropy: `-log Tr ρ² ≤ S(ρ)`. -/
-theorem neg_log_purity_le_vonNeumannEntropy (ρ : DensityOperator H) :
-    -Real.log ρ.purity ≤ vonNeumannEntropy ρ := by
-  have hpos : 0 < ρ.purity := by
-    rw [purity_eq_sum]
-    obtain ⟨i, -, hi⟩ := exists_ne_zero_of_sum_ne_zero
-      (ρ.sum_eigenvalues.trans_ne one_ne_zero)
-    exact sum_pos' (fun _ _ => sq_nonneg _)
-      ⟨i, mem_univ i, sq_pos_of_ne_zero hi⟩
-  have hterm : ∀ i, ρ.eigenvalues i * -Real.log ρ.purity - Real.negMulLog (ρ.eigenvalues i)
-      ≤ ρ.eigenvalues i ^ 2 / ρ.purity - ρ.eigenvalues i := by
-    intro i
-    rcases (ρ.eigenvalues_nonneg i).eq_or_lt with h | h
-    · simp [← h]
-    have h1 := Real.log_le_sub_one_of_pos (div_pos h hpos)
-    rw [Real.log_div h.ne' hpos.ne'] at h1
-    have h2 := mul_le_mul_of_nonneg_left h1 h.le
-    have h3 : ρ.eigenvalues i * (ρ.eigenvalues i / ρ.purity - 1)
-        = ρ.eigenvalues i ^ 2 / ρ.purity - ρ.eigenvalues i := by ring
-    rw [h3] at h2
-    refine le_trans (le_of_eq ?_) h2
-    rw [Real.negMulLog]
-    ring
-  have h := sum_le_sum fun i (_ : i ∈ univ) => hterm i
-  rw [sum_sub_distrib, sum_sub_distrib, ← sum_mul, ← sum_div, ← purity_eq_sum,
-    ρ.sum_eigenvalues, one_mul, div_self hpos.ne', sub_self] at h
-  exact sub_nonpos.1 h
-
-variable [CompleteSpace H]
-
-/-- The entropy is the trace of `-ρ log ρ`, defined by the functional calculus. -/
-theorem vonNeumannEntropy_eq_tr_cfc_negMulLog (ρ : DensityOperator H) :
-    vonNeumannEntropy ρ = (tr (cfc Real.negMulLog ρ.op)).re := by
-  have hsa : IsSelfAdjoint ρ.op := ρ.isPositive.isSelfAdjoint
-  rw [tr_eq_sum_inner ρ.eigenvectorBasis, Complex.re_sum, vonNeumannEntropy,
-    StatisticalMechanics.Canonical.entropy]
-  refine sum_congr rfl fun i _ => ?_
-  rw [cfc_apply_eigenvector hsa (ρ.op_apply_eigenvectorBasis i), inner_smul_right,
-    inner_self_eq_norm_sq_to_K, ρ.eigenvectorBasis.norm_eq_one]
-  simp
-
-/-- The entropy depends continuously on the density operator. -/
-theorem continuous_vonNeumannEntropy {T : Type*} [TopologicalSpace T]
-    {ρ : T → DensityOperator H} (hρ : Continuous fun t => (ρ t).op) :
-    Continuous fun t => vonNeumannEntropy (ρ t) := by
-  have hspec : ∀ t, spectrum ℝ (ρ t).op ⊆ Set.Icc (-1) 1 := fun t x hx => by
-    have : Nontrivial H := by
-      by_contra h
-      rw [not_nontrivial_iff_subsingleton] at h
-      have := (ρ t).tr_op
-      rw [Subsingleton.elim (ρ t).op 0] at this
-      simp [tr] at this
-    have h := spectrum.norm_le_norm_of_mem hx
-    rw [Real.norm_eq_abs] at h
-    exact abs_le.1 (h.trans (ρ t).norm_op_le_one)
-  have hc : Continuous fun t => cfc Real.negMulLog (ρ t).op :=
-    Continuous.cfc' isCompact_Icc _ hρ hspec Real.continuous_negMulLog.continuousOn
-      fun t => (ρ t).isPositive.isSelfAdjoint
-  have htr : Continuous (traceCLM : (H →L[ℂ] H) →L[ℂ] ℂ) := traceCLM.continuous
-  simp only [vonNeumannEntropy_eq_tr_cfc_negMulLog]
-  exact Complex.continuous_re.comp (htr.comp hc)
-
-end Facts
 
 /-- **A product state is not entangled.** -/
 theorem entanglementEntropy_eq_zero_of_product (χ : State (EuclideanSpace ℂ (Config Q)))
@@ -285,4 +217,4 @@ theorem entanglementEntropy_eq_zero_of_basis (χ : State (EuclideanSpace ℂ (Co
   simp only [e, Pi.single_apply, ite_and]
   split_ifs <;> simp
 
-end PhysicsMath.QuantumMechanics.ManyBodyLocalization
+end PhysicsMath.QuantumMechanics.ManyBody
