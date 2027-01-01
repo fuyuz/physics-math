@@ -23,8 +23,8 @@ The wave itself is in `ModeWave.lean`.
 - `SingleCycle.coherentPeriods_le_affinity`: **`4π² 𝒩 ≤ |A|`**
 
 The bound `4π² 𝒩 ≤ |A|` follows from the sharper `λ_I/λ_R ≤ tanh(|A|/2N) cot(π/N)`, which was
-conjectured by Barato and Seifert and proved by Ohga, Ito and Kolchinsky. Not covered: this sharper
-form.
+conjectured by Barato and Seifert and proved by Ohga, Ito and Kolchinsky. This sharper form, for
+every winding number, is in `TwoPointBound.lean`.
 
 ## References
 - A. C. Barato, U. Seifert, *Coherence of biochemical oscillations is bounded by driving force and

@@ -1228,9 +1228,13 @@ public import PhysicsMath.Mathematics.CycleAverage
 public import PhysicsMath.Mathematics.CycleSteps
 public import PhysicsMath.Mathematics.CyclicArgumentSum
 public import PhysicsMath.Mathematics.CyclicCosine
+public import PhysicsMath.Mathematics.CyclicGeomMean
+public import PhysicsMath.Mathematics.CyclicRatio
+public import PhysicsMath.Mathematics.CyclicRatioMean
 public import PhysicsMath.Mathematics.CyclicSums
 public import PhysicsMath.Mathematics.CyclicTridiagonal
 public import PhysicsMath.Mathematics.CyclicWave
+public import PhysicsMath.Mathematics.CyclicWaveTwoPoint
 public import PhysicsMath.Mathematics.CycloidFunctions
 public import PhysicsMath.Mathematics.DalitzTriangle
 public import PhysicsMath.Mathematics.DampedIntegralEquation
@@ -1804,6 +1808,7 @@ public import PhysicsMath.Mathematics.ScaledDerivatives
 public import PhysicsMath.Mathematics.SchroedingerEstimate
 public import PhysicsMath.Mathematics.SchwartzShift
 public import PhysicsMath.Mathematics.SchwartzTensor
+public import PhysicsMath.Mathematics.SchwarzPick
 public import PhysicsMath.Mathematics.Schwarzian
 public import PhysicsMath.Mathematics.ScreenedPoisson
 public import PhysicsMath.Mathematics.SechDerivatives
@@ -1852,6 +1857,7 @@ public import PhysicsMath.Mathematics.SlopeCycle
 public import PhysicsMath.Mathematics.SlopeCycleCalculus
 public import PhysicsMath.Mathematics.SlopeCycleCoherent
 public import PhysicsMath.Mathematics.SlopeCycleCurrent
+public import PhysicsMath.Mathematics.SlopeCycleSector
 public import PhysicsMath.Mathematics.SlopeCycleTurn
 public import PhysicsMath.Mathematics.SmoothPlaneAlgebra
 public import PhysicsMath.Mathematics.SmulVanishing
@@ -1921,6 +1927,7 @@ public import PhysicsMath.Mathematics.TanRoots
 public import PhysicsMath.Mathematics.TanhFixedPoint
 public import PhysicsMath.Mathematics.TanhIntegral
 public import PhysicsMath.Mathematics.TanhPartialFractions
+public import PhysicsMath.Mathematics.TanhTan
 public import PhysicsMath.Mathematics.Tanhc
 public import PhysicsMath.Mathematics.TaylorSecondOrder
 public import PhysicsMath.Mathematics.TensorMatrix
@@ -3605,7 +3612,12 @@ public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.Coherent
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.CoherentOscillations.ModeWave
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.CoherentOscillations.Modes
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.CoherentOscillations.NearEquilibrium
+public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.CoherentOscillations.RateMeans
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.CoherentOscillations.Ring
+public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.CoherentOscillations.SharpCurrentForm
+public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.CoherentOscillations.SharpFormWeakDriving
+public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.CoherentOscillations.SharpUniformRing
+public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.CoherentOscillations.TwoPointBound
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.CoherentOscillations.UniformRing
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.CoherentOscillations.Winding
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.ConditionedEquilibrium

@@ -12,6 +12,10 @@ with uniform rates `a` and `b` the three quantities are connected by
 `x = A/2N`. For weak driving this is smaller than one. So for every `N ≥ 3` there are rings whose
 slowest mode oscillates and whose entropy production is smaller than `(2πJ)² / λ_R`.
 
+For arbitrary rates and `λ_R ≤ λ_I` this relation for uniform rates becomes the inequality
+`λ_R ≥ 2N sin² (π/N) J coth (A/2N)` (`SharpCurrentForm.lean`), which fails without a condition on
+the mode (`SharpFormWeakDriving.lean`).
+
 ## Physical assumptions
 The system is a Markov jump process on a single cycle with uniform positive rates, in its stationary
 state.
