@@ -34,8 +34,9 @@ the jumps to the right and to the left are inputs of a master equation.
   with a drift is `ṗ = (H - (a + b)) p`
 
 ## References
-- N. Hatano, D. R. Nelson, Phys. Rev. Lett. **77**, 570 (1996)
-- Z. Gong et al., Phys. Rev. X **8**, 031079 (2018)
+- N. Hatano, D. R. Nelson, *Localization transitions in non-Hermitian quantum mechanics*, Phys.
+  Rev. Lett. **77**, 570 (1996)
+- Z. Gong et al., *Topological phases of non-Hermitian systems*, Phys. Rev. X **8**, 031079 (2018)
 -/
 
 @[expose] public section

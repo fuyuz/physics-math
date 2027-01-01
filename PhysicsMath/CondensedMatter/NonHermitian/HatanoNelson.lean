@@ -24,13 +24,15 @@ system (see `Loss` for a system that realizes them). Here `ħ = 1`.
 - `hoppingMatrix_mulVec_skinMode`, `charpoly_hoppingMatrix`, `spectrum_hoppingMatrix`: **all
   eigenvalues are real**, `2 √(tR tL) cos(kπ/(n+1))`
 - `skin_effect`: **all eigenvectors sit at the same end**: for `tL < tR` and `q = tL/tR`, the sites
-  that are more than `m` sites away from the right end carry at most the fraction
+  at a distance of at least `m` from the last site carry at most the fraction
   `(1+q)/(1-q)³ (m+1)² q^m` of `∑ |ψ|²`, for every eigenvector and every length
 - `hoppingMatrix_submatrix_rev`: the reflection of the chain exchanges `tR` and `tL`
 
 ## References
-- N. Hatano, D. R. Nelson, Phys. Rev. Lett. **77**, 570 (1996)
-- S. Yao, Z. Wang, Phys. Rev. Lett. **121**, 086803 (2018)
+- N. Hatano, D. R. Nelson, *Localization transitions in non-Hermitian quantum mechanics*, Phys.
+  Rev. Lett. **77**, 570 (1996)
+- S. Yao, Z. Wang, *Edge states and topological invariants of non-Hermitian systems*, Phys. Rev.
+  Lett. **121**, 086803 (2018)
 -/
 
 @[expose] public section
@@ -282,8 +284,8 @@ private theorem norm_sq_skinMode (hR : 0 < tR) (hL : 0 < tL) (k : ℕ) (j : Fin 
     Real.norm_of_nonneg (Real.sqrt_nonneg _), Real.norm_eq_abs, mul_pow, sq_abs, hpow, hsin,
     mul_assoc]
 
-/-- **The skin effect**: for `tL < tR` and `q = tL / tR`, the sites with more than `m` sites
-between them and the right end (the end included) carry at most the fraction
+/-- **The skin effect**: for `tL < tR` and `q = tL / tR`, the sites at a distance
+of at least `m` from the last site carry at most the fraction
 `(1 + q)/(1 - q)³ · (m + 1)² q^m` of the weight `∑ |ψ j|²` of any eigenvector, uniformly in the
 length `n` and in the eigenvalue. -/
 theorem skin_effect (hL : 0 < tL) (hlt : tL < tR) {E : ℂ} {ψ : Fin n → ℂ}

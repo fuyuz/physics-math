@@ -31,8 +31,10 @@ and the delocalized states of Hatano and Nelson, and its shape found by Goldshei
 Khoruzhenko.
 
 ## References
-- N. Hatano, D. R. Nelson, Phys. Rev. Lett. **77**, 570 (1996)
-- I. Ya. Goldsheid, B. A. Khoruzhenko, Phys. Rev. Lett. **80**, 2897 (1998)
+- N. Hatano, D. R. Nelson, *Localization transitions in non-Hermitian quantum mechanics*, Phys.
+  Rev. Lett. **77**, 570 (1996)
+- I. Ya. Goldsheid, B. A. Khoruzhenko, *Distribution of eigenvalues in non-Hermitian Anderson
+  models*, Phys. Rev. Lett. **80**, 2897 (1998)
 -/
 
 @[expose] public section

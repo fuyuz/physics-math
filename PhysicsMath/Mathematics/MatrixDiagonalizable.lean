@@ -22,7 +22,8 @@ physical assumption is used.
 - `hasRealDiagonalization_iff_exists_posDef`
 
 ## References
-- A. Mostafazadeh, J. Math. Phys. **43**, 205 (2002)
+- A. Mostafazadeh, *Pseudo-Hermiticity versus PT symmetry: The necessary condition for the reality
+  of the spectrum of a non-Hermitian Hamiltonian*, J. Math. Phys. **43**, 205 (2002)
 -/
 
 @[expose] public section

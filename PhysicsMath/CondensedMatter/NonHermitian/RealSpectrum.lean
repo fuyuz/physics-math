@@ -26,8 +26,10 @@ The generator `K` and the symmetry `Θ` or the metric `η` are inputs that descr
   spectrum iff there is such an `η` that is positive definite
 
 ## References
-- C. M. Bender, S. Boettcher, Phys. Rev. Lett. **80**, 5243 (1998)
-- A. Mostafazadeh, J. Math. Phys. **43**, 205 (2002)
+- C. M. Bender, S. Boettcher, *Real spectra in non-Hermitian Hamiltonians having PT symmetry*,
+  Phys. Rev. Lett. **80**, 5243 (1998)
+- A. Mostafazadeh, *Pseudo-Hermiticity versus PT symmetry: The necessary condition for the reality
+  of the spectrum of a non-Hermitian Hamiltonian*, J. Math. Phys. **43**, 205 (2002)
 -/
 
 @[expose] public section

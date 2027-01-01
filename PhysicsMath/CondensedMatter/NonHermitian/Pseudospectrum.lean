@@ -25,8 +25,9 @@ Those of `HatanoNelson`: the hopping amplitudes are inputs that describe the sys
   than the distance to the spectrum
 
 ## References
-- Z. Gong et al., Phys. Rev. X **8**, 031079 (2018)
-- N. Okuma, K. Kawabata, K. Shiozaki, M. Sato, Phys. Rev. Lett. **124**, 086801 (2020)
+- Z. Gong et al., *Topological phases of non-Hermitian systems*, Phys. Rev. X **8**, 031079 (2018)
+- N. Okuma, K. Kawabata, K. Shiozaki, M. Sato, *Topological origin of non-Hermitian skin effects*,
+  Phys. Rev. Lett. **124**, 086801 (2020)
 -/
 
 @[expose] public section
@@ -45,9 +46,12 @@ unit disc. -/
 theorem exists_roots_of_inside (hR : 0 < tR) (h : tR < tL) {E : ℂ}
     (hE : (E.re / (tR + tL)) ^ 2 + (E.im / (tR - tL)) ^ 2 < 1) :
     ∃ β₁ β₂ : ℂ, β₁ + β₂ = E / tL ∧ β₁ * β₂ = tR / tL ∧
-      ∃ ρ : ℝ, 0 ≤ ρ ∧ ρ < 1 ∧ ‖β₁‖ ≤ ρ ∧ ‖β₂‖ ≤ ρ := by
+      ∃ ρ : ℝ, 0 < ρ ∧ ρ < 1 ∧ ‖β₁‖ ≤ ρ ∧ ‖β₂‖ ≤ ρ := by
   obtain ⟨β₁, β₂, hs, hp, h21, hin, -⟩ := exists_roots hR h E
-  exact ⟨β₁, β₂, hs, hp, ‖β₁‖, norm_nonneg _, hin hE, le_rfl, h21⟩
+  have h0 : β₁ * β₂ ≠ 0 := by
+    rw [hp]
+    exact div_ne_zero (ofReal_ne_zero.mpr hR.ne') (ofReal_ne_zero.mpr (hR.trans h).ne')
+  exact ⟨β₁, β₂, hs, hp, ‖β₁‖, norm_pos_iff.mpr (left_ne_zero_of_mul h0), hin hE, le_rfl, h21⟩
 
 /-- The sum `h j = ∑ i ≤ j, β₁^i β₂^(j-i)` solves the equations of the chain:
 `E h 0 = tL h 1` and `E h (j+1) = tR h j + tL h (j+2)`. -/
@@ -100,7 +104,7 @@ theorem exists_halfChain_eigenvector (hR : 0 < tR) (h : tR < tL) {E : ℂ}
   refine ⟨symmetricPowerSum β₁ β₂, symmetricPowerSum_zero _ _, ?_, e0, erec⟩
   set q := ρ ^ 2 with hq
   have hq0 : 0 ≤ q := sq_nonneg _
-  have hq1 : q < 1 := pow_lt_one₀ hρ0 hρ1 two_ne_zero
+  have hq1 : q < 1 := pow_lt_one₀ hρ0.le hρ1 two_ne_zero
   have hsum : Summable fun j : ℕ => ((j : ℝ) + 1) ^ 2 * q ^ j :=
     summable_of_sum_range_le (fun _ => by positivity) (sum_succ_sq_mul_pow_le hq0 hq1)
   refine hsum.of_nonneg_of_le (fun _ => sq_nonneg _) fun j => ?_
@@ -115,7 +119,7 @@ private theorem exists_pseudo_of_lt (hR : 0 < tR) (h : tR < tL) {E : ℂ}
         ≤ tL * (n + 1) * ρ ^ n * ‖WithLp.toLp 2 ψ‖ := by
   have hL : 0 < tL := hR.trans h
   obtain ⟨β₁, β₂, hs, hp, ρ, hρ0, hρ1, h1, h2⟩ := exists_roots_of_inside hR h hE
-  refine ⟨ρ, hρ0, hρ1, fun n hn => ?_⟩
+  refine ⟨ρ, hρ0.le, hρ1, fun n hn => ?_⟩
   set ψ : Fin n → ℂ := fun j => symmetricPowerSum β₁ β₂ j with hψ
   have hψ1 : 1 ≤ ‖WithLp.toLp 2 ψ‖ := by
     have := PiLp.norm_apply_le (WithLp.toLp 2 ψ) ⟨0, hn⟩

@@ -31,11 +31,12 @@ describes the system.
   (`le_norm_solution_of_exceptional`)
 - `posDef_gainLossMetric`, `gainLossMetric_mul`: the conserved scalar product for `|γ| < g`
 - `exists_continuous_splitting`, `splitting_exchanged`: **once around the exceptional point
-  exchanges the two eigenvalues**; their size is the square root of the distance
+  exchanges the two eigenvalues**; their size grows like the square root of the distance
 
 ## References
-- W. D. Heiss, J. Phys. A **45**, 444016 (2012)
-- C. M. Bender, S. Boettcher, Phys. Rev. Lett. **80**, 5243 (1998)
+- W. D. Heiss, *The physics of exceptional points*, J. Phys. A **45**, 444016 (2012)
+- C. M. Bender, S. Boettcher, *Real spectra in non-Hermitian Hamiltonians having PT symmetry*,
+  Phys. Rev. Lett. **80**, 5243 (1998)
 -/
 
 @[expose] public section

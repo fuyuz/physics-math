@@ -47,8 +47,9 @@ K. Kawabata, K. Shiozaki, M. Sato, Phys. Rev. Lett. **124**, 086801 (2020); K. Z
 C. Fang, Phys. Rev. Lett. **125**, 126402 (2020)). Here only single chains are treated.
 
 ## References
-- A. Metelmann, A. A. Clerk, Phys. Rev. X **5**, 021025 (2015)
-- Y. Ashida, Z. Gong, M. Ueda, Adv. Phys. **69**, 249 (2020)
+- A. Metelmann, A. A. Clerk, *Nonreciprocal photon transmission and amplification via reservoir
+  engineering*, Phys. Rev. X **5**, 021025 (2015)
+- Y. Ashida, Z. Gong, M. Ueda, *Non-Hermitian physics*, Adv. Phys. **69**, 249 (2020)
 -/
 
 @[expose] public section

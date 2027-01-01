@@ -23,7 +23,7 @@ One particle, nearest-neighbour hopping: the amplitudes are inputs that describe
 - `asymmetricChain_mul_diagonal`: for `a b > 0`, that is `|t₁| > |γ|/2`, the open chain is similar
   to the Hermitian chain with `t̄₁ = √(t₁² - γ²/4)` inside the cells
 - `exists_small_levels`, `le_abs_of_asymmetricChain`: **the long open chain has two levels near
-  zero for `t₁² < t₂² + γ²/4` and a gap for `t₁² > t₂² + γ²/4`**
+  zero for `γ²/4 < t₁² < t₂² + γ²/4` and a gap for `t₁² > t₂² + γ²/4`**
 - `exists_blochZero_iff`: **the bands of the ring touch zero for `|a| = |t₂|` or `|b| = |t₂|`**
 - `exists_halfLine_zeroMode_iff`: **the half-infinite chain has a zero mode iff `|b| < |t₂|`**
 - `halfLine_and_open_chain_disagree`: at `t₁ = 13/10`, `γ = 3/2`, `t₂ = 1` the half-infinite chain
@@ -34,7 +34,8 @@ The generalized Brillouin zone of Yao and Wang and their non-Bloch winding numbe
 where the spectrum of the open chain is not real.
 
 ## References
-- S. Yao, Z. Wang, Phys. Rev. Lett. **121**, 086803 (2018)
+- S. Yao, Z. Wang, *Edge states and topological invariants of non-Hermitian systems*, Phys. Rev.
+  Lett. **121**, 086803 (2018)
 -/
 
 @[expose] public section

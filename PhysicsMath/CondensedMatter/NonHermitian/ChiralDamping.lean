@@ -14,21 +14,22 @@ and the open chain relax at different rates; a long open chain first follows the
 
 ## Physical assumptions
 Those of `HatanoNelson` and the uniform loss `κ`, an input; `Loss` gives a system with such a `K`
-on a ring.
+on a ring, with `κ = |tR - tL|`: there a ring with `4 ∣ n` has a state that does not decay at all.
 
 ## Main results
 - `im_ring_chiralDamping_le`, `exists_ring_chiralDamping_eq`: **on the ring the slowest mode decays
   at the rate `κ - |tR - tL|`** (reached if `4 ∣ n`)
 - `im_open_chiralDamping`: **with open ends every mode decays at the rate `κ`**
 - `exists_transient_of_open`: **but a long open chain has states that for times of the order of
-  its length decay like `e^{-(κ - μ) t}`, for any `μ < |tR - tL|`**
+  its length decay no faster than `½ e^{-(κ - μ) t}`, for any `μ < |tR - tL|`**
 
 ## Not covered
 The relaxation of the correlation matrix of fermions, for which Song, Yao and Wang found this
 effect, and the exact time at which the open chain leaves the behaviour of the ring.
 
 ## References
-- F. Song, S. Yao, Z. Wang, Phys. Rev. Lett. **123**, 170401 (2019)
+- F. Song, S. Yao, Z. Wang, *Non-Hermitian skin effect and chiral damping in open quantum systems*,
+  Phys. Rev. Lett. **123**, 170401 (2019)
 -/
 
 @[expose] public section

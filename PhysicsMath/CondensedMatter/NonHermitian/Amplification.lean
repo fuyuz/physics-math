@@ -25,8 +25,10 @@ Those of `HatanoNelson`: the hopping amplitudes and the force are inputs that de
 - `norm_resolvent_le_of_outside`: **exponential decay** outside
 
 ## References
-- C. C. Wanjura, M. Brunelli, A. Nunnenkamp, Nat. Commun. **11**, 3149 (2020)
-- N. Okuma, K. Kawabata, K. Shiozaki, M. Sato, Phys. Rev. Lett. **124**, 086801 (2020)
+- C. C. Wanjura, M. Brunelli, A. Nunnenkamp, *Topological framework for directional amplification
+  in driven-dissipative cavity arrays*, Nat. Commun. **11**, 3149 (2020)
+- N. Okuma, K. Kawabata, K. Shiozaki, M. Sato, *Topological origin of non-Hermitian skin effects*,
+  Phys. Rev. Lett. **124**, 086801 (2020)
 -/
 
 @[expose] public section
@@ -137,11 +139,11 @@ theorem resolvent_first_last (hL : tL ≠ 0) (m : ℕ) {E β₁ β₂ : ℂ} (hs
   rw [(resolvent_corners tR tL m E).2, det_sub_hoppingMatrix hL m hs hp, pow_succ, mul_assoc,
     div_mul_cancel_left₀ (pow_ne_zero m hL')]
 
-/-- **Exponential amplification**: for `tR < tL` and `E` inside the ellipse there is `ρ < 1` with
-`|G_{1,n}| ≥ 1/(tL (n+1) ρ^n)` for every length `n` at which `E` is not an eigenvalue. -/
+/-- **Exponential amplification**: for `tR < tL` and `E` inside the ellipse there is `0 < ρ < 1`
+with `|G_{1,n}| ≥ 1/(tL (n+1) ρ^n)` for every length `n` at which `E` is not an eigenvalue. -/
 theorem le_norm_resolvent_of_inside (hR : 0 < tR) (h : tR < tL) {E : ℂ}
     (hE : (E.re / (tR + tL)) ^ 2 + (E.im / (tR - tL)) ^ 2 < 1) :
-    ∃ ρ : ℝ, 0 ≤ ρ ∧ ρ < 1 ∧ ∀ m : ℕ,
+    ∃ ρ : ℝ, 0 < ρ ∧ ρ < 1 ∧ ∀ m : ℕ,
       IsUnit (scalar (Fin (m + 1)) E - hoppingMatrix (m + 1) tR tL).det →
       (tL * (m + 2) * ρ ^ (m + 1))⁻¹
         ≤ ‖(scalar (Fin (m + 1)) E - hoppingMatrix (m + 1) tR tL)⁻¹ 0 (Fin.last m)‖ := by
