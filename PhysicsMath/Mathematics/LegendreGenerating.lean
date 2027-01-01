@@ -195,6 +195,14 @@ theorem eval_legendrePoly_two (x : ℝ) : (legendrePoly 2).eval x = (3 * x ^ 2 -
   simp [Finset.sum_range_succ, h]
   ring
 
+theorem eval_legendrePoly_three (x : ℝ) :
+    (legendrePoly 3).eval x = (5 * x ^ 3 - 3 * x) / 2 := by
+  have h1 : Nat.choose 5 2 = 10 := by decide
+  have h2 : Nat.choose 6 3 = 20 := by decide
+  rw [eval_legendrePoly_eq_sum]
+  simp [Finset.sum_range_succ, h1, h2]
+  ring
+
 /-- The generating function for small `t`, by rearranging a double series. -/
 private theorem hasSum_legendrePoly_small {x t : ℝ} (hx : |x| ≤ 1) (ht : |t| < 1 / 8) :
     HasSum (fun l => (legendrePoly l).eval x * t ^ l) (√(1 - 2 * x * t + t ^ 2))⁻¹ := by
