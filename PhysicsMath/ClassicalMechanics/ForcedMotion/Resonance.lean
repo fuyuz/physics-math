@@ -144,11 +144,16 @@ theorem periodic_steadyVelocity (hω : ω ≠ 0) :
   simp only [steadyVelocity, mul_add, mul_div_cancel₀ _ hω, cos_add_two_pi, sin_add_two_pi]
 
 /-- **The steady oscillation is the only periodic motion**, whatever the period. -/
-theorem eq_steady_of_periodic (hγ : 0 < γ) (hω₀ : 0 < ω₀) (hω : 0 < ω)
+theorem eq_steady_of_periodic (hγ : 0 < γ) (hω₀ : 0 < ω₀)
     (h : IsOscillatorMotion γ ω₀ (cosineDrive f ω) x v) {T : ℝ} (hT : 0 < T)
-    (hx : Function.Periodic x T) : x = steadyPosition γ ω₀ f ω :=
-  eq_of_periodic_of_tendsto_sub hx (periodic_steadyPosition hω.ne') hT (by positivity)
-    (tendsto_sub_steady hγ hω₀ h).1
+    (hx : Function.Periodic x T) : x = steadyPosition γ ω₀ f ω := by
+  obtain ⟨S, hS, hs⟩ : ∃ S > 0, Function.Periodic (steadyPosition γ ω₀ f ω) S := by
+    rcases eq_or_ne ω 0 with rfl | hω
+    · exact ⟨1, one_pos, fun t => by simp [steadyPosition]⟩
+    · refine ⟨|2 * π / ω|, abs_pos.2 (div_ne_zero two_pi_pos.ne' hω), ?_⟩
+      rcases abs_choice (2 * π / ω) with e | e <;> rw [e]
+      exacts [periodic_steadyPosition hω, (periodic_steadyPosition hω).neg]
+  exact eq_of_periodic_of_tendsto_sub hx hs hT hS (tendsto_sub_steady hγ hω₀ h).1
 
 /-! ### The absorbed power -/
 
