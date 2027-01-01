@@ -220,7 +220,8 @@ private theorem zonalCoeff_rec_zero {δ : ℝ} (hδ : 0 < δ) (m k : ℕ) :
     push_cast
     field_simp
     ring
-  | succ k => rw [zonalCoeff_of_lt_right δ _ k.succ_pos, zonalCoeff_of_lt_right δ _ k.succ_pos]; ring
+  | succ k => rw [zonalCoeff_of_lt_right δ _ k.succ_pos, zonalCoeff_of_lt_right δ _ k.succ_pos,
+      mul_zero, mul_zero]
 
 /-- The recursion for the values on the powers of `1 + X`. -/
 private theorem zonalConv_rec {δ : ℝ} (hδ : 0 < δ) (m n : ℕ) :

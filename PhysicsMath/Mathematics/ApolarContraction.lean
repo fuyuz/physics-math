@@ -135,8 +135,8 @@ noncomputable def bilinearFactor (A : Matrix (Fin 2) (Fin 2) ℂ) : ℂ[X][X] :=
 
 theorem bilinearFactor_eq (A : Matrix (Fin 2) (Fin 2) ℂ) : bilinearFactor A
     = A 0 0 • (X * C X) + A 0 1 • X + A 1 0 • C X + A 1 1 • (1 : ℂ[X][X]) := by
-  simp only [bilinearFactor, linearFactor, Algebra.smul_def, Polynomial.algebraMap_apply, C_add, C_mul,
-    Algebra.algebraMap_self, RingHom.id_apply]
+  simp only [bilinearFactor, linearFactor, Algebra.smul_def, Polynomial.algebraMap_apply, C_add,
+    C_mul, Algebra.algebraMap_self, RingHom.id_apply]
   ring
 
 theorem bilinearFactor_vecMulVec (z w : Fin 2 → ℂ) :
@@ -216,7 +216,8 @@ theorem diagonalPairing_prod_ne_zero {S : Multiset (Matrix (Fin 2) (Fin 2) ℂ)}
         cons_val_one]
       ring
     have h1 : (A * B).trace ≠ 0 := by
-      refine trace_mul_ne_zero_of_halfForm (hS A (Multiset.mem_cons_self A S)) fun z w hz0 hz hw => ?_
+      refine trace_mul_ne_zero_of_halfForm (hS A (Multiset.mem_cons_self A S))
+        fun z w hz0 hz hw => ?_
       have h2 := ih (fun A' h => hS A' (Multiset.mem_cons_of_mem h)) ((z, w) ::ₘ J) (by
         intro x hx
         rcases Multiset.mem_cons.1 hx with rfl | hx

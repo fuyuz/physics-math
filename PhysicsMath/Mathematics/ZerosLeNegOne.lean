@@ -106,7 +106,7 @@ theorem of_aeval_ne_zero (h : ∀ t : ℂ, ¬(t.im = 0 ∧ t.re ≤ -1) → aeva
     by_contra h2
     refine h r (fun h3 => h2 (by simpa using h3.2)) ?_
     have h4 : f.eval r = 0 := isRoot_of_mem_roots hr
-    rw [← Complex.coe_algebraMap, aeval_algebraMap_apply, coe_aeval_eq_eval, h4, map_zero]
+    rw [← Complex.coe_algebraMap, aeval_algebraMap_apply_eq_algebraMap_eval, h4, map_zero]
   refine ⟨hs, hr, ?_⟩
   rw [hs.eq_prod_roots, eval_mul, eval_C, eval_multiset_prod, Multiset.map_map] at h1
   refine pos_of_mul_pos_left h1 (Multiset.prod_nonneg fun a ha => ?_)

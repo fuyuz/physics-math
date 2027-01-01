@@ -108,13 +108,15 @@ theorem circleCoeff_rec {p q t : ℂ} (hpq : p * q = 1) (ht : 2 * t = p ^ 2 + q 
   have h1 : ∀ i : ℕ, X * derivative (A ^ i) = C (2 * i : ℂ) * (C p * X ^ 2 * A ^ (i - 1)) :=
     fun i => by
       rw [derivative_pow, hA]
-      simp only [derivative_add, derivative_C_mul_X_pow, derivative_C, C_mul, map_natCast, map_ofNat]
+      simp only [derivative_add, derivative_C_mul_X_pow, derivative_C, C_mul, map_natCast,
+        map_ofNat]
       push_cast
       ring
   have h2 : ∀ j : ℕ, X * derivative (B ^ j) = C (2 * j : ℂ) * (C q * X ^ 2 * B ^ (j - 1)) :=
     fun i => by
       rw [derivative_pow, hB]
-      simp only [derivative_add, derivative_C_mul_X_pow, derivative_C, C_mul, map_natCast, map_ofNat]
+      simp only [derivative_add, derivative_C_mul_X_pow, derivative_C, C_mul, map_natCast,
+        map_ofNat]
       push_cast
       ring
   have hdi : ∀ i : ℕ, C (i : ℂ) * (A * A ^ (i - 1)) = C (i : ℂ) * A ^ i := fun i => by
