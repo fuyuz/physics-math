@@ -56,12 +56,15 @@ section moments
 
 variable (v : ι → ℂ) (μ : ι → ℝ)
 
+/-- The first coordinate of the mean. -/
 theorem re_sum_mul : (∑ k, (μ k : ℂ) * v k).re = ∑ k, μ k * (v k).re := by
   simp only [re_sum, re_ofReal_mul]
 
+/-- The second coordinate of the mean. -/
 theorem im_sum_mul : (∑ k, (μ k : ℂ) * v k).im = ∑ k, μ k * (v k).im := by
   simp only [im_sum, im_ofReal_mul]
 
+/-- The real part of the second moment is the difference of those of the two coordinates. -/
 theorem re_sum_mul_sq : (∑ k, (μ k : ℂ) * v k ^ 2).re
     = ∑ k, μ k * (v k).re ^ 2 - ∑ k, μ k * (v k).im ^ 2 := by
   rw [re_sum_mul, ← sum_sub_distrib]
@@ -69,6 +72,7 @@ theorem re_sum_mul_sq : (∑ k, (μ k : ℂ) * v k ^ 2).re
     rw [pow_two, mul_re]
     ring
 
+/-- The imaginary part of the second moment is twice the mixed moment of the coordinates. -/
 theorem im_sum_mul_sq :
     (∑ k, (μ k : ℂ) * v k ^ 2).im = 2 * ∑ k, μ k * ((v k).re * (v k).im) := by
   rw [im_sum_mul, mul_sum]
@@ -76,6 +80,7 @@ theorem im_sum_mul_sq :
     rw [pow_two, mul_im]
     ring
 
+/-- The mean square of the modulus is the sum of those of the two coordinates. -/
 theorem sum_mul_normSq_eq : ∑ k, μ k * normSq (v k)
     = ∑ k, μ k * (v k).re ^ 2 + ∑ k, μ k * (v k).im ^ 2 := by
   rw [← sum_add_distrib]

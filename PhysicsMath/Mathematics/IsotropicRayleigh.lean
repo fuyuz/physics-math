@@ -99,8 +99,8 @@ theorem fiftyFour_le_rayleigh_add_mul (h0 : ∀ i, 0 ≤ μ i) (h1 : ∑ i, μ i
     (hYY : 0 < ∑ i, μ i * Y i ^ 2) :
     54 ≤ ((∑ i, c i * (X (i + 1) - X i) ^ 2) / (∑ i, μ i * X i ^ 2)
       + (∑ i, c i * (Y (i + 1) - Y i) ^ 2) / ∑ i, μ i * Y i ^ 2) * ∑ i, (c i)⁻¹ := by
-  have h2 := (isIsotropicWeight_normalize h0 h1 hX hY hXY rfl rfl hXX hYY).twentySeven_le_mul_sum_inv
-    hc
+  have h2 := (isIsotropicWeight_normalize h0 h1 hX hY hXY rfl rfl hXX
+    hYY).twentySeven_le_mul_sum_inv hc
   rw [sum_mul_normSq_normalize hXX hYY] at h2
   linarith
 

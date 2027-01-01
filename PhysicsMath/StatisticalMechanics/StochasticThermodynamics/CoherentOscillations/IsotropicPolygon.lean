@@ -27,6 +27,8 @@ The system is a Markov jump process on a single cycle with arbitrary positive ra
 
 ## Main results
 - `SingleCycle.weak_form`: the equation of a mode, multiplied by a function and added up
+- `SingleCycle.exists_orthogonal_coordinates`: two orthogonal coordinates of a mode, each with the
+  Rayleigh quotient `λ_R`
 - `SingleCycle.exists_isotropic_polygon`: **the isotropic polygon of a mode**
 -/
 

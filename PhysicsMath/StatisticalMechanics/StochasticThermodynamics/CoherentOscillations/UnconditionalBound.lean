@@ -9,8 +9,8 @@ public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.Coherent
 # The price of a clock without any condition
 
 A single cycle of `N` states has the stationary current `J`, the affinity `A` and the entropy
-production `σ = J A`. Let `-λ_R ± i λ_I` be the exponent of an arbitrary oscillating mode, `λ_I ≠ 0`:
-it may decay much faster than it oscillates, and turn any number of times. Then
+production `σ = J A`. Let `-λ_R ± i λ_I` be the exponent of an arbitrary oscillating mode,
+`λ_I ≠ 0`: it may decay much faster than it oscillates, and turn any number of times. Then
 
 * **`λ_R ≥ (27 / 2N) · J coth (A / 2N)`**,
 * **`σ ≥ 27 J² / λ_R`**.

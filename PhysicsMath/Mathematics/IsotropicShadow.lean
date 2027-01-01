@@ -28,7 +28,8 @@ unit circle (`OptimalWeights.lean`). Isotropic weights on the unit circle leave 
 ## Main results
 - `IsIsotropicWeight.rotate`
 - `IsIsotropicWeight.exists_angle_mem_Ico`: **the gaps are at most `120°`**
-- `IsIsotropicWeight.three_sqrt_three_le_integral`: **the bound for the integral**
+- `three_sqrt_three_mul_sqrt_covarianceDet_le`: the bound for an arbitrary distribution
+- `IsIsotropicWeight.three_sqrt_three_le_integral`: **the bound for isotropic weights**
 
 ## References
 - F. John, *Extremum problems with inequalities as subsidiary conditions*, in Studies and Essays
