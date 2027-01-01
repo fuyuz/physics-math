@@ -21,7 +21,10 @@ weakly driven, and its slowest mode decays long before it has turned once.
 
 The sector of Kolchinsky, Ohga and Ito and the inequality for two points (`TwoPointBound.lean`) hold
 for this mode as for every mode; they do not exclude a slow decay if `λ_R` is much larger than
-`λ_I`. The example was found by a numerical search and is verified here with exact numbers.
+`λ_I`. What remains for every mode is `λ_R ≥ (27/2N) J coth (A / 2N)` (`UnconditionalBound.lean`),
+here `λ_R ≥ 65.3`. For `N ≥ 5` and strong driving the sharp form does hold for every mode
+(`SharpFormEveryMode.lean`). The example was found by a numerical search and is verified here with
+exact numbers.
 
 Not covered: examples with more than four states.
 
