@@ -3,8 +3,7 @@ module
 public import PhysicsMath.QuantumMechanics.MixedStates.Basic
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import PhysicsMath.Mathematics.Antiunitary
-public import PhysicsMath.Mathematics.LinearODEUnique
-public import PhysicsMath.StatisticalMechanics.LinearResponse.Postulates
+public import PhysicsMath.StatisticalMechanics.LinearResponse.Evolution
 
 /-!
 # More matter than antimatter: Sakharov's three conditions
@@ -65,15 +64,6 @@ private theorem trace_mul_comm' (X Y : H →L[ℂ] H) :
     LinearMap.trace ℂ H (X * Y : H →L[ℂ] H) = LinearMap.trace ℂ H (Y * X : H →L[ℂ] H) :=
   LinearMap.trace_mul_comm ℂ (X : H →ₗ[ℂ] H) Y
 
-omit [FiniteDimensional ℂ H] in
-/-- The derivative of `ρ` from the von Neumann equation. -/
-private theorem hasDerivAt_state (h : IsVonNeumannEvolution ħ Ham ρ) (t : ℝ) :
-    HasDerivAt ρ ((Complex.I * ħ)⁻¹ • ⁅(Ham t : H →L[ℂ] H), ρ t⁆) t := by
-  have hħ : Complex.I * ħ ≠ 0 :=
-    mul_ne_zero Complex.I_ne_zero (Complex.ofReal_ne_zero.2 h.hbar_pos.ne')
-  rw [← h.vonNeumann t, inv_smul_smul₀ hħ]
-  exact (h.differentiable t).hasDerivAt
-
 /-- **First condition**: without a reaction that changes the baryon number, `[H(t), B] = 0`,
 `⟨B⟩` is constant. -/
 theorem expectationValue_eq_of_commute (h : IsVonNeumannEvolution ħ Ham ρ)
@@ -81,7 +71,7 @@ theorem expectationValue_eq_of_commute (h : IsVonNeumannEvolution ħ Ham ρ)
     expectationValue (ρ t₁) B = expectationValue (ρ t₂) B := by
   have hd : ∀ t, HasDerivAt (fun t => expectationValue (ρ t) B) 0 t := fun t => by
     have h1 := ((traceCLM (H := H)).restrictScalars ℝ).hasFDerivAt.comp_hasDerivAt t
-      ((hasDerivAt_state h t).mul_const B)
+      ((h.hasDerivAt t).mul_const B)
     have e : (fun t => expectationValue (ρ t) B)
         = (traceCLM (H := H)).restrictScalars ℝ ∘ fun y => ρ y * B := by
       funext s
@@ -89,12 +79,12 @@ theorem expectationValue_eq_of_commute (h : IsVonNeumannEvolution ħ Ham ρ)
         expectationValue, tr]
     rw [e]
     refine h1.congr_deriv ?_
-    have h2 : LinearMap.trace ℂ H ((Ham t : H →L[ℂ] H) * ρ t * B : H →L[ℂ] H)
-        = LinearMap.trace ℂ H (ρ t * (Ham t : H →L[ℂ] H) * B : H →L[ℂ] H) := by
-      rw [mul_assoc, trace_mul_comm', mul_assoc (ρ t), mul_assoc (ρ t), (hB t).eq]
-    rw [ContinuousLinearMap.coe_restrictScalars', traceCLM_apply, tr, smul_mul_assoc,
-      ContinuousLinearMap.toLinearMap_smul, map_smul,
-      Ring.lie_def, sub_mul, ContinuousLinearMap.toLinearMap_sub, map_sub, h2, sub_self, smul_zero]
+    have hg : Commute (generator ħ Ham t) B := (hB t).smul_left _
+    have h2 : LinearMap.trace ℂ H (generator ħ Ham t * ρ t * B : H →L[ℂ] H)
+        = LinearMap.trace ℂ H (ρ t * generator ħ Ham t * B : H →L[ℂ] H) := by
+      rw [mul_assoc, trace_mul_comm', mul_assoc (ρ t), mul_assoc (ρ t), hg.eq]
+    rw [ContinuousLinearMap.coe_restrictScalars', traceCLM_apply, tr, sub_mul,
+      ContinuousLinearMap.toLinearMap_sub, map_sub, h2, sub_self]
   exact is_const_of_deriv_eq_zero (fun t => (hd t).differentiableAt) (fun t => (hd t).deriv) t₁ t₂
 
 /-- **Second condition**: if a unitary `C` commutes with `H(t)`, reverses `B` and leaves the initial
@@ -108,67 +98,23 @@ theorem expectationValue_eq_zero_of_symmetry (h : IsVonNeumannEvolution ħ Ham �
   have hVU : V * U = 1 := by
     ext x
     simp [hU, hV]
-  have hUV : U * V = 1 := by
-    ext x
-    simp [hU, hV]
-  have hUH : ∀ t, U * (Ham t : H →L[ℂ] H) = (Ham t : H →L[ℂ] H) * U := fun t => by
-    ext x
-    simpa [hU] using hH t x
-  have hHV : ∀ t, (Ham t : H →L[ℂ] H) * V = V * (Ham t : H →L[ℂ] H) := fun t => by
-    calc (Ham t : H →L[ℂ] H) * V = V * U * (Ham t : H →L[ℂ] H) * V := by rw [hVU, one_mul]
-      _ = V * (Ham t : H →L[ℂ] H) * (U * V) := by
-        rw [mul_assoc V U, hUH]
-        simp only [mul_assoc]
-      _ = V * (Ham t : H →L[ℂ] H) := by rw [hUV, mul_one]
-  -- the transformed state solves the same equation
-  set A : ℝ → (H →L[ℂ] H) →L[ℝ] (H →L[ℂ] H) := fun t =>
-    ((Complex.I * ħ)⁻¹ • (ContinuousLinearMap.mul ℂ (H →L[ℂ] H) (Ham t : H →L[ℂ] H)
-      - (ContinuousLinearMap.mul ℂ (H →L[ℂ] H)).flip (Ham t : H →L[ℂ] H))).restrictScalars ℝ
-    with hA
-  have hAapp : ∀ t X, A t X = (Complex.I * ħ)⁻¹ • ⁅(Ham t : H →L[ℂ] H), X⁆ := fun t X => by
-    simp [hA, Ring.lie_def]
-  have hAc : Continuous A := by
-    have hc := h.continuous_ham
-    exact (ContinuousLinearMap.restrictScalarsL ℂ (H →L[ℂ] H) (H →L[ℂ] H) ℝ ℝ).continuous.comp
-      ((((ContinuousLinearMap.mul ℂ (H →L[ℂ] H)).continuous.comp hc).sub
-        ((ContinuousLinearMap.mul ℂ (H →L[ℂ] H)).flip.continuous.comp hc)).const_smul
-          (Complex.I * ħ)⁻¹)
-  have hρ : ∀ t, HasDerivAt ρ (A t (ρ t)) t := fun t => by
-    rw [hAapp]
-    exact hasDerivAt_state h t
-  have hσ : ∀ t, HasDerivAt (fun t => U * ρ t * V) (A t (U * ρ t * V)) t := fun t => by
-    refine (((hasDerivAt_state h t).const_mul U).mul_const V).congr_deriv ?_
-    rw [hAapp, mul_smul_comm, smul_mul_assoc, Ring.lie_def, Ring.lie_def, mul_sub, sub_mul]
-    congr 2
-    · rw [← mul_assoc U, hUH]
-      simp only [mul_assoc]
-    · simp only [mul_assoc]
-      rw [hHV]
-  have h00 : U * ρ 0 * V = ρ 0 := by
-    have h1 : U * ρ 0 = ρ 0 * U := by
-      ext x
+  have hUρ : Commute U (ρ t) := by
+    refine h.commute (fun t => ?_) ?_ t
+    · ext x
+      simpa [hU] using hH t x
+    · ext x
       simpa [hU] using h0 x
-    rw [h1, mul_assoc, hUV, mul_one]
-  have hinv : (fun t => U * ρ t * V) = ρ := eq_of_hasDerivAt_linear hAc hσ hρ h00
   have hUBV : U * B * V = -B := by
     ext x
     have := hB (C.symm x)
     rw [C.apply_symm_apply] at this
     simpa [hU, hV] using this
-  have key : expectationValue (ρ t) B = -expectationValue (ρ t) B := by
-    have h1 : U * ρ t * V * (U * B * V) = U * (ρ t * B * V) := by
-      simp only [mul_assoc]
-      rw [← mul_assoc V U, hVU, one_mul]
-    have h2 : LinearMap.trace ℂ H (U * (ρ t * B * V) : H →L[ℂ] H)
-        = expectationValue (ρ t) B := by
-      rw [trace_mul_comm', mul_assoc, hVU, mul_one, expectationValue]
-    have h3 : U * ρ t * V = ρ t := congrFun hinv t
-    rw [h3, hUBV] at h1
-    rw [← h1] at h2
-    rw [mul_neg, ContinuousLinearMap.toLinearMap_neg, map_neg] at h2
-    rw [expectationValue] at h2 ⊢
-    exact h2.symm
-  exact self_eq_neg.1 key
+  have h1 : U * (ρ t * B) * V = -(ρ t * B) := by
+    rw [← mul_assoc, hUρ.eq, mul_assoc (ρ t), mul_assoc (ρ t), hUBV, mul_neg]
+  have h2 : LinearMap.trace ℂ H (U * (ρ t * B) * V : H →L[ℂ] H) = expectationValue (ρ t) B := by
+    rw [trace_mul_comm', ← mul_assoc, hVU, one_mul, expectationValue]
+  rw [h1, ContinuousLinearMap.toLinearMap_neg, map_neg, ← expectationValue] at h2
+  exact self_eq_neg.1 h2.symm
 
 /-- **Third condition**: if an antiunitary `Θ` commutes with `H` and reverses `B`, then
 `tr (e^{-βH} B) = 0`: in equilibrium there is no asymmetry. -/
