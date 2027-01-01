@@ -143,20 +143,17 @@ private theorem trace_direct (h : IsClifford γ) (hcard : Fintype.card n = 4) (m
   simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul]
   ring
 
-/-- The trace of the interference of the two diagrams. -/
-private theorem trace_interference (h : IsClifford γ) (hcard : Fintype.card n = 4) (m : ℝ)
-    (P Q p p' : FourVector) :
-    ∑ μ, ∑ ν, ((metricSign μ * metricSign ν : ℝ) : ℂ)
-      * (slash γ (unitFour μ) * (slash γ P + (m : ℂ) • 1) * slash γ (unitFour ν)
-        * (slash γ p + (m : ℂ) • 1) * slash γ (unitFour μ) * (slash γ Q + (m : ℂ) • 1)
-        * slash γ (unitFour ν) * (slash γ p' + (m : ℂ) • 1)).trace
-      = ((-32 * minkowski P Q * minkowski p p'
-          + 16 * m ^ 2 * (minkowski p P + minkowski P Q + minkowski p Q + minkowski P p'
-            + minkowski p p' + minkowski Q p') - 32 * m ^ 4 : ℝ) : ℂ) := by
+/-- The contraction over both polarizations in the interference term. -/
+private theorem sum_contract_interference (h : IsClifford γ) (m : ℝ) (P p : FourVector)
+    (SQ : Matrix n n ℂ) :
+    ∑ ν, (metricSign ν : ℂ)
+        • (gammaContract γ ((slash γ P + (m : ℂ) • 1) * slash γ (unitFour ν)
+          * (slash γ p + (m : ℂ) • 1)) * SQ * slash γ (unitFour ν))
+      = (-2 : ℂ) • (slash γ p * gammaContract γ (slash γ P * SQ))
+    + ((4 * m : ℝ) : ℂ) • (SQ * (slash γ P + slash γ p))
+    - ((2 * m ^ 2 : ℝ) : ℂ) • gammaContract γ SQ := by
   set SP : Matrix n n ℂ := slash γ P + (m : ℂ) • 1 with hSP
-  set SQ : Matrix n n ℂ := slash γ Q + (m : ℂ) • 1 with hSQ
   set U : Matrix n n ℂ := slash γ p + (m : ℂ) • 1 with hU
-  set V : Matrix n n ℂ := slash γ p' + (m : ℂ) • 1 with hV
   -- the contraction over `μ`
   have hC : ∀ ν, gammaContract γ (SP * slash γ (unitFour ν) * U)
       = (-2 : ℂ) • (slash γ p * slash γ (unitFour ν) * slash γ P)
@@ -185,30 +182,46 @@ private theorem trace_interference (h : IsClifford γ) (hcard : Fintype.card n =
       have h1 := metricSign_mul_self ν
       rw [← mul_assoc, h1, one_mul]
     rw [minkowski_unitFour, ← ofReal_mul, this]
+  have h1 : ∀ ν, (metricSign ν : ℂ)
+      • (gammaContract γ (SP * slash γ (unitFour ν) * U) * SQ * slash γ (unitFour ν))
+      = (-2 : ℂ) • (slash γ p * ((metricSign ν : ℂ)
+            • (slash γ (unitFour ν) * (slash γ P * SQ) * slash γ (unitFour ν))))
+        + ((4 * m : ℝ) : ℂ) • (SQ
+            * (((metricSign ν : ℂ) * (minkowski P (unitFour ν) : ℂ)) • slash γ (unitFour ν)
+            + ((metricSign ν : ℂ) * (minkowski p (unitFour ν) : ℂ)) • slash γ (unitFour ν)))
+        - ((2 * m ^ 2 : ℝ) : ℂ) • ((metricSign ν : ℂ)
+            • (slash γ (unitFour ν) * SQ * slash γ (unitFour ν))) := by
+    intro ν
+    rw [hC]
+    simp only [Matrix.add_mul, Matrix.sub_mul, Matrix.smul_mul, Matrix.mul_add,
+      Matrix.mul_smul, Matrix.one_mul, Matrix.mul_assoc]
+    push_cast
+    module
+  rw [Finset.sum_congr rfl fun ν _ => h1 ν, Finset.sum_sub_distrib, Finset.sum_add_distrib,
+    ← Finset.smul_sum, ← Finset.smul_sum, ← Finset.smul_sum, ← Matrix.mul_sum,
+    ← Matrix.mul_sum, Finset.sum_add_distrib, hP, hP]
+  rfl
+
+/-- The trace of the interference of the two diagrams. -/
+private theorem trace_interference (h : IsClifford γ) (hcard : Fintype.card n = 4) (m : ℝ)
+    (P Q p p' : FourVector) :
+    ∑ μ, ∑ ν, ((metricSign μ * metricSign ν : ℝ) : ℂ)
+      * (slash γ (unitFour μ) * (slash γ P + (m : ℂ) • 1) * slash γ (unitFour ν)
+        * (slash γ p + (m : ℂ) • 1) * slash γ (unitFour μ) * (slash γ Q + (m : ℂ) • 1)
+        * slash γ (unitFour ν) * (slash γ p' + (m : ℂ) • 1)).trace
+      = ((-32 * minkowski P Q * minkowski p p'
+          + 16 * m ^ 2 * (minkowski p P + minkowski P Q + minkowski p Q + minkowski P p'
+            + minkowski p p' + minkowski Q p') - 32 * m ^ 4 : ℝ) : ℂ) := by
+  set SP : Matrix n n ℂ := slash γ P + (m : ℂ) • 1 with hSP
+  set SQ : Matrix n n ℂ := slash γ Q + (m : ℂ) • 1 with hSQ
+  set U : Matrix n n ℂ := slash γ p + (m : ℂ) • 1 with hU
+  set V : Matrix n n ℂ := slash γ p' + (m : ℂ) • 1 with hV
   set Y : Matrix n n ℂ := (-2 : ℂ) • (slash γ p * gammaContract γ (slash γ P * SQ))
     + ((4 * m : ℝ) : ℂ) • (SQ * (slash γ P + slash γ p))
     - ((2 * m ^ 2 : ℝ) : ℂ) • gammaContract γ SQ with hY
   have hsum : ∑ ν, (metricSign ν : ℂ)
-      • (gammaContract γ (SP * slash γ (unitFour ν) * U) * SQ * slash γ (unitFour ν)) = Y := by
-    have h1 : ∀ ν, (metricSign ν : ℂ)
-        • (gammaContract γ (SP * slash γ (unitFour ν) * U) * SQ * slash γ (unitFour ν))
-        = (-2 : ℂ) • (slash γ p * ((metricSign ν : ℂ)
-              • (slash γ (unitFour ν) * (slash γ P * SQ) * slash γ (unitFour ν))))
-          + ((4 * m : ℝ) : ℂ) • (SQ
-              * (((metricSign ν : ℂ) * (minkowski P (unitFour ν) : ℂ)) • slash γ (unitFour ν)
-              + ((metricSign ν : ℂ) * (minkowski p (unitFour ν) : ℂ)) • slash γ (unitFour ν)))
-          - ((2 * m ^ 2 : ℝ) : ℂ) • ((metricSign ν : ℂ)
-              • (slash γ (unitFour ν) * SQ * slash γ (unitFour ν))) := by
-      intro ν
-      rw [hC]
-      simp only [Matrix.add_mul, Matrix.sub_mul, Matrix.smul_mul, Matrix.mul_add,
-        Matrix.mul_smul, Matrix.one_mul, Matrix.mul_assoc]
-      push_cast
-      module
-    rw [Finset.sum_congr rfl fun ν _ => h1 ν, Finset.sum_sub_distrib, Finset.sum_add_distrib,
-      ← Finset.smul_sum, ← Finset.smul_sum, ← Finset.smul_sum, ← Matrix.mul_sum,
-      ← Matrix.mul_sum, Finset.sum_add_distrib, hP, hP]
-    rfl
+      • (gammaContract γ (SP * slash γ (unitFour ν) * U) * SQ * slash γ (unitFour ν)) = Y :=
+    sum_contract_interference h m P p SQ
   have htr : ∑ μ, ∑ ν, ((metricSign μ * metricSign ν : ℝ) : ℂ)
       * (slash γ (unitFour μ) * SP * slash γ (unitFour ν) * U * slash γ (unitFour μ) * SQ
         * slash γ (unitFour ν) * V).trace = (Y * V).trace := by
@@ -298,6 +311,51 @@ private theorem sum_spins_normSq (h : IsGammaFamily γ)
   simp only [h1, ← Finset.mul_sum]
   rw [sum_diracBar_mul_star h, hu, hu']
 
+/-- The spin sum for unit polarizations: the two squares and the interference. -/
+private theorem sum_spins_normSq_unitFour (h : IsGammaFamily γ)
+    (hu : spinSum γ u = slash γ p + (m : ℂ) • 1) (hu' : spinSum γ u' = slash γ p' + (m : ℂ) • 1)
+    (μ ν : Fin 4) :
+    ∑ s, ∑ t,
+      ((normSq (comptonAmplitude γ e m p k k' (unitFour μ) (unitFour ν) (u' s) (u t)) : ℝ) : ℂ)
+      = ((e ^ 4 : ℝ) : ℂ) * ((((2 * minkowski p k)⁻¹ ^ 2 : ℝ) : ℂ)
+          * (slash γ (unitFour μ) * (slash γ (p + k) + (m : ℂ) • 1) * slash γ (unitFour ν)
+            * (slash γ p + (m : ℂ) • 1) * slash γ (unitFour ν) * (slash γ (p + k) + (m : ℂ) • 1)
+            * slash γ (unitFour μ) * (slash γ p' + (m : ℂ) • 1)).trace
+        + (((-(2 * minkowski p k')⁻¹) ^ 2 : ℝ) : ℂ)
+          * (slash γ (unitFour ν) * (slash γ (p - k') + (m : ℂ) • 1) * slash γ (unitFour μ)
+            * (slash γ p + (m : ℂ) • 1) * slash γ (unitFour μ) * (slash γ (p - k') + (m : ℂ) • 1)
+            * slash γ (unitFour ν) * (slash γ p' + (m : ℂ) • 1)).trace
+        + (((2 * minkowski p k)⁻¹ * -(2 * minkowski p k')⁻¹ : ℝ) : ℂ)
+          * ((slash γ (unitFour μ) * (slash γ (p + k) + (m : ℂ) • 1) * slash γ (unitFour ν)
+            * (slash γ p + (m : ℂ) • 1) * slash γ (unitFour μ) * (slash γ (p - k') + (m : ℂ) • 1)
+            * slash γ (unitFour ν) * (slash γ p' + (m : ℂ) • 1)).trace
+          + (slash γ (unitFour ν) * (slash γ (p - k') + (m : ℂ) • 1) * slash γ (unitFour μ)
+            * (slash γ p + (m : ℂ) • 1) * slash γ (unitFour ν) * (slash γ (p + k) + (m : ℂ) • 1)
+            * slash γ (unitFour μ) * (slash γ p' + (m : ℂ) • 1)).trace)) := by
+  have hS : ∀ q : FourVector, diracAdjoint γ (slash γ q + (m : ℂ) • 1)
+      = slash γ q + (m : ℂ) • 1 := fun q => by
+    rw [diracAdjoint_add, diracAdjoint_slash h, diracAdjoint_smul,
+      diracAdjoint_one h.toIsClifford]
+  have hadj : ∀ a q b : FourVector,
+      diracAdjoint γ (slash γ a * (slash γ q + (m : ℂ) • 1) * slash γ b)
+        = slash γ b * (slash γ q + (m : ℂ) • 1) * slash γ a := fun a q b => by
+    rw [diracAdjoint_mul h.toIsClifford, diracAdjoint_mul h.toIsClifford, diracAdjoint_slash h,
+      diracAdjoint_slash h, hS, Matrix.mul_assoc]
+  have hbil : ∀ (a b : ℝ) (X Y X' Y' U V : Matrix n n ℂ),
+      (((a : ℂ) • X + (b : ℂ) • Y) * U * ((a : ℂ) • X' + (b : ℂ) • Y') * V).trace
+        = ((a ^ 2 : ℝ) : ℂ) * (X * U * X' * V).trace
+          + ((b ^ 2 : ℝ) : ℂ) * (Y * U * Y' * V).trace
+          + ((a * b : ℝ) : ℂ) * ((X * U * Y' * V).trace + (Y * U * X' * V).trace) := by
+    intro a b X Y X' Y' U V
+    simp only [Matrix.add_mul, Matrix.mul_add, Matrix.smul_mul, Matrix.mul_smul, smul_add,
+      trace_add, trace_smul, smul_eq_mul]
+    push_cast
+    ring
+  rw [sum_spins_normSq h hu hu']
+  simp only [diracAdjoint_add, diracAdjoint_smul, hadj]
+  rw [hbil]
+  simp only [Matrix.mul_assoc]
+
 /-- The square of the amplitude for momenta on the mass shell, whether or not they add up. -/
 theorem comptonSquare_eq_poly (h : IsGammaFamily γ) (hcard : Fintype.card n = 4)
     (hp : minkowski p p = m ^ 2) (hk : minkowski k k = 0)
@@ -312,51 +370,8 @@ theorem comptonSquare_eq_poly (h : IsGammaFamily γ) (hcard : Fintype.card n = 4
   set B : ℝ := -(2 * y)⁻¹ with hB
   set P := p + k with hP
   set Q := p - k' with hQ
-  have hS : ∀ q : FourVector, diracAdjoint γ (slash γ q + (m : ℂ) • 1)
-      = slash γ q + (m : ℂ) • 1 := fun q => by
-    rw [diracAdjoint_add, diracAdjoint_slash h, diracAdjoint_smul,
-      diracAdjoint_one h.toIsClifford]
-  have hadj : ∀ a q b : FourVector,
-      diracAdjoint γ (slash γ a * (slash γ q + (m : ℂ) • 1) * slash γ b)
-        = slash γ b * (slash γ q + (m : ℂ) • 1) * slash γ a := fun a q b => by
-    rw [diracAdjoint_mul h.toIsClifford, diracAdjoint_mul h.toIsClifford, diracAdjoint_slash h,
-      diracAdjoint_slash h, hS, Matrix.mul_assoc]
-  set D : FourVector → FourVector → FourVector → FourVector → ℂ := fun a b c d =>
-    (slash γ a * (slash γ P + (m : ℂ) • 1) * slash γ b * (slash γ p + (m : ℂ) • 1) * slash γ c
-      * (slash γ P + (m : ℂ) • 1) * slash γ d * (slash γ p' + (m : ℂ) • 1)).trace with hD
-  -- the four terms of the square
-  have hexp : ∀ μ ν : Fin 4, ∑ s, ∑ t,
-      ((normSq (comptonAmplitude γ e m p k k' (unitFour μ) (unitFour ν) (u' s) (u t)) : ℝ) : ℂ)
-      = ((e ^ 4 : ℝ) : ℂ) * (((A ^ 2 : ℝ) : ℂ)
-          * (slash γ (unitFour μ) * (slash γ P + (m : ℂ) • 1) * slash γ (unitFour ν)
-            * (slash γ p + (m : ℂ) • 1) * slash γ (unitFour ν) * (slash γ P + (m : ℂ) • 1)
-            * slash γ (unitFour μ) * (slash γ p' + (m : ℂ) • 1)).trace
-        + ((B ^ 2 : ℝ) : ℂ)
-          * (slash γ (unitFour ν) * (slash γ Q + (m : ℂ) • 1) * slash γ (unitFour μ)
-            * (slash γ p + (m : ℂ) • 1) * slash γ (unitFour μ) * (slash γ Q + (m : ℂ) • 1)
-            * slash γ (unitFour ν) * (slash γ p' + (m : ℂ) • 1)).trace
-        + ((A * B : ℝ) : ℂ)
-          * ((slash γ (unitFour μ) * (slash γ P + (m : ℂ) • 1) * slash γ (unitFour ν)
-            * (slash γ p + (m : ℂ) • 1) * slash γ (unitFour μ) * (slash γ Q + (m : ℂ) • 1)
-            * slash γ (unitFour ν) * (slash γ p' + (m : ℂ) • 1)).trace
-          + (slash γ (unitFour ν) * (slash γ Q + (m : ℂ) • 1) * slash γ (unitFour μ)
-            * (slash γ p + (m : ℂ) • 1) * slash γ (unitFour ν) * (slash γ P + (m : ℂ) • 1)
-            * slash γ (unitFour μ) * (slash γ p' + (m : ℂ) • 1)).trace)) := by
-    intro μ ν
-    have hbil : ∀ (a b : ℝ) (X Y X' Y' U V : Matrix n n ℂ),
-        (((a : ℂ) • X + (b : ℂ) • Y) * U * ((a : ℂ) • X' + (b : ℂ) • Y') * V).trace
-          = ((a ^ 2 : ℝ) : ℂ) * (X * U * X' * V).trace
-            + ((b ^ 2 : ℝ) : ℂ) * (Y * U * Y' * V).trace
-            + ((a * b : ℝ) : ℂ) * ((X * U * Y' * V).trace + (Y * U * X' * V).trace) := by
-      intro a b X Y X' Y' U V
-      simp only [Matrix.add_mul, Matrix.mul_add, Matrix.smul_mul, Matrix.mul_smul, smul_add,
-        trace_add, trace_smul, smul_eq_mul]
-      push_cast
-      ring
-    rw [sum_spins_normSq h hu hu', ← hx, ← hy, ← hA, ← hB, ← hP, ← hQ]
-    simp only [diracAdjoint_add, diracAdjoint_smul, hadj]
-    rw [hbil]
-    simp only [Matrix.mul_assoc]
+  have hexp := fun μ ν => sum_spins_normSq_unitFour (k := k) (k' := k') (e := e) h hu hu' μ ν
+  simp only [← hx, ← hy, ← hA, ← hB, ← hP, ← hQ] at hexp
   have hswap : ∀ F : Fin 4 → Fin 4 → ℂ,
       ∑ μ, ∑ ν, ((metricSign μ * metricSign ν : ℝ) : ℂ) * F ν μ
         = ∑ μ, ∑ ν, ((metricSign μ * metricSign ν : ℝ) : ℂ) * F μ ν := by
