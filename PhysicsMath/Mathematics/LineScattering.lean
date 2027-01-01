@@ -10,12 +10,12 @@ For a real frequency `ω` a solution of `χ'' = (V(x) - ω²) χ` may behave lik
 `R` is reflected and `T` passes. Pure analysis; no physical assumption is used.
 
 ## Main definitions
-- `IsScatteringWave V ω χ χ' A R T`
+- `IsLineScatteringWave V ω χ χ' A R T`
 
 ## Main results
-- `IsScatteringWave.normSq_eq`: `|A|² = |R|² + |T|²`
-- `IsScatteringWave.unique`: `A` determines `R` and `T`
-- `IsScatteringWave.darboux`: the potentials `W² ∓ W' - k²`, `W → k` at both ends, scatter alike
+- `IsLineScatteringWave.normSq_eq`: `|A|² = |R|² + |T|²`
+- `IsLineScatteringWave.unique`: `A` determines `R` and `T`
+- `IsLineScatteringWave.darboux`: the potentials `W² ∓ W' - k²`, `W → k` at both ends, scatter alike
 
 ## Not covered
 Existence of scattering waves.
@@ -32,7 +32,7 @@ variable {V : ℝ → ℝ} {ω : ℝ} {χ χ' η η' : ℝ → ℂ} {A R T R' T'
 
 /-- The solution `χ` is `A e^{-iωx} + R e^{iωx} + o(1)` at `+∞` and `T e^{-iωx} + o(1)` at `-∞`,
 with the corresponding derivatives. -/
-structure IsScatteringWave (V : ℝ → ℝ) (ω : ℝ) (χ χ' : ℝ → ℂ) (A R T : ℂ) : Prop
+structure IsLineScatteringWave (V : ℝ → ℝ) (ω : ℝ) (χ χ' : ℝ → ℂ) (A R T : ℂ) : Prop
     extends IsLineMode V ω χ χ' where
   /-- The incoming and the reflected wave far to the right. -/
   right : Tendsto (fun x : ℝ => χ x - (A * exp (-(I * ω * x)) + R * exp (I * ω * x))) atTop (𝓝 0)
@@ -76,10 +76,10 @@ private theorem tendsto_current {l : Filter ℝ} {a b p q : ℝ → ℂ} {P Q : 
   rw [map_sub]
   ring
 
-namespace IsScatteringWave
+namespace IsLineScatteringWave
 
 /-- **Conservation of the current**: `|A|² = |R|² + |T|²`. -/
-theorem normSq_eq (h : IsScatteringWave V ω χ χ' A R T) (hω : ω ≠ 0) :
+theorem normSq_eq (h : IsLineScatteringWave V ω χ χ' A R T) (hω : ω ≠ 0) :
     normSq A = normSq R + normSq T := by
   set J : ℝ → ℝ := fun x => (conj (χ x) * χ' x).im with hJ
   have hd : ∀ x, HasDerivAt J 0 x := by
@@ -167,9 +167,9 @@ theorem normSq_eq (h : IsScatteringWave V ω χ χ' A R T) (hω : ω ≠ 0) :
   exact mul_left_cancel₀ hω (by linear_combination -this)
 
 /-- Differences of scattering waves are scattering waves. -/
-theorem sub {A₂ R₂ T₂ : ℂ} (h : IsScatteringWave V ω χ χ' A R T)
-    (h' : IsScatteringWave V ω η η' A₂ R₂ T₂) :
-    IsScatteringWave V ω (χ - η) (χ' - η') (A - A₂) (R - R₂) (T - T₂) := by
+theorem sub {A₂ R₂ T₂ : ℂ} (h : IsLineScatteringWave V ω χ χ' A R T)
+    (h' : IsLineScatteringWave V ω η η' A₂ R₂ T₂) :
+    IsLineScatteringWave V ω (χ - η) (χ' - η') (A - A₂) (R - R₂) (T - T₂) := by
   refine ⟨⟨fun x => (h.hasDerivAt x).sub (h'.hasDerivAt x),
     fun x => ((h.equation x).sub (h'.equation x)).congr_deriv (by rw [Pi.sub_apply, mul_sub])⟩,
     ?_, ?_, ?_, ?_⟩
@@ -188,8 +188,8 @@ theorem sub {A₂ R₂ T₂ : ℂ} (h : IsScatteringWave V ω χ χ' A R T)
     exact this.congr fun x => by ring
 
 /-- Multiples of scattering waves are scattering waves. -/
-theorem const_mul (h : IsScatteringWave V ω χ χ' A R T) (c : ℂ) :
-    IsScatteringWave V ω (fun x => c * χ x) (fun x => c * χ' x) (c * A) (c * R) (c * T) := by
+theorem const_mul (h : IsLineScatteringWave V ω χ χ' A R T) (c : ℂ) :
+    IsLineScatteringWave V ω (fun x => c * χ x) (fun x => c * χ' x) (c * A) (c * R) (c * T) := by
   refine ⟨⟨fun x => (h.hasDerivAt x).const_mul c,
     fun x => ((h.equation x).const_mul c).congr_deriv (by ring)⟩, ?_, ?_, ?_, ?_⟩
   · have := h.right.const_mul c
@@ -206,16 +206,16 @@ theorem const_mul (h : IsScatteringWave V ω χ χ' A R T) (c : ℂ) :
     exact this.congr fun x => by ring
 
 /-- **The incoming amplitude determines the reflected and the transmitted one.** -/
-theorem unique (h : IsScatteringWave V ω χ χ' A R T)
-    (h' : IsScatteringWave V ω η η' A R' T') (hω : ω ≠ 0) : R = R' ∧ T = T' := by
+theorem unique (h : IsLineScatteringWave V ω χ χ' A R T)
+    (h' : IsLineScatteringWave V ω η η' A R' T') (hω : ω ≠ 0) : R = R' ∧ T = T' := by
   have e := (h.sub h').normSq_eq hω
   rw [sub_self, map_zero] at e
   obtain ⟨a, b⟩ := (add_eq_zero_iff_of_nonneg (normSq_nonneg _) (normSq_nonneg _)).1 e.symm
   exact ⟨sub_eq_zero.1 (normSq_eq_zero.1 a), sub_eq_zero.1 (normSq_eq_zero.1 b)⟩
 
 /-- Stretching by `k > 0` keeps the amplitudes and divides the frequency by `k`. -/
-theorem rescale (h : IsScatteringWave V ω χ χ' A R T) {k : ℝ} (hk : 0 < k) :
-    IsScatteringWave (fun x => V (x / k) / k ^ 2) (ω / k) (fun x => χ (x / k))
+theorem rescale (h : IsLineScatteringWave V ω χ χ' A R T) {k : ℝ} (hk : 0 < k) :
+    IsLineScatteringWave (fun x => V (x / k) / k ^ 2) (ω / k) (fun x => χ (x / k))
       (fun x => χ' (x / k) / k) A R T := by
   have top : Tendsto (fun x : ℝ => x / k) atTop atTop := tendsto_id.atTop_div_const hk
   have bot : Tendsto (fun x : ℝ => x / k) atBot atBot := tendsto_id.atBot_div_const hk
@@ -244,8 +244,8 @@ theorem rescale (h : IsScatteringWave V ω χ χ' A R T) {k : ℝ} (hk : 0 < k) 
 scatters in the potential `W² + W' - k²` with the amplitudes multiplied by `k ∓ iω`. -/
 theorem darboux {W W' : ℝ → ℝ} {k : ℝ} (hW : ∀ x, HasDerivAt W (W' x) x)
     (top : Tendsto W atTop (𝓝 k)) (bot : Tendsto W atBot (𝓝 k))
-    (h : IsScatteringWave (fun x => W x ^ 2 - W' x + -k ^ 2) ω χ χ' A R T) :
-    IsScatteringWave (fun x => W x ^ 2 + W' x + -k ^ 2) ω (fun x => χ' x + W x * χ x)
+    (h : IsLineScatteringWave (fun x => W x ^ 2 - W' x + -k ^ 2) ω χ χ' A R T) :
+    IsLineScatteringWave (fun x => W x ^ 2 + W' x + -k ^ 2) ω (fun x => χ' x + W x * χ x)
       (fun x => ((W x ^ 2 + -k ^ 2 : ℝ) - (ω : ℂ) ^ 2) * χ x + W x * χ' x)
       ((k - I * ω) * A) ((k + I * ω) * R) ((k - I * ω) * T) := by
   have lim : ∀ {l : Filter ℝ}, Tendsto W l (𝓝 k) →
@@ -306,6 +306,6 @@ theorem darboux {W W' : ℝ → ℝ} {k : ℝ} (hW : ∀ x, HasDerivAt W (W' x) 
     refine this.congr fun x => ?_
     linear_combination (T * exp (-(I * ω * x))) * hI
 
-end IsScatteringWave
+end IsLineScatteringWave
 
 end PhysicsMath.Mathematics

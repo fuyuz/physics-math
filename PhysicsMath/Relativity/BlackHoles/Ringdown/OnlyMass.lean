@@ -19,7 +19,7 @@ Inputs: the potentials of Regge–Wheeler and Zerilli. Units with `c = 1`.
 
 ## Main results
 - `ringPotential_mul`, `ringZerilliPotential_mul`
-- `isScatteringWave_ringPotential_mul`, `isScatteringWave_zerilli_mul`,
+- `isLineScatteringWave_ringPotential_mul`, `isLineScatteringWave_zerilli_mul`,
   `isLineMode_ringPotential_mul`
 - `qualityFactor_div`, `scale_eq_of_re_eq`
 
@@ -69,16 +69,16 @@ theorem ringZerilliPotential_mul (hrs : 0 < rs) (hk : 0 < k) (l : ℕ) :
 /-- **The scattering depends on `ω` and the mass only through `ω M`**: a black hole of radius
 `k r_s` has at `ω/k` the reflection and transmission coefficients of the black hole of radius `r_s`
 at `ω`. The characteristic frequencies, their poles, scale like `1/M`. -/
-theorem isScatteringWave_ringPotential_mul (hrs : 0 < rs) (hk : 0 < k) (s l : ℕ) {ω : ℝ}
-    {A R T : ℂ} (h : IsScatteringWave (ringPotential rs s l) ω χ χ' A R T) :
-    IsScatteringWave (ringPotential (k * rs) s l) (ω / k) (fun x => χ (x / k))
+theorem isLineScatteringWave_ringPotential_mul (hrs : 0 < rs) (hk : 0 < k) (s l : ℕ) {ω : ℝ}
+    {A R T : ℂ} (h : IsLineScatteringWave (ringPotential rs s l) ω χ χ' A R T) :
+    IsLineScatteringWave (ringPotential (k * rs) s l) (ω / k) (fun x => χ (x / k))
       (fun x => χ' (x / k) / k) A R T := by
   rw [ringPotential_mul hrs hk]
   exact h.rescale hk
 
-theorem isScatteringWave_zerilli_mul (hrs : 0 < rs) (hk : 0 < k) (l : ℕ) {ω : ℝ} {A R T : ℂ}
-    (h : IsScatteringWave (ringZerilliPotential rs l) ω χ χ' A R T) :
-    IsScatteringWave (ringZerilliPotential (k * rs) l) (ω / k) (fun x => χ (x / k))
+theorem isLineScatteringWave_zerilli_mul (hrs : 0 < rs) (hk : 0 < k) (l : ℕ) {ω : ℝ} {A R T : ℂ}
+    (h : IsLineScatteringWave (ringZerilliPotential rs l) ω χ χ' A R T) :
+    IsLineScatteringWave (ringZerilliPotential (k * rs) l) (ω / k) (fun x => χ (x / k))
       (fun x => χ' (x / k) / k) A R T := by
   rw [ringZerilliPotential_mul hrs hk]
   exact h.rescale hk

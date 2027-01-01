@@ -54,7 +54,8 @@ theorem tanhCoordinate_mem (x : ℝ) : tanhCoordinate x ∈ Ioo (0 : ℝ) 1 := b
   constructor <;> linarith
 
 /-- `u = e^{2x}/(1 + e^{2x})`. -/
-theorem tanhCoordinate_eq (x : ℝ) : tanhCoordinate x = Real.exp (2 * x) / (1 + Real.exp (2 * x)) := by
+theorem tanhCoordinate_eq (x : ℝ) :
+    tanhCoordinate x = Real.exp (2 * x) / (1 + Real.exp (2 * x)) := by
   have h : Real.exp (2 * x) = Real.exp x / Real.exp (-x) := by
     rw [← Real.exp_sub]
     congr 1
@@ -76,7 +77,8 @@ theorem one_sub_tanhCoordinate (x : ℝ) : 1 - tanhCoordinate x = (1 + Real.exp 
   ring
 
 /-- `u/(1-u) = e^{2x}`. -/
-theorem tanhCoordinate_div (x : ℝ) : tanhCoordinate x / (1 - tanhCoordinate x) = Real.exp (2 * x) := by
+theorem tanhCoordinate_div (x : ℝ) :
+    tanhCoordinate x / (1 - tanhCoordinate x) = Real.exp (2 * x) := by
   have h : 1 + Real.exp (2 * x) ≠ 0 := (add_pos one_pos (Real.exp_pos _)).ne'
   rw [one_sub_tanhCoordinate, tanhCoordinate_eq]
   field_simp
@@ -102,7 +104,8 @@ theorem tendsto_tanhCoordinate_atBot : Tendsto tanhCoordinate atBot (𝓝[>] 0) 
 
 /-- The identity that turns an expansion in `e^{2x}` into a function of `u`. -/
 theorem coshPhase_mul_transform (ω : ℂ) (g : ℝ → ℂ) (x : ℝ) :
-    coshPhase ω x * (exp (I * ω * Real.log (2 * (1 - tanhCoordinate x))) * g (tanhCoordinate x / (1 - tanhCoordinate x)))
+    coshPhase ω x * (exp (I * ω * Real.log (2 * (1 - tanhCoordinate x)))
+        * g (tanhCoordinate x / (1 - tanhCoordinate x)))
       = exp (-(I * ω * x)) * g (Real.exp (2 * x)) := by
   have h1 : 0 < 1 + Real.exp (2 * x) := add_pos one_pos (Real.exp_pos _)
   have hc : Real.cosh x = Real.exp (-x) * ((1 + Real.exp (2 * x)) / 2) := by
@@ -114,14 +117,17 @@ theorem coshPhase_mul_transform (ω : ℂ) (g : ℝ → ℂ) (x : ℝ) :
     linear_combination this / 2
   have hlog : Real.log (Real.cosh x) + Real.log (2 * (1 - tanhCoordinate x)) = -x := by
     rw [← Real.log_mul (Real.cosh_pos x).ne'
-      (mul_ne_zero two_ne_zero (sub_pos.2 (tanhCoordinate_mem x).2).ne'), one_sub_tanhCoordinate, hc]
+      (mul_ne_zero two_ne_zero (sub_pos.2 (tanhCoordinate_mem x).2).ne'), one_sub_tanhCoordinate,
+      hc]
     have := h1.ne'
     rw [show Real.exp (-x) * ((1 + Real.exp (2 * x)) / 2) * (2 * (1 + Real.exp (2 * x))⁻¹)
       = Real.exp (-x) by field_simp, Real.log_exp]
-  rw [tanhCoordinate_div, coshPhase, ← mul_assoc, ← exp_add, ← mul_add, ← ofReal_add, hlog, ofReal_neg, mul_neg]
+  rw [tanhCoordinate_div, coshPhase, ← mul_assoc, ← exp_add, ← mul_add, ← ofReal_add, hlog,
+    ofReal_neg, mul_neg]
 
 /-- `du/dx = 2u(1-u)`. -/
-theorem hasDerivAt_tanhCoordinate (x : ℝ) : HasDerivAt tanhCoordinate (2 * tanhCoordinate x * (1 - tanhCoordinate x)) x := by
+theorem hasDerivAt_tanhCoordinate (x : ℝ) :
+    HasDerivAt tanhCoordinate (2 * tanhCoordinate x * (1 - tanhCoordinate x)) x := by
   refine (((hasDerivAt_tanh_one_sub_sq x).const_add 1).div_const 2).congr_deriv ?_
   rw [tanhCoordinate]
   ring
@@ -147,13 +153,16 @@ theorem hasDerivAt_wave (ω : ℂ) {F : ℝ → ℂ} {F1 : ℂ} {x : ℝ}
 
 /-- The second derivative: the potential term and `4u(1-u)` times Gauss's expression. -/
 theorem hasDerivAt_wave_deriv (hs : s * (s + 1) = -v) {F F1 : ℝ → ℂ} {F2 : ℂ} {x : ℝ}
-    (hF : HasDerivAt F (F1 (tanhCoordinate x)) (tanhCoordinate x)) (hF1 : HasDerivAt F1 F2 (tanhCoordinate x)) :
-    HasDerivAt (fun x => coshPhase ω x * (I * ω * (2 * tanhCoordinate x - 1 : ℝ) * F (tanhCoordinate x)
+    (hF : HasDerivAt F (F1 (tanhCoordinate x)) (tanhCoordinate x))
+    (hF1 : HasDerivAt F1 F2 (tanhCoordinate x)) :
+    HasDerivAt (fun x => coshPhase ω x * (I * ω * (2 * tanhCoordinate x - 1 : ℝ)
+        * F (tanhCoordinate x)
         + (2 * tanhCoordinate x * (1 - tanhCoordinate x) : ℝ) * F1 (tanhCoordinate x)))
       ((((v / Real.cosh x ^ 2 : ℝ) : ℂ) - ω ^ 2) * (coshPhase ω x * F (tanhCoordinate x))
         + coshPhase ω x * (4 * tanhCoordinate x * (1 - tanhCoordinate x) : ℝ)
           * ((tanhCoordinate x * (1 - tanhCoordinate x) : ℂ) * F2
-            + ((1 - I * ω) - ((-(I * ω) - s) + (-(I * ω) + s + 1) + 1) * tanhCoordinate x) * F1 (tanhCoordinate x)
+            + ((1 - I * ω) - ((-(I * ω) - s) + (-(I * ω) + s + 1) + 1) * tanhCoordinate x)
+              * F1 (tanhCoordinate x)
             - (-(I * ω) - s) * (-(I * ω) + s + 1) * F (tanhCoordinate x))) x := by
   have hu := hasDerivAt_tanhCoordinate x
   have h1 : HasDerivAt (fun x => I * ω * ((2 * tanhCoordinate x - 1 : ℝ) : ℂ))
@@ -191,7 +200,8 @@ theorem isLineMode_wave (hs : s * (s + 1) = -v) {F F1 F2 : ℝ → ℂ}
       fun x => coshPhase ω x * (I * ω * (2 * tanhCoordinate x - 1 : ℝ) * F (tanhCoordinate x)
         + (2 * tanhCoordinate x * (1 - tanhCoordinate x) : ℝ) * F1 (tanhCoordinate x)) := by
   refine ⟨fun x => hasDerivAt_wave ω (hF _ (tanhCoordinate_mem x)), fun x => ?_⟩
-  refine (hasDerivAt_wave_deriv hs (hF _ (tanhCoordinate_mem x)) (hF1 _ (tanhCoordinate_mem x))).congr_deriv ?_
+  refine (hasDerivAt_wave_deriv hs (hF _ (tanhCoordinate_mem x))
+    (hF1 _ (tanhCoordinate_mem x))).congr_deriv ?_
   rw [heq _ (tanhCoordinate_mem x), mul_zero, add_zero]
 
 /-- The series of Gauss gives a solution of the equation on the whole line. -/
@@ -200,7 +210,8 @@ theorem isLineMode_series (hs : s * (s + 1) = -v) {F : ℝ → ℂ}
     (heq : ∀ u ∈ Ioo (0 : ℝ) 1, (u * (1 - u) : ℂ) * deriv (deriv F) u
       + ((1 - I * ω) - ((-(I * ω) - s) + (-(I * ω) + s + 1) + 1) * u) * deriv F u
       - (-(I * ω) - s) * (-(I * ω) + s + 1) * F u = 0) :
-    ∃ χ', IsLineMode (fun x => v / Real.cosh x ^ 2) ω (fun x => coshPhase ω x * F (tanhCoordinate x)) χ' :=
+    ∃ χ', IsLineMode (fun x => v / Real.cosh x ^ 2) ω
+      (fun x => coshPhase ω x * F (tanhCoordinate x)) χ' :=
   ⟨_, isLineMode_wave hs (fun u hu => (hF u hu).differentiableAt.hasDerivAt)
     (fun u hu => (hF u hu).deriv.differentiableAt.hasDerivAt) heq⟩
 
@@ -223,7 +234,8 @@ theorem analyticAt_transform {g : ℝ → ℂ} (hg : AnalyticAt ℝ g 0) (ω : �
 
 /-- The identity that turns `cosh^{iω} x F(u)` into an expansion in `e^{-2x}`. -/
 theorem exp_mul_transform (ω : ℂ) (S : ℝ → ℂ) (x : ℝ) :
-    exp (I * ω * x) * (exp (I * ω * Real.log ((1 + Real.exp (-(2 * x))) / 2)) * S (tanhCoordinate x))
+    exp (I * ω * x)
+        * (exp (I * ω * Real.log ((1 + Real.exp (-(2 * x))) / 2)) * S (tanhCoordinate x))
       = coshPhase ω x * S (tanhCoordinate x) := by
   have h1 : 0 < 1 + Real.exp (-(2 * x)) := add_pos one_pos (Real.exp_pos _)
   have hc : Real.log (Real.cosh x) = x + Real.log ((1 + Real.exp (-(2 * x))) / 2) := by

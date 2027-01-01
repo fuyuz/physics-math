@@ -157,7 +157,8 @@ theorem hasDerivAt_gaussSeries (hc : ∀ k : ℕ, c + k ≠ 0) (hu : |u| < 1) :
     refine ((summable_norm_gaussCoeff (a + 1) (b + 1) (c + 1) hr0 hr1).mul_left
       ‖a * b / c‖).congr fun k => ?_
     rw [Nat.cast_add_one, gaussCoeff_shift hc, norm_mul, Nat.add_sub_cancel, mul_assoc]
-  have key := hasDerivAt_tsum_of_isPreconnected (g := fun k (y : ℝ) => gaussCoeff a b c k * (y : ℂ) ^ k)
+  have key := hasDerivAt_tsum_of_isPreconnected
+    (g := fun k (y : ℝ) => gaussCoeff a b c k * (y : ℂ) ^ k)
     (g' := fun k (y : ℝ) => (k : ℂ) * gaussCoeff a b c k * (y : ℂ) ^ (k - 1)) hs isOpen_Ioo
     (isPreconnected_Ioo (a := -r) (b := r)) (fun k y _ => ?_) (fun k y hy => ?_)
     (y₀ := u) (abs_lt.1 hur) (hasSum_gaussSeries a b c hu).summable (abs_lt.1 hur)
@@ -231,7 +232,8 @@ theorem gaussSeries_equation (hc : ∀ k : ℕ, c + k ≠ 0) (hu : |u| < 1) :
       exact ((hasDerivAt_gaussSeries hc1 hu).const_mul _).deriv
     rw [e]
     refine (((hasSum_gaussSeries _ _ _ hu).mul_left _).mul_left (a * b / c)).congr_fun fun k => ?_
-    have s1 : ((k : ℂ) + 2) * f (k + 2) = a * b / c * gaussCoeff (a + 1) (b + 1) (c + 1) (k + 1) := by
+    have s1 : ((k : ℂ) + 2) * f (k + 2)
+        = a * b / c * gaussCoeff (a + 1) (b + 1) (c + 1) (k + 1) := by
       have := gaussCoeff_shift (a := a) (b := b) hc (k + 1)
       rwa [Nat.cast_add_one, add_assoc, one_add_one_eq_two] at this
     have s2 := gaussCoeff_shift (a := a + 1) (b := b + 1) hc1 k

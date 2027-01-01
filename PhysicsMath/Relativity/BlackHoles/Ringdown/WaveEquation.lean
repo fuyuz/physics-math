@@ -121,7 +121,8 @@ private theorem flux_eq (hrs : 0 ≤ rs) (hy : y ∈ (schwarzschildMetric rs hrs
   have hinv : (schwarzschildMetric rs hrs).inverse y
       = Matrix.diagonal fun a => (schwarzschildDiagonal rs a y)⁻¹ :=
     ChartMetric.inverse_ofDiagonal hy
-  rw [sqrt_abs_det_schwarzschildMetric hrs hy, hinv, Finset.sum_eq_single a, Matrix.diagonal_apply_eq,
+  rw [sqrt_abs_det_schwarzschildMetric hrs hy, hinv, Finset.sum_eq_single a,
+    Matrix.diagonal_apply_eq,
     smul_smul]
   · intro b _ hb
     rw [Matrix.diagonal_apply_ne _ hb.symm, zero_smul]
@@ -304,7 +305,8 @@ theorem dAlembertian_schwarzschildWave (hrs : 0 < rs)
     exact partialDeriv_sub
       (sep (fun r => 1 - rs / r) ψ dψ hf.differentiableAt)
       (sep (fun r => r) (waveDx ψ) dψ2 differentiableAt_fun_id)
-  have D2 := comp 2 (fun r => -r⁻¹) Real.sin _ _ ψ (waveDt Y) dψ dY1 (hasDerivAt_inv h1).fun_neg hsin
+  have D2 := comp 2 (fun r => -r⁻¹) Real.sin _ _ ψ (waveDt Y) dψ dY1
+    (hasDerivAt_inv h1).fun_neg hsin
     (fun z hz => by
       have hz1 : (z 1 : ℂ) ≠ 0 := ofReal_ne_zero.2 (ne_zero_of_mem hrs.le hz).1
       have := sin_ne z hz

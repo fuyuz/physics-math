@@ -30,7 +30,7 @@ are not derived from Einstein's equation. Units with `c = 1`.
 
 ## Main results
 - `ringPotential_two_eq`, `ringZerilliPotential_eq`
-- `isScatteringWave_zerilli`, `isScatteringWave_reggeWheeler`, `scattering_parities`
+- `isLineScatteringWave_zerilli`, `isLineScatteringWave_reggeWheeler`, `scattering_parities`
 - `ringZerilliPotential_pos`, `eq_zero_of_memLp_zerilli`, `im_neg_of_outgoing_zerilli`
 
 ## Not covered
@@ -280,9 +280,9 @@ theorem im_neg_of_outgoing_zerilli (hrs : 0 < rs) (hl : 2 ≤ l)
 
 /-- **An axial scattering wave gives a polar one** with the same incoming and transmitted amplitude
 and the reflected amplitude multiplied by the phase `(k + iω)/(k - iω)`. -/
-theorem isScatteringWave_zerilli (hrs : 0 < rs) (hl : 2 ≤ l) {ω : ℝ} {A R T : ℂ}
-    (h : IsScatteringWave (ringPotential rs 2 l) ω χ χ' A R T) :
-    ∃ η η', IsScatteringWave (ringZerilliPotential rs l) ω η η' A
+theorem isLineScatteringWave_zerilli (hrs : 0 < rs) (hl : 2 ≤ l) {ω : ℝ} {A R T : ℂ}
+    (h : IsLineScatteringWave (ringPotential rs 2 l) ω χ χ' A R T) :
+    ∃ η η', IsLineScatteringWave (ringZerilliPotential rs l) ω η η' A
       (R * ((specialRate rs l + I * ω) / (specialRate rs l - I * ω))) T := by
   have hk : (specialRate rs l : ℂ) - I * ω ≠ 0 := fun e => by
     have := congrArg Complex.re e
@@ -297,9 +297,9 @@ theorem isScatteringWave_zerilli (hrs : 0 < rs) (hl : 2 ≤ l) {ω : ℝ} {A R T
   exact ⟨_, _, d⟩
 
 /-- **A polar scattering wave gives an axial one**, with the inverse phase. -/
-theorem isScatteringWave_reggeWheeler (hrs : 0 < rs) (hl : 2 ≤ l) {ω : ℝ} {A R T : ℂ}
-    (h : IsScatteringWave (ringZerilliPotential rs l) ω χ χ' A R T) :
-    ∃ η η', IsScatteringWave (ringPotential rs 2 l) ω η η' A
+theorem isLineScatteringWave_reggeWheeler (hrs : 0 < rs) (hl : 2 ≤ l) {ω : ℝ} {A R T : ℂ}
+    (h : IsLineScatteringWave (ringZerilliPotential rs l) ω χ χ' A R T) :
+    ∃ η η', IsLineScatteringWave (ringPotential rs 2 l) ω η η' A
       (R * ((specialRate rs l - I * ω) / (specialRate rs l + I * ω))) T := by
   have hk : -(specialRate rs l : ℂ) - I * ω ≠ 0 := fun e => by
     have := congrArg Complex.re e
@@ -332,11 +332,11 @@ theorem isScatteringWave_reggeWheeler (hrs : 0 < rs) (hl : 2 ≤ l) {ω : ℝ} {
 transmission coefficient and reflection coefficients of the same size. -/
 theorem scattering_parities (hrs : 0 < rs) (hl : 2 ≤ l) {ω : ℝ} (hω : ω ≠ 0)
     {η η' : ℝ → ℂ} {A R T R' T' : ℂ}
-    (axial : IsScatteringWave (ringPotential rs 2 l) ω χ χ' A R T)
-    (polar : IsScatteringWave (ringZerilliPotential rs l) ω η η' A R' T') :
+    (axial : IsLineScatteringWave (ringPotential rs 2 l) ω χ χ' A R T)
+    (polar : IsLineScatteringWave (ringZerilliPotential rs l) ω η η' A R' T') :
     R' = R * ((specialRate rs l + I * ω) / (specialRate rs l - I * ω)) ∧ T' = T
       ∧ ‖R'‖ = ‖R‖ := by
-  obtain ⟨ζ, ζ', h⟩ := isScatteringWave_zerilli hrs hl axial
+  obtain ⟨ζ, ζ', h⟩ := isLineScatteringWave_zerilli hrs hl axial
   obtain ⟨hR, hT⟩ := polar.unique h hω
   refine ⟨hR, hT, ?_⟩
   have e : (specialRate rs l : ℂ) + I * ω = conj (specialRate rs l - I * ω : ℂ) := by

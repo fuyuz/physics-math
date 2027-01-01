@@ -1,6 +1,7 @@
 module
 
 public import PhysicsMath.Mathematics.LineModes
+public import PhysicsMath.Mathematics.PotentialWaveBounds
 public import PhysicsMath.Relativity.BlackHoles.Ringdown.Potentials
 
 /-!

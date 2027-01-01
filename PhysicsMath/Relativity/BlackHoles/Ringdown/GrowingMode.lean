@@ -128,7 +128,8 @@ theorem integrable_growing_sq {α s : ℝ} (hα : 0 < α) (hs : 0 < s) :
     ring
   have left : IntegrableOn (fun x => (Real.cosh (α * x) ^ (-s)) ^ 2) (Iic 0) := by
     have h := IntegrableOn.comp_neg_Iic (c := (0 : ℝ))
-      (f := fun x => (Real.cosh (α * x) ^ (-s)) ^ 2) (by rw [neg_zero]; exact (integrableOn_Ici_iff_integrableOn_Ioi).2 right)
+      (f := fun x => (Real.cosh (α * x) ^ (-s)) ^ 2)
+      (by rw [neg_zero]; exact (integrableOn_Ici_iff_integrableOn_Ioi).2 right)
     simpa only [mul_neg, Real.cosh_neg] using h
   rw [← integrableOn_univ, ← Iic_union_Ioi (a := (0 : ℝ))]
   exact left.union right

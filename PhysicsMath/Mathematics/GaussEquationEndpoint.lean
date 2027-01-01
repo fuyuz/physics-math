@@ -109,7 +109,8 @@ private theorem gaussSeries_binomial (w : ℂ) (hu : |u| < 1) :
     field_simp
     linear_combination cexp (w * Real.log (1 - v)) * key
   have const := (isOpen_Ioo (a := (-1 : ℝ)) (b := 1)).is_const_of_deriv_eq_zero isPreconnected_Ioo
-    (fun v hv => (near v hv).differentiableAt.differentiableWithinAt) (fun v hv => (near v hv).deriv)
+    (fun v hv => (near v hv).differentiableAt.differentiableWithinAt)
+    (fun v hv => (near v hv).deriv)
     (x := u) (y := 0) (abs_lt.1 hu) ⟨neg_one_lt_zero, one_pos⟩
   rw [gaussSeries_zero, sub_zero, Real.log_one, ofReal_zero, mul_zero, exp_zero, mul_one] at const
   rw [neg_mul, exp_neg]

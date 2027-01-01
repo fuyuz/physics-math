@@ -128,7 +128,8 @@ private theorem exists_eq_neg_of_mode (hs : s * (s + 1) = -v) (hs0 : ∀ m : ℤ
       have := (hasDerivAt_tanhCoordinate x).continuousAt.tendsto
       rw [eu] at this
       exact this.eventually hua.eventually_analyticAt
-    have d1 : χ' =ᶠ[𝓝 x] fun y => coshPhase ω y * (I * ω * (2 * tanhCoordinate y - 1 : ℝ) * G (tanhCoordinate y)
+    have d1 : χ' =ᶠ[𝓝 x] fun y => coshPhase ω y
+        * (I * ω * (2 * tanhCoordinate y - 1 : ℝ) * G (tanhCoordinate y)
         + (2 * tanhCoordinate y * (1 - tanhCoordinate y) : ℝ) * deriv G (tanhCoordinate y)) := by
       filter_upwards [near.eventually_nhds] with y hy
       have e : χ =ᶠ[𝓝 y] fun z => coshPhase ω z * G (tanhCoordinate z) := by
@@ -193,7 +194,8 @@ private theorem exists_eq_neg_of_mode (hs : s * (s + 1) = -v) (hs0 : ∀ m : ℤ
   obtain ⟨η', hη⟩ := isLineMode_series (ω := ω) hs hSa hSeq
   rw [← poschlTellerPotential_one] at hη
   have match0 : ∀ᶠ x in atBot, χ x = coshPhase ω x * (G 0 * S (tanhCoordinate x)) := by
-    filter_upwards [left, (tendsto_tanhCoordinate_atBot.mono_right nhdsWithin_le_nhds).eventually hGS]
+    filter_upwards [left,
+      (tendsto_tanhCoordinate_atBot.mono_right nhdsWithin_le_nhds).eventually hGS]
       with x h1 h2
     rw [h1, h2]
   obtain ⟨X, hX⟩ := eventually_atBot.1 match0
@@ -272,7 +274,8 @@ noncomputable def poschlTellerMode (α : ℝ) (s ω : ℂ) (x : ℝ) : ℂ :=
 private theorem isQuasinormalMode_one (hs : s * (s + 1) = -v) (hs0 : ∀ m : ℤ, s ≠ m) {n : ℕ}
     (hn : -(I * ω) - s = -n ∨ -(I * ω) + s + 1 = -n) :
     ∃ χ', IsQuasinormalMode (poschlTellerPotential 1 v) 1 ω
-      (fun x => coshPhase ω x * gaussSeries (-(I * ω) - s) (-(I * ω) + s + 1) (1 - I * ω) (tanhCoordinate x)) χ' := by
+      (fun x => coshPhase ω x * gaussSeries (-(I * ω) - s) (-(I * ω) + s + 1) (1 - I * ω)
+        (tanhCoordinate x)) χ' := by
   set a := -(I * ω) - s with ha
   set b := -(I * ω) + s + 1 with hb
   set c := 1 - I * ω with hc
