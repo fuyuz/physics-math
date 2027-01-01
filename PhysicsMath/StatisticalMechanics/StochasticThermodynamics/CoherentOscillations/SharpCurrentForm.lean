@@ -16,8 +16,8 @@ as for uniform rates with the same current `J` and the same affinity `A`:
 It is enough that `λ_R tan θ ≤ λ_I tanh (|A| / 2N)`, which is a weaker condition. For uniform rates
 there is equality (`SharpUniformRing.lean`), so the bound is the best one in terms of `N`, `W`, `J`
 and `A`. For three states it holds without a condition (`RateMeans.lean`), but not for four
-(`SharpFormWeakDriving.lean`). Weaker bounds without a condition are `λ_R ≥ (27/2N) J coth (A / 2N)`
-(`UnconditionalBound.lean`) and `λ_R ≥ 2N sin² (π/N) J coth (A / 4)` (`SharpFormEveryMode.lean`).
+(`SharpFormWeakDriving.lean`). The best bound without a condition is the smallest of the numbers
+`2k sin² (π/k) J coth (A / 2k)` with `3 ≤ k ≤ N` (`SharpBoundEveryRing.lean`).
 
 The form `σ ≥ (2πWJ)² / λ_R` of `CurrentForm.lean` follows, now with the weaker condition. That
 form does not contain the number of states; Kolchinsky (2026) states it with a proof for weak noise

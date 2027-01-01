@@ -31,9 +31,9 @@ discriminant of the ring: `∏ (1 + λ/μ j) = 1`, `∑ arg (1 + λ/μ j) = 2π 
 numbers `1/μ j` are the mean waiting times (`OneWayCycle.lean`), and an inequality for a single
 number solves it (`Mathematics/ProductOnRay.lean`).
 
-Not covered: the best bound for given `N`, `A` and `J`. For weak driving the bound with `27` in
-`UnconditionalBound.lean` is better than those of this file. A numerical search suggests that
-`λ_R ≥ 2k sin² (π/k) J coth (A / 2k)` for some `k` with `3 ≤ k ≤ N`; this is not proved here.
+For weak driving the bound with `27` in `UnconditionalBound.lean` is better than those of this file.
+The best bound for given `N`, `A` and `J` is `λ_R ≥ 2k sin² (π/k) J coth (A / 2k)` for some `k` with
+`3 ≤ k ≤ N` (`SharpBoundEveryRing.lean`). It does not contain the number of turns.
 
 ## Physical assumptions
 The system is a Markov jump process on a single cycle with arbitrary positive rates, in its
