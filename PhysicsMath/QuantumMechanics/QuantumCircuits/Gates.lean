@@ -170,6 +170,12 @@ theorem trace_heisenberg (gs : List (Gate Λ α)) (a : SiteOp Λ α) :
   rw [heisenberg_eq, Matrix.trace_mul_cycle,
     Unitary.mul_star_self_of_mem (circuitOp_mem_unitary gs), one_mul]
 
+/-- A multiple of the identity does not evolve. -/
+theorem heisenberg_smul_one (gs : List (Gate Λ α)) (c : ℂ) :
+    heisenberg gs (c • 1 : SiteOp Λ α) = c • 1 := by
+  rw [heisenberg_eq, Matrix.mul_smul, Matrix.mul_one, Matrix.smul_mul,
+    Unitary.star_mul_self_of_mem (circuitOp_mem_unitary gs)]
+
 /-! ### The light cone -/
 
 /-- A gate away from the support of an operator leaves the operator unchanged. -/
