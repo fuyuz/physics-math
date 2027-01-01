@@ -1190,6 +1190,7 @@ public import PhysicsMath.Mathematics.ComplexPlaneWaves
 public import PhysicsMath.Mathematics.ComplexRadialIntegrals
 public import PhysicsMath.Mathematics.ComplexSecondOrderUnique
 public import PhysicsMath.Mathematics.ComplexSphereMoments
+public import PhysicsMath.Mathematics.ComplexTriangle
 public import PhysicsMath.Mathematics.ComplexificationRank
 public import PhysicsMath.Mathematics.ConcaveLines
 public import PhysicsMath.Mathematics.ConcavePositive
@@ -2191,6 +2192,12 @@ public import PhysicsMath.ParticlePhysics.BaryonNumber.CurrentAnomaly
 public import PhysicsMath.ParticlePhysics.BaryonNumber.GrandUnification
 public import PhysicsMath.ParticlePhysics.BaryonNumber.HeavyBosons
 public import PhysicsMath.ParticlePhysics.BaryonNumber.Operators
+public import PhysicsMath.ParticlePhysics.CPViolatingDecays.AmplitudeTriangles
+public import PhysicsMath.ParticlePhysics.CPViolatingDecays.DirectViolation
+public import PhysicsMath.ParticlePhysics.CPViolatingDecays.MixingInduced
+public import PhysicsMath.ParticlePhysics.CPViolatingDecays.Realization
+public import PhysicsMath.ParticlePhysics.CPViolatingDecays.TotalRates
+public import PhysicsMath.ParticlePhysics.CPViolatingDecays.UnitarityTriangle
 public import PhysicsMath.ParticlePhysics.ChiralSymmetry.AxialCurrent
 public import PhysicsMath.ParticlePhysics.ChiralSymmetry.ChiralGroup
 public import PhysicsMath.ParticlePhysics.ChiralSymmetry.LightMesons
@@ -2319,6 +2326,9 @@ public import PhysicsMath.ParticlePhysics.Jets.ThrustDistribution
 public import PhysicsMath.ParticlePhysics.LatticeFermions.Doubling
 public import PhysicsMath.ParticlePhysics.LatticeFermions.GinspargWilson
 public import PhysicsMath.ParticlePhysics.LatticeFermions.Wilson
+public import PhysicsMath.ParticlePhysics.Leptogenesis.Asymmetry
+public import PhysicsMath.ParticlePhysics.Leptogenesis.MassBound
+public import PhysicsMath.ParticlePhysics.Leptogenesis.RateEquations
 public import PhysicsMath.ParticlePhysics.LightByLight.Amplitude
 public import PhysicsMath.ParticlePhysics.LightByLight.CentreOfMomentum
 public import PhysicsMath.ParticlePhysics.LightByLight.CrossSection
