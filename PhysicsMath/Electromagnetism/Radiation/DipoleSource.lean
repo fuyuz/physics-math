@@ -224,12 +224,6 @@ theorem tendsto_integral_mul_partialDeriv_normed (hφ : Tendsto (fun n => (φ n)
   rw [h2, neg_inj] at h1
   exact h1.symm
 
-/-- The derivative of `F(t, y)` with respect to `y` at fixed time. -/
-theorem partialDeriv_slice {F : FourVector → ℝ} {t : ℝ} {z : ℝ³}
-    (hF : DifferentiableAt ℝ F (Fin.cons t z)) (i : Fin 3) :
-    partialDeriv i (fun w : ℝ³ => F (Fin.cons t w)) z = partialDeriv i.succ F (Fin.cons t z) :=
-  partialDeriv_comp_cons hF i
-
 /-- **The point dipole is the limit of smooth sources**: at every event off the origin the retarded
 potential of the polarization `p(t) χ(y)` tends to the dipole potential as the support of `χ`
 shrinks to the origin. -/
@@ -331,7 +325,7 @@ theorem tendsto_retardedSolution_dipoleCurrent (hp : ContDiff ℝ 1 p)
       have hd : DifferentiableAt ℝ (dipoleWave p i) (Fin.cons (x 0) y) := by
         rw [hxy]
         exact (contDiffAt_dipoleWave hp i hx).differentiableAt one_ne_zero
-      rw [hw, partialDeriv_slice hd, hxy]
+      rw [hw, partialDeriv_comp_cons hd, hxy]
     rw [e2]
     exact hlim.congr fun n => (e1 n).symm
   exact tendsto_pi_nhds.2 fun μ => Fin.cases htime hspace μ
