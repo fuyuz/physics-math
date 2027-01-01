@@ -9,7 +9,8 @@ A conducting ring with a slit is a loop with an inductance `L`, a capacitance `C
 a resistance `R`. A magnetic field `H ∝ e^{-iωt}` along its axis induces a current, and `N` such
 rings per volume have a magnetization. The result is the permeability
 `μ(ω) = 1 + Fω²/(ω₀² - ω² - iΓω)` with `F = N(πr²)²/L`, `ω₀² = 1/(LC)` and `Γ = R/L`, although
-no part of the material is magnetic. Without losses `μ < 0` for `ω₀ < ω < ω₀/√(1-F)`.
+no part of the material is magnetic. Without losses, and for
+`0 < F < 1`, `μ < 0` for `ω₀ < ω < ω₀/√(1-F)`.
 
 Heaviside–Lorentz units with `c = 1`.
 
