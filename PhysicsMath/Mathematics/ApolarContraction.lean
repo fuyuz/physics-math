@@ -27,6 +27,13 @@ physical assumption is used.
 - `fischerPairing_prod_ne_zero`: **Grace's theorem** for the half-plane
 - `trace_mul_ne_zero_of_halfForm`: maps of the closed into the open half-plane have a trace
 - `diagonalPairing_prod_ne_zero`: **the contraction does not vanish**
+
+## References
+- J. H. Grace, *The zeros of a polynomial*, Proc. Cambridge Philos. Soc. **11**, 352 (1902)
+- I. D'Ambrosio, *Partition function zeros of ferromagnetic classical rotors with any number of
+  components are purely imaginary*, preprint (December 2026, version 2), Section 7 (the
+  contraction, and a theorem of this kind for spheres of every dimension),
+  https://hexagonmath.org/abs/2612.05780v2
 -/
 
 @[expose] public section

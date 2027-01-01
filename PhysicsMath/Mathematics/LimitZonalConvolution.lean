@@ -19,12 +19,19 @@ is `W(a·b)` with a function `W` of the same class. So `W` has no complex zero o
   `N = 2` and `N = 3`
 
 ## Not covered
-- Whether the class is closed under the convolution for `N ≥ 4`. For `N = 4` this is Conjecture
-  4.11 of Tomar, for polynomials.
+- That the class is closed under the convolution for `N ≥ 4`. This is claimed for entire functions
+  and every `N ≥ 2` by Damböck, as a consequence of a theorem of D'Ambrosio.
 
 ## References
 - T. S. Tomar, *Positive correlation of bond energies in the O(3) and O(4) models*, preprint
-  (November 2026, version 5), https://www.alphaxiv.org/abs/2612.bond-energy-correlation-o3-o4
+  (November 2026, version 5), Lemma 4.6 (`N = 2`) and Conjecture 4.11
+  (`N = 4`), https://www.alphaxiv.org/abs/2612.bond-energy-correlation-o3-o4
+- I. D'Ambrosio, *Partition function zeros of ferromagnetic classical rotors with any number of
+  components are purely imaginary*, preprint (December 2026, version 2), Theorem 4.1,
+  https://hexagonmath.org/abs/2612.05780v2
+- J. Damböck, *Series closure for all entire inputs via the sphere contraction theorem, in every
+  dimension at least two*, public note (December 2026),
+  https://github.com/OpenRSI-Foundation/physics-commons/issues/10434
 -/
 
 @[expose] public section

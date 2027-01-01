@@ -29,6 +29,28 @@ namespace PhysicsMath.Mathematics
 
 variable {N : ℕ}
 
+/-- Every number of `[-1, 1]` is the scalar product of two unit vectors. -/
+theorem exists_unit_inner_eq (hN : 2 ≤ N) {t : ℝ} (ht : t ∈ Set.Icc (-1 : ℝ) 1) :
+    ∃ a c : EuclideanSpace ℝ (Fin N), ‖a‖ = 1 ∧ ‖c‖ = 1 ∧ ⟪a, c⟫_ℝ = t := by
+  have h1 : 0 ≤ 1 - t ^ 2 := by nlinarith [ht.1, ht.2]
+  let i : Fin N := ⟨0, by omega⟩
+  let j : Fin N := ⟨1, by omega⟩
+  have hij : i ≠ j := by simp [i, j, Fin.ext_iff]
+  have hi : ⟪EuclideanSpace.single i (1 : ℝ), EuclideanSpace.single i (1 : ℝ)⟫_ℝ = 1 := by simp
+  have hj : ⟪EuclideanSpace.single j (1 : ℝ), EuclideanSpace.single j (1 : ℝ)⟫_ℝ = 1 := by simp
+  have h0 : ⟪EuclideanSpace.single i (1 : ℝ), EuclideanSpace.single j (1 : ℝ)⟫_ℝ = 0 :=
+    EuclideanSpace.orthonormal_single.2 hij
+  have h0' : ⟪EuclideanSpace.single j (1 : ℝ), EuclideanSpace.single i (1 : ℝ)⟫_ℝ = 0 := by
+    rw [real_inner_comm, h0]
+  refine ⟨EuclideanSpace.single i 1,
+    t • EuclideanSpace.single i 1 + √(1 - t ^ 2) • EuclideanSpace.single j 1, by simp, ?_, ?_⟩
+  · rw [← pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero, ← real_inner_self_eq_norm_sq,
+      inner_add_left, inner_add_right, inner_add_right]
+    simp only [real_inner_smul_left, real_inner_smul_right, hi, hj, h0, h0']
+    linear_combination Real.mul_self_sqrt h1
+  · rw [inner_add_right, real_inner_smul_right, real_inner_smul_right, hi, h0]
+    ring
+
 /-- A continuous function is integrable over the unit sphere. -/
 theorem integrable_unitSphereMeasure_of_continuous {G : Type*} [NormedAddCommGroup G]
     {F : EuclideanSpace ℝ (Fin N) → G} (hF : Continuous F) :

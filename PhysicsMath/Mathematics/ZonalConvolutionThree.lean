@@ -22,6 +22,23 @@ assumption is used.
 - `aeval_zonalConv_one_ne_zero`: `∏ (X + x) ⋆ ∏ (X + y)` has no zero outside `(-∞, -1]`
 - `ZerosLeNegOne.zonalConv_one`: **if all zeros of `f` and `g` are real and at most `-1`, then the
   same holds for `f ⋆ g` on the sphere of `ℝ³`**
+
+## Not covered
+- The spheres of `ℝᴺ` with `N ≥ 4`. A theorem of D'Ambrosio on means over spheres of every
+  dimension is claimed to give the same statement for all `N ≥ 2` (Damböck), which contains
+  Conjecture 4.11 of Tomar for `N = 4`. Here `N = 3` has a proof by Grace's classical theorem.
+
+## References
+- T. S. Tomar, *Positive correlation of bond energies in the O(3) and O(4) models*, preprint
+  (November 2026, version 5), Conjecture 4.11,
+  https://www.alphaxiv.org/abs/2612.bond-energy-correlation-o3-o4
+- I. D'Ambrosio, *Partition function zeros of ferromagnetic classical rotors with any number of
+  components are purely imaginary*, preprint (December 2026, version 2), Theorem 4.1,
+  https://hexagonmath.org/abs/2612.05780v2
+- J. Damböck, *Series closure for all entire inputs via the sphere contraction theorem, in every
+  dimension at least two*, public note (December 2026),
+  https://github.com/OpenRSI-Foundation/physics-commons/issues/10434
+- J. H. Grace, *The zeros of a polynomial*, Proc. Cambridge Philos. Soc. **11**, 352 (1902)
 -/
 
 @[expose] public section
@@ -279,11 +296,7 @@ private theorem diagonalPairing_pow_mul_pow {p q t : ℂ} (hpq : p * q = 1)
     have h4 : ![1, q] ⬝ᵥ ![1, p] = (2 : ℂ) := by rw [dotProduct_comm, h3]
     have h5 : ((m + n + 1)! : ℂ) ≠ 0 := by exact_mod_cast (m + n + 1).factorial_ne_zero
     have h6 : (k ! : ℂ) ≠ 0 := by exact_mod_cast k.factorial_ne_zero
-    have h7 : risingFactorial (2 * 1) (m + n) = (m + n + 1)! := by
-      have h := risingFactorial_succ' 1 (m + n)
-      rw [risingFactorial_one, one_mul] at h
-      rw [show (2 * 1 : ℝ) = 1 + 1 by norm_num, h]
-    rw [h3, h4, zonalCoeff, h7]
+    rw [h3, h4, zonalCoeff, mul_one, risingFactorial_two]
     simp only [risingFactorial_one, map_mul, map_pow, map_add, map_one, aeval_X, aeval_C,
       Complex.coe_algebraMap]
     push_cast

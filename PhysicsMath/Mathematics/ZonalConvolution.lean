@@ -64,6 +64,11 @@ theorem risingFactorial_pos {δ : ℝ} (hδ : 0 < δ) (k : ℕ) : 0 < risingFact
 theorem risingFactorial_one (k : ℕ) : risingFactorial 1 k = k ! := by
   rw [risingFactorial, ascPochhammer_eval_one]
 
+theorem risingFactorial_two (k : ℕ) : risingFactorial 2 k = (k + 1)! := by
+  have h := risingFactorial_succ' 1 k
+  rw [risingFactorial_one, one_mul, one_add_one_eq_two] at h
+  exact h.symm
+
 /-- The coefficient of `(1+t)ᵏ` in `(1+t)ᵐ ⋆ (1+t)ⁿ`. -/
 noncomputable def zonalCoeff (δ : ℝ) (m n k : ℕ) : ℝ :=
   risingFactorial δ m * risingFactorial δ n / risingFactorial (2 * δ) (m + n)

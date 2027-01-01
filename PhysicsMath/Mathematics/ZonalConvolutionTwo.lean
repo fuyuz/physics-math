@@ -22,10 +22,19 @@ assumption is used.
 - `ZerosLeNegOne.zonalConv_half`: **the convolution on the circle preserves the polynomials with
   real zeros at most `-1`**
 
+## Not covered
+- The spheres of `ℝᴺ` with `N ≥ 4`; see `ZonalConvolutionThree.lean`.
+
 ## References
 - T. S. Tomar, *Positive correlation of bond energies in the O(3) and O(4) models*, preprint
   (November 2026, version 5), Lemma 4.6, with a proof by Malo's theorem,
   https://www.alphaxiv.org/abs/2612.bond-energy-correlation-o3-o4
+- I. D'Ambrosio, *Partition function zeros of ferromagnetic classical rotors with any number of
+  components are purely imaginary*, preprint (December 2026, version 2), Theorem 4.1,
+  https://hexagonmath.org/abs/2612.05780v2
+- J. Damböck, *Series closure for all entire inputs via the sphere contraction theorem, in every
+  dimension at least two*, public note (December 2026),
+  https://github.com/OpenRSI-Foundation/physics-commons/issues/10434
 -/
 
 @[expose] public section
