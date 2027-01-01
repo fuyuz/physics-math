@@ -1677,6 +1677,7 @@ public import PhysicsMath.Mathematics.PseudoRiemannian.Variation.Perturbation
 public import PhysicsMath.Mathematics.PurityBootstrap
 public import PhysicsMath.Mathematics.PurityGap
 public import PhysicsMath.Mathematics.QuadraticGrowth
+public import PhysicsMath.Mathematics.QuadraticLowerBound
 public import PhysicsMath.Mathematics.QuadraticMeasures
 public import PhysicsMath.Mathematics.QuadraticRoots
 public import PhysicsMath.Mathematics.QuarticRoot
@@ -2541,6 +2542,7 @@ public import PhysicsMath.QuantumMechanics.ManyBody.FiniteSizeCriterion.WeaklyCo
 public import PhysicsMath.QuantumMechanics.ManyBody.Interaction
 public import PhysicsMath.QuantumMechanics.ManyBody.LiebRobinson
 public import PhysicsMath.QuantumMechanics.ManyBody.LocalApproximation
+public import PhysicsMath.QuantumMechanics.ManyBody.ReducedState
 public import PhysicsMath.QuantumMechanics.ManyBody.SpectralGap.CorrelationBound
 public import PhysicsMath.QuantumMechanics.ManyBody.SpectralGap.Examples.Dimers
 public import PhysicsMath.QuantumMechanics.ManyBody.SpectralGap.Examples.IsingDegenerate
@@ -2558,7 +2560,6 @@ public import PhysicsMath.QuantumMechanics.ManyBodyLocalization.LocalSpins.Entan
 public import PhysicsMath.QuantumMechanics.ManyBodyLocalization.LocalSpins.LightCone
 public import PhysicsMath.QuantumMechanics.ManyBodyLocalization.LocalSpins.Saturation
 public import PhysicsMath.QuantumMechanics.ManyBodyLocalization.LocalSpins.TwoSpins
-public import PhysicsMath.QuantumMechanics.ManyBodyLocalization.ReducedState
 public import PhysicsMath.QuantumMechanics.ManyElectrons.Basic
 public import PhysicsMath.QuantumMechanics.ManyElectrons.DensityFunctionals
 public import PhysicsMath.QuantumMechanics.ManyElectrons.Exchange
@@ -3007,6 +3008,7 @@ public import PhysicsMath.StatisticalMechanics.BrownianMotion.Solution
 public import PhysicsMath.StatisticalMechanics.Canonical.Basic
 public import PhysicsMath.StatisticalMechanics.Canonical.Composite
 public import PhysicsMath.StatisticalMechanics.Canonical.Distribution
+public import PhysicsMath.StatisticalMechanics.Canonical.EntropyTail
 public import PhysicsMath.StatisticalMechanics.Canonical.Equilibrium
 public import PhysicsMath.StatisticalMechanics.Canonical.Examples.TwoLevel
 public import PhysicsMath.StatisticalMechanics.Canonical.Fluctuation
@@ -3054,7 +3056,6 @@ public import PhysicsMath.StatisticalMechanics.ElectronTransfer.OscillatorBath
 public import PhysicsMath.StatisticalMechanics.ElectronTransfer.TwoStates
 public import PhysicsMath.StatisticalMechanics.EnzymeKinetics.Absorption
 public import PhysicsMath.StatisticalMechanics.EnzymeKinetics.BergPurcell
-public import PhysicsMath.StatisticalMechanics.EnzymeKinetics.ConservedExistence
 public import PhysicsMath.StatisticalMechanics.EnzymeKinetics.CooperativeBinding
 public import PhysicsMath.StatisticalMechanics.EnzymeKinetics.MassAction
 public import PhysicsMath.StatisticalMechanics.EnzymeKinetics.MichaelisMenten
@@ -3465,6 +3466,7 @@ public import PhysicsMath.StatisticalMechanics.SelfOrganization.PhaseTurbulence.
 public import PhysicsMath.StatisticalMechanics.SelfOrganization.PhaseTurbulence.OddBounded
 public import PhysicsMath.StatisticalMechanics.SelfOrganization.ReactionNetworks.Brusselator
 public import PhysicsMath.StatisticalMechanics.SelfOrganization.ReactionNetworks.ComplexBalance
+public import PhysicsMath.StatisticalMechanics.SelfOrganization.ReactionNetworks.ConservedExistence
 public import PhysicsMath.StatisticalMechanics.SelfOrganization.ReactionNetworks.Examples.Isomerization
 public import PhysicsMath.StatisticalMechanics.SelfOrganization.ReactionNetworks.Existence
 public import PhysicsMath.StatisticalMechanics.SelfOrganization.ReactionNetworks.Hopf
@@ -3496,6 +3498,7 @@ public import PhysicsMath.StatisticalMechanics.StochasticResonance.TwoState
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.ConditionedEquilibrium
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.Covariance
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.CurrentMoments
+public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.DetailedBalance
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.EntropyProduction
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.Examples.Ring
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.Examples.TwoForces
