@@ -1,6 +1,6 @@
 module
 
-public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
+public import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
 public import PhysicsMath.CondensedMatter.FermiLiquids.DispersionRelations
 
 /-!
@@ -71,141 +71,36 @@ theorem exists_mode_iff_of_one_lt (hF : 1 + F₁ / 3 ≠ 0) (hs : 1 < s) {a : Sp
 
 /-! ### Longitudinal waves -/
 
-/-- `∫ x²(F₀ + g x²)/(r - x²)` is `(F₀ + g r) I₁ - g/3`. -/
-private theorem combination_eq (hr : 1 < r) :
-    (F₀ + g * r) * resonance 1 r = F₀ * resonance 1 r + g * resonance 2 r + g / 3 := by
-  have h := mul_resonance hr 1
-  norm_num at h
-  linear_combination g * h
-
-private theorem integral_combination (hr : 1 < r) :
-    ∫ x in (0 : ℝ)..1, (F₀ * (x ^ (2 * 1) / (r - x ^ 2)) + g * (x ^ (2 * 2) / (r - x ^ 2)))
-      = F₀ * resonance 1 r + g * resonance 2 r := by
-  rw [intervalIntegral.integral_add ((intervalIntegrable_resonance hr 1).const_mul _)
-    ((intervalIntegrable_resonance hr 2).const_mul _), intervalIntegral.integral_const_mul,
-    intervalIntegral.integral_const_mul, resonance, resonance]
+/-- The longitudinal relation says that `1/I₁(r) - g r` takes the value `F₀`. -/
+private theorem inv_resonance_sub_of_relation (h : (F₀ + g * r) * resonance 1 r = 1) :
+    (resonance 1 r)⁻¹ - g * r = F₀ := by
+  rw [← eq_inv_of_mul_eq_one_left h, add_sub_cancel_right]
 
 /-- A root of the longitudinal relation exists only if `F₀ + g > 0`. -/
 private theorem pos_of_relation (hg : g < 3) (hr : 1 < r)
     (h : (F₀ + g * r) * resonance 1 r = 1) : 0 < F₀ + g := by
-  by_contra hcon
-  push Not at hcon
-  have hR := resonance_pos hr 1
-  rcases le_or_gt g 0 with hg0 | hg0
-  · have h1 : F₀ + g * r ≤ 0 := by nlinarith
-    nlinarith [mul_nonpos_of_nonpos_of_nonneg h1 hR.le]
-  · have h1 : F₀ * resonance 1 r + g * resonance 2 r ≤ 0 := by
-      rw [← integral_combination hr]
-      have h2 := intervalIntegral.integral_mono_on zero_le_one
-        (((intervalIntegrable_resonance hr 1).const_mul F₀).add
-          ((intervalIntegrable_resonance hr 2).const_mul g))
-        (intervalIntegrable_const (μ := volume) (c := (0 : ℝ))) fun x hx => by
-          have hx2 : x ^ 2 ≤ 1 := pow_le_one₀ hx.1 hx.2
-          have e : F₀ * (x ^ (2 * 1) / (r - x ^ 2)) + g * (x ^ (2 * 2) / (r - x ^ 2))
-              = x ^ 2 * (F₀ + g * x ^ 2) / (r - x ^ 2) := by ring
-          rw [e]
-          refine div_nonpos_of_nonpos_of_nonneg
-            (mul_nonpos_of_nonneg_of_nonpos (sq_nonneg x) ?_) (by linarith)
-          nlinarith [mul_le_mul_of_nonneg_left hx2 hg0.le]
-      simpa using h2
-    rw [combination_eq hr] at h
-    linarith
+  have hmono := strictMonoOn_inv_resonance_one_sub hg
+  -- at the edge of the cut the function tends to `-g`
+  have hlim : Tendsto (fun r => (resonance 1 r)⁻¹ - g * r) (𝓝[>] 1) (𝓝 (-g)) := by
+    have h1 : Tendsto (fun r : ℝ => g * r) (𝓝[>] 1) (𝓝 g) := by
+      have hc : Continuous fun r : ℝ => g * r := by fun_prop
+      simpa using (hc.tendsto 1).mono_left nhdsWithin_le_nhds
+    simpa using (tendsto_inv_atTop_zero.comp tendsto_resonance_one_nhdsGT).sub h1
+  have hs : 1 < (1 + r) / 2 := by linarith
+  have hle : -g ≤ (resonance 1 ((1 + r) / 2))⁻¹ - g * ((1 + r) / 2) := by
+    refine le_of_tendsto hlim ?_
+    filter_upwards [Ioo_mem_nhdsGT hs] with t ht
+    exact (hmono ht.1 hs ht.2).le
+  have hlt := hmono hs hr (by linarith)
+  dsimp only at hlt
+  rw [inv_resonance_sub_of_relation h] at hlt
+  linarith
 
 /-- The longitudinal relation has at most one root above the cut. -/
 private theorem relation_unique (hg : g < 3) {p q : ℝ} (hp : 1 < p) (hq : 1 < q)
-    (h₁ : (F₀ + g * p) * resonance 1 p = 1) (h₂ : (F₀ + g * q) * resonance 1 q = 1) : p = q := by
-  wlog hpq : p ≤ q generalizing p q
-  · exact (this hq hp h₂ h₁ (le_of_not_ge hpq)).symm
-  rcases hpq.lt_or_eq with hlt | h
-  swap
-  · exact h
-  exfalso
-  have hA := pos_of_relation hg hp h₁
-  have hp' : F₀ * resonance 1 p + g * resonance 2 p = 1 - g / 3 := by
-    rw [combination_eq hp] at h₁
-    linarith
-  have hq' : F₀ * resonance 1 q + g * resonance 2 q = 1 - g / 3 := by
-    rw [combination_eq hq] at h₂
-    linarith
-  have den : ∀ {r : ℝ}, 1 < r → ∀ x ∈ Icc (0 : ℝ) 1, 0 < r - x ^ 2 := fun hr x hx => by
-    have : x ^ 2 ≤ 1 := pow_le_one₀ hx.1 hx.2
-    linarith
-  set h : ℝ → ℝ → ℝ := fun r x => F₀ * (x ^ (2 * 1) / (r - x ^ 2))
-    + g * (x ^ (2 * 2) / (r - x ^ 2)) with hh
-  have he : ∀ r x, h r x = x ^ 2 * (F₀ + g * x ^ 2) / (r - x ^ 2) := fun r x => by
-    rw [hh]
-    ring
-  have hc : ∀ r, 1 < r → ContinuousOn (h r) (Icc 0 1) := fun r hr =>
-    (continuousOn_const.mul (continuousOn_resonance_real hr 1)).add
-      (continuousOn_const.mul (continuousOn_resonance_real hr 2))
-  have hi : ∀ r, 1 < r → IntervalIntegrable (h r) volume 0 1 := fun r hr =>
-    (hc r hr).intervalIntegrable_of_Icc zero_le_one
-  have hint : ∀ r, 1 < r → ∫ x in (0 : ℝ)..1, h r x = F₀ * resonance 1 r + g * resonance 2 r :=
-    fun r hr => integral_combination hr
-  have hdiff : ∫ x in (0 : ℝ)..1, (h p x - h q x) = 0 := by
-    rw [intervalIntegral.integral_sub (hi p hp) (hi q hq), hint p hp, hint q hq, hp', hq',
-      sub_self]
-  have hd : ∀ x ∈ Icc (0 : ℝ) 1, h p x - h q x = (q - p) * (h p x / (q - x ^ 2)) := by
-    intro x hx
-    have a1 := (den hp x hx).ne'
-    have a2 := (den hq x hx).ne'
-    rw [he, he]
-    field_simp
-    ring
-  rcases le_or_gt 0 F₀ with hF | hF
-  · -- the integrand is nonnegative
-    have hnum : ∀ x ∈ Icc (0 : ℝ) 1, 0 ≤ F₀ + g * x ^ 2 := by
-      intro x hx
-      have hx2 : x ^ 2 ≤ 1 := pow_le_one₀ hx.1 hx.2
-      rcases le_or_gt 0 g with hg0 | hg0
-      · exact add_nonneg hF (mul_nonneg hg0 (sq_nonneg x))
-      · nlinarith [mul_le_mul_of_nonpos_left hx2 hg0.le]
-    refine (intervalIntegral.integral_pos zero_lt_one ((hc p hp).sub (hc q hq))
-      (fun x hx => ?_) ⟨1, right_mem_Icc.2 zero_le_one, ?_⟩).ne' hdiff
-    · have hx' := Ioc_subset_Icc_self hx
-      rw [Pi.sub_apply, hd x hx', he]
-      exact mul_nonneg (sub_nonneg.2 hlt.le) (div_nonneg
-        (div_nonneg (mul_nonneg (sq_nonneg x) (hnum x hx')) (den hp x hx').le) (den hq x hx').le)
-    · have h1 : (1 : ℝ) ∈ Icc (0 : ℝ) 1 := right_mem_Icc.2 zero_le_one
-      rw [Pi.sub_apply, hd 1 h1, he, one_pow, one_mul, mul_one]
-      have hp1 := (den hp 1 h1).trans_eq (by rw [one_pow])
-      have hq1 := (den hq 1 h1).trans_eq (by rw [one_pow])
-      exact mul_pos (sub_pos.2 hlt) (div_pos (div_pos hA hp1) hq1)
-  · -- the integrand changes sign once, and the weight `1/(q - x²)` increases
-    have hg0 : 0 < g := by linarith
-    set x₀ := √(-F₀ / g) with hx₀
-    have hx2 : x₀ ^ 2 = -F₀ / g := sq_sqrt (div_nonneg (by linarith) hg0.le)
-    have hx1 : x₀ ^ 2 < 1 := by
-      rw [hx2, div_lt_one hg0]
-      linarith
-    have hq0 : 0 < q - x₀ ^ 2 := by linarith
-    have hge : ∀ x ∈ Icc (0 : ℝ) 1, h p x / (q - x₀ ^ 2) ≤ h p x / (q - x ^ 2) := by
-      intro x hx
-      rw [← sub_nonneg]
-      have a1 := (den hp x hx).ne'
-      have a2 := (den hq x hx).ne'
-      have hF0 : F₀ = -(g * x₀ ^ 2) := by
-        rw [hx2]
-        field_simp
-      have e : h p x / (q - x ^ 2) - h p x / (q - x₀ ^ 2)
-          = g * x ^ 2 * (x ^ 2 - x₀ ^ 2) ^ 2 / ((p - x ^ 2) * (q - x ^ 2) * (q - x₀ ^ 2)) := by
-        rw [he, hF0]
-        field_simp
-        ring
-      rw [e]
-      exact div_nonneg (mul_nonneg (mul_nonneg hg0.le (sq_nonneg x)) (sq_nonneg _))
-        (mul_nonneg (mul_nonneg (den hp x hx).le (den hq x hx).le) hq0.le)
-    have hi2 : IntervalIntegrable (fun x => h p x / (q - x ^ 2)) volume 0 1 :=
-      ((hc p hp).div (continuousOn_const.sub (continuousOn_pow 2))
-        fun x hx => (den hq x hx).ne').intervalIntegrable_of_Icc zero_le_one
-    have hmono := intervalIntegral.integral_mono_on zero_le_one ((hi p hp).div_const _) hi2 hge
-    rw [intervalIntegral.integral_div, hint p hp, hp'] at hmono
-    have hpos : 0 < ∫ x in (0 : ℝ)..1, h p x / (q - x ^ 2) :=
-      (div_pos (by linarith) hq0).trans_le hmono
-    rw [intervalIntegral.integral_congr (g := fun x => (q - p) * (h p x / (q - x ^ 2)))
-      (fun x hx => hd x (by rwa [uIcc_of_le zero_le_one] at hx)),
-      intervalIntegral.integral_const_mul] at hdiff
-    exact (mul_pos (sub_pos.2 hlt) hpos).ne' hdiff
+    (h₁ : (F₀ + g * p) * resonance 1 p = 1) (h₂ : (F₀ + g * q) * resonance 1 q = 1) : p = q :=
+  (strictMonoOn_inv_resonance_one_sub hg).injOn hp hq
+    ((inv_resonance_sub_of_relation h₁).trans (inv_resonance_sub_of_relation h₂).symm)
 
 /-- If `F₀ + g > 0` the longitudinal relation has a root above the cut. -/
 private theorem exists_relation (hg : g < 3) (h : 0 < F₀ + g) :
@@ -366,58 +261,43 @@ private theorem strictAntiOn_transverseReal : StrictAntiOn transverseReal (Ioi 1
 
 /-- At the edge of the cut `T → 1/6`. -/
 private theorem tendsto_transverseReal : Tendsto transverseReal (𝓝[>] 1) (𝓝 (1 / 6)) := by
-  have h0 : Tendsto (fun r => (r - 1) * resonance 1 r) (𝓝[>] 1) (𝓝 0) := by
-    have hb : Tendsto (fun r : ℝ => √(r * (r - 1))) (𝓝[>] 1) (𝓝 0) := by
-      have hc : Continuous fun r : ℝ => √(r * (r - 1)) := by fun_prop
-      simpa using (hc.tendsto 1).mono_left nhdsWithin_le_nhds
-    refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hb ?_ ?_
+  -- `(s² - 1) I₁(s²)`, written so that it is continuous at `s = 1`
+  set φ : ℝ → ℝ := fun s => (s + 1) * (s / 2) * ((s - 1) * log (s + 1) - (s - 1) * log (s - 1))
+    - (s ^ 2 - 1) with hφ
+  have hφ0 : Tendsto φ (𝓝[>] 1) (𝓝 0) := by
+    have h1 : ContinuousAt (fun s : ℝ => (s - 1) * log (s - 1)) 1 :=
+      (Real.continuous_mul_log.comp (continuous_id.sub continuous_const)).continuousAt
+    have h2 : ContinuousAt (fun s : ℝ => log (s + 1)) 1 :=
+      (continuousAt_id.add continuousAt_const).log (by norm_num)
+    have hc : ContinuousAt φ 1 :=
+      (((continuousAt_id.add continuousAt_const).mul (continuousAt_id.div_const 2)).mul
+        (((continuousAt_id.sub continuousAt_const).mul h2).sub h1)).sub
+        ((continuousAt_id.pow 2).sub continuousAt_const)
+    have h : φ 1 = 0 := by simp [hφ]
+    exact h ▸ hc.tendsto.mono_left nhdsWithin_le_nhds
+  have hsqrt : Tendsto (fun r : ℝ => √r) (𝓝[>] 1) (𝓝[>] 1) := by
+    refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
+    · simpa using (continuous_sqrt.tendsto 1).mono_left nhdsWithin_le_nhds
     · filter_upwards [self_mem_nhdsWithin] with r (hr : 1 < r)
-      exact mul_nonneg (by linarith) (resonance_pos hr 1).le
-    filter_upwards [self_mem_nhdsWithin] with r (hr : 1 < r)
-    have h1 : 0 < r - 1 := sub_pos.2 hr
-    have hs : 1 < √r := by
+      show 1 < √r
       rw [lt_sqrt zero_le_one, one_pow]
       exact hr
-    have h := resonance_one_sq hs
-    rw [sq_sqrt (by linarith)] at h
-    -- `log t ≤ t - 1` at `t = (√r + 1)/(√r - 1)`, refined with `√t`
-    set t := (√r + 1) / (√r - 1) with ht
-    have ht0 : 0 < t := div_pos (by linarith) (by linarith)
-    have ht1 : 1 ≤ t := by
-      rw [ht, one_le_div (by linarith)]
-      linarith
-    have hlog : log t ≤ √t - (√t)⁻¹ := by
-      have hu : 1 ≤ √t := by
-        rw [le_sqrt zero_le_one ht0.le, one_pow]
-        exact ht1
-      have h2 := self_le_sinh_iff.2 (log_nonneg hu)
-      rw [sinh_log (by linarith), log_sqrt ht0.le] at h2
-      linarith
-    have hsq : √t - (√t)⁻¹ = 2 / √(r - 1) := by
-      have hst : 0 < √t := sqrt_pos.2 ht0
-      have e : t = (√r + 1) ^ 2 / (r - 1) := by
-        have : √r - 1 ≠ 0 := by linarith
-        rw [ht, div_eq_div_iff this h1.ne']
-        linear_combination (√r + 1) * (-sq_sqrt (show (0 : ℝ) ≤ r by linarith))
-      have e2 : √t = (√r + 1) / √(r - 1) := by
-        rw [e, sqrt_div (sq_nonneg _), sqrt_sq (by positivity)]
-      have h3 : √(r - 1) ≠ 0 := (sqrt_pos.2 h1).ne'
-      have h4 : √r + 1 ≠ 0 := by positivity
-      rw [e2, inv_div]
-      field_simp
-      linear_combination sq_sqrt (show (0 : ℝ) ≤ r by linarith) - sq_sqrt h1.le
-    rw [h]
-    have h5 : √r / 2 * log t - 1 ≤ √r / √(r - 1) := by
-      have h6 := mul_le_mul_of_nonneg_left (hlog.trans_eq hsq) (show 0 ≤ √r / 2 by positivity)
-      have e : √r / 2 * (2 / √(r - 1)) = √r / √(r - 1) := by ring
-      linarith
-    refine (mul_le_mul_of_nonneg_left h5 h1.le).trans_eq ?_
-    rw [sqrt_mul (by linarith), mul_div_left_comm, div_sqrt]
-  have h := (h0.div_const 2).const_sub (1 / 6)
+  have h := ((hφ0.comp hsqrt).div_const 2).const_sub (1 / 6)
   rw [zero_div, sub_zero] at h
   refine h.congr' ?_
   filter_upwards [self_mem_nhdsWithin] with r (hr : 1 < r)
-  rw [transverseReal_eq hr]
+  have hs : 1 < √r := by
+    rw [lt_sqrt zero_le_one, one_pow]
+    exact hr
+  have hR := resonance_one_sq hs
+  rw [sq_sqrt (by linarith), log_div (by linarith) (by linarith)] at hR
+  have e : φ √r = (r - 1) * resonance 1 r := by
+    rw [hR, hφ]
+    dsimp only
+    rw [sq_sqrt (show (0 : ℝ) ≤ r by linarith)]
+    linear_combination (log (√r + 1) - log (√r - 1)) * (√r / 2)
+      * sq_sqrt (show (0 : ℝ) ≤ r by linarith)
+  rw [transverseReal_eq hr, Function.comp_apply, e]
 
 /-- **Transverse zero sound exists iff `F₁ > 6`.** -/
 theorem exists_transverse_iff :

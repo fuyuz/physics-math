@@ -304,19 +304,14 @@ private theorem existsUnique_growth (hF : F₀ < -1) :
   set y := (-F₀)⁻¹ with hy
   have hy0 : 0 < y := inv_pos.2 (by linarith)
   have hy1 : y < 1 := inv_lt_one_of_one_lt₀ (by linarith)
-  have hval : ∀ σ : ℝ, 0 < σ → 1 - σ * arctan σ⁻¹ = -resonance 1 (-σ ^ 2) := fun σ hσ => by
-    rw [resonance_one_neg_sq hσ.ne']
-    ring
   -- `1 - σ arctan(1/σ) = ∫ x²/(x² + σ²)` decreases
+  have hc : ∀ σ : ℝ, 0 < σ → Continuous fun x : ℝ => x ^ 2 / (x ^ 2 + σ ^ 2) := fun σ hσ =>
+    (continuous_pow 2).div ((continuous_pow 2).add continuous_const) fun x => by positivity
+  have hint : ∀ σ : ℝ, 0 < σ →
+      1 - σ * arctan σ⁻¹ = ∫ x in (0 : ℝ)..1, x ^ 2 / (x ^ 2 + σ ^ 2) := fun σ hσ =>
+    one_sub_mul_arctan_inv_eq_integral hσ.ne'
   have hanti : StrictAntiOn (fun σ : ℝ => 1 - σ * arctan σ⁻¹) (Ioi 0) := by
     intro p (hp : 0 < p) q (hq : 0 < q) hpq
-    have hc : ∀ σ : ℝ, 0 < σ → Continuous fun x : ℝ => x ^ 2 / (x ^ 2 + σ ^ 2) := fun σ hσ =>
-      (continuous_pow 2).div ((continuous_pow 2).add continuous_const) fun x => by positivity
-    have hint : ∀ σ : ℝ, 0 < σ →
-        1 - σ * arctan σ⁻¹ = ∫ x in (0 : ℝ)..1, x ^ 2 / (x ^ 2 + σ ^ 2) := fun σ hσ => by
-      rw [hval σ hσ, resonance, ← intervalIntegral.integral_neg]
-      refine intervalIntegral.integral_congr fun x _ => ?_
-      rw [mul_one, show -σ ^ 2 - x ^ 2 = -(x ^ 2 + σ ^ 2) by ring, div_neg, neg_neg]
     have key : ∀ x : ℝ, x ^ 2 / (x ^ 2 + q ^ 2) ≤ x ^ 2 / (x ^ 2 + p ^ 2) := fun x =>
       div_le_div_of_nonneg_left (sq_nonneg x) (by positivity)
         (by linarith [pow_le_pow_left₀ hp.le hpq.le 2])
@@ -341,33 +336,15 @@ private theorem existsUnique_growth (hF : F₀ < -1) :
   have hq1 : 1 ≤ q := le_max_right _ _
   have hq0 : 0 < q := one_pos.trans_le hq1
   have hfq : 1 - q * arctan q⁻¹ ≤ y := by
-    have h1 : q⁻¹ / (1 + q⁻¹ ^ 2) ≤ arctan q⁻¹ := by
-      have hmono : MonotoneOn (fun x : ℝ => arctan x - x / (1 + x ^ 2)) (Ici 0) := by
-        have hd : ∀ x : ℝ, HasDerivAt (fun x : ℝ => arctan x - x / (1 + x ^ 2))
-            (2 * x ^ 2 / (1 + x ^ 2) ^ 2) x := fun x => by
-          have h0 : 1 + x ^ 2 ≠ 0 := by positivity
-          refine ((hasDerivAt_arctan x).sub ((hasDerivAt_id' x).div
-            ((hasDerivAt_pow 2 x).const_add 1) h0)).congr_deriv ?_
-          field_simp
-          ring
-        exact monotoneOn_of_hasDerivWithinAt_nonneg (convex_Ici 0)
-          (fun x _ => (hd x).continuousAt.continuousWithinAt)
-          (fun x _ => (hd x).hasDerivWithinAt) fun x _ => by positivity
-      have h := hmono self_mem_Ici (inv_pos.2 hq0).le (inv_pos.2 hq0).le
-      simp only [arctan_zero, zero_div, sub_zero] at h
-      exact sub_nonneg.1 h
-    have h2 : q * (q⁻¹ / (1 + q⁻¹ ^ 2)) = q ^ 2 / (q ^ 2 + 1) := by
-      field_simp
-    have h3 : q ^ 2 / (q ^ 2 + 1) ≤ q * arctan q⁻¹ :=
-      h2 ▸ mul_le_mul_of_nonneg_left h1 hq0.le
-    have h4 : 1 - q ^ 2 / (q ^ 2 + 1) = (q ^ 2 + 1)⁻¹ := by
-      field_simp
-      ring
-    have h5 : (q ^ 2 + 1)⁻¹ ≤ y := by
-      refine inv_le_of_inv_le₀ hy0 ?_
-      have : y⁻¹ ≤ q := le_max_left _ _
-      nlinarith
-    linarith
+    have h := intervalIntegral.integral_mono_on zero_le_one
+      ((hc q hq0).intervalIntegrable (μ := volume) 0 1)
+      (intervalIntegrable_const (c := (q ^ 2)⁻¹)) fun x hx => by
+        rw [inv_eq_one_div]
+        exact div_le_div₀ zero_le_one (pow_le_one₀ hx.1 hx.2) (by positivity)
+          (le_add_of_nonneg_left (sq_nonneg x))
+    rw [← hint q hq0, intervalIntegral.integral_const, sub_zero, one_smul] at h
+    refine h.trans (inv_le_of_inv_le₀ hy0 ?_)
+    exact (le_max_left _ _).trans (le_self_pow₀ hq1 two_ne_zero)
   have hpq : p ≤ q := (min_le_right _ _).trans hq1
   obtain ⟨σ, hσ, h⟩ := intermediate_value_Icc' hpq
     (hcont.mono fun x hx => hp0.trans_le hx.1) ⟨hfq, hfp⟩
