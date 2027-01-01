@@ -1,17 +1,20 @@
 module
 
 public import Mathlib.Analysis.Calculus.Deriv.Comp
+public import PhysicsMath.Mathematics.CrossCurl
 public import PhysicsMath.Mathematics.CrossProductCalculus
 public import PhysicsMath.Mathematics.IntegrationByParts
 public import PhysicsMath.Mathematics.ProductRule
 public import PhysicsMath.Mathematics.SpacetimeOperators
+public import PhysicsMath.Mathematics.TimeSpaceSplit
 
 /-!
 # Gradient, divergence and curl of fields on `ℝ³`
 
 The operators for fields that depend on the position only, as functions on `Fin 3 → ℝ`. The
 operators of `Mathematics/SpacetimeOperators` act on fields on spacetime; `spatialCurl_comp_tail`
-and its companions say that for a field that does not depend on the time they agree with these.
+and its companions say that for a field that does not depend on the time they agree with these, and
+the identities of `CrossCurl` and `SpacetimeOperators` are carried over in this way.
 Pure analysis; no physical assumption is used.
 
 ## Main definitions
@@ -88,35 +91,6 @@ theorem vecDiv_cross (ha : DifferentiableAt ℝ a x) (hb : DifferentiableAt ℝ 
       ((ha' i).mul (hb' j)) ((ha' j).mul (hb' i)),
       partialDeriv_mul (ha' i) (hb' j), partialDeriv_mul (ha' j) (hb' i)]
   simp only [vecDiv, Fin.sum_univ_three, cross_apply, Matrix.cons_val, h, vecCurl, vec3_dotProduct]
-  ring
-
-/-- `∇ × (a × b) = a ∇·b - b ∇·a + (b·∇) a - (a·∇) b`. -/
-theorem vecCurl_cross (ha : DifferentiableAt ℝ a x) (hb : DifferentiableAt ℝ b x) :
-    vecCurl (fun y => a y ⨯₃ b y) x
-      = vecDiv b x • a x - vecDiv a x • b x + vecAdvect b a x - vecAdvect a b x := by
-  have ha' := differentiableAt_pi.1 ha
-  have hb' := differentiableAt_pi.1 hb
-  have h : ∀ (k i j : Fin 3), partialDeriv k (fun y => a y i * b y j - a y j * b y i) x
-      = partialDeriv k (fun y => a y i) x * b x j + a x i * partialDeriv k (fun y => b y j) x
-        - (partialDeriv k (fun y => a y j) x * b x i
-          + a x j * partialDeriv k (fun y => b y i) x) := by
-    intro k i j
-    rw [partialDeriv_sub (f := fun y => a y i * b y j) (g := fun y => a y j * b y i)
-      ((ha' i).mul (hb' j)) ((ha' j).mul (hb' i)),
-      partialDeriv_mul (ha' i) (hb' j), partialDeriv_mul (ha' j) (hb' i)]
-  funext i
-  fin_cases i <;>
-    simp only [vecCurl, vecDiv, vecAdvect, Fin.sum_univ_three, cross_apply, Matrix.cons_val, h,
-      Fin.reduceFinMk, Pi.add_apply, Pi.sub_apply, Pi.smul_apply, smul_eq_mul] <;> ring
-
-/-- `∇·(∇ × F) = 0` for a `C²` field. -/
-theorem vecDiv_vecCurl (hF : ContDiff ℝ 2 F) (x : Fin 3 → ℝ) : vecDiv (vecCurl F) x = 0 := by
-  have hc : ∀ i, ContDiff ℝ 2 fun y => F y i := contDiff_pi.1 hF
-  have hd : ∀ i j : Fin 3, DifferentiableAt ℝ (partialDeriv i fun y => F y j) x :=
-    fun _ j => (contDiff_partialDeriv (n := 1) (hc j)).differentiable one_ne_zero x
-  simp only [vecDiv, Fin.sum_univ_three, vecCurl, Matrix.cons_val,
-    partialDeriv_sub (hd _ _) (hd _ _)]
-  rw [partialDeriv_comm (hc 2) 0 1, partialDeriv_comm (hc 1) 2 0, partialDeriv_comm (hc 0) 1 2]
   ring
 
 theorem hasCompactSupport_cross (ha : HasCompactSupport a) (b : (Fin 3 → ℝ) → Fin 3 → ℝ) :
@@ -206,11 +180,6 @@ theorem integral_dotProduct_vecCurl (ha : ContDiff ℝ 1 a) (hb : ContDiff ℝ 1
   rw [integral_sub h2 h1] at h
   exact sub_eq_zero.1 h
 
-theorem vecCurl_vecGrad (hf : ContDiff ℝ 2 f) (x : Fin 3 → ℝ) : vecCurl (vecGrad f) x = 0 := by
-  funext i
-  fin_cases i <;> simp only [vecCurl, vecGrad, Fin.reduceFinMk, Matrix.cons_val, Pi.zero_apply,
-    sub_eq_zero] <;> exact partialDeriv_comm hf _ _ _
-
 /-! ### Fields on spacetime that do not depend on the time -/
 
 /-- A derivative in a direction of space of a field that does not depend on the time. -/
@@ -283,5 +252,42 @@ theorem spatialCurl_comp_tail (F : (Fin 3 → ℝ) → Fin 3 → ℝ) (e : Fin 4
   have h2 : (2 : Fin 4) = (1 : Fin 3).succ := rfl
   have h3 : (3 : Fin 4) = (2 : Fin 3).succ := rfl
   simp only [spatialCurl, vecCurl, h1, h2, h3, h]
+
+/-! ### Identities that follow from the ones on spacetime -/
+
+theorem convectiveDeriv_comp_tail (a F : (Fin 3 → ℝ) → Fin 3 → ℝ) (e : Fin 4 → ℝ) :
+    convectiveDeriv (fun y => a (Fin.tail y)) (fun y => F (Fin.tail y)) e
+      = vecAdvect a F (Fin.tail e) :=
+  funext fun i => Finset.sum_congr rfl fun j _ =>
+    congrArg (_ * ·) (partialDeriv_succ_comp_tail (fun z => F z i) j e)
+
+/-- `∇ × (a × b) = a ∇·b - b ∇·a + (b·∇) a - (a·∇) b`. -/
+theorem vecCurl_cross (ha : DifferentiableAt ℝ a x) (hb : DifferentiableAt ℝ b x) :
+    vecCurl (fun y => a y ⨯₃ b y) x
+      = vecDiv b x • a x - vecDiv a x • b x + vecAdvect b a x - vecAdvect a b x := by
+  set e : Fin 4 → ℝ := Fin.cons 0 x with he
+  have ht : Fin.tail e = x := Fin.tail_cons _ _
+  have hd : ∀ {F : (Fin 3 → ℝ) → Fin 3 → ℝ}, DifferentiableAt ℝ F x →
+      DifferentiableAt ℝ (fun y : Fin 4 → ℝ => F (Fin.tail y)) e := fun hF =>
+    (ht.symm ▸ hF).comp e ((contDiff_tail (n := 1)).differentiable one_ne_zero e)
+  have h := spatialCurl_cross (hd ha) (hd hb)
+  rwa [spatialCurl_comp_tail (fun z => a z ⨯₃ b z), spatialDiv_comp_tail, spatialDiv_comp_tail,
+    convectiveDeriv_comp_tail, convectiveDeriv_comp_tail, ht] at h
+
+/-- `∇·(∇ × F) = 0` for a `C²` field. -/
+theorem vecDiv_vecCurl (hF : ContDiff ℝ 2 F) (x : Fin 3 → ℝ) : vecDiv (vecCurl F) x = 0 := by
+  have h := spatialDiv_spatialCurl (F := fun y => F (Fin.tail y))
+    (hF.comp contDiff_tail) (Fin.cons 0 x)
+  have e : spatialCurl (fun y => F (Fin.tail y)) = fun y => vecCurl F (Fin.tail y) :=
+    funext (spatialCurl_comp_tail F)
+  rwa [e, spatialDiv_comp_tail, Fin.tail_cons] at h
+
+/-- `∇ × ∇f = 0` for a `C²` function. -/
+theorem vecCurl_vecGrad (hf : ContDiff ℝ 2 f) (x : Fin 3 → ℝ) : vecCurl (vecGrad f) x = 0 := by
+  have h := spatialCurl_spatialGradient (f := fun y => f (Fin.tail y))
+    (hf.comp contDiff_tail) (Fin.cons 0 x)
+  have e : spatialGradient (fun y => f (Fin.tail y)) = fun y => vecGrad f (Fin.tail y) :=
+    funext (spatialGradient_comp_tail f)
+  rwa [e, spatialCurl_comp_tail, Fin.tail_cons] at h
 
 end PhysicsMath.Mathematics
