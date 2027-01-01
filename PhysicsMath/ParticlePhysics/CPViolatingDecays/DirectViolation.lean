@@ -3,6 +3,7 @@ module
 public import Mathlib.Analysis.Complex.Trigonometric
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
 public import PhysicsMath.Mathematics.PairSums
+public import PhysicsMath.Mathematics.SineOverCosine
 
 /-!
 # CP violation in a decay needs two kinds of phases
@@ -182,81 +183,24 @@ theorem rateAsymmetry_two {a₁ : ℝ} (ha : a₁ ≠ 0) (a₂ δ₁ δ₂ φ₁
 theorem isGreatest_twoAmplitudeAsymmetry (r Δφ : ℝ) :
     IsGreatest (Set.range fun Δδ => twoAmplitudeAsymmetry r Δδ Δφ)
       (2 * |r * Real.sin Δφ| / √((1 - r ^ 2) ^ 2 + 4 * r ^ 2 * Real.sin Δφ ^ 2)) := by
-  set s := Real.sin Δφ with hs
-  set c := Real.cos Δφ with hc
-  set D := (1 - r ^ 2) ^ 2 + 4 * r ^ 2 * s ^ 2 with hD
-  set P := 1 + r ^ 2 with hP
-  set Q := 2 * r * c with hQ
-  have hsc : s ^ 2 + c ^ 2 = 1 := Real.sin_sq_add_cos_sq Δφ
-  have hP0 : 0 < P := by positivity
-  have hDPQ : D = P ^ 2 - Q ^ 2 := by
-    rw [hD, hP, hQ]
-    linear_combination (4 * r ^ 2) * hsc
-  have hD0 : 0 ≤ D := by positivity
-  have hf : ∀ Δ, twoAmplitudeAsymmetry r Δ Δφ
-      = 2 * (r * s) * Real.sin Δ / (P + Q * Real.cos Δ) := fun Δ => by
-    rw [twoAmplitudeAsymmetry, ← hs, ← hc, hP, hQ]
+  have hD : (1 - r ^ 2) ^ 2 + 4 * r ^ 2 * Real.sin Δφ ^ 2
+      = (1 + r ^ 2) ^ 2 - (2 * r * Real.cos Δφ) ^ 2 := by
+    linear_combination (4 * r ^ 2) * Real.sin_sq_add_cos_sq Δφ
+  have hf : (fun Δδ => twoAmplitudeAsymmetry r Δδ Δφ) = fun Δδ =>
+      2 * (r * Real.sin Δφ) * Real.sin Δδ / (1 + r ^ 2 + 2 * r * Real.cos Δφ * Real.cos Δδ) := by
+    funext Δδ
+    rw [twoAmplitudeAsymmetry]
     ring_nf
-  have hzero : D = 0 → r * s = 0 := fun h => by
-    have h1 : r ^ 2 * s ^ 2 = 0 := by
-      nlinarith [sq_nonneg (1 - r ^ 2), mul_nonneg (sq_nonneg r) (sq_nonneg s)]
-    rw [← mul_pow] at h1
-    exact pow_eq_zero_iff two_ne_zero |>.1 h1
-  constructor
-  · rcases eq_or_lt_of_le hD0 with h | h
-    · refine ⟨0, ?_⟩
-      simp [hf, hzero h.symm]
-    · set x := -Q / P with hx
-      have hx2 : 1 - x ^ 2 = D / P ^ 2 := by
-        rw [hx, hDPQ]
-        field_simp
-      have hx1 : x ^ 2 ≤ 1 := by
-        have : 0 ≤ D / P ^ 2 := by positivity
-        linarith
-      obtain ⟨hxl, hxu⟩ := abs_le.1 ((sq_le_one_iff_abs_le_one x).1 hx1)
-      have hsin : Real.sin (Real.arccos x) = √D / P := by
-        rw [Real.sin_arccos, hx2, Real.sqrt_div hD0, Real.sqrt_sq hP0.le]
-      have hden : P + Q * x = D / P := by
-        rw [hx, hDPQ]
-        field_simp
-        ring
-      have hval : ∀ y : ℝ, y * (√D / P) / (D / P) = y / √D := fun y => by
-        have h1 : √D ≠ 0 := (Real.sqrt_pos.2 h).ne'
-        have h2 : √D ^ 2 = D := Real.sq_sqrt hD0
-        field_simp
-        rw [h2]
-      rcases le_total 0 (r * s) with hrs | hrs
-      · refine ⟨Real.arccos x, ?_⟩
-        simp only [hf]
-        rw [Real.cos_arccos hxl hxu, hsin, hden, hval, abs_of_nonneg hrs]
-      · refine ⟨-Real.arccos x, ?_⟩
-        simp only [hf]
-        rw [Real.cos_neg, Real.sin_neg, Real.cos_arccos hxl hxu, hsin, hden, mul_neg, ← neg_mul,
-          hval, abs_of_nonpos hrs, mul_neg]
-  · rintro _ ⟨Δ, rfl⟩
-    simp only [hf]
-    rcases eq_or_lt_of_le hD0 with h | h
-    · simp [hzero h.symm]
-    have hPQ : |Q| < P := abs_lt_of_sq_lt_sq (by linarith) hP0.le
-    have hden : 0 < P + Q * Real.cos Δ := by
-      have : |Q * Real.cos Δ| ≤ |Q| := by
-        rw [abs_mul]
-        exact mul_le_of_le_one_right (abs_nonneg _) (Real.abs_cos_le_one _)
-      linarith [(abs_le.1 this).1]
-    have key : |Real.sin Δ| * √D ≤ P + Q * Real.cos Δ := by
-      refine (sq_le_sq₀ (by positivity) hden.le).1 ?_
-      have hΔ := Real.sin_sq_add_cos_sq Δ
-      have e : (P + Q * Real.cos Δ) ^ 2 - (|Real.sin Δ| * √D) ^ 2 = (P * Real.cos Δ + Q) ^ 2 := by
-        rw [mul_pow, sq_abs, Real.sq_sqrt hD0, hDPQ]
-        linear_combination (Q ^ 2 - P ^ 2) * hΔ
-      linarith [sq_nonneg (P * Real.cos Δ + Q)]
-    rw [div_le_div_iff₀ hden (Real.sqrt_pos.2 h)]
-    calc 2 * (r * s) * Real.sin Δ * √D
-        ≤ |2 * (r * s) * Real.sin Δ * √D| := le_abs_self _
-      _ = 2 * |r * s| * (|Real.sin Δ| * √D) := by
-        rw [abs_mul, abs_mul, abs_mul, abs_two, abs_of_nonneg (Real.sqrt_nonneg D), mul_assoc]
-      _ ≤ 2 * |r * s| * (P + Q * Real.cos Δ) :=
-        mul_le_mul_of_nonneg_left key (by positivity)
+  rw [hf]
+  rcases eq_or_ne (r * Real.sin Δφ) 0 with h | h
+  · simp [h]
+  have hpos : 0 < (1 - r ^ 2) ^ 2 + 4 * r ^ 2 * Real.sin Δφ ^ 2 := by
+    have : 0 < (r * Real.sin Δφ) ^ 2 := by positivity
+    linarith [sq_nonneg (1 - r ^ 2), mul_pow r (Real.sin Δφ) 2]
+  have hlt : |2 * r * Real.cos Δφ| < 1 + r ^ 2 :=
+    abs_lt_of_sq_lt_sq (by linarith) (by positivity)
+  have key := isGreatest_range_mul_sin_div (2 * (r * Real.sin Δφ)) hlt
+  rwa [← hD, abs_mul, abs_two] at key
 
 /-- The asymmetry is at most `1` in absolute value. -/
 theorem abs_rateAsymmetry_le_one (A Abar : ℂ) : |rateAsymmetry A Abar| ≤ 1 := by

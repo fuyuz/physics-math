@@ -1,5 +1,7 @@
 module
 
+public import Mathlib.Algebra.BigOperators.Field
+public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import Mathlib.LinearAlgebra.UnitaryGroup
 public import PhysicsMath.ParticlePhysics.CPViolatingDecays.DirectViolation
 
@@ -81,6 +83,16 @@ the heavy neutrino `i`, in the limit `M_i ≪ M_j`. -/
 noncomputable def heavyAsymmetry (y : Matrix α κ ℂ) (M : κ → ℝ) (i : κ) : ℝ :=
   -(3 / (16 * Real.pi)) * ∑ j ∈ Finset.univ.erase i,
     M i / M j * (((yᴴ * y) i j) ^ 2).im / ((yᴴ * y) i i).re
+
+omit [DecidableEq α] in
+/-- The sum over `j ≠ i` may be taken over all heavy neutrinos: the term `j = i` vanishes. -/
+theorem heavyAsymmetry_eq_sum_univ (y : Matrix α κ ℂ) (M : κ → ℝ) (i : κ) :
+    heavyAsymmetry y M i = -(3 / (16 * Real.pi))
+      * ((∑ j, M i / M j * (((yᴴ * y) i j) ^ 2).im) / ((yᴴ * y) i i).re) := by
+  have h : ((yᴴ * y) i i).im = 0 :=
+    conj_eq_iff_im.1 ((isHermitian_conjTranspose_mul_self y).apply i i)
+  rw [heavyAsymmetry, ← Finset.sum_div, Finset.sum_erase]
+  rw [sq, mul_im, h, mul_zero, zero_mul, add_zero, mul_zero]
 
 omit [DecidableEq α] in
 /-- **No asymmetry for real couplings.** -/

@@ -75,6 +75,50 @@ theorem norm_piPiPlusZero_eq (γ : ℝ) (t₂ : ℂ) :
     ‖piPiPlusZero (exp (γ * I) * t₂)‖ = ‖piPiPlusZero (exp ((-γ : ℝ) * I) * t₂)‖ := by
   simp only [piPiPlusZero, norm_mul, norm_exp_ofReal_mul_I]
 
+private theorem sqrt_two_ne_zero : ((√2 : ℝ) : ℂ) ≠ 0 :=
+  ofReal_ne_zero.2 (Real.sqrt_ne_zero'.2 two_pos)
+
+/-- The charged amplitude of the antiparticle differs from that of the particle by `e^{-2iγ}`. -/
+private theorem piPiPlusZero_neg_phase (γ : ℝ) (t₂ : ℂ) :
+    piPiPlusZero (exp ((-γ : ℝ) * I) * t₂)
+      = exp ((-(2 * γ) : ℝ) * I) * piPiPlusZero (exp (γ * I) * t₂) := by
+  have e : exp ((-γ : ℝ) * I) = exp ((-(2 * γ) : ℝ) * I) * exp (γ * I) := by
+    rw [← exp_add]
+    push_cast
+    ring_nf
+  simp only [piPiPlusZero, e]
+  ring
+
+/-- `λ = e^{2iα} ū/u` for `α = π - β - γ`, with the vertices `u = x/(√2 z)` and `ū = x̄/(√2 z̄)`
+of the two triangles and `z̄ = e^{-2iγ} z`. -/
+private theorem lambda_eq_exp_two_alpha (β γ : ℝ) {x xbar z : ℂ} (hx : x ≠ 0) (hz : z ≠ 0) :
+    exp ((-(2 * β) : ℝ) * I) * (xbar / x)
+      = exp ((2 * (Real.pi - β - γ) : ℝ) * I)
+        * ((xbar / √2 / (exp ((-(2 * γ) : ℝ) * I) * z)) / (x / √2 / z)) := by
+  have e : exp ((2 * (Real.pi - β - γ) : ℝ) * I)
+      = exp ((-(2 * β) : ℝ) * I) * exp ((-(2 * γ) : ℝ) * I) := by
+    have e' : ((2 * (Real.pi - β - γ) : ℝ) : ℂ) * I
+        = 2 * Real.pi * I + (((-(2 * β) : ℝ) : ℂ) * I + ((-(2 * γ) : ℝ) : ℂ) * I) := by
+      push_cast
+      ring
+    rw [e', exp_add, exp_two_pi_mul_I, one_mul, exp_add]
+  have hs := sqrt_two_ne_zero
+  have hg := exp_ne_zero (((-(2 * γ) : ℝ) : ℂ) * I)
+  rw [e]
+  field_simp
+
+/-- `z = ±√(|z|² - (Im z)²) + i Im z`: a complex number is fixed by its modulus and its imaginary
+part up to a sign. -/
+private theorem exists_sign_sqrt_add_im (z : ℂ) :
+    ∃ σ ∈ ({1, -1} : Set ℝ), ((σ * √(‖z‖ ^ 2 - z.im ^ 2) : ℝ) : ℂ) + z.im * I = z := by
+  have e : ‖z‖ ^ 2 - z.im ^ 2 = z.re ^ 2 := by
+    rw [Complex.sq_norm, normSq_apply]
+    ring
+  rw [e, Real.sqrt_sq_eq_abs]
+  rcases abs_choice z.re with h | h
+  · exact ⟨1, Set.mem_insert _ _, by rw [one_mul, h, re_add_im]⟩
+  · exact ⟨-1, Set.mem_insert_of_mem _ rfl, by rw [h, neg_one_mul, neg_neg, re_add_im]⟩
+
 /-- **`α` from rates** (Gronau and London). Let `A₀`, `Ā₀` be arbitrary (with all penguin
 contributions), `A₂ = e^{iγ} t₂`, `Ā₂ = e^{-iγ} t₂`, `α = π - β - γ`, and
 `λ = e^{-2iβ} Ā(π⁺π⁻)/A(π⁺π⁻)`. Then `e^{2iα} = λ u/ū`, where `u` and `ū` are the vertices of
@@ -95,57 +139,26 @@ theorem exp_two_alpha_of_rates (A₀ Abar₀ t₂ : ℂ) (β γ : ℝ) (ht : t�
       exp ((2 * (Real.pi - β - γ) : ℝ) * I)
         = ((σ * √(ρ ^ 2 - l.im ^ 2) : ℝ) + l.im * I) * u / ubar := by
   intro A₂ Abar₂ l ρ w wbar
-  have hs : ((√2 : ℝ) : ℂ) ≠ 0 := ofReal_ne_zero.2 (Real.sqrt_ne_zero'.2 two_pos)
   have hz : piPiPlusZero A₂ ≠ 0 :=
     mul_ne_zero three_ne_zero (mul_ne_zero (exp_ne_zero _) ht)
   have hzbar : piPiPlusZero Abar₂ ≠ 0 :=
     mul_ne_zero three_ne_zero (mul_ne_zero (exp_ne_zero _) ht)
   set u := piPiPlusMinus A₀ A₂ / √2 / piPiPlusZero A₂ with hu
   set ubar := piPiPlusMinus Abar₀ Abar₂ / √2 / piPiPlusZero Abar₂ with hubar
-  have hu0 : u ≠ 0 := div_ne_zero (div_ne_zero hx hs) hz
-  have hubar0 : ubar ≠ 0 := div_ne_zero (div_ne_zero hxbar hs) hzbar
-  have hbar : piPiPlusZero Abar₂ = exp ((-(2 * γ) : ℝ) * I) * piPiPlusZero A₂ := by
-    have e : exp ((-γ : ℝ) * I) = exp ((-(2 * γ) : ℝ) * I) * exp (γ * I) := by
-      rw [← exp_add]
-      push_cast
-      ring_nf
-    simp only [piPiPlusZero, A₂, Abar₂, e]
-    ring
-  have hratio : piPiPlusMinus Abar₀ Abar₂ / piPiPlusMinus A₀ A₂
-      = exp ((-(2 * γ) : ℝ) * I) * (ubar / u) := by
-    have e1 : piPiPlusMinus A₀ A₂ = u * piPiPlusZero A₂ * √2 := by
-      rw [hu, div_mul_cancel₀ _ hz, div_mul_cancel₀ _ hs]
-    have e2 : piPiPlusMinus Abar₀ Abar₂ = ubar * piPiPlusZero Abar₂ * √2 := by
-      rw [hubar, div_mul_cancel₀ _ hzbar, div_mul_cancel₀ _ hs]
-    rw [e1, e2, hbar]
-    field_simp
+  have hubar0 : ubar ≠ 0 := div_ne_zero (div_ne_zero hxbar sqrt_two_ne_zero) hzbar
   have hl : l = exp ((2 * (Real.pi - β - γ) : ℝ) * I) * (ubar / u) := by
-    have e : exp ((2 * (Real.pi - β - γ) : ℝ) * I)
-        = exp ((-(2 * β) : ℝ) * I) * exp ((-(2 * γ) : ℝ) * I) := by
-      have e' : ((2 * (Real.pi - β - γ) : ℝ) : ℂ) * I
-          = 2 * Real.pi * I + (((-(2 * β) : ℝ) : ℂ) * I + ((-(2 * γ) : ℝ) : ℂ) * I) := by
-        push_cast
-        ring
-      rw [e', exp_add, exp_two_pi_mul_I, one_mul, exp_add]
-    simp only [l, hratio, e, mul_assoc]
+    have hbar : piPiPlusZero Abar₂ = exp ((-(2 * γ) : ℝ) * I) * piPiPlusZero A₂ :=
+      piPiPlusZero_neg_phase γ t₂
+    rw [hu, hubar, hbar]
+    exact lambda_eq_exp_two_alpha β γ hx hz
   have hρ : ‖l‖ = ρ := by
     simp only [l, ρ, norm_mul, norm_exp_ofReal_mul_I, one_mul, norm_div]
-  have hre : l.re ^ 2 = ρ ^ 2 - l.im ^ 2 := by
-    rw [← hρ, Complex.sq_norm, normSq_apply]
-    ring
-  have hσ : ∃ σ ∈ ({1, -1} : Set ℝ), σ * √(ρ ^ 2 - l.im ^ 2) = l.re := by
-    rw [← hre, Real.sqrt_sq_eq_abs]
-    rcases abs_choice l.re with h | h
-    · exact ⟨1, Set.mem_insert _ _, by rw [one_mul, h]⟩
-    · exact ⟨-1, Set.mem_insert_of_mem _ rfl, by rw [h, neg_one_mul, neg_neg]⟩
-  obtain ⟨σ, hσm, hσ⟩ := hσ
-  refine ⟨u, ?_, ubar, ?_, σ, hσm, ?_⟩
-  · have h := div_eq_triangleVertex_or_conj (piPi_triangle A₀ A₂) hz
-    exact h
-  · have h := div_eq_triangleVertex_or_conj (piPi_triangle Abar₀ Abar₂) hzbar
-    exact h
-  · rw [hσ, re_add_im, hl]
-    field_simp
+  obtain ⟨σ, hσm, hσ⟩ := exists_sign_sqrt_add_im l
+  refine ⟨u, div_eq_triangleVertex_or_conj (piPi_triangle A₀ A₂) hz, ubar,
+    div_eq_triangleVertex_or_conj (piPi_triangle Abar₀ Abar₂) hzbar, σ, hσm, ?_⟩
+  have hu0 : u ≠ 0 := div_ne_zero (div_ne_zero hx sqrt_two_ne_zero) hz
+  rw [← hρ, hσ, hl]
+  field_simp
 
 /-! ### `B → D K` -/
 

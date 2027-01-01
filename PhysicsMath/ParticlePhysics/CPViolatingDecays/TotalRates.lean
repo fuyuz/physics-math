@@ -6,6 +6,7 @@ public import Mathlib.Analysis.Calculus.Deriv.Star
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Complex.Trigonometric
 public import Mathlib.LinearAlgebra.UnitaryGroup
+public import PhysicsMath.Mathematics.UnitaryNorm
 
 /-!
 # The total rates of a particle and its antiparticle are equal
@@ -57,7 +58,7 @@ satisfy the relation occur is shown in `CPViolatingDecays/Realization.lean`.
 
 @[expose] public section
 
-open Matrix Complex
+open Matrix Complex PhysicsMath.Mathematics
 open scoped ComplexConjugate
 
 namespace PhysicsMath.ParticlePhysics.CPViolatingDecays
@@ -151,18 +152,6 @@ theorem IsWeakScattering.amplitude_eq (h : IsWeakScattering c S 𝒮 V) :
 
 /-! ### Consequences of `A = S Ā*` -/
 
-/-- A unitary matrix keeps the sum of the squared moduli. -/
-private theorem sum_norm_sq_mulVec {n : Type*} [Fintype n] [DecidableEq n] {U : Matrix n n ℂ}
-    (hU : U ∈ unitaryGroup n ℂ) (v : n → ℂ) :
-    ∑ i, ‖(U *ᵥ v) i‖ ^ 2 = ∑ i, ‖v i‖ ^ 2 := by
-  have hnorm : ∀ w : n → ℂ, ((∑ i, ‖w i‖ ^ 2 : ℝ) : ℂ) = star w ⬝ᵥ w := fun w => by
-    rw [ofReal_sum]
-    exact Finset.sum_congr rfl fun i _ => by
-      rw [Complex.sq_norm, normSq_eq_conj_mul_self, Pi.star_apply, starRingEnd_apply]
-  have hU' : Uᴴ * U = 1 := mem_unitaryGroup_iff'.1 hU
-  apply ofReal_injective
-  rw [hnorm, hnorm, star_mulVec, ← dotProduct_mulVec, mulVec_mulVec, hU', one_mulVec]
-
 variable {A Abar : F → ℂ}
 
 /-- **The total rates are equal**: `∑_f |A_f|² = ∑_f |Ā_f|²`, so `M` and `M̄` have the same
@@ -248,20 +237,12 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] {U : Matrix ι ι ℂ}
 `∑_f |T_fi|² = ∑_f |T_if|²` for `S = 1 + iT`. No symmetry is used. -/
 theorem sum_norm_sq_col_eq_row (hU : U ∈ unitaryGroup ι ℂ) (i : ι) :
     ∑ f, ‖(-I • (U - 1)) f i‖ ^ 2 = ∑ f, ‖(-I • (U - 1)) i f‖ ^ 2 := by
+  have hunit : ∀ W ∈ unitaryGroup ι ℂ, ∑ f, ‖W f i‖ ^ 2 = 1 := fun W hW => by
+    have h := sum_norm_sq_mulVec hW (Pi.single i 1)
+    simpa [mulVec_single_one, Pi.single_apply, apply_ite (‖·‖ : ℂ → ℝ), ite_pow] using h
+  have hcol := hunit U hU
   have hrow : ∑ f, ‖U i f‖ ^ 2 = 1 := by
-    have h := congrFun (congrFun (mem_unitaryGroup_iff.1 hU) i) i
-    rw [Matrix.mul_apply, one_apply_eq] at h
-    apply ofReal_injective
-    rw [ofReal_sum, ofReal_one, ← h]
-    exact Finset.sum_congr rfl fun f _ => by
-      rw [star_apply, Complex.sq_norm, ← mul_conj, starRingEnd_apply]
-  have hcol : ∑ f, ‖U f i‖ ^ 2 = 1 := by
-    have h := congrFun (congrFun (mem_unitaryGroup_iff'.1 hU) i) i
-    rw [Matrix.mul_apply, one_apply_eq] at h
-    apply ofReal_injective
-    rw [ofReal_sum, ofReal_one, ← h]
-    exact Finset.sum_congr rfl fun f _ => by
-      rw [star_apply, Complex.sq_norm, normSq_eq_conj_mul_self, starRingEnd_apply]
+    simpa only [star_apply, norm_star] using hunit (star U) (Unitary.star_mem hU)
   have hT : ∀ x y, ‖(-I • (U - 1)) x y‖ ^ 2
       = ‖U x y‖ ^ 2 + if x = y then ‖U x x - 1‖ ^ 2 - ‖U x x‖ ^ 2 else 0 := fun x y => by
     rw [Matrix.smul_apply, norm_smul, norm_neg, norm_I, one_mul, Matrix.sub_apply]
