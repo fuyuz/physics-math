@@ -181,11 +181,11 @@ theorem energy_eq (z : PhaseSpace N) :
     simp [h, fromBlocks_one]
 
 /-- **Equilibrium**: if all baths have the temperature `T ≥ 0`, the Gaussian measure with
-covariance `T C_eq` is stationary, with or without reversals. -/
+covariance `B Bᵀ = T C_eq` is stationary, with or without reversals. -/
 theorem isStationaryMeasure_equilibrium {T : ℝ} (hT0 : 0 ≤ T)
     (hT : ∀ i, 0 < S.friction i → S.temperature i = T) :
-    ∃ μ, S.IsStationaryMeasure μ
-      ∧ Chain.secondMoments μ = T • equilibriumMoments N S.stiffness := by
+    ∃ B, B * Bᵀ = T • equilibriumMoments N S.stiffness
+      ∧ S.IsStationaryMeasure (gaussianLinearLaw B) := by
   have hG : (greenMatrix N S.stiffness).PosSemidef := by
     have h := (posDef_equilibriumMoments (N := N) S.stiffness_pos).posSemidef.submatrix
       (Sum.inl : Fin N → Fin N ⊕ Fin N)
@@ -198,7 +198,7 @@ theorem isStationaryMeasure_equilibrium {T : ℝ} (hT0 : 0 ≤ T)
     simp only [transpose_zero, Matrix.mul_zero, Matrix.zero_mul, add_zero, zero_add,
       sqrt_mul_transpose_sqrt hTG, transpose_smul, transpose_one, Matrix.smul_mul,
       Matrix.mul_smul, Matrix.one_mul, smul_smul, Real.mul_self_sqrt hT0, smul_zero]
-  refine ⟨gaussianLinearLaw B, ?_, by rw [secondMoments_gaussianLinearLaw, hBB]⟩
+  refine ⟨B, hBB, ?_⟩
   refine S.isStationaryMeasure_gaussianLinearLaw B ?_ (.inr fun i => ?_)
   · rw [hBB]
     exact drift_equation { S with rate := 0, rate_nonneg := le_rfl } rfl

@@ -298,7 +298,7 @@ theorem stiffness_mul_bondBond_le (h : S.IsStationaryMoments C) (h1 : S.HasFirst
   rw [← h3]
   exact h2
 
-/-- `M (1 - 1/(N+1))` is also the lower bound at the lowest temperature. -/
+/-- The same from below: `m (1 - 1/(N+1)) ≤ k ⟨rₓ²⟩`. -/
 theorem le_stiffness_mul_bondBond (h : S.IsStationaryMoments C) (h1 : S.HasFirstBath) {m : ℝ}
     (hm : ∀ i, 0 < S.friction i → m ≤ S.temperature i) {x : ℕ} (hx : x ≤ N) :
     m * (1 - 1 / ((N : ℝ) + 1)) ≤ S.stiffness * bondBond C x x := by

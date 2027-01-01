@@ -38,8 +38,6 @@ limits of weak coupling are known.
 ## Main results
 - `Chain.generator_eq`: the generator in coordinates
 - `Chain.IsStationaryMeasure.isStationaryMoments`
-- `Chain.IsStationaryMoments.posVel_antisymm`, `.velVel_add`, `.force_balance`: the equations for
-  the single correlations
 
 ## References
 - Z. Rieder, J. L. Lebowitz, E. Lieb, *Properties of a harmonic crystal in a stationary
