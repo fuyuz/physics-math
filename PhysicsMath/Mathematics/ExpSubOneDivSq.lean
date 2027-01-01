@@ -68,6 +68,65 @@ private theorem exp_bounds_for_root :
     refine lt_of_le_of_lt (mul_le_mul h h (exp_pos _).le (by norm_num)) ?_
     norm_num
 
+/-- The sign of the derivative changes once on `z > 0`, at its root `z > 1`. -/
+private theorem sign_of_root {z : ℝ} (hz1 : 1 < z) (hz0 : z - 2 + 2 * exp (-z) = 0) :
+    (∀ x ∈ Ioo 0 z, x - 2 + 2 * exp (-x) < 0) ∧ ∀ x, z < x → 0 < x - 2 + 2 * exp (-x) := by
+  set h : ℝ → ℝ := fun z => z - 2 + 2 * exp (-z) with hh
+  have hc : Continuous h := by fun_prop
+  have hlog : log 2 < 1 := by
+    have := log_two_lt_d9
+    linarith
+  have hdec : StrictAntiOn h (Icc 0 (log 2)) := by
+    refine strictAntiOn_of_hasDerivWithinAt_neg (convex_Icc _ _) hc.continuousOn
+      (fun x _ => (hasDerivAt_sign x).hasDerivWithinAt) fun x hx => ?_
+    rw [interior_Icc] at hx
+    have h3 : exp (-log 2) < exp (-x) := exp_lt_exp.2 (neg_lt_neg hx.2)
+    rw [exp_neg, exp_log two_pos] at h3
+    linarith
+  have hinc : StrictMonoOn h (Ici (log 2)) := by
+    refine strictMonoOn_of_hasDerivWithinAt_pos (convex_Ici _) hc.continuousOn
+      (fun x _ => (hasDerivAt_sign x).hasDerivWithinAt) fun x hx => ?_
+    rw [interior_Ici] at hx
+    have h3 : exp (-x) < exp (-log 2) := exp_lt_exp.2 (neg_lt_neg hx)
+    rw [exp_neg (log 2), exp_log two_pos] at h3
+    linarith
+  have h00 : h 0 = 0 := by simp [hh]
+  have hz0' : h z = 0 := hz0
+  refine ⟨fun x hx => ?_, fun x hx => ?_⟩
+  · change h x < 0
+    rcases le_or_gt x (log 2) with hx2 | hx2
+    · rw [← h00]
+      exact hdec ⟨le_rfl, (log_pos one_lt_two).le⟩ ⟨hx.1.le, hx2⟩ hx.1
+    · rw [← hz0']
+      exact hinc (mem_Ici.2 hx2.le) (mem_Ici.2 (hlog.trans hz1).le) hx.2
+  · change 0 < h x
+    rw [← hz0']
+    exact hinc (mem_Ici.2 (hlog.trans hz1).le) (mem_Ici.2 ((hlog.trans hz1).trans hx).le) hx
+
+/-- The value at a root of `z/2 = 1 - e^{-z}` near `1.5935`. -/
+private theorem value_at_root {z : ℝ} (hz : z ∈ Ioo (1.593 : ℝ) 1.594)
+    (hroot : z / 2 = 1 - exp (-z)) :
+    (exp z - 1) / z ^ 2 = 1 / (z * (2 - z)) ∧ (exp z - 1) / z ^ 2 ∈ Ioo (1.542 : ℝ) 1.546 := by
+  have h2z : 0 < 2 - z := by linarith [hz.2]
+  have hzpos : 0 < z := lt_trans (by norm_num) hz.1
+  have hval : (exp z - 1) / z ^ 2 = 1 / (z * (2 - z)) := by
+    have e : exp z = 2 / (2 - z) := by
+      have e1 : exp (-z) = (2 - z) / 2 := by linarith
+      rw [← inv_div, ← e1, exp_neg, inv_inv]
+    have := h2z.ne'
+    have := hzpos.ne'
+    rw [e]
+    field_simp
+    ring
+  have hd : 0 < z * (2 - z) := mul_pos hzpos h2z
+  refine ⟨hval, ?_⟩
+  rw [hval]
+  constructor
+  · rw [lt_div_iff₀ hd]
+    nlinarith [hz.1, hz.2]
+  · rw [div_lt_iff₀ hd]
+    nlinarith [hz.1, hz.2]
+
 /-- **One minimum**: there is a `z* ∈ (1.593, 1.594)` with `z*/2 = 1 - e^{-z*}`, it is the only
 positive root of this equation, every other `z > 0` gives a larger value, and the minimal value is
 between `1.542` and `1.546`. -/
@@ -84,34 +143,8 @@ theorem exists_minimum_expSubOneDivSq :
   have h2 : 0 < h 1.594 := by simp only [hh]; linarith
   obtain ⟨z, hz, hz0⟩ := intermediate_value_Ioo (by norm_num : (1.593 : ℝ) ≤ 1.594)
     hc.continuousOn ⟨h1, h2⟩
-  have hlog : log 2 < 1 := by
-    have := log_two_lt_d9
-    linarith
   have hz1 : (1 : ℝ) < z := lt_trans (by norm_num) hz.1
-  have hdec : StrictAntiOn h (Icc 0 (log 2)) := by
-    refine strictAntiOn_of_hasDerivWithinAt_neg (convex_Icc _ _) hc.continuousOn
-      (fun x _ => (hasDerivAt_sign x).hasDerivWithinAt) fun x hx => ?_
-    rw [interior_Icc] at hx
-    have h3 : exp (-log 2) < exp (-x) := exp_lt_exp.2 (neg_lt_neg hx.2)
-    rw [exp_neg, exp_log two_pos] at h3
-    linarith
-  have hinc : StrictMonoOn h (Ici (log 2)) := by
-    refine strictMonoOn_of_hasDerivWithinAt_pos (convex_Ici _) hc.continuousOn
-      (fun x _ => (hasDerivAt_sign x).hasDerivWithinAt) fun x hx => ?_
-    rw [interior_Ici] at hx
-    have h3 : exp (-x) < exp (-log 2) := exp_lt_exp.2 (neg_lt_neg hx)
-    rw [exp_neg (log 2), exp_log two_pos] at h3
-    linarith
-  have h00 : h 0 = 0 := by simp [hh]
-  have hneg : ∀ x ∈ Ioo 0 z, h x < 0 := fun x hx => by
-    rcases le_or_gt x (log 2) with hx2 | hx2
-    · rw [← h00]
-      exact hdec ⟨le_rfl, (log_pos one_lt_two).le⟩ ⟨hx.1.le, hx2⟩ hx.1
-    · rw [← hz0]
-      exact hinc (mem_Ici.2 hx2.le) (mem_Ici.2 (hlog.trans hz1).le) hx.2
-  have hpos : ∀ x, z < x → 0 < h x := fun x hx => by
-    rw [← hz0]
-    exact hinc (mem_Ici.2 (hlog.trans hz1).le) (mem_Ici.2 ((hlog.trans hz1).trans hx).le) hx
+  obtain ⟨hneg, hpos⟩ := sign_of_root hz1 hz0
   have hzpos : 0 < z := one_pos.trans hz1
   have hroot : z / 2 = 1 - exp (-z) := by
     simp only [hh] at hz0
@@ -138,16 +171,7 @@ theorem exists_minimum_expSubOneDivSq :
     all_goals rw [interior_Ici] at hx
     · exact (hgd x (hzpos.trans hx)).hasDerivWithinAt
     · exact div_pos (mul_pos (exp_pos _) (hpos x hx)) (pow_pos (hzpos.trans hx) 3)
-  have hval : g z = 1 / (z * (2 - z)) := by
-    have h2z : 0 < 2 - z := by linarith [hz.2]
-    have e : exp z = 2 / (2 - z) := by
-      have e1 : exp (-z) = (2 - z) / 2 := by linarith
-      rw [← inv_div, ← e1, exp_neg, inv_inv]
-    have := h2z.ne'
-    have := hzpos.ne'
-    simp only [hg, e]
-    field_simp
-    ring
+  obtain ⟨hval, hbounds⟩ := value_at_root hz hroot
   refine ⟨z, hz, hroot, fun w hw hwr => ?_, fun w hw hwz => ?_, hval, ?_⟩
   · have hw0 : h w = 0 := by
       simp only [hh]
@@ -159,14 +183,6 @@ theorem exists_minimum_expSubOneDivSq :
   · rcases lt_or_gt_of_ne hwz with h3 | h3
     · exact hanti ⟨hw, h3.le⟩ ⟨hzpos, le_rfl⟩ h3
     · exact hmono (mem_Ici.2 le_rfl) (mem_Ici.2 h3.le) h3
-  · change g z ∈ _
-    have h2z : 0 < 2 - z := by linarith [hz.2]
-    have hd : 0 < z * (2 - z) := mul_pos hzpos h2z
-    rw [hval]
-    constructor
-    · rw [lt_div_iff₀ hd]
-      nlinarith [hz.1, hz.2]
-    · rw [div_lt_iff₀ hd]
-      nlinarith [hz.1, hz.2]
+  · exact hbounds
 
 end PhysicsMath.Mathematics
