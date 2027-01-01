@@ -233,112 +233,90 @@ theorem not_integrableOn_steadyCorrelation (hD₁ : 0 < D₁) (hD₂ : 0 < D₂)
   set f := fun x : ℝ × ℝ => steadyCorrelation B₁ B₂ D₁ D₂ x.1 x.2 with hf
   have hr₁ : 0 < √D₁ := sqrt_pos.2 hD₁
   have hr₂ : 0 < √D₂ := sqrt_pos.2 hD₂
-  -- squares of side `4ⁿ` in the variables `yᵢ = xᵢ/√Dᵢ`, away from the diagonal
-  set Q : ℕ → Set (ℝ × ℝ) := fun n =>
-    Icc (2 * 4 ^ n * √D₁) (3 * 4 ^ n * √D₁) ×ˢ Icc 0 (4 ^ n * √D₂) with hQ
-  obtain ⟨N, hN⟩ := pow_unbounded_of_one_lt (R / (2 * √D₁)) (by norm_num : (1 : ℝ) < 4)
-  set c := |B₁ / D₁ - B₂ / D₂| * 3 / (200 * π * √(D₁ * D₂)) with hc
-  have hc0 : 0 < c := by
+  set K := |B₁ / D₁ - B₂ / D₂| / (2 * π * √(D₁ * D₂)) with hK
+  have hK0 : 0 < K := by
     have : 0 < |B₁ / D₁ - B₂ / D₂| := abs_pos.2 (sub_ne_zero.2 h)
     positivity
-  have hsub : ∀ n, Q (n + N) ⊆ {x | R < x.1} := by
-    intro n x hx
-    have h1 : R < 4 ^ N * (2 * √D₁) := (div_lt_iff₀ (by positivity)).1 hN
-    have h2 : (4 : ℝ) ^ N ≤ 4 ^ (n + N) := pow_le_pow_right₀ (by norm_num) (Nat.le_add_left _ _)
-    have h3 := mul_le_mul_of_nonneg_right h2 (by positivity : (0 : ℝ) ≤ 2 * √D₁)
-    have h4 := hx.1.1
-    rw [mem_ofPred_eq]
-    linarith
-  have hdisj : Pairwise (Function.onFun Disjoint fun n => Q (n + N)) := by
-    refine (pairwise_disjoint_on _).2 fun m n hmn => disjoint_left.2 fun x hm hn => ?_
-    have h1 : (4 : ℝ) ^ (m + N + 1) ≤ 4 ^ (n + N) :=
-      pow_le_pow_right₀ (by norm_num) (by omega)
-    rw [pow_succ] at h1
-    have h2 := mul_le_mul_of_nonneg_right h1 hr₁.le
-    have h3 : 0 < (4 : ℝ) ^ (m + N) * √D₁ := by positivity
-    linarith [hm.1.2, hn.1.1]
-  have hlow : ∀ n, c * (√D₁ * √D₂) ≤ ∫ x in Q n, ‖f x‖ := by
-    intro n
-    set s : ℝ := 4 ^ n with hs
-    have hs0 : 0 < s := by positivity
-    have hpt : ∀ x ∈ Q n, c / s ^ 2 ≤ ‖f x‖ := by
-      intro x hx
-      obtain ⟨⟨h11, h12⟩, h21, h22⟩ := hx
-      have hx1 : 0 < x.1 := lt_of_lt_of_le (by positivity) h11
-      set y := x.1 ^ 2 / D₁ with hy
-      set z := x.2 ^ 2 / D₂ with hz
-      have hyl : (2 * s) ^ 2 ≤ y := by
-        rw [hy, le_div_iff₀ hD₁]
-        have := pow_le_pow_left₀ (by positivity) h11 2
-        rwa [mul_pow, sq_sqrt hD₁.le] at this
-      have hyu : y ≤ (3 * s) ^ 2 := by
-        rw [hy, div_le_iff₀ hD₁]
-        have := pow_le_pow_left₀ hx1.le h12 2
-        rwa [mul_pow, sq_sqrt hD₁.le] at this
-      have hzu : z ≤ s ^ 2 := by
+  -- the wedge `0 ≤ y₂ ≤ y₁/2` in the variables `yᵢ = xᵢ/√Dᵢ`
+  set m := √D₂ / (2 * √D₁) with hm
+  have hm0 : 0 < m := by positivity
+  set R' := max R 0 with hR'
+  set W : Set (ℝ × ℝ) := {x | R' < x.1 ∧ 0 ≤ x.2 ∧ x.2 ≤ m * x.1} with hW
+  have hWm : MeasurableSet W :=
+    (measurableSet_lt measurable_const measurable_fst).inter
+      ((measurableSet_le measurable_const measurable_snd).inter
+        (measurableSet_le measurable_snd (measurable_fst.const_mul m)))
+  have hWi : Integrable (W.indicator f) :=
+    (integrable_indicator_iff hWm).2
+      (hint.mono_set fun x hx => (le_max_left R 0).trans_lt hx.1)
+  have key : ∀ x₁ ∈ Ioi R', K * (12 / 25) * D₁ * m * x₁⁻¹ ≤ ∫ x₂, ‖W.indicator f (x₁, x₂)‖ := by
+    intro x₁ hx₁
+    have hx0 : 0 < x₁ := (le_max_right R 0).trans_lt hx₁
+    have e : (fun x₂ => ‖W.indicator f (x₁, x₂)‖)
+        = (Icc 0 (m * x₁)).indicator fun x₂ => ‖f (x₁, x₂)‖ := by
+      funext x₂
+      have hiff : (x₁, x₂) ∈ W ↔ x₂ ∈ Icc 0 (m * x₁) := and_iff_right (mem_Ioi.1 hx₁)
+      by_cases h2 : x₂ ∈ Icc 0 (m * x₁)
+      · rw [indicator_of_mem h2, indicator_of_mem (hiff.2 h2)]
+      · rw [indicator_of_notMem h2, indicator_of_notMem (mt hiff.1 h2), norm_zero]
+    have hsum : ∀ x₂ : ℝ, 0 < x₁ ^ 2 / D₁ + x₂ ^ 2 / D₂ := fun x₂ =>
+      add_pos_of_pos_of_nonneg (div_pos (pow_pos hx0 2) hD₁) (div_nonneg (sq_nonneg _) hD₂.le)
+    have heq : ∀ x₂, f (x₁, x₂) = -(B₁ / D₁ - B₂ / D₂) * (x₁ ^ 2 / D₁ - x₂ ^ 2 / D₂)
+        / (2 * π * √(D₁ * D₂) * (x₁ ^ 2 / D₁ + x₂ ^ 2 / D₂) ^ 2) := fun x₂ =>
+      steadyCorrelation_eq hD₁ hD₂ (Or.inl hx0.ne')
+    have hint₂ : IntegrableOn (fun x₂ => ‖f (x₁, x₂)‖) (Icc 0 (m * x₁)) := by
+      simp only [heq]
+      refine (ContinuousOn.div (by fun_prop) (by fun_prop) fun x₂ _ => ?_).norm.integrableOn_Icc
+      have := hsum x₂
+      have : 0 < √(D₁ * D₂) := by positivity
+      positivity
+    have hpt : ∀ x₂ ∈ Icc 0 (m * x₁), K * (12 / 25) * D₁ / x₁ ^ 2 ≤ ‖f (x₁, x₂)‖ := by
+      intro x₂ hx₂
+      set y := x₁ ^ 2 / D₁ with hy
+      set z := x₂ ^ 2 / D₂ with hz
+      have hy0 : 0 < y := div_pos (pow_pos hx0 2) hD₁
+      have hz0 : 0 ≤ z := div_nonneg (sq_nonneg _) hD₂.le
+      have hzy : z ≤ y / 4 := by
         rw [hz, div_le_iff₀ hD₂]
-        have := pow_le_pow_left₀ h21 h22 2
-        rwa [mul_pow, sq_sqrt hD₂.le] at this
-      have hz0 : 0 ≤ z := by positivity
-      have hs2 : 0 < s ^ 2 := pow_pos hs0 2
-      have hdiff : 3 * s ^ 2 ≤ y - z := by nlinarith
-      have hsum : 0 < y + z := by nlinarith
-      have hsumu : y + z ≤ 10 * s ^ 2 := by nlinarith
-      have hratio : 3 / (100 * s ^ 2) ≤ (y - z) / (y + z) ^ 2 := by
-        rw [div_le_div_iff₀ (by positivity) (pow_pos hsum 2)]
-        have h1 := pow_le_pow_left₀ hsum.le hsumu 2
-        have h2 := mul_le_mul_of_nonneg_right hdiff (by positivity : (0 : ℝ) ≤ 100 * s ^ 2)
-        nlinarith
-      have hyz : 0 ≤ y - z := le_trans (by positivity) hdiff
-      have hnorm : ‖f x‖ = |B₁ / D₁ - B₂ / D₂| / (2 * π * √(D₁ * D₂))
-          * ((y - z) / (y + z) ^ 2) := by
+        refine (pow_le_pow_left₀ hx₂.1 hx₂.2 2).trans_eq ?_
+        rw [hm, hy, mul_pow, div_pow, mul_pow, sq_sqrt hD₁.le, sq_sqrt hD₂.le]
+        have := hD₁.ne'
+        field_simp
+        ring
+      have hyz : 0 ≤ y - z := by linarith
+      have hratio : 12 / 25 / y ≤ (y - z) / (y + z) ^ 2 := by
+        rw [div_le_div_iff₀ hy0 (pow_pos (hsum x₂) 2)]
+        have h1 := pow_le_pow_left₀ (hsum x₂).le (show y + z ≤ 5 / 4 * y by linarith) 2
+        have h2 := mul_le_mul_of_nonneg_right (show 3 / 4 * y ≤ y - z by linarith) hy0.le
+        linear_combination (12 / 25 : ℝ) * h1 + h2
+      have hnorm : ‖f (x₁, x₂)‖ = K * ((y - z) / (y + z) ^ 2) := by
         have hden : 0 < 2 * π * √(D₁ * D₂) * (y + z) ^ 2 := by
-          have := pow_pos hsum 2
+          have := pow_pos (hsum x₂) 2
           positivity
-        rw [hf]
-        simp only []
-        rw [steadyCorrelation_eq hD₁ hD₂ (Or.inl hx1.ne'), norm_eq_abs, abs_div, abs_mul,
-          abs_neg, abs_of_nonneg hyz, abs_of_pos hden, div_mul_div_comm]
+        rw [heq, ← hz, norm_eq_abs, abs_div, abs_mul, abs_neg, abs_of_nonneg hyz,
+          abs_of_pos hden, hK, div_mul_div_comm]
       rw [hnorm]
-      refine le_of_eq_of_le ?_ (mul_le_mul_of_nonneg_left hratio (by positivity))
-      rw [hc]
-      have := hs0.ne'
-      have := pi_ne_zero
+      refine le_of_eq_of_le ?_ (mul_le_mul_of_nonneg_left hratio hK0.le)
+      rw [hy]
       field_simp
-      ring
-    have hvol : volume.real (Q n) = √D₁ * √D₂ * s ^ 2 := by
-      rw [hQ, Measure.volume_eq_prod, measureReal_prod_prod,
-        volume_real_Icc_of_le (by nlinarith [mul_pos hs0 hr₁]),
-        volume_real_Icc_of_le (by positivity), ← hs]
-      ring
-    have hQc : IsCompact (Q n) := isCompact_Icc.prod isCompact_Icc
-    have hfin : volume (Q n) ≠ ⊤ := hQc.measure_lt_top.ne
-    have hmeas : MeasurableSet (Q n) := hQc.measurableSet
-    have hfQ : IntegrableOn (fun x => ‖f x‖) (Q n) := by
-      have hcont : ContinuousOn (fun x : ℝ × ℝ => -(B₁ / D₁ - B₂ / D₂)
-          * (x.1 ^ 2 / D₁ - x.2 ^ 2 / D₂)
-          / (2 * π * √(D₁ * D₂) * (x.1 ^ 2 / D₁ + x.2 ^ 2 / D₂) ^ 2)) (Q n) := by
-        refine ContinuousOn.div (by fun_prop) (by fun_prop) fun x hx => ?_
-        have hx1 : 0 < x.1 := lt_of_lt_of_le (by positivity) hx.1.1
-        have : 0 < x.1 ^ 2 / D₁ + x.2 ^ 2 / D₂ :=
-          add_pos_of_pos_of_nonneg (div_pos (pow_pos hx1 2) hD₁) (by positivity)
-        have : 0 < √(D₁ * D₂) := by positivity
-        positivity
-      refine ((hcont.congr fun x hx => ?_).norm).integrableOn_compact hQc
-      have hx1 : 0 < x.1 := lt_of_lt_of_le (by positivity) hx.1.1
-      exact steadyCorrelation_eq hD₁ hD₂ (Or.inl hx1.ne')
-    have h := setIntegral_mono_on (integrableOn_const hfin) hfQ hmeas hpt
-    rw [setIntegral_const, hvol, smul_eq_mul] at h
+    rw [e, integral_indicator measurableSet_Icc]
+    have h := setIntegral_mono_on (integrableOn_const measure_Icc_lt_top.ne) hint₂
+      measurableSet_Icc hpt
+    rw [setIntegral_const, volume_real_Icc_of_le (mul_pos hm0 hx0).le, sub_zero,
+      smul_eq_mul] at h
     refine le_of_eq_of_le ?_ h
-    have := hs0.ne'
     field_simp
-  -- infinitely many disjoint squares, each with at least the integral `c`
-  have hsum := hasSum_integral_iUnion (μ := volume) (f := fun x => ‖f x‖)
-    (s := fun n => Q (n + N)) (fun n => (isCompact_Icc.prod isCompact_Icc).measurableSet) hdisj
-    (IntegrableOn.mono_set (μ := volume) (f := fun x => ‖f x‖) (t := {x | R < x.1}) hint.norm
-      (iUnion_subset hsub))
-  have h0 := hsum.summable.tendsto_atTop_zero
-  have hpos : 0 < c * (√D₁ * √D₂) := mul_pos hc0 (mul_pos hr₁ hr₂)
-  exact hpos.not_ge (ge_of_tendsto' h0 fun n => hlow (n + N))
+  -- so `1/x₁` would be integrable at infinity
+  have hinv : IntegrableOn (fun x₁ : ℝ => K * (12 / 25) * D₁ * m * x₁⁻¹) (Ioi R') := by
+    refine Integrable.mono' (hWi.integral_norm_prod_left.integrableOn (s := Ioi R'))
+      (by fun_prop) ?_
+    filter_upwards [ae_restrict_mem measurableSet_Ioi] with x₁ hx₁
+    have hx0 : 0 < x₁ := (le_max_right R 0).trans_lt hx₁
+    rw [Real.norm_of_nonneg (by positivity)]
+    exact key x₁ hx₁
+  refine not_integrableOn_Ioi_inv (a := R') ?_
+  have hC : K * (12 / 25) * D₁ * m ≠ 0 := by positivity
+  exact IntegrableOn.congr_fun (hinv.const_mul (K * (12 / 25) * D₁ * m)⁻¹)
+    (fun x _ => inv_mul_cancel_left₀ hC _) measurableSet_Ioi
 
 end PhysicsMath.StatisticalMechanics.FluctuatingHydrodynamics
