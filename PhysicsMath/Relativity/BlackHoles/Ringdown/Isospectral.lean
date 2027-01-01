@@ -1,10 +1,10 @@
 module
 
-public import PhysicsMath.Mathematics.LineModes
+public import PhysicsMath.Mathematics.LineScattering
 public import PhysicsMath.Relativity.BlackHoles.Ringdown.Potentials
 
 /-!
-# The two parities of a gravitational perturbation ring at the same frequencies
+# The two parities of a gravitational perturbation scatter alike
 
 A gravitational perturbation of angular momentum `l ≥ 2` of the Schwarzschild black hole has two
 parities. The axial one obeys the equation of Regge and Wheeler, the polar one the equation of
@@ -14,10 +14,12 @@ Zerilli, with a different and longer potential. With `n = (l-1)(l+2)/2`, `k = 2n
 
 the two potentials are `W² ∓ dW/dr* - k²` (Chandrasekhar and Detweiler). So `χ ↦ χ' + W χ` maps
 solutions of the first equation to solutions of the second at the same `ω`, and `χ ↦ χ' - W χ` maps
-them back; the composition is multiplication by `-(ω² + k²)`. Waves that leave at both ends stay
-such waves. Hence, except possibly at `ω = -ik` on the negative imaginary axis, **the two parities
-have the same frequencies**. The Zerilli potential is positive, so the polar perturbations are
-stable as well.
+them back; the composition is multiplication by `-(ω² + k²)`. It maps scattering waves to
+scattering waves. So **at every real frequency the two parities have the same transmission
+coefficient, and reflection coefficients that differ by the phase `(k + iω)/(k - iω)`**. The phase
+has its only pole at `ω = -ik`: this is why the characteristic frequencies, the poles of these
+coefficients continued to complex `ω`, are the same. That continuation is not formalized here. The
+Zerilli potential is positive, so the polar perturbations are stable as well.
 
 ## Physical assumptions
 Inputs: the equations of Regge–Wheeler and of Zerilli for linear gravitational perturbations; they
@@ -25,15 +27,16 @@ are not derived from Einstein's equation. Units with `c = 1`.
 
 ## Main definitions
 - `zerilliPotential`, `ringZerilliPotential`, `superpotential`
-- `HasOutgoingMode V ω`
 
 ## Main results
 - `ringPotential_two_eq`, `ringZerilliPotential_eq`
-- `hasOutgoingMode_zerilli_iff`: the same frequencies
+- `isScatteringWave_zerilli`, `isScatteringWave_reggeWheeler`, `scattering_parities`
 - `ringZerilliPotential_pos`, `eq_zero_of_memLp_zerilli`, `im_neg_of_outgoing_zerilli`
 
 ## Not covered
-What happens at `ω = -ik`, the algebraically special frequency. Existence of the frequencies.
+Characteristic frequencies as such: far from the black hole the potential falls off like `1/x²`,
+and for `Im ω < 0` the behaviour on the real line does not single out an outgoing wave
+(`QuasinormalModes.lean`). Existence of scattering waves.
 
 ## References
 - T. Regge, J. A. Wheeler, *Stability of a Schwarzschild singularity*, Phys. Rev. 108, 1063 (1957)
@@ -46,7 +49,7 @@ What happens at `ω = -ik`, the algebraically special frequency. Existence of th
 @[expose] public section
 
 open Filter Set Complex MeasureTheory PhysicsMath.Mathematics
-open scoped Topology
+open scoped Topology ComplexConjugate
 
 namespace PhysicsMath.Relativity.BlackHoles
 
@@ -259,34 +262,6 @@ private theorem tendsto_superpotential_atTop (hrs : 0 < rs) (hl : 2 ≤ l) :
   congr 1
   field_simp
 
-/-- The transformation `χ ↦ χ' + cWχ` keeps a wave that leaves to the right, if `iω + ck ≠ 0`. -/
-private theorem outgoing_transform {ψ ψ' : ℝ → ℂ} {W : ℝ → ℝ} {k c : ℝ} (hc : c ^ 2 = 1)
-    (hW : Tendsto W atTop (𝓝 k)) (h : IsOutgoingRight ω ψ ψ') (hne : I * ω + c * k ≠ 0) :
-    IsOutgoingRight ω (fun x => ψ' x + (c * W x : ℝ) * ψ x)
-      fun x => (((c * W x) ^ 2 + -k ^ 2 : ℝ) - ω ^ 2) * ψ x + (c * W x : ℝ) * ψ' x := by
-  obtain ⟨A, hA, h1, h2⟩ := h
-  have hcW : Tendsto (fun x => ((c * W x : ℝ) : ℂ)) atTop (𝓝 (c * k : ℝ)) :=
-    (continuous_ofReal.tendsto _).comp (hW.const_mul c)
-  have hq : Tendsto (fun x => (((c * W x) ^ 2 + -k ^ 2 : ℝ) : ℂ)) atTop (𝓝 0) := by
-    have := (continuous_ofReal.tendsto _).comp (((hW.const_mul c).pow 2).add_const (-k ^ 2))
-    have e : (c * k) ^ 2 + -k ^ 2 = 0 := by
-      rw [mul_pow, hc, one_mul, add_neg_cancel]
-    rwa [e, ofReal_zero] at this
-  refine ⟨(I * ω + (c * k : ℝ)) * A, mul_ne_zero (by rwa [ofReal_mul]) hA, ?_, ?_⟩
-  · have := h2.add (hcW.mul h1)
-    rw [← add_mul] at this
-    exact this.congr fun x => by ring
-  · have := ((hq.sub_const (ω ^ 2)).mul h1).add (hcW.mul h2)
-    have e : (0 - ω ^ 2) * A + ((c * k : ℝ) : ℂ) * (I * ω * A)
-        = I * ω * ((I * ω + (c * k : ℝ)) * A) := by
-      linear_combination (-(ω ^ 2 * A)) * I_sq
-    rw [e] at this
-    exact this.congr fun x => by ring
-
-/-- `V` has a solution at the frequency `ω` that leaves at both ends. -/
-def HasOutgoingMode (V : ℝ → ℝ) (ω : ℂ) : Prop :=
-  ∃ χ χ' : ℝ → ℂ, IsLineMode V ω χ χ' ∧ IsOutgoingRight ω χ χ' ∧ IsOutgoingLeft ω χ χ'
-
 /-- **No growing polar mode**: a square integrable mode with `Im ω ≠ 0` vanishes. -/
 theorem eq_zero_of_memLp_zerilli (hrs : 0 < rs) (hl : 2 ≤ l)
     (h : IsLineMode (ringZerilliPotential rs l) ω χ χ') (hω : ω.im ≠ 0) (hχ : MemLp χ 2)
@@ -295,89 +270,80 @@ theorem eq_zero_of_memLp_zerilli (hrs : 0 < rs) (hl : 2 ≤ l)
 
 /-- A polar mode that leaves the black hole at both ends decays. -/
 theorem im_neg_of_outgoing_zerilli (hrs : 0 < rs) (hl : 2 ≤ l)
-    (h : HasOutgoingMode (ringZerilliPotential rs l) ω) : ω.im < 0 := by
-  obtain ⟨χ, χ', h, hr, hlft⟩ := h
-  exact h.im_neg_of_outgoing (continuous_ringZerilliPotential hrs hl)
+    (h : IsLineMode (ringZerilliPotential rs l) ω χ χ') (hr : IsOutgoingRight ω χ χ')
+    (hlft : IsOutgoingLeft ω χ χ') : ω.im < 0 :=
+  h.im_neg_of_outgoing (continuous_ringZerilliPotential hrs hl)
     (fun x => (ringZerilliPotential_pos hrs hl x).le) ⟨0, ringZerilliPotential_pos hrs hl 0⟩
     hr hlft
 
-private theorem im_neg_of_outgoing_axial (hrs : 0 < rs) (hl : 2 ≤ l)
-    (h : HasOutgoingMode (ringPotential rs 2 l) ω) : ω.im < 0 := by
-  obtain ⟨χ, χ', h, hr, hlft⟩ := h
-  exact h.im_neg_of_outgoing (continuous_ringPotential hrs 2 l)
-    (fun x => (ringPotential_pos hrs hl x).le) ⟨0, ringPotential_pos hrs hl 0⟩ hr hlft
+/-! ### Both parities scatter alike -/
 
-/-- **Isospectrality**: away from `ω = -ik` the axial and the polar equation have outgoing modes at
-the same frequencies. -/
-theorem hasOutgoingMode_zerilli_iff (hrs : 0 < rs) (hl : 2 ≤ l)
-    (hω : ω ≠ -(I * specialRate rs l)) :
-    HasOutgoingMode (ringPotential rs 2 l) ω
-      ↔ HasOutgoingMode (ringZerilliPotential rs l) ω := by
-  set k := specialRate rs l with hk
-  have hk0 : 0 < k := specialRate_pos hrs hl
-  have key : ω.im < 0 → I * ω + k ≠ 0 ∧ I * ω - k ≠ 0 := by
-    intro him
-    constructor
-    · intro e
-      have e' : ω = I * k := by linear_combination (-I) * e + ω * I_sq
-      rw [e', I_mul_im, ofReal_re] at him
-      exact hk0.not_gt him
-    · intro e
-      exact hω (by linear_combination (-I) * e + ω * I_sq)
-  have bot := tendsto_superpotential_atBot hrs hl
-  have top := tendsto_superpotential_atTop hrs hl
-  rw [← hk] at bot top
-  -- the step in one direction, for the sign `c` of `W`
-  have step : ∀ (c : ℝ), c ^ 2 = 1 → ω.im < 0 → ∀ χ χ' : ℝ → ℂ, IsOutgoingRight ω χ χ' →
-      IsOutgoingLeft ω χ χ' →
-      IsOutgoingRight ω (fun x => χ' x + (c * superpotential rs l x : ℝ) * χ x)
-          (fun x => (((c * superpotential rs l x) ^ 2 + -k ^ 2 : ℝ) - ω ^ 2) * χ x
-            + (c * superpotential rs l x : ℝ) * χ' x)
-        ∧ IsOutgoingLeft ω (fun x => χ' x + (c * superpotential rs l x : ℝ) * χ x)
-          (fun x => (((c * superpotential rs l x) ^ 2 + -k ^ 2 : ℝ) - ω ^ 2) * χ x
-            + (c * superpotential rs l x : ℝ) * χ' x) := by
-    intro c hc him χ χ' hr hlft
-    have hc' : c = 1 ∨ c = -1 := sq_eq_one_iff.1 hc
-    have n1 : I * ω + c * k ≠ 0 := by
-      rcases hc' with rfl | rfl
-      · simpa using (key him).1
-      · simpa [sub_eq_add_neg] using (key him).2
-    have n2 : I * ω + (-c : ℝ) * k ≠ 0 := by
-      rcases hc' with rfl | rfl
-      · simpa [sub_eq_add_neg] using (key him).2
-      · simpa using (key him).1
-    refine ⟨outgoing_transform hc top hr n1, ?_⟩
-    have m := outgoing_transform (c := -c) (W := fun x => superpotential rs l (-x))
-      (by rw [neg_sq, hc]) (bot.comp tendsto_neg_atTop_atBot) hlft n2
-    have e1 : (fun x => -χ' (-x) + ((-c * superpotential rs l (-x) : ℝ) : ℂ) * χ (-x))
-        = fun x => -(χ' (-x) + (c * superpotential rs l (-x) : ℝ) * χ (-x)) := funext fun x => by
-      push_cast
-      ring
-    have e2 : (fun x => ((((-c * superpotential rs l (-x)) ^ 2 + -k ^ 2 : ℝ) : ℂ) - ω ^ 2)
-          * χ (-x) + ((-c * superpotential rs l (-x) : ℝ) : ℂ) * -χ' (-x))
-        = fun x => (((c * superpotential rs l (-x)) ^ 2 + -k ^ 2 : ℝ) - ω ^ 2) * χ (-x)
-          + (c * superpotential rs l (-x) : ℝ) * χ' (-x) := funext fun x => by
-      push_cast
-      ring
-    rw [e1, e2] at m
-    -- an overall sign does not matter
-    obtain ⟨A, hA, h1, h2⟩ := m
-    refine ⟨-A, neg_ne_zero.2 hA, ?_, ?_⟩
-    · exact h1.neg.congr fun x => by ring
-    · rw [mul_neg]
-      exact h2.neg.congr fun x => by ring
-  constructor
-  · intro H
-    have him := im_neg_of_outgoing_axial hrs hl H
-    obtain ⟨χ, χ', h, hr, hlft⟩ := H
-    obtain ⟨a, b⟩ := step 1 (one_pow 2) him χ χ' hr hlft
-    simp only [one_mul] at a b
-    exact ⟨_, _, isLineMode_zerilli_of_reggeWheeler hrs hl h, a, b⟩
-  · intro H
-    have him := im_neg_of_outgoing_zerilli hrs hl H
-    obtain ⟨χ, χ', h, hr, hlft⟩ := H
-    obtain ⟨a, b⟩ := step (-1) (by norm_num) him χ χ' hr hlft
-    simp only [neg_one_mul] at a b
-    exact ⟨_, _, isLineMode_reggeWheeler_of_zerilli hrs hl h, a, b⟩
+/-- **An axial scattering wave gives a polar one** with the same incoming and transmitted amplitude
+and the reflected amplitude multiplied by the phase `(k + iω)/(k - iω)`. -/
+theorem isScatteringWave_zerilli (hrs : 0 < rs) (hl : 2 ≤ l) {ω : ℝ} {A R T : ℂ}
+    (h : IsScatteringWave (ringPotential rs 2 l) ω χ χ' A R T) :
+    ∃ η η', IsScatteringWave (ringZerilliPotential rs l) ω η η' A
+      (R * ((specialRate rs l + I * ω) / (specialRate rs l - I * ω))) T := by
+  have hk : (specialRate rs l : ℂ) - I * ω ≠ 0 := fun e => by
+    have := congrArg Complex.re e
+    simp [(specialRate_pos hrs hl).ne'] at this
+  rw [ringPotential_two_eq hrs hl] at h
+  have d := (h.darboux (hasDerivAt_superpotential hrs hl) (tendsto_superpotential_atTop hrs hl)
+    (tendsto_superpotential_atBot hrs hl)).const_mul ((specialRate rs l : ℂ) - I * ω)⁻¹
+  rw [← ringZerilliPotential_eq hrs hl, inv_mul_cancel_left₀ hk, inv_mul_cancel_left₀ hk] at d
+  have e : ((specialRate rs l : ℂ) - I * ω)⁻¹ * ((specialRate rs l + I * ω) * R)
+      = R * ((specialRate rs l + I * ω) / (specialRate rs l - I * ω)) := by ring
+  rw [e] at d
+  exact ⟨_, _, d⟩
+
+/-- **A polar scattering wave gives an axial one**, with the inverse phase. -/
+theorem isScatteringWave_reggeWheeler (hrs : 0 < rs) (hl : 2 ≤ l) {ω : ℝ} {A R T : ℂ}
+    (h : IsScatteringWave (ringZerilliPotential rs l) ω χ χ' A R T) :
+    ∃ η η', IsScatteringWave (ringPotential rs 2 l) ω η η' A
+      (R * ((specialRate rs l - I * ω) / (specialRate rs l + I * ω))) T := by
+  have hk : -(specialRate rs l : ℂ) - I * ω ≠ 0 := fun e => by
+    have := congrArg Complex.re e
+    simp [(specialRate_pos hrs hl).ne'] at this
+  have e1 : ringZerilliPotential rs l = fun x => (-superpotential rs l x) ^ 2
+      - (-superpotentialDeriv rs l x) + -(-specialRate rs l) ^ 2 := by
+    rw [ringZerilliPotential_eq hrs hl]
+    funext x
+    ring
+  have e2 : (fun x => (-superpotential rs l x) ^ 2 + (-superpotentialDeriv rs l x)
+      + -(-specialRate rs l) ^ 2) = ringPotential rs 2 l := by
+    rw [ringPotential_two_eq hrs hl]
+    funext x
+    ring
+  rw [e1] at h
+  have d := (h.darboux (W := fun x => -superpotential rs l x)
+    (fun x => (hasDerivAt_superpotential hrs hl x).fun_neg)
+    (tendsto_superpotential_atTop hrs hl).neg
+    (tendsto_superpotential_atBot hrs hl).neg).const_mul (-(specialRate rs l : ℂ) - I * ω)⁻¹
+  rw [e2, ofReal_neg, inv_mul_cancel_left₀ hk, inv_mul_cancel_left₀ hk] at d
+  have e : (-(specialRate rs l : ℂ) - I * ω)⁻¹ * ((-specialRate rs l + I * ω) * R)
+      = R * ((specialRate rs l - I * ω) / (specialRate rs l + I * ω)) := by
+    have : -(specialRate rs l : ℂ) - I * ω = -(specialRate rs l + I * ω) := by ring
+    rw [this, inv_neg]
+    ring
+  rw [e] at d
+  exact ⟨_, _, d⟩
+
+/-- **Isospectrality**: at every real frequency `ω ≠ 0` the two parities have the same
+transmission coefficient and reflection coefficients of the same size. -/
+theorem scattering_parities (hrs : 0 < rs) (hl : 2 ≤ l) {ω : ℝ} (hω : ω ≠ 0)
+    {η η' : ℝ → ℂ} {A R T R' T' : ℂ}
+    (axial : IsScatteringWave (ringPotential rs 2 l) ω χ χ' A R T)
+    (polar : IsScatteringWave (ringZerilliPotential rs l) ω η η' A R' T') :
+    R' = R * ((specialRate rs l + I * ω) / (specialRate rs l - I * ω)) ∧ T' = T
+      ∧ ‖R'‖ = ‖R‖ := by
+  obtain ⟨ζ, ζ', h⟩ := isScatteringWave_zerilli hrs hl axial
+  obtain ⟨hR, hT⟩ := polar.unique h hω
+  refine ⟨hR, hT, ?_⟩
+  have e : (specialRate rs l : ℂ) + I * ω = conj (specialRate rs l - I * ω : ℂ) := by
+    rw [map_sub, map_mul, conj_I, conj_ofReal, conj_ofReal, neg_mul, sub_neg_eq_add]
+  have hk : (specialRate rs l : ℂ) - I * ω ≠ 0 := fun h => by
+    have := congrArg Complex.re h
+    simp [(specialRate_pos hrs hl).ne'] at this
+  rw [hR, norm_mul, norm_div, e, RCLike.norm_conj, div_self (norm_ne_zero_iff.2 hk), mul_one]
 
 end PhysicsMath.Relativity.BlackHoles

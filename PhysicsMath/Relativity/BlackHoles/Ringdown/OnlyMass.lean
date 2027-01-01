@@ -7,18 +7,20 @@ public import PhysicsMath.Relativity.BlackHoles.Ringdown.QuasinormalModes
 # The frequencies of a black hole depend only on its mass
 
 The Schwarzschild black hole has one parameter, `r_s = 2GM/c²`, and all lengths scale with it. The
-potential of a black hole of radius `k r_s` is `V(x/k)/k²`, so its outgoing modes are those of the
-black hole of radius `r_s` stretched by `k`, with the frequencies divided by `k`. So a measured
-frequency `ω` and damping time `-1/Im ω` of one mode depend on `M` only through their size: their
-product, which gives the quality factor, does not depend on `M`, and one of them fixes the other. A second
-measured mode then tests whether the object is a Schwarzschild black hole at all.
+potential of a black hole of radius `k r_s` is `V(x/k)/k²`, so its solutions are those of the black
+hole of radius `r_s` stretched by `k`, with the frequencies divided by `k` and the reflection and
+transmission coefficients unchanged. So a ringing frequency `ω` and its damping time `-1/Im ω`
+depend on `M` only through their size: their product, which gives the quality factor, does not
+depend on `M`, and one of them fixes the other. A second measured mode then tests whether the object
+is a Schwarzschild black hole at all.
 
 ## Physical assumptions
 Inputs: the potentials of Regge–Wheeler and Zerilli. Units with `c = 1`.
 
 ## Main results
 - `ringPotential_mul`, `ringZerilliPotential_mul`
-- `hasOutgoingMode_ringPotential_mul_iff`, `hasOutgoingMode_zerilli_mul_iff`
+- `isScatteringWave_ringPotential_mul`, `isScatteringWave_zerilli_mul`,
+  `isLineMode_ringPotential_mul`
 - `qualityFactor_div`, `scale_eq_of_re_eq`
 
 ## Not covered
@@ -37,52 +39,6 @@ open scoped Topology
 namespace PhysicsMath.Relativity.BlackHoles
 
 variable {rs k : ℝ} {l : ℕ} {ω : ℂ} {V : ℝ → ℝ} {χ χ' : ℝ → ℂ}
-
-/-- A wave that leaves to the right still does after stretching by `k > 0`. -/
-theorem _root_.PhysicsMath.Mathematics.IsOutgoingRight.rescale (h : IsOutgoingRight ω χ χ')
-    (hk : 0 < k) : IsOutgoingRight (ω / k) (fun x => χ (x / k)) fun x => χ' (x / k) / k := by
-  obtain ⟨A, hA, h1, h2⟩ := h
-  have hd : Tendsto (fun x : ℝ => x / k) atTop atTop := tendsto_id.atTop_div_const hk
-  have hkc : (k : ℂ) ≠ 0 := ofReal_ne_zero.2 hk.ne'
-  have e : ∀ x : ℝ, I * (ω / k) * x = I * ω * (x / k : ℝ) := fun x => by
-    push_cast
-    ring
-  refine ⟨A, hA, ?_, ?_⟩
-  · refine (h1.comp hd).congr fun x => ?_
-    rw [Function.comp_apply, e]
-  · have v : I * (ω / k) * A = I * ω * A / k := by ring
-    rw [v]
-    refine ((h2.comp hd).div_const (k : ℂ)).congr fun x => ?_
-    rw [Function.comp_apply, e, div_mul_eq_mul_div]
-
-/-- Stretching by `k > 0` turns outgoing modes of `V` into outgoing modes of `V(x/k)/k²`. -/
-theorem HasOutgoingMode.rescale (h : HasOutgoingMode V ω) (hk : 0 < k) :
-    HasOutgoingMode (fun x => V (x / k) / k ^ 2) (ω / k) := by
-  obtain ⟨χ, χ', h, hr, hl⟩ := h
-  refine ⟨_, _, h.rescale hk.ne', hr.rescale hk, ?_⟩
-  have := IsOutgoingRight.rescale hl hk
-  unfold IsOutgoingLeft
-  simpa only [neg_div] using this
-
-private theorem hasOutgoingMode_iff_of_scaling {V W : ℝ → ℝ} (hk : 0 < k)
-    (h : W = fun x => V (x / k) / k ^ 2) :
-    HasOutgoingMode W (ω / k) ↔ HasOutgoingMode V ω := by
-  have hkc : (k : ℂ) ≠ 0 := ofReal_ne_zero.2 hk.ne'
-  constructor
-  · intro H
-    have := H.rescale (inv_pos.2 hk)
-    have e1 : (fun x => W (x / k⁻¹) / k⁻¹ ^ 2) = V := funext fun x => by
-      rw [h]
-      dsimp only
-      rw [div_inv_eq_mul, mul_div_cancel_right₀ _ hk.ne']
-      have := hk.ne'
-      field_simp
-    have e2 : ω / k / ((k⁻¹ : ℝ) : ℂ) = ω := by
-      rw [ofReal_inv, div_inv_eq_mul, div_mul_cancel₀ _ hkc]
-    rwa [e1, e2] at this
-  · intro H
-    rw [h]
-    exact H.rescale hk
 
 /-- The potential of a black hole of radius `k r_s`. -/
 theorem ringPotential_mul (hrs : 0 < rs) (hk : 0 < k) (s l : ℕ) :
@@ -110,16 +66,30 @@ theorem ringZerilliPotential_mul (hrs : 0 < rs) (hk : 0 < k) (l : ℕ) :
   rw [e1, e2, ← mul_assoc, mul_comm _ (k ^ 3), mul_assoc (k ^ 3),
     mul_div_mul_left _ _ (pow_ne_zero 3 hk.ne'), mul_comm (k ^ 2), ← div_div]
 
-/-- **All frequencies scale like `1/M`**. -/
-theorem hasOutgoingMode_ringPotential_mul_iff (hrs : 0 < rs) (hk : 0 < k) (s l : ℕ) :
-    HasOutgoingMode (ringPotential (k * rs) s l) (ω / k)
-      ↔ HasOutgoingMode (ringPotential rs s l) ω :=
-  hasOutgoingMode_iff_of_scaling hk (ringPotential_mul hrs hk s l)
+/-- **The scattering depends on `ω` and the mass only through `ω M`**: a black hole of radius
+`k r_s` has at `ω/k` the reflection and transmission coefficients of the black hole of radius `r_s`
+at `ω`. The characteristic frequencies, their poles, scale like `1/M`. -/
+theorem isScatteringWave_ringPotential_mul (hrs : 0 < rs) (hk : 0 < k) (s l : ℕ) {ω : ℝ}
+    {A R T : ℂ} (h : IsScatteringWave (ringPotential rs s l) ω χ χ' A R T) :
+    IsScatteringWave (ringPotential (k * rs) s l) (ω / k) (fun x => χ (x / k))
+      (fun x => χ' (x / k) / k) A R T := by
+  rw [ringPotential_mul hrs hk]
+  exact h.rescale hk
 
-theorem hasOutgoingMode_zerilli_mul_iff (hrs : 0 < rs) (hk : 0 < k) (l : ℕ) :
-    HasOutgoingMode (ringZerilliPotential (k * rs) l) (ω / k)
-      ↔ HasOutgoingMode (ringZerilliPotential rs l) ω :=
-  hasOutgoingMode_iff_of_scaling hk (ringZerilliPotential_mul hrs hk l)
+theorem isScatteringWave_zerilli_mul (hrs : 0 < rs) (hk : 0 < k) (l : ℕ) {ω : ℝ} {A R T : ℂ}
+    (h : IsScatteringWave (ringZerilliPotential rs l) ω χ χ' A R T) :
+    IsScatteringWave (ringZerilliPotential (k * rs) l) (ω / k) (fun x => χ (x / k))
+      (fun x => χ' (x / k) / k) A R T := by
+  rw [ringZerilliPotential_mul hrs hk]
+  exact h.rescale hk
+
+/-- A solution at the complex frequency `ω` for `r_s` is one at `ω/k` for `k r_s`. -/
+theorem isLineMode_ringPotential_mul (hrs : 0 < rs) (hk : 0 < k) (s l : ℕ)
+    (h : IsLineMode (ringPotential rs s l) ω χ χ') :
+    IsLineMode (ringPotential (k * rs) s l) (ω / k) (fun x => χ (x / k))
+      fun x => χ' (x / k) / k := by
+  rw [ringPotential_mul hrs hk]
+  exact h.rescale hk.ne'
 
 /-- The quality factor of a mode does not depend on the mass. -/
 theorem qualityFactor_div (hk : 0 < k) (ω : ℂ) : qualityFactor (ω / k) = qualityFactor ω := by

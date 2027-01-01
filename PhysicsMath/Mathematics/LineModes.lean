@@ -46,7 +46,8 @@ structure IsLineMode (V : ℝ → ℝ) (ω : ℂ) (χ χ' : ℝ → ℂ) : Prop 
   equation : ∀ x, HasDerivAt χ' (((V x : ℂ) - ω ^ 2) * χ x) x
 
 /-- At `+∞` the leading term is `A e^{iωx}` with `A ≠ 0`: together with `e^{-iωt}`, a wave that
-runs to the right. -/
+runs to the right. For `Im ω < 0` this does not single out the
+solution: a multiple of the decaying incoming wave does not change the leading term. -/
 def IsOutgoingRight (ω : ℂ) (χ χ' : ℝ → ℂ) : Prop :=
   ∃ A : ℂ, A ≠ 0 ∧ Tendsto (fun x : ℝ => χ x * exp (-(I * ω * x))) atTop (𝓝 A)
     ∧ Tendsto (fun x : ℝ => χ' x * exp (-(I * ω * x))) atTop (𝓝 (I * ω * A))

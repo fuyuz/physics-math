@@ -36,7 +36,8 @@ Existence of a solution with given data, decay in time, data that reach the hori
 the sum over `l`, the Kerr black hole, and the nonlinear stability.
 
 ## References
-- C. V. Vishveshwara, *Stability of the Schwarzschild metric*, Nature 227, 936 (1970)
+- C. V. Vishveshwara, *Scattering of gravitational radiation by a Schwarzschild black-hole*,
+  Nature 227, 936 (1970)
 - B. S. Kay, R. M. Wald, *Linear stability of Schwarzschild under perturbations which are
   non-vanishing on the bifurcation 2-sphere*, Class. Quantum Grav. 4, 893 (1987)
 -/

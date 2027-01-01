@@ -33,6 +33,8 @@ None: a change of coordinate.
 open Filter Set
 open scoped Topology
 
+open scoped ContDiff
+
 namespace PhysicsMath.Relativity.BlackHoles
 
 variable {rs r x k : ℝ}
@@ -134,6 +136,21 @@ theorem hasDerivAt_tortoiseRadius (hrs : 0 < rs) (x : ℝ) :
     (hasDerivAt_tortoise hrs hr) h0
     (Eventually.of_forall fun y => tortoise_tortoiseRadius hrs y)
   rwa [inv_inv] at this
+
+/-- The inverse of the tortoise coordinate is smooth. -/
+theorem contDiff_tortoiseRadius (hrs : 0 < rs) : ContDiff ℝ ∞ (tortoiseRadius rs) := by
+  refine contDiff_infty.2 fun n => ?_
+  induction n with
+  | zero => exact contDiff_zero.2 (continuous_tortoiseRadius hrs)
+  | succ n ih =>
+    have e : deriv (tortoiseRadius rs) = fun x => 1 - rs / tortoiseRadius rs x :=
+      funext fun x => (hasDerivAt_tortoiseRadius hrs x).deriv
+    push_cast
+    refine contDiff_succ_iff_deriv.2 ⟨fun x => (hasDerivAt_tortoiseRadius hrs x).differentiableAt,
+      by simp, ?_⟩
+    rw [e]
+    exact contDiff_const.sub
+      (contDiff_const.div ih fun x => (tortoiseRadius_pos hrs x).ne')
 
 /-- The horizon is at `x = -∞`. -/
 theorem tendsto_tortoiseRadius_atBot (hrs : 0 < rs) :
