@@ -33,8 +33,7 @@ Those of `IsStaticEquilibrium` (`Equilibrium.lean`). The column is infinitely lo
   `p = (J²/4)(a² - r²)`
 
 ## References
-- M. Kruskal, M. Schwarzschild, *Some instabilities of a completely ionized plasma*, Proc. R. Soc.
-  Lond. A **223**, 348 (1954)
+- W. H. Bennett, *Magnetically self-focussing streams*, Phys. Rev. **45**, 890 (1934)
 -/
 
 @[expose] public section

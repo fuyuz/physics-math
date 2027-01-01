@@ -35,6 +35,8 @@ motions that exist; the existence of a solution of the initial value problem is 
 ## References
 - I. B. Bernstein, E. A. Frieman, M. D. Kruskal, R. M. Kulsrud, *An energy principle for
   hydromagnetic stability problems*, Proc. R. Soc. Lond. A **244**, 17 (1958)
+- G. Laval, C. Mercier, R. Pellat, *Necessity of the energy principles for magnetostatic stability*,
+  Nucl. Fusion **5**, 156 (1965)
 -/
 
 @[expose] public section

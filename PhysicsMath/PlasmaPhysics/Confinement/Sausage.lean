@@ -30,8 +30,7 @@ field. The displacements have compact support inside the column and do not move 
 - The kink (`m = 1`) and higher modes, an axial field, a sharp boundary with surface currents.
 
 ## References
-- M. Kruskal, M. Schwarzschild, *Some instabilities of a completely ionized plasma*, Proc. R. Soc.
-  Lond. A **223**, 348 (1954)
+- B. B. Kadomtsev, *Hydrodynamic stability of a plasma*, Reviews of Plasma Physics **2**, 153 (1966)
 - I. B. Bernstein, E. A. Frieman, M. D. Kruskal, R. M. Kulsrud, *An energy principle for
   hydromagnetic stability problems*, Proc. R. Soc. Lond. A **244**, 17 (1958)
 -/
@@ -46,12 +45,15 @@ namespace PhysicsMath.PlasmaPhysics
 variable {f P : ℝ → ℝ} {γ : ℝ}
 
 /-- **Instability**: if `P' + γP f²/(γP + s f²) < 0` at one radius, there is a twice continuously
-differentiable axisymmetric displacement with compact support and `W < 0`. -/
+differentiable axisymmetric displacement with compact support and `W < 0`. It can be confined to an
+arbitrarily thin layer around that radius. -/
 theorem exists_potentialEnergy_neg_of_not_kadomtsev (hf : ContDiff ℝ 2 f) (hP : ContDiff ℝ 2 P)
     (heq : IsStaticEquilibrium (pinchPressure P) (pinchField f fun _ => 0))
     {s₀ : ℝ} (hs₀ : 0 < s₀) (hden : 0 < γ * P s₀ + s₀ * f s₀ ^ 2)
-    (hcrit : deriv P s₀ + γ * P s₀ * f s₀ ^ 2 / (γ * P s₀ + s₀ * f s₀ ^ 2) < 0) :
+    (hcrit : deriv P s₀ + γ * P s₀ * f s₀ ^ 2 / (γ * P s₀ + s₀ * f s₀ ^ 2) < 0)
+    {U : Set ℝ} (hU : U ∈ 𝓝 s₀) :
     ∃ ξ : (Fin 3 → ℝ) → Fin 3 → ℝ, ContDiff ℝ 2 ξ ∧ HasCompactSupport ξ ∧
+      (∀ x ∈ tsupport ξ, radSq x ∈ U) ∧
       potentialEnergy γ (pinchPressure P) (pinchField f fun _ => 0) ξ < 0 := by
   have hf1 : ContDiff ℝ 1 f := hf.of_le one_le_two
   have hP1 : ContDiff ℝ 1 P := hP.of_le one_le_two
@@ -63,12 +65,14 @@ theorem exists_potentialEnergy_neg_of_not_kadomtsev (hf : ContDiff ℝ 2 f) (hP 
       (((continuous_const.mul hP.continuous).mul (hf.continuous.pow 2)).continuousAt.div
         hdc.continuous.continuousAt hden.ne')
   -- an interval around `s₀` on which the criterion fails
-  obtain ⟨δ, hδ, hball⟩ : ∃ δ > 0, ∀ s ∈ Metric.closedBall s₀ δ, 0 < s ∧ 0 < d s ∧ k s < 0 := by
-    have h : ∀ᶠ s in 𝓝 s₀, 0 < s ∧ 0 < d s ∧ k s < 0 :=
-      (eventually_gt_nhds hs₀).and
+  obtain ⟨δ, hδ, hballU⟩ : ∃ δ > 0, ∀ s ∈ Metric.closedBall s₀ δ,
+      (0 < s ∧ 0 < d s ∧ k s < 0) ∧ s ∈ U := by
+    have h : ∀ᶠ s in 𝓝 s₀, (0 < s ∧ 0 < d s ∧ k s < 0) ∧ s ∈ U :=
+      ((eventually_gt_nhds hs₀).and
         ((hdc.continuous.continuousAt.eventually_const_lt hden).and
-          (hkc.eventually_lt_const hcrit))
+          (hkc.eventually_lt_const hcrit))).and hU
     exact Metric.nhds_basis_closedBall.eventually_iff.1 h
+  have hball := fun s hs => (hballU s hs).1
   let A : ContDiffBump s₀ := ⟨δ / 2, δ, half_pos hδ, half_lt_self hδ⟩
   let Φ : ContDiffBump (0 : ℝ) := ⟨1, 2, one_pos, one_lt_two⟩
   set φ : ℝ → ℝ := deriv Φ with hφ
@@ -140,42 +144,49 @@ theorem exists_potentialEnergy_neg_of_not_kadomtsev (hf : ContDiff ℝ 2 f) (hP 
       exact subset_tsupport _ hA
     exact mul_nonpos_of_nonneg_of_nonpos
       (mul_nonneg (mul_nonneg (by norm_num) (radSq_nonneg x)) (sq_nonneg _)) (hball _ hmem).2.2.le
-  -- compact support
+  -- the displacement vanishes outside the layer and for `|z| > 2`
+  have hzero : ∀ x, α (radSq x) (x 2) = 0 → ζ (radSq x) (x 2) = 0 → ξ x = 0 := by
+    intro x h1 h2
+    funext i
+    fin_cases i <;> simp [hξ, axisymmetricDisplacement, h1, h2]
+  have hlayer : ∀ x, ξ x ≠ 0 → radSq x ∈ Metric.closedBall s₀ δ := by
+    intro x hx
+    rw [← A.tsupport_eq]
+    by_contra h
+    have h' := notMem_tsupport_iff_eventuallyEq.1 h
+    have h1 : A (radSq x) = 0 := h'.self_of_nhds
+    have h2 : deriv A (radSq x) = 0 := by rw [h'.deriv_eq]; exact deriv_const _ _
+    exact hx (hzero x (by simp [hα, h1]) (by simp [hζ, hb, hcA, h1, h2]))
+  have hheight : ∀ x, ξ x ≠ 0 → x 2 ∈ Metric.closedBall (0 : ℝ) 2 := by
+    intro x hx
+    rw [show Metric.closedBall (0 : ℝ) 2 = tsupport Φ from Φ.tsupport_eq.symm]
+    by_contra h
+    have h' := notMem_tsupport_iff_eventuallyEq.1 h
+    have h1 : Φ (x 2) = 0 := h'.self_of_nhds
+    have h2 : φ (x 2) = 0 := by rw [hφ, h'.deriv_eq]; exact deriv_const _ _
+    exact hx (hzero x (by simp [hα, h2]) (by simp [hζ, h1]))
   have hξs : HasCompactSupport ξ := by
     refine HasCompactSupport.intro (isCompact_closedBall (0 : Fin 3 → ℝ) (s₀ + δ + 2))
       fun x hx => ?_
-    have hfar : A (radSq x) = 0 ∧ deriv A (radSq x) = 0 ∨ Φ (x 2) = 0 ∧ φ (x 2) = 0 := by
-      by_contra hc
-      rw [not_or] at hc
-      have h1 : radSq x ∈ Metric.closedBall s₀ δ := by
-        rw [← A.tsupport_eq]
-        by_contra h
-        have h' := notMem_tsupport_iff_eventuallyEq.1 h
-        exact hc.1 ⟨h'.self_of_nhds, by rw [h'.deriv_eq]; exact deriv_const _ _⟩
-      have h2 : x 2 ∈ Metric.closedBall (0 : ℝ) 2 := by
-        rw [show Metric.closedBall (0 : ℝ) 2 = tsupport Φ from Φ.tsupport_eq.symm]
-        by_contra h
-        have h' := notMem_tsupport_iff_eventuallyEq.1 h
-        exact hc.2 ⟨h'.self_of_nhds, by rw [hφ, h'.deriv_eq]; exact deriv_const _ _⟩
-      refine hx (mem_closedBall_zero_iff.2 ((pi_norm_le_iff_of_nonneg (by positivity)).2 ?_))
-      rw [Metric.mem_closedBall, Real.dist_eq] at h1
-      rw [mem_closedBall_zero_iff, Real.norm_eq_abs] at h2
-      have h3 : radSq x ≤ s₀ + δ := by linarith [le_abs_self (radSq x - s₀)]
-      have h4 : ∀ y : ℝ, y ^ 2 ≤ s₀ + δ → |y| ≤ s₀ + δ + 2 := fun y hy =>
-        abs_le.2 ⟨by nlinarith, by nlinarith⟩
-      intro i
-      rw [Real.norm_eq_abs]
-      fin_cases i
-      · exact h4 _ ((le_add_of_nonneg_right (sq_nonneg (x 1))).trans h3)
-      · exact h4 _ ((le_add_of_nonneg_left (sq_nonneg (x 0))).trans h3)
-      · exact h2.trans (by linarith)
-    have hz : α (radSq x) (x 2) = 0 ∧ ζ (radSq x) (x 2) = 0 := by
-      rcases hfar with ⟨h1, h2⟩ | ⟨h1, h2⟩
-      · simp [hα, hζ, hb, hcA, h1, h2]
-      · simp [hα, hζ, h1, h2]
-    funext i
-    fin_cases i <;> simp [hξ, axisymmetricDisplacement, hz.1, hz.2]
-  refine ⟨ξ, hξc, hξs, ?_⟩
+    by_contra hne
+    have h1 := hlayer x hne
+    have h2 := hheight x hne
+    refine hx (mem_closedBall_zero_iff.2 ((pi_norm_le_iff_of_nonneg (by positivity)).2 ?_))
+    rw [Metric.mem_closedBall, Real.dist_eq] at h1
+    rw [mem_closedBall_zero_iff, Real.norm_eq_abs] at h2
+    have h3 : radSq x ≤ s₀ + δ := by linarith [le_abs_self (radSq x - s₀)]
+    have h4 : ∀ y : ℝ, y ^ 2 ≤ s₀ + δ → |y| ≤ s₀ + δ + 2 := fun y hy =>
+      abs_le.2 ⟨by nlinarith, by nlinarith⟩
+    intro i
+    rw [Real.norm_eq_abs]
+    fin_cases i
+    · exact h4 _ ((le_add_of_nonneg_right (sq_nonneg (x 1))).trans h3)
+    · exact h4 _ ((le_add_of_nonneg_left (sq_nonneg (x 0))).trans h3)
+    · exact h2.trans (by linarith)
+  have hsub : tsupport ξ ⊆ radSq ⁻¹' Metric.closedBall s₀ δ :=
+    closure_minimal hlayer
+      (Metric.isClosed_closedBall.preimage (contDiff_radSq (n := 0)).continuous)
+  refine ⟨ξ, hξc, hξs, fun x hx => (hballU _ (hsub hx)).2, ?_⟩
   -- the energy is negative
   obtain ⟨z₀, hz₀⟩ : ∃ z, φ z ≠ 0 := by
     by_contra h
@@ -275,31 +286,40 @@ theorem exists_not_kadomtsev_of_pressure_edge (hP : Differentiable ℝ P) (hγ :
     (this.trans (mul_nonpos_of_nonpos_of_nonneg hP2 (Real.rpow_nonneg (hs₁.le.trans hs₂.1) _)))
 
 /-- **Every column held by its own current, with a boundary, is unstable**: if the pressure is
-positive at some radius and zero further out, some displacement with compact support has `W < 0`.
+positive at some radius and zero further out, some displacement with compact support inside the
+column, where the pressure is positive, has `W < 0`.
 By `IsLinearMotion.exponential_growth` the motion that starts there grows exponentially. -/
 theorem exists_unstable_displacement_of_pressure_edge (hf : ContDiff ℝ 2 f)
     (hP : ContDiff ℝ 2 P)
     (heq : IsStaticEquilibrium (pinchPressure P) (pinchField f fun _ => 0)) (hγ : 0 < γ)
     {s₁ S : ℝ} (hs₁ : 0 < s₁) (h1S : s₁ ≤ S) (h1 : 0 < P s₁) (hS : P S = 0) :
     ∃ ξ : (Fin 3 → ℝ) → Fin 3 → ℝ, ContDiff ℝ 2 ξ ∧ HasCompactSupport ξ ∧
+      (∀ x ∈ tsupport ξ, radSq x < S ∧ 0 < P (radSq x)) ∧
       potentialEnergy γ (pinchPressure P) (pinchField f fun _ => 0) ξ < 0 := by
-  obtain ⟨s, h, -, hp, hc⟩ := exists_not_kadomtsev_of_pressure_edge (f := f)
+  obtain ⟨s, h, h', hp, hc⟩ := exists_not_kadomtsev_of_pressure_edge (f := f)
     (hP.differentiable two_ne_zero) hγ hs₁ h1S h1 hS
   have hs : 0 < s := hs₁.trans_le h
   exact exists_potentialEnergy_neg_of_not_kadomtsev hf hP heq hs
     (add_pos_of_pos_of_nonneg (mul_pos hγ hp) (mul_nonneg hs.le (sq_nonneg _))) hc
+    ((eventually_lt_nhds (h'.lt_of_ne fun e => hp.ne' (e ▸ hS))).and
+      (hP.continuous.continuousAt.eventually_const_lt hp))
 
-/-- The column with a uniform current `J ≠ 0` and `p = (J²/4)(a² - r²)` is unstable. -/
+/-- The column with a uniform current `J ≠ 0` and `p = (J²/4)(a² - r²)` is unstable, by a
+displacement inside the radius `a`. -/
 theorem exists_unstable_displacement_uniformCurrent {J a : ℝ} (hγ : 0 < γ) (hJ : J ≠ 0)
     (ha : a ≠ 0) :
     ∃ ξ : (Fin 3 → ℝ) → Fin 3 → ℝ, ContDiff ℝ 2 ξ ∧ HasCompactSupport ξ ∧
+      (∀ x ∈ tsupport ξ, radSq x < a ^ 2) ∧
       potentialEnergy γ (pinchPressure fun s => J ^ 2 / 4 * (a ^ 2 - s))
         (pinchField (fun _ => J / 2) fun _ => 0) ξ < 0 := by
   have ha2 : 0 < a ^ 2 := sq_pos_of_ne_zero ha
-  refine exists_unstable_displacement_of_pressure_edge contDiff_const
+  obtain ⟨ξ, h1, h2, h3, h4⟩ := exists_unstable_displacement_of_pressure_edge
+    (P := fun s => J ^ 2 / 4 * (a ^ 2 - s)) contDiff_const
     (contDiff_const.mul (contDiff_const.sub contDiff_id))
     (isStaticEquilibrium_uniformCurrent J a 0) hγ (s₁ := a ^ 2 / 2) (S := a ^ 2)
-    (half_pos ha2) (half_le_self ha2.le) ?_ (by rw [sub_self, mul_zero])
-  exact mul_pos (div_pos (sq_pos_of_ne_zero hJ) (by norm_num)) (by linarith)
+    (half_pos ha2) (half_le_self ha2.le)
+    (mul_pos (div_pos (sq_pos_of_ne_zero hJ) (by norm_num)) (by linarith))
+    (by rw [sub_self, mul_zero])
+  exact ⟨ξ, h1, h2, fun x hx => (h3 x hx).1, h4⟩
 
 end PhysicsMath.PlasmaPhysics

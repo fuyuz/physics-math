@@ -31,8 +31,8 @@ that do not depend on the time and a fluid at rest. No gravity.
   Grad–Shafranov equation of axisymmetric equilibria, equilibria with flow.
 
 ## References
-- M. Kruskal, M. Schwarzschild, *Some instabilities of a completely ionized plasma*, Proc. R. Soc.
-  Lond. A **223**, 348 (1954)
+- S. Chandrasekhar, P. C. Kendall, *On force-free magnetic fields*, Astrophys. J. **126**,
+  457 (1957)
 -/
 
 @[expose] public section

@@ -29,8 +29,8 @@ The equilibrium fills all of space, so that no external currents or walls exist.
 - Equilibria held by gravity (stars), equilibria with flow, and the time dependent virial theorem.
 
 ## References
-- M. Kruskal, M. Schwarzschild, *Some instabilities of a completely ionized plasma*, Proc. R. Soc.
-  Lond. A **223**, 348 (1954)
+- S. Chandrasekhar, E. Fermi, *Problems of gravitational stability in the presence of a magnetic
+  field*, Astrophys. J. **118**, 116 (1953)
 -/
 
 @[expose] public section
