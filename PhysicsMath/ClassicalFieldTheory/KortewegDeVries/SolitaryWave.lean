@@ -1,15 +1,14 @@
 module
 
 public import Mathlib.Analysis.Calculus.LocalExtr.Basic
-public import Mathlib.Analysis.Calculus.DerivativeTest
+public import Mathlib.Analysis.Calculus.Deriv.MeanValue
 public import Mathlib.Analysis.ODE.ExistUnique
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 public import Mathlib.Topology.Algebra.Order.LiminfLimsup
-public import Mathlib.Topology.Order.Compact
+public import Mathlib.Topology.Order.IntermediateValue
 public import PhysicsMath.ClassicalFieldTheory.KortewegDeVries.Basic
 public import PhysicsMath.Mathematics.SechDerivatives
 public import PhysicsMath.Mathematics.AutonomousUniqueness
-public import PhysicsMath.Mathematics.VanishingAtInfinity
 
 /-!
 # The solitary waves of the equation of Korteweg and de Vries
@@ -17,7 +16,7 @@ public import PhysicsMath.Mathematics.VanishingAtInfinity
 `u = (c/2) / cosh² (½ √c (x - c t - x₀))` is a solution for every `c ≥ 0`: a wave of the height
 `c/2` that travels with the speed `c` without change of form, so that higher waves are faster and
 narrower. **There are no other solitary waves**: a travelling wave that vanishes with two
-derivatives far away is one of these. All statements are exact statements about the equation; for
+derivatives far ahead is one of these. All statements are exact statements about the equation; for
 water the equation itself is an approximation (`Basic.lean`), and in it a wave of the height `a`
 has the speed `c₀ (1 + a/2h)` (Russell, Boussinesq, Rayleigh, Korteweg and de Vries).
 
@@ -276,66 +275,151 @@ private theorem travelling_first_integrals {f : ℝ → ℝ} {c : ℝ} (hf : Con
     linear_combination h
   exact ⟨second, first⟩
 
-/-- Where the absolute value of a solitary wave is largest, the slope vanishes, the value is
-`c / 2`, and the speed is positive. -/
-private theorem travelling_max {f : ℝ → ℝ} {c x₁ : ℝ} (hf : ContDiff ℝ 3 f)
+/-- A function that is positive and grows at a rate of at least `a > 0` cannot exist on a whole
+half-line to the left. -/
+private theorem false_of_pos_of_le_deriv {g g' : ℝ → ℝ} {a : ℝ} (ha : 0 < a)
+    (hg : ∀ x ≤ 0, HasDerivAt g (g' x) x) (h0 : ∀ x ≤ 0, 0 < g x) (h1 : ∀ x ≤ 0, a ≤ g' x) :
+    False := by
+  have hx : -(g 0 / a) ≤ 0 := neg_nonpos.2 (div_nonneg (h0 0 le_rfl).le ha.le)
+  have h := (convex_Iic (0 : ℝ)).mul_sub_le_image_sub_of_le_deriv (f := g) (C := a)
+    (fun x hx => (hg x hx).continuousAt.continuousWithinAt)
+    (fun x hx => (hg x (interior_subset hx)).differentiableAt.differentiableWithinAt)
+    (fun x hx => (hg x (interior_subset hx)).deriv ▸ h1 x (interior_subset hx))
+    _ hx 0 self_mem_Iic hx
+  rw [zero_sub, neg_neg, mul_div_cancel₀ _ ha.ne'] at h
+  linarith [h0 _ hx]
+
+/-- A solitary wave that is not zero vanishes nowhere: at a zero its slope vanishes too, and the
+solution with these data is zero. -/
+private theorem travelling_ne_zero {f : ℝ → ℝ} {c : ℝ} (hf : ContDiff ℝ 3 f) (h0 : f ≠ 0)
     (second : ∀ x, deriv (deriv f) x = c * f x - 3 * f x ^ 2)
-    (first : ∀ x, deriv f x ^ 2 = c * f x ^ 2 - 2 * f x ^ 3)
-    (hx1 : f x₁ ≠ 0) (hmax : ∀ x, |f x| ≤ |f x₁|) :
-    deriv f x₁ = 0 ∧ f x₁ = c / 2 ∧ 0 < c := by
+    (first : ∀ x, deriv f x ^ 2 = c * f x ^ 2 - 2 * f x ^ 3) (b : ℝ) : f b ≠ 0 := by
+  intro hb
+  have slope : deriv f b = 0 := by
+    refine (pow_eq_zero_iff two_ne_zero).1 ?_
+    rw [first, hb]
+    ring
   have d1 : ∀ x, HasDerivAt f (deriv f x) x := fun x =>
     (hf.differentiable (by simp) x).hasDerivAt
-  -- at the largest value the slope vanishes and `f = c/2`
-  have slope : deriv f x₁ = 0 := by
-    have : IsLocalMax (fun x => f x ^ 2) x₁ :=
-      Eventually.of_forall fun x => sq_le_sq.2 (hmax x)
-    have h := this.hasDerivAt_eq_zero ((d1 x₁).pow 2)
-    rw [mul_eq_zero, mul_eq_zero] at h
-    rcases h with (h | h) | h
-    · norm_num at h
-    · exact absurd (pow_eq_zero_iff'.1 h).1 hx1
-    · exact h
-  have value : f x₁ = c / 2 := by
-    have h := first x₁
-    rw [slope] at h
-    have : f x₁ ^ 2 * (c - 2 * f x₁) = 0 := by linear_combination -h
-    rcases mul_eq_zero.1 this with h | h
-    · exact absurd (pow_eq_zero_iff two_ne_zero |>.1 h) hx1
-    · linarith
-  have hc : 0 < c := by
-    refine lt_of_le_of_ne (le_of_not_gt fun hc => ?_) fun e => hx1 (by
-      rw [value, ← e, zero_div])
-    -- a negative largest value is a minimum, where the curvature is not negative
-    have neg : f x₁ < 0 := by
-      rw [value]
+  have d2 : ∀ x, HasDerivAt (deriv f) (deriv (deriv f) x) x := fun x => by
+    have := hf.differentiable_iteratedDeriv 1 (by norm_num)
+    rw [iteratedDeriv_one] at this
+    exact (this x).hasDerivAt
+  have uniq := eq_of_hasDerivAt_contDiff (V := fun y : ℝ × ℝ => (y.2, c * y.1 - 3 * y.1 ^ 2))
+    (contDiff_snd.prodMk ((contDiff_const.mul contDiff_fst).sub
+      (contDiff_const.mul (contDiff_fst.pow 2))))
+    (f := fun y => (f y, deriv f y)) (g := fun _ => (0, 0)) (t₀ := b)
+    (fun y => (d1 y).prodMk ((d2 y).congr_deriv (second y)))
+    (fun y => (hasDerivAt_const y ((0 : ℝ), (0 : ℝ))).congr_deriv (by simp [Prod.ext_iff]))
+    (by rw [hb, slope])
+  exact h0 (funext fun x => congrArg Prod.fst (congrFun uniq x))
+
+/-- A solitary wave that is not zero is nowhere negative: a negative wave would blow up at a finite
+distance. -/
+private theorem travelling_pos {f : ℝ → ℝ} {c : ℝ} (hf : ContDiff ℝ 3 f)
+    (ne : ∀ x, f x ≠ 0) (first : ∀ x, deriv f x ^ 2 = c * f x ^ 2 - 2 * f x ^ 3)
+    (ht : Tendsto f atTop (𝓝 0)) (x : ℝ) : 0 < f x := by
+  refine (ne x).lt_or_gt.resolve_left fun hx => ?_
+  have neg : ∀ y, f y < 0 := fun y => (ne y).lt_or_gt.resolve_right fun hy => by
+    obtain ⟨z, hz⟩ := intermediate_value_univ x y hf.continuous ⟨hx.le, hy.le⟩
+    exact ne z hz
+  have le : ∀ y, f y ≤ c / 2 := fun y => by
+    have h : 0 ≤ f y ^ 2 * (c - 2 * f y) := by linear_combination sq_nonneg (deriv f y) + first y
+    have := nonneg_of_mul_nonneg_right h (pow_two_pos_of_ne_zero (ne y))
+    linarith
+  have hc : 0 ≤ c := by
+    have := le_of_tendsto' ht le
+    linarith
+  have bound : ∀ y, 2 * (-f y) ^ 3 ≤ deriv f y ^ 2 := fun y => by
+    rw [first]
+    linear_combination mul_nonneg hc (sq_nonneg (f y))
+  have d1 : ∀ y, HasDerivAt f (deriv f y) y := fun y =>
+    (hf.differentiable (by simp) y).hasDerivAt
+  have cont : Continuous (deriv f) := hf.continuous_deriv (by norm_num)
+  have dne : ∀ y, deriv f y ≠ 0 := fun y h => by
+    have := bound y
+    rw [h] at this
+    have := pow_pos (neg_pos.2 (neg y)) 3
+    linarith
+  have dpos : ∀ y, 0 < deriv f y := fun y => (dne y).lt_or_gt.resolve_left fun hy => by
+    have anti : Antitone f := antitone_of_deriv_nonpos (fun z => (d1 z).differentiableAt) fun z =>
+      le_of_not_gt fun hz => by
+        obtain ⟨w, hw⟩ := intermediate_value_univ y z cont ⟨hy.le, hz.le⟩
+        exact dne w hw
+    exact (neg 0).not_ge (le_of_tendsto ht ((eventually_ge_atTop 0).mono fun z hz => anti hz))
+  -- `1/√(-f)` is positive and grows at least at the rate `1/2`
+  have root : ∀ y, 0 < √(-f y) := fun y => sqrt_pos.2 (neg_pos.2 (neg y))
+  have sq : ∀ y, √(-f y) ^ 2 = -f y := fun y => sq_sqrt (neg_nonneg.2 (neg y).le)
+  refine false_of_pos_of_le_deriv (g := fun y => (√(-f y))⁻¹)
+    (g' := fun y => deriv f y / (2 * √(-f y) ^ 3)) one_half_pos (fun y _ => ?_)
+    (fun y _ => inv_pos.2 (root y)) fun y _ => ?_
+  · refine (((d1 y).neg.sqrt (neg_pos.2 (neg y)).ne').inv (root y).ne').congr_deriv ?_
+    have := (root y).ne'
+    rw [Pi.neg_apply]
+    field_simp
+  · rw [le_div_iff₀ (mul_pos two_pos (pow_pos (root y) 3))]
+    have h : (√(-f y) ^ 3) ^ 2 ≤ deriv f y ^ 2 := by
+      have := bound y
+      have := pow_pos (neg_pos.2 (neg y)) 3
+      rw [← pow_mul, mul_comm, pow_mul, sq]
       linarith
-    have curv : deriv (deriv f) x₁ < 0 := by
-      have : c * f x₁ - 3 * f x₁ ^ 2 = -(c ^ 2 / 4) := by
-        rw [value]
+    have := pow_le_pow_iff_left₀ (pow_pos (root y) 3).le (dpos y).le two_ne_zero |>.1 h
+    linarith
+
+/-- A solitary wave that is not zero has a crest: a point where the slope vanishes, the value is
+`c / 2`, and the speed is positive. -/
+private theorem travelling_crest {f : ℝ → ℝ} {c : ℝ} (hf : ContDiff ℝ 3 f)
+    (pos : ∀ x, 0 < f x) (first : ∀ x, deriv f x ^ 2 = c * f x ^ 2 - 2 * f x ^ 3)
+    (ht : Tendsto f atTop (𝓝 0)) : ∃ x₁, deriv f x₁ = 0 ∧ f x₁ = c / 2 ∧ 0 < c := by
+  have value : ∀ x, deriv f x = 0 → f x = c / 2 := fun x h => by
+    have h' := first x
+    rw [h] at h'
+    have : f x ^ 2 * (c - 2 * f x) = 0 := by linear_combination -h'
+    have := (mul_eq_zero.1 this).resolve_left (pow_ne_zero 2 (pos x).ne')
+    linarith
+  obtain ⟨x₁, hx⟩ : ∃ x₁, deriv f x₁ = 0 := by
+    by_contra! dne
+    have d1 : ∀ y, HasDerivAt f (deriv f y) y := fun y =>
+      (hf.differentiable (by simp) y).hasDerivAt
+    have cont : Continuous (deriv f) := hf.continuous_deriv (by norm_num)
+    have dneg : ∀ y, deriv f y < 0 := fun y => (dne y).lt_or_gt.resolve_right fun hy => by
+      have mono : Monotone f := monotone_of_deriv_nonneg (fun z => (d1 z).differentiableAt)
+        fun z => le_of_not_gt fun hz => by
+          obtain ⟨w, hw⟩ := intermediate_value_univ z y cont ⟨hz.le, hy.le⟩
+          exact dne w hw
+      exact (pos 0).not_ge (ge_of_tendsto ht ((eventually_ge_atTop 0).mono fun z hz => mono hz))
+    have anti : Antitone f := antitone_of_deriv_nonpos (fun z => (d1 z).differentiableAt)
+      fun z => (dneg z).le
+    -- `k = √(c - 2 f)` is positive and `k' = f`, which is at least `f 0` to the left of `0`
+    have gap : ∀ y, 0 < c - 2 * f y := fun y => by
+      have h : 0 < f y ^ 2 * (c - 2 * f y) := by
+        linear_combination sq_pos_of_ne_zero (dne y) + first y
+      exact pos_of_mul_pos_right h (sq_nonneg _)
+    have slope : ∀ y, deriv f y = -(f y * √(c - 2 * f y)) := fun y => by
+      have h : deriv f y ^ 2 = (f y * √(c - 2 * f y)) ^ 2 := by
+        rw [mul_pow, sq_sqrt (gap y).le, first]
         ring
-      rw [second, this, neg_lt_zero]
-      exact div_pos (pow_two_pos_of_ne_zero hc.ne) four_pos
-    have min : IsMinOn f univ x₁ := fun x _ => by
-      have := hmax x
-      rw [abs_of_neg neg] at this
-      exact neg_le_neg_iff.1 ((neg_le_abs _).trans this)
-    have max : IsLocalMax f x₁ := isLocalMax_of_deriv_deriv_neg curv slope
-      (d1 x₁).continuousAt
-    -- a point that is both a minimum and a local maximum has a locally constant value
-    have const : f =ᶠ[𝓝 x₁] fun _ => f x₁ :=
-      max.mono fun x hx => le_antisymm hx (min (mem_univ x))
-    have : deriv (deriv f) x₁ = 0 := by
-      rw [const.deriv.deriv_eq]
-      simp
-    exact curv.ne this
-  exact ⟨slope, value, hc⟩
+      rcases sq_eq_sq_iff_eq_or_eq_neg.1 h with h | h
+      · exact absurd (h ▸ dneg y)
+          (not_lt.2 (mul_nonneg (pos y).le (sqrt_nonneg _)))
+      · exact h
+    refine false_of_pos_of_le_deriv (g := fun y => √(c - 2 * f y)) (g' := f) (pos 0)
+      (fun y _ => ?_) (fun y _ => sqrt_pos.2 (gap y)) fun y hy => anti hy
+    refine ((((d1 y).const_mul 2).const_sub c).sqrt (gap y).ne').congr_deriv ?_
+    have := (sqrt_pos.2 (gap y)).ne'
+    rw [slope]
+    field_simp
+  refine ⟨x₁, hx, value x₁ hx, ?_⟩
+  have := pos x₁
+  rw [value x₁ hx] at this
+  linarith
 
 /-- **There are no other solitary waves**: if a travelling wave `f (x - c t)`, not zero, solves
-the equation and `f`, `f'`, `f''` vanish far away, then `c > 0` and `f` is the profile
-of a solitary wave. -/
+the equation and `f`, `f'`, `f''` vanish far ahead, as `x → ∞`, then `c > 0` and `f` is the profile
+of a solitary wave. Nothing is assumed about the other side. -/
 theorem eq_kdvSoliton_of_travelling {f : ℝ → ℝ} {c : ℝ}
     (hsol : IsKdVSolution fun p => f (p.1 - c * p.2)) (h0 : f ≠ 0)
-    (ht : Tendsto f atTop (𝓝 0)) (hb : Tendsto f atBot (𝓝 0))
+    (ht : Tendsto f atTop (𝓝 0))
     (ht1 : Tendsto (deriv f) atTop (𝓝 0)) (ht2 : Tendsto (deriv (deriv f)) atTop (𝓝 0)) :
     0 < c ∧ ∃ x₀, ∀ x, f x = c / 2 / cosh (√c / 2 * (x - x₀)) ^ 2 := by
   have hf : ContDiff ℝ 3 f := by
@@ -343,8 +427,8 @@ theorem eq_kdvSoliton_of_travelling {f : ℝ → ℝ} {c : ℝ}
       (contDiff_id.prodMk (contDiff_const (c := (0 : ℝ))) : ContDiff ℝ 3 fun x : ℝ => (x, (0 : ℝ)))
     simpa [Function.comp_def] using h
   obtain ⟨second, first⟩ := travelling_first_integrals hf hsol ht ht1 ht2
-  obtain ⟨x₁, hx1, hmax⟩ := exists_isMaxOn_abs hf.continuous h0 ht hb
-  obtain ⟨slope, value, hc⟩ := travelling_max hf second first hx1 hmax
+  have pos := travelling_pos hf (travelling_ne_zero hf h0 second first) first ht
+  obtain ⟨x₁, slope, value, hc⟩ := travelling_crest hf pos first ht
   refine ⟨hc, x₁, fun x => ?_⟩
   -- uniqueness for `y'' = c y - 3 y²`
   set g := profile (√c / 2) x₁ with hg

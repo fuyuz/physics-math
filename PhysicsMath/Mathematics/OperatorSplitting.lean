@@ -107,7 +107,8 @@ private theorem norm_splitStep_defect_le (a b T : 𝔸) (lam : ℂ) {lam' : ℂ}
       ≤ ((c * ‖a‖ + (k₀ + c * ℓ) * ‖a‖ * (R * m₀ * ‖b‖)) * h + m₀ * ‖b‖ * ‖lam' - lam‖) * h
         * ‖T‖ := by
   have h3 : (1 + (g : ℂ) • a) * (1 + (lam' * μ) • b) * T - T - ((τ : ℂ) • a + (lam * μ) • b) * T
-      = (((g - τ : ℝ) : ℂ) • a + ((lam' - lam) * μ) • b + ((g : ℂ) * (lam' * μ)) • (a * b)) * T := by
+      = (((g - τ : ℝ) : ℂ) • a + ((lam' - lam) * μ) • b + ((g : ℂ) * (lam' * μ)) • (a * b))
+        * T := by
     simp only [add_mul, mul_add, one_mul, mul_one, smul_mul_assoc, mul_smul_comm, mul_assoc,
       Complex.ofReal_sub]
     module

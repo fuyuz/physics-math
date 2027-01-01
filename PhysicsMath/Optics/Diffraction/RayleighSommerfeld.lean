@@ -249,7 +249,8 @@ private theorem integrable_and_tendsto_integral_kernel_sub (k : ℝ) {U₀ : (Fi
     have hK : Continuous fun y => diffractionKernel k (v z y) :=
       (contDiffOn_diffractionKernel k (n := 0)).continuousOn.comp_continuous
         (by simp only [hv]; fun_prop) (hne z hz)
-    exact (hK.sub (continuous_heightKernel_sub hz x₀)).aestronglyMeasurable.mul hU.aestronglyMeasurable
+    exact (hK.sub (continuous_heightKernel_sub hz x₀)).aestronglyMeasurable.mul
+      hU.aestronglyMeasurable
   refine ⟨fun z hz => (hU.norm.const_mul (k ^ 2 / (4 * π))).mono' (hmeas z hz)
     (ae_of_all _ (hbound z hz)), ?_⟩
   change Tendsto (fun z => ∫ y, rest z y) (𝓝[>] 0) (𝓝 0)
