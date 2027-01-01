@@ -1,7 +1,7 @@
 module
 
 public import PhysicsMath.ParticlePhysics.DecaysAndCollisions.GoldenRuleFrames
-public import PhysicsMath.ParticlePhysics.LightByLight.Helicity
+public import PhysicsMath.ParticlePhysics.LightByLight.CentreOfMomentum
 public import PhysicsMath.ParticlePhysics.StrongFields.VacuumBirefringence
 
 /-!
@@ -130,12 +130,15 @@ private theorem integral_three_add_sq_sq :
 
 /-- **The cross section of the scattering of light by light**: the golden rule holds for the
 squared amplitude and `σ` exactly if `σ = 7(3c₁² - 2c₁c₂ + 3c₂²) ω⁶/(20π)`. -/
-theorem isCrossSection_lightByLight_iff (c₁ c₂ : ℝ) (hω : 0 < ω) (hn : n ⬝ᵥ n = 1)
+theorem isCrossSection_lightByLight_iff (c₁ c₂ : ℝ) (hω : 0 < ω)
     (hα : ∀ a, IsCircularPhoton ω (ω • n) (helicitySign a) (α a))
     (hβ : ∀ a, IsCircularPhoton ω (-(ω • n)) (helicitySign a) (β a))
     (hδ : OutgoingPolarizations δ) :
     IsCrossSection (4 * ω ^ 2) 0 0 (scatteringSquare c₁ c₂ ω n α β δ) σ
       ↔ σ = lightCrossSection c₁ c₂ ω := by
+  have hn : n ⬝ᵥ n = 1 := by
+    have := (hα 0).vec.unit_dir
+    rwa [smul_smul, inv_mul_cancel₀ hω.ne', one_smul] at this
   set K := 3 * c₁ ^ 2 - 2 * c₁ * c₂ + 3 * c₂ ^ 2 with hK
   set u : Momentum := WithLp.toLp 2 n with hu
   have hu1 : ‖u‖ = 1 := by
@@ -198,12 +201,13 @@ theorem isCrossSection_lightByLight_iff (c₁ c₂ : ℝ) (hω : 0 < ω) (hn : n
 
 /-- **The differential cross section** `dσ/dΩ = (1/4)∑|M|²/(64π² s)` in the centre of momentum
 frame, for the angle `θ` between `n` and `m`. -/
-theorem sum_normSq_cmAmplitude_div (c₁ c₂ : ℝ) (hω : ω ≠ 0) {ε : Fin 4 → Fin 2 → Fin 3 → ℂ}
+theorem sum_normSq_cmAmplitude_div (c₁ c₂ : ℝ) {ε : Fin 4 → Fin 2 → Fin 3 → ℂ}
     (h : IsCMPolarization ω ω n m ε) :
     (1 / 4 * ∑ a, ∑ b, ∑ c, ∑ d,
         ‖cmAmplitude c₁ c₂ ω ω n m (ε 0 a) (ε 1 b) (ε 2 c) (ε 3 d)‖ ^ 2)
         / (64 * π ^ 2 * (4 * ω ^ 2))
       = lightDifferentialCrossSection c₁ c₂ ω (n ⬝ᵥ m) := by
+  have hω : ω ≠ 0 := (h 0 0).energy_ne
   rw [sum_normSq_cmAmplitude c₁ c₂ h, lightDifferentialCrossSection]
   field_simp
   ring
@@ -234,6 +238,16 @@ theorem lightDifferentialCrossSection_electron (α m ω z : ℝ) :
   rw [lightDifferentialCrossSection, weakFieldCoefficient]
   ring
 
+/-- **The sum over all helicities for the electron**: `∑|M|² = (139/2) κ² (s⁴ + t⁴ + u⁴)`. -/
+theorem sum_normSq_cmAmplitude_electron {α m ω s t u : ℝ} {n k : Space}
+    {ε : Fin 4 → Fin 2 → Fin 3 → ℂ} (h : IsCMPolarization ω ω n k ε) (hs : s = 4 * ω ^ 2)
+    (ht : t = -(2 * ω ^ 2 * (1 - n ⬝ᵥ k))) (hu : u = -(2 * ω ^ 2 * (1 + n ⬝ᵥ k))) :
+    ∑ a, ∑ b, ∑ c, ∑ d, ‖cmAmplitude (4 * weakFieldCoefficient α m)
+        (7 * weakFieldCoefficient α m) ω ω n k (ε 0 a) (ε 1 b) (ε 2 c) (ε 3 d)‖ ^ 2
+      = 139 / 2 * weakFieldCoefficient α m ^ 2 * (s ^ 4 + t ^ 4 + u ^ 4) := by
+  rw [sum_normSq_cmAmplitude_mandelstam _ _ h hs ht hu]
+  ring
+
 /-- **`σ = (973/(10125π)) α⁴ω⁶/m⁸`** (Euler, Kockel). -/
 theorem lightCrossSection_electron (α m ω : ℝ) :
     lightCrossSection (4 * weakFieldCoefficient α m) (7 * weakFieldCoefficient α m) ω
@@ -260,7 +274,7 @@ theorem lightCrossSection_visible {α m ω ħc : ℝ} (hα : α = 1 / 137.036) (
   · refine lt_trans ?_ (mul_lt_mul_of_pos_left h1 (by norm_num))
     norm_num
 
-/-- **Polarizations of the outgoing photons exist**, and so do those of the incoming ones. -/
+/-- **Polarizations of the outgoing photons exist** for all momenta. -/
 theorem exists_outgoingPolarizations : ∃ δ, OutgoingPolarizations δ := by
   have h : ∀ (p : Momentum) (a : Fin 2), ∃ ε : Fin 3 → ℂ,
       p ≠ 0 → IsCircularPhoton (-‖p‖) (-p.ofLp) (helicitySign a) ε := by

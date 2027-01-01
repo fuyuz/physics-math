@@ -1,7 +1,7 @@
 module
 
-public import Mathlib.LinearAlgebra.UnitaryGroup
 public import PhysicsMath.Mathematics.CircularVectors
+public import PhysicsMath.Mathematics.FrameRotations
 
 /-!
 # The theorem of Landau and Yang: no decay of a particle of spin one into two photons
@@ -114,53 +114,6 @@ def IsExchangeSymmetric
 
 /-! ### Frames and rotations -/
 
-/-- A right-handed orthonormal frame `f 0, f 1, f 2`. -/
-private structure IsRightFrame (f : Fin 3 → Fin 3 → ℝ) : Prop where
-  orth : ∀ k l, f k ⬝ᵥ f l = if k = l then 1 else 0
-  right : f 0 ⬝ᵥ (f 1 ⨯₃ f 2) = 1
-
-private theorem exists_isRightFrame {n : Fin 3 → ℝ} (hn : n ⬝ᵥ n = 1) :
-    ∃ f, IsRightFrame f ∧ f 2 = n := by
-  obtain ⟨f, h2, -, h12, -, horth⟩ := exists_rightHandedFrame n hn
-  exact ⟨f, ⟨horth, by rw [h12, horth, ite_eq_left rfl]⟩, h2⟩
-
-/-- The rotation (or reflection) that takes an orthonormal frame into another one. -/
-private theorem frame_mulVec {f g : Fin 3 → Fin 3 → ℝ}
-    (hf : ∀ k l, f k ⬝ᵥ f l = if k = l then 1 else 0)
-    (hg : ∀ k l, g k ⬝ᵥ g l = if k = l then 1 else 0) :
-    ∃ R ∈ orthogonalGroup (Fin 3) ℝ, (∀ k, R *ᵥ f k = g k) ∧
-      R.det = (f 0 ⬝ᵥ (f 1 ⨯₃ f 2)) * (g 0 ⬝ᵥ (g 1 ⨯₃ g 2)) := by
-  have horth : ∀ h : Fin 3 → Fin 3 → ℝ, (∀ k l, h k ⬝ᵥ h l = if k = l then 1 else 0) →
-      Matrix.of h * (Matrix.of h)ᵀ = 1 := by
-    intro h hh
-    ext k l
-    rw [Matrix.one_apply, ← hh k l]
-    rfl
-  have hdet : ∀ h : Fin 3 → Fin 3 → ℝ, (Matrix.of h).det = h 0 ⬝ᵥ (h 1 ⨯₃ h 2) := by
-    intro h
-    rw [triple_product_eq_det]
-    congr 1
-    ext i j
-    fin_cases i <;> rfl
-  have hf' := mul_eq_one_comm.1 (horth f hf)
-  refine ⟨(Matrix.of g)ᵀ * Matrix.of f, ?_, fun k => ?_, ?_⟩
-  · rw [mem_orthogonalGroup_iff, transpose_mul, transpose_transpose, Matrix.mul_assoc, ← Matrix.mul_assoc (Matrix.of f),
-      horth f hf, Matrix.one_mul, mul_eq_one_comm.1 (horth g hg)]
-  · have e : Matrix.of f *ᵥ f k = Pi.single k 1 := by
-      funext l
-      rw [Pi.single_apply]
-      exact hf l k
-    rw [← mulVec_mulVec, e, mulVec_single_one]
-    rfl
-  · rw [det_mul, det_transpose, hdet, hdet, mul_comm]
-
-private theorem exists_rotation {f g : Fin 3 → Fin 3 → ℝ} (hf : IsRightFrame f)
-    (hg : IsRightFrame g) :
-    ∃ R ∈ specialOrthogonalGroup (Fin 3) ℝ, ∀ k, R *ᵥ f k = g k := by
-  obtain ⟨R, hR, hk, hd⟩ := frame_mulVec hf.orth hg.orth
-  rw [hf.right, hg.right, one_mul] at hd
-  exact ⟨R, mem_specialOrthogonalGroup_iff.2 ⟨hR, hd⟩, hk⟩
-
 private theorem rotatePol_ofRealVec (R : Matrix (Fin 3) (Fin 3) ℝ) (x : Fin 3 → ℝ) :
     rotatePol R (ofRealVec x) = ofRealVec (R *ᵥ x) := by
   funext i
@@ -181,27 +134,6 @@ private theorem isTransverse_ofRealVec {n x : Fin 3 → ℝ} (h : n ⬝ᵥ x = 0
 private theorem IsTransverse.smul {n : Fin 3 → ℝ} {ε : Fin 3 → ℂ} (h : IsTransverse n ε)
     (c : ℂ) : IsTransverse n (c • ε) := by
   rw [IsTransverse, dotProduct_smul, h, smul_zero]
-
-/-- A vector is the sum of its components along a frame. -/
-private theorem eq_sum_frame {f : Fin 3 → Fin 3 → ℝ}
-    (hf : ∀ k l, f k ⬝ᵥ f l = if k = l then 1 else 0) (e : Fin 3 → ℂ) :
-    e = (ofRealVec (f 0) ⬝ᵥ e) • ofRealVec (f 0) + (ofRealVec (f 1) ⬝ᵥ e) • ofRealVec (f 1)
-      + (ofRealVec (f 2) ⬝ᵥ e) • ofRealVec (f 2) := by
-  funext i
-  have h : ∀ j : Fin 3, (∑ k, (f k i : ℂ) * f k j) = if i = j then 1 else 0 := fun j => by
-    have := congrArg ofRealHom (sum_mul_of_orthonormal f hf i j)
-    simpa only [map_sum, map_mul, apply_ite ofRealHom, map_one, map_zero,
-      ofRealHom_eq_coe] using this
-  have h0 := h 0
-  have h1 := h 1
-  have h2 := h 2
-  simp only [Fin.sum_univ_three] at h0 h1 h2
-  simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, dotProduct, Fin.sum_univ_three, ofRealVec]
-  have hi : e i = (if i = 0 then 1 else 0) * e 0 + (if i = 1 then 1 else 0) * e 1
-      + (if i = 2 then 1 else 0) * e 2 := by
-    fin_cases i <;> simp
-  rw [hi, ← h0, ← h1, ← h2]
-  ring
 
 /-- The two photons' invariants `ε·η` and `n·(ε×η)` in the components along a frame. -/
 private theorem invariants_frame {f : Fin 3 → Fin 3 → ℝ} (hf : IsRightFrame f) {ε η : Fin 3 → ℂ}
@@ -265,7 +197,7 @@ theorem IsScalarDecayAmplitude.exists_eq
   obtain ⟨f, hf, rfl⟩ := exists_isRightFrame hn
   obtain ⟨f0, f1, fn⟩ := isTransverse_frame hf
   -- the values on the frame do not depend on the direction
-  obtain ⟨R, hR, hRk⟩ := exists_rotation hg hf
+  obtain ⟨R, hR, hRk⟩ := exists_rotation_of_frames hg hf
   have hrot : ∀ k l : Fin 3, IsTransverse (g 2) (ofRealVec (g k)) →
       IsTransverse (g 2) (ofRealVec (g l)) →
       A (f 2) (ofRealVec (f k)) (ofRealVec (f l))
@@ -282,7 +214,7 @@ theorem IsScalarDecayAmplitude.exists_eq
         dotProduct_neg]
       rw [triple_product_permutation, ← cross_anticomm, dotProduct_neg, neg_neg,
         triple_product_permutation, ← triple_product_permutation, hf.right]
-  obtain ⟨Q, hQ, hQk⟩ := exists_rotation hf hq
+  obtain ⟨Q, hQ, hQk⟩ := exists_rotation_of_frames hf hq
   have q0 : Q *ᵥ f 0 = f 1 := hQk 0
   have q1 : Q *ᵥ f 1 = -f 0 := hQk 1
   have q2 : Q *ᵥ f 2 = f 2 := hQk 2
@@ -376,7 +308,8 @@ private theorem values_on_axes {f : Fin 3 → Fin 3 → ℝ} (hf : IsRightFrame 
   constructor
   · rw [cross_self, dotProduct_zero, mul_zero, add_zero, ofRealVec_dot, hf.orth,
       ite_eq_left rfl, ofReal_one, mul_one]
-  · rw [hcr, ofRealVec_dot, ofRealVec_dot, triple_product_permutation, hf.right, hf.orth, ite_eq_right (by decide), ofReal_zero, ofReal_one, mul_zero, zero_add,
+  · rw [hcr, ofRealVec_dot, ofRealVec_dot, triple_product_permutation, hf.right,
+      hf.orth, ite_eq_right (by decide), ofReal_zero, ofReal_one, mul_zero, zero_add,
       mul_one]
 
 /-- An amplitude that takes the factor `χ` under a reflection: the constants obey `a = χa` and
@@ -396,7 +329,7 @@ private theorem reflection_constants {A : (Fin 3 → ℝ) → (Fin 3 → ℂ) �
       = if k = l then 1 else 0 := by
     intro k l
     fin_cases k <;> fin_cases l <;> simp [hf.orth]
-  obtain ⟨R, hR, hk, hd⟩ := frame_mulVec hf.orth hg
+  obtain ⟨R, hR, hk, hd⟩ := exists_orthogonal_of_frames hf.orth hg
   have hd' : R.det = -1 := by
     rw [hd, hf.right, one_mul]
     simp only [cons_val_zero, cons_val_one, cons_val, map_neg, LinearMap.neg_apply,
@@ -475,7 +408,7 @@ theorem IsVectorDecayAmplitude.exists_eq
       fin_cases k <;> fin_cases l <;> simp [hf.orth]
     · simp only [cons_val_zero, cons_val_one, cons_val, map_neg, LinearMap.neg_apply,
         dotProduct_neg, neg_dotProduct, neg_neg, hf.right]
-  obtain ⟨Q, hQ, hQk⟩ := exists_rotation hf hq
+  obtain ⟨Q, hQ, hQk⟩ := exists_rotation_of_frames hf hq
   have q0 : Q *ᵥ f 0 = -f 0 := hQk 0
   have q1 : Q *ᵥ f 1 = -f 1 := hQk 1
   have q2 : Q *ᵥ f 2 = f 2 := hQk 2
