@@ -210,6 +210,7 @@ public import PhysicsMath.ClassicalMechanics.Newtonian.Energy
 public import PhysicsMath.ClassicalMechanics.Newtonian.Examples.FreeParticle
 public import PhysicsMath.ClassicalMechanics.Newtonian.Motion
 public import PhysicsMath.ClassicalMechanics.Oscillations.Basic
+public import PhysicsMath.ClassicalMechanics.Oscillations.BeadedLoop
 public import PhysicsMath.ClassicalMechanics.Oscillations.Examples.CoupledMasses
 public import PhysicsMath.ClassicalMechanics.Oscillations.Kapitza
 public import PhysicsMath.ClassicalMechanics.Oscillations.NormalModes
@@ -1312,6 +1313,7 @@ public import PhysicsMath.Mathematics.EigenvalueContinuity
 public import PhysicsMath.Mathematics.EigenvalueWindow
 public import PhysicsMath.Mathematics.ElementaryIntegrals
 public import PhysicsMath.Mathematics.EllipseAngleIntegral
+public import PhysicsMath.Mathematics.EllipseChord
 public import PhysicsMath.Mathematics.EllipsoidArea
 public import PhysicsMath.Mathematics.EllipsoidMeans
 public import PhysicsMath.Mathematics.EllipsoidPairIntegral
@@ -1500,6 +1502,10 @@ public import PhysicsMath.Mathematics.InverseSquareForm
 public import PhysicsMath.Mathematics.InverseSquareSums
 public import PhysicsMath.Mathematics.InvolutionProjection
 public import PhysicsMath.Mathematics.IsometryRecurrence
+public import PhysicsMath.Mathematics.IsotropicCurve
+public import PhysicsMath.Mathematics.IsotropicLength
+public import PhysicsMath.Mathematics.IsotropicRayleigh
+public import PhysicsMath.Mathematics.IsotropicShadow
 public import PhysicsMath.Mathematics.ItoMean
 public import PhysicsMath.Mathematics.ItoNoiseSize
 public import PhysicsMath.Mathematics.ItoStep
@@ -1624,6 +1630,7 @@ public import PhysicsMath.Mathematics.OneAddSinIntegrals
 public import PhysicsMath.Mathematics.OperatorExponential
 public import PhysicsMath.Mathematics.OperatorMultiplication
 public import PhysicsMath.Mathematics.OperatorSemigroup
+public import PhysicsMath.Mathematics.OptimalWeights
 public import PhysicsMath.Mathematics.OrderedFunctional
 public import PhysicsMath.Mathematics.OrderedProductSum
 public import PhysicsMath.Mathematics.OrientationPaths
@@ -1664,11 +1671,13 @@ public import PhysicsMath.Mathematics.PeriodicContourShift
 public import PhysicsMath.Mathematics.PeriodicDeriv
 public import PhysicsMath.Mathematics.PeriodicHeat
 public import PhysicsMath.Mathematics.PeriodicLinearEquation
+public import PhysicsMath.Mathematics.PeriodicModeDecay
 public import PhysicsMath.Mathematics.PeriodicModeTwoPoint
 public import PhysicsMath.Mathematics.PeriodicModulatedMean
 public import PhysicsMath.Mathematics.PeriodicPhase
 public import PhysicsMath.Mathematics.PeriodicPoincare
 public import PhysicsMath.Mathematics.PeriodicPositive
+public import PhysicsMath.Mathematics.PeriodicRayleigh
 public import PhysicsMath.Mathematics.PeriodicSums
 public import PhysicsMath.Mathematics.PeriodicWirtinger
 public import PhysicsMath.Mathematics.PeriodicZeroSigns
@@ -1743,6 +1752,7 @@ public import PhysicsMath.Mathematics.ProductBounds
 public import PhysicsMath.Mathematics.ProductFormula
 public import PhysicsMath.Mathematics.ProductIntegral
 public import PhysicsMath.Mathematics.ProductModes
+public import PhysicsMath.Mathematics.ProductOnRay
 public import PhysicsMath.Mathematics.ProductRule
 public import PhysicsMath.Mathematics.ProjectionFrameFamily
 public import PhysicsMath.Mathematics.ProjectionIndex
@@ -1884,6 +1894,7 @@ public import PhysicsMath.Mathematics.SignValue
 public import PhysicsMath.Mathematics.SignedPermutationTwirl
 public import PhysicsMath.Mathematics.SimonLieb
 public import PhysicsMath.Mathematics.SimultaneousDiagonalization
+public import PhysicsMath.Mathematics.SinSqDiv
 public import PhysicsMath.Mathematics.SincIntegral
 public import PhysicsMath.Mathematics.SineBasis
 public import PhysicsMath.Mathematics.SineComparison
@@ -1968,6 +1979,7 @@ public import PhysicsMath.Mathematics.SzegoLimit
 public import PhysicsMath.Mathematics.TaggedRiemannSum
 public import PhysicsMath.Mathematics.TakagiFactorization
 public import PhysicsMath.Mathematics.TanRoots
+public import PhysicsMath.Mathematics.TanhConcave
 public import PhysicsMath.Mathematics.TanhFixedPoint
 public import PhysicsMath.Mathematics.TanhIntegral
 public import PhysicsMath.Mathematics.TanhPartialFractions
@@ -3682,17 +3694,22 @@ public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.Coherent
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.CoherentOscillations.Discriminant
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.CoherentOscillations.DissipationCoherence
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.CoherentOscillations.EveryRing
+public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.CoherentOscillations.IsotropicPolygon
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.CoherentOscillations.ModeWave
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.CoherentOscillations.Modes
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.CoherentOscillations.NearEquilibrium
+public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.CoherentOscillations.OneWayCycle
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.CoherentOscillations.RateMeans
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.CoherentOscillations.Ring
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.CoherentOscillations.SharpCurrentForm
+public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.CoherentOscillations.SharpFormEveryMode
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.CoherentOscillations.SharpFormWeakDriving
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.CoherentOscillations.SharpUniformRing
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.CoherentOscillations.TwoPointBound
+public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.CoherentOscillations.UnconditionalBound
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.CoherentOscillations.UniformRing
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.CoherentOscillations.Winding
+public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.CoherentOscillations.WindingAntiperiodic
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.ConditionedEquilibrium
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.Covariance
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.CurrentMoments
@@ -3701,6 +3718,7 @@ public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.Diffusio
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.DiffusionOnCircle.CostOfClock
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.DiffusionOnCircle.TwoPointBound
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.DiffusionOnCircle.TwoTurns
+public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.DiffusionOnCircle.UnconditionalBound
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.DiffusionOnCircle.Uniform
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.EntropyProduction
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.Examples.Ring
