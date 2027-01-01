@@ -217,7 +217,8 @@ theorem IsScalarDecayAmplitude.exists_eq
   have huv : A (f 2) (ofRealVec (f 1)) (ofRealVec (f 0))
       = -A (f 2) (ofRealVec (f 0)) (ofRealVec (f 1)) := by
     have h1 := h.rotation Q hQ (f 2) _ _ fn f0 f1
-    rw [rotatePol_ofRealVec, rotatePol_ofRealVec, q0, q1, q2, ofRealVec_neg, ← neg_one_smul ℂ (ofRealVec (f 0)),
+    rw [rotatePol_ofRealVec, rotatePol_ofRealVec, q0, q1, q2, ofRealVec_neg,
+      ← neg_one_smul ℂ (ofRealVec (f 0)),
       h.smul_right _ _ _ _ fn f1 f0] at h1
     linear_combination -h1
   obtain ⟨α, β, γ, δ, e1, e2, i1, i2⟩ := invariants_frame hf hε hη
@@ -336,7 +337,8 @@ private theorem reflection_constants {A : (Fin 3 → ℝ) → (Fin 3 → ℂ) �
   · have h1 := hP R hR hd' _ _ _ fn f0 f0
     rwa [rotatePol_ofRealVec, r0, r2, va] at h1
   · have h1 := hP R hR hd' _ _ _ fn f0 f1
-    rw [rotatePol_ofRealVec, rotatePol_ofRealVec, r0, r1, r2, ofRealVec_neg, ← neg_one_smul ℂ (ofRealVec (f 1)),
+    rw [rotatePol_ofRealVec, rotatePol_ofRealVec, r0, r1, r2, ofRealVec_neg,
+      ← neg_one_smul ℂ (ofRealVec (f 1)),
       h.smul_right _ _ _ _ fn f0 f1, vb] at h1
     linear_combination -h1
 

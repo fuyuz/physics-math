@@ -7,6 +7,7 @@ public import Mathlib.Analysis.Calculus.MeanValue
 public import Mathlib.Analysis.CStarAlgebra.Exponential
 public import Mathlib.Analysis.SpecialFunctions.Exponential
 public import PhysicsMath.Mathematics.OperatorExponential
+public import PhysicsMath.Mathematics.TimeAverage
 public import PhysicsMath.QuantumMechanics.Foundations.NormConservation
 public import PhysicsMath.QuantumMechanics.ManyBody.Support
 
@@ -24,6 +25,7 @@ derives it from the Schrödinger equation of `QuantumMechanics/Foundations`.
 ## Main results
 - `norm_heisenberg`: `τ_t` preserves the norm
 - `heisenberg_add`: `τ_{s+t} = τ_s ∘ τ_t`
+- `heisenberg_of_commutator_eq_smul`: operators that lower the energy by a fixed amount oscillate
 - `propagator_apply_eigenvector`: `e^{itH}` on eigenvectors
 - `hasDerivAt_heisenberg`: `d/dt τ_t A = i [H, τ_t A]`
 - `isSchrodingerEvolution_propagator`: `e^{-itH} ψ` solves the Schrödinger equation
@@ -216,5 +218,36 @@ theorem expectation_eq {ψ : ℝ → EuclideanSpace ℂ (Config Q)}
   unfold expectation
   rw [eq_propagator_apply H h t, hadj, heisenberg_apply, star_propagator, star_propagator, neg_neg,
     map_mul, map_mul, mul_apply_eq_comp, mul_apply_eq_comp]
+
+/-- An operator that lowers the energy by `E` oscillates with the frequency `E`. -/
+theorem heisenberg_of_commutator_eq_smul (d : Op Q)
+    (E : ℝ) (h : (H : Op Q) * d - d * H = (-E : ℂ) • d) (t : ℝ) :
+    heisenberg H t d = oscillation E (-t) • d := by
+  have hsc : SemiconjBy d ((t : ℂ) • (Complex.I • (H : Op Q)) + (-(Complex.I * E * t)) • 1)
+      ((t : ℂ) • (Complex.I • (H : Op Q))) := by
+    have h' : (H : Op Q) * d = d * H - (E : ℂ) • d := by
+      rw [sub_eq_iff_eq_add.1 h, neg_smul, neg_add_eq_sub]
+    change d * _ = _ * d
+    simp only [mul_add, mul_smul_comm, smul_mul_assoc, mul_one, h', smul_sub, smul_smul]
+    rw [sub_eq_add_neg, ← neg_smul]
+    congr 2
+    ring
+  let : NormedAlgebra ℚ (Op Q) := .restrictScalars ℚ ℂ (Op Q)
+  have hexp := hsc.exp_right
+  have hc : Commute ((t : ℂ) • (Complex.I • (H : Op Q))) ((-(Complex.I * E * t)) • 1) :=
+    (Commute.one_right _).smul_right _
+  have h1 : NormedSpace.exp ((-(Complex.I * E * t)) • (1 : Op Q))
+      = oscillation E (-t) • 1 := by
+    rw [← Algebra.algebraMap_eq_smul_one, ← NormedSpace.algebraMap_exp_comm,
+      Algebra.algebraMap_eq_smul_one, ← Complex.exp_eq_exp_ℂ, oscillation]
+    congr 2
+    push_cast
+    ring
+  have hU : (propagator H t : Op Q)
+      = NormedSpace.exp ((t : ℂ) • (Complex.I • (H : Op Q))) := by
+    rw [coe_propagator, Complex.coe_smul]
+  rw [NormedSpace.exp_add_of_commute hc, h1, ← hU, mul_smul_comm, mul_one] at hexp
+  rw [heisenberg_apply, ← hexp.eq, mul_smul_comm, smul_mul_assoc, mul_assoc,
+    Unitary.mul_star_self_of_mem (propagator H t).2, mul_one]
 
 end PhysicsMath.QuantumMechanics.ManyBody

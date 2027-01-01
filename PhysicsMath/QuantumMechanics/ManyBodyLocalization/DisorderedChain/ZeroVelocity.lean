@@ -207,38 +207,6 @@ private theorem comm_spinLower_le {B : Op (Spins N)} (hB : IsSupportedOn (sitesF
   rw [← hτ] at h
   linarith
 
-/-- A matrix element of an operator of one site is at most its norm. -/
-private theorem norm_entry_le_norm_onSite (j : Site N) (m : Matrix (Fin 2) (Fin 2) ℂ)
-    (a b : Fin 2) : ‖m a b‖ ≤ ‖onSite (Q := Spins N) j m‖ := by
-  set M := onSite (Q := Spins N) j m with hM
-  set σ : Config (Spins N) := Function.update (fun _ => 0) j a with hσ
-  set τ : Config (Spins N) := Function.update (fun _ => 0) j b with hτ
-  have h : M σ τ = m a b := by
-    rw [hM, onSite_apply, ite_eq_left fun y hy => by
-      rw [hσ, hτ, Function.update_of_ne hy, Function.update_of_ne hy]]
-    rw [hσ, hτ, Function.update_self, Function.update_self]
-  have h1 := (toEuclideanCLM (𝕜 := ℂ) M).le_opNorm (EuclideanSpace.single τ 1)
-  rw [PiLp.norm_single, norm_one, mul_one, l2_opNorm_toEuclideanCLM] at h1
-  refine le_trans ?_ h1
-  have h2 : (toEuclideanCLM (𝕜 := ℂ) M (EuclideanSpace.single τ 1)) σ = m a b := by
-    change (M *ᵥ Pi.single τ 1) σ = _
-    rw [mulVec_single_one, col_apply, h]
-  rw [← h2]
-  exact PiLp.norm_apply_le _ _
-
-/-- An operator of the single site `j` is `onSite j m`. -/
-private theorem exists_onSite_of_isSupportedOn {j : Site N} {A : Op (Spins N)}
-    (hA : IsSupportedOn {j} A) :
-    ∃ m : Matrix (Fin 2) (Fin 2) ℂ, A = onSite (Q := Spins N) j m := by
-  obtain ⟨a, rfl⟩ := hA
-  let : Unique {y // y ∈ ({j} : Finset (Site N))} :=
-    ⟨⟨⟨j, mem_singleton_self j⟩⟩, fun y => Subtype.ext (mem_singleton.1 y.2)⟩
-  let e : Inside (Spins N) {j} ≃ Fin 2 :=
-    Equiv.piUnique fun _ : {y // y ∈ ({j} : Finset (Site N))} => Fin 2
-  refine ⟨a.submatrix e.symm e.symm, ?_⟩
-  change onSites {j} a = onSites {j} ((a.submatrix e.symm e.symm).submatrix e e)
-  rw [submatrix_submatrix, e.symm_comp_self, submatrix_id_id]
-
 /-- **The bound for one configuration of the fields**: for an operator `A` of the site `j` and `B`
 of the sites `≥ y`,
 `‖[τ_t A, B]‖ ≤ 16 ‖A‖ ‖B‖ ∑_{l ≤ j} ∑_{k ≥ y} |a_{lk}(t)|`. -/

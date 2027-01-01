@@ -318,7 +318,8 @@ theorem exists_isChannelMotion [CompleteSpace E] (hκ : 0 < κ) (hd : 0 < d) (hA
       have e : 2 * log (|A| / a) = log (A ^ 2 / a ^ 2) := by
         rw [← sq_abs A, ← div_pow, log_pow, Nat.cast_ofNat]
       rw [e]
-      exact log_le_log (div_pos (pow_two_pos_of_ne_zero hA) (pow_pos ha 2)) (le_add_of_nonneg_left zero_le_one)
+      exact log_le_log (div_pos (pow_two_pos_of_ne_zero hA) (pow_pos ha 2))
+        (le_add_of_nonneg_left zero_le_one)
     have h5 := mul_le_mul_of_nonneg_left
       ((mul_le_mul_of_nonneg_left h1 zero_le_two).trans h4) (div_pos hκ hd).le
     have e : κ / d * (2 * (H * d / (2 * κ) + 1)) = H + 2 * κ / d := by

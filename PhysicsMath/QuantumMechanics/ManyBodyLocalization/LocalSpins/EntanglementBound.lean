@@ -170,7 +170,8 @@ private theorem piProductVector_splitConfig (φ : Site N → Fin 2 → ℂ) (X :
 
 /-- Phases of modulus one that do not depend on the vector keep a family orthonormal. -/
 private theorem orthonormal_mul_of_conj_mul_eq_one {ι α : Type*} [Fintype α]
-    {F : ι → EuclideanSpace ℂ α} (hF : Orthonormal ℂ F) (c : α → ℂ) (hc : ∀ a, conj (c a) * c a = 1) :
+    {F : ι → EuclideanSpace ℂ α} (hF : Orthonormal ℂ F) (c : α → ℂ)
+    (hc : ∀ a, conj (c a) * c a = 1) :
     Orthonormal ℂ fun k => (WithLp.toLp 2 fun a => c a * F k a : EuclideanSpace ℂ α) := by
   classical
   rw [orthonormal_iff_ite]
