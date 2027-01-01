@@ -323,4 +323,86 @@ theorem resonance_one_neg_sq (hσ : σ ≠ 0) :
   rw [resonance, integral_eq_sub_of_hasDerivAt h hi]
   simp [one_div]
 
+/-! ### The moments of `x/(s - x)` over `[-1, 1]` -/
+
+/-- A complex number off `[-1, 1]` has its square off `[0, 1]`. -/
+theorem sq_ne_sq_of_off_interval {s : ℂ} (hs : ∀ x ∈ Icc (-1 : ℝ) 1, s ≠ x) :
+    ∀ x ∈ Icc (0 : ℝ) 1, s ^ 2 ≠ (x : ℂ) ^ 2 := by
+  intro x hx h
+  rcases sq_eq_sq_iff_eq_or_eq_neg.1 h with h | h
+  · exact hs x ⟨by linarith [hx.1], hx.2⟩ h
+  · exact hs (-x) ⟨by linarith [hx.2], by linarith [hx.1]⟩ (by rw [h, Complex.ofReal_neg])
+
+/-- Folding an integral over `[-1, 1]` onto `[0, 1]`. -/
+private theorem integral_fold {f : ℝ → ℂ} (hf : ContinuousOn f (Icc (-1) 1)) :
+    ∫ x in (-1 : ℝ)..1, f x = ∫ x in (0 : ℝ)..1, (f x + f (-x)) := by
+  have h1 : IntervalIntegrable f volume 0 1 :=
+    (hf.mono (Icc_subset_Icc (by norm_num) le_rfl)).intervalIntegrable_of_Icc zero_le_one
+  have h2 : IntervalIntegrable f volume (-1) 0 :=
+    (hf.mono (Icc_subset_Icc le_rfl (by norm_num))).intervalIntegrable_of_Icc (by norm_num)
+  have h3 : IntervalIntegrable (fun x => f (-x)) volume 0 1 := by
+    have h := ((IntervalIntegrable.iff_comp_neg).1 h2).symm
+    rwa [neg_zero, neg_neg] at h
+  rw [intervalIntegral.integral_add h1 h3, intervalIntegral.integral_comp_neg, neg_zero, add_comm,
+    intervalIntegral.integral_add_adjacent_intervals h2 h1]
+
+section Moments
+
+variable {s : ℂ} (hs : ∀ x ∈ Icc (-1 : ℝ) 1, s ≠ x)
+
+include hs
+
+theorem continuousOn_pow_div_sub (k : ℕ) :
+    ContinuousOn (fun x : ℝ => (x : ℂ) ^ k / (s - x)) (Icc (-1) 1) :=
+  (Complex.continuous_ofReal.pow k).continuousOn.div
+    (continuous_const.sub Complex.continuous_ofReal).continuousOn
+    fun x hx => sub_ne_zero.2 (hs x hx)
+
+private theorem integral_pow_div_sub {k m : ℕ} {c : ℂ}
+    (h : ∀ x ∈ Icc (0 : ℝ) 1, (x : ℂ) ^ k / (s - x) + ((-x : ℝ) : ℂ) ^ k / (s - (-x : ℝ))
+      = c * ((x : ℂ) ^ (2 * m) / (s ^ 2 - (x : ℂ) ^ 2))) :
+    ∫ x in (-1 : ℝ)..1, (x : ℂ) ^ k / (s - x) = c * resonanceIntegral m (s ^ 2) := by
+  rw [integral_fold (continuousOn_pow_div_sub hs k), resonanceIntegral,
+    ← intervalIntegral.integral_const_mul]
+  refine intervalIntegral.integral_congr fun x hx => h x ?_
+  rwa [uIcc_of_le zero_le_one] at hx
+
+private theorem ne_of_unit {x : ℝ} (hx : x ∈ Icc (0 : ℝ) 1) : s - x ≠ 0 ∧ s + x ≠ 0 := by
+  refine ⟨sub_ne_zero.2 (hs x ⟨by linarith [hx.1], hx.2⟩), fun h => ?_⟩
+  refine hs (-x) ⟨by linarith [hx.2], by linarith [hx.1]⟩ ?_
+  rw [Complex.ofReal_neg]
+  exact eq_neg_of_add_eq_zero_left h
+
+/-- `∫_{-1}^{1} x/(s - x) dx = 2 I₁(s²)`. -/
+theorem integral_id_div_sub :
+    ∫ x in (-1 : ℝ)..1, (x : ℂ) ^ 1 / (s - x) = 2 * resonanceIntegral 1 (s ^ 2) := by
+  refine integral_pow_div_sub hs fun x hx => ?_
+  obtain ⟨h1, h2⟩ := ne_of_unit hs hx
+  have h3 : s ^ 2 - (x : ℂ) ^ 2 ≠ 0 := sub_ne_zero.2 (sq_ne_sq_of_off_interval hs x hx)
+  rw [Complex.ofReal_neg, sub_neg_eq_add]
+  field_simp
+  ring
+
+/-- `∫_{-1}^{1} x²/(s - x) dx = 2s I₁(s²)`. -/
+theorem integral_sq_div_sub :
+    ∫ x in (-1 : ℝ)..1, (x : ℂ) ^ 2 / (s - x) = 2 * s * resonanceIntegral 1 (s ^ 2) := by
+  refine integral_pow_div_sub hs fun x hx => ?_
+  obtain ⟨h1, h2⟩ := ne_of_unit hs hx
+  have h3 : s ^ 2 - (x : ℂ) ^ 2 ≠ 0 := sub_ne_zero.2 (sq_ne_sq_of_off_interval hs x hx)
+  rw [Complex.ofReal_neg, sub_neg_eq_add]
+  field_simp
+  ring
+
+/-- `∫_{-1}^{1} x³/(s - x) dx = 2 I₂(s²)`. -/
+theorem integral_cube_div_sub :
+    ∫ x in (-1 : ℝ)..1, (x : ℂ) ^ 3 / (s - x) = 2 * resonanceIntegral 2 (s ^ 2) := by
+  refine integral_pow_div_sub hs fun x hx => ?_
+  obtain ⟨h1, h2⟩ := ne_of_unit hs hx
+  have h3 : s ^ 2 - (x : ℂ) ^ 2 ≠ 0 := sub_ne_zero.2 (sq_ne_sq_of_off_interval hs x hx)
+  rw [Complex.ofReal_neg, sub_neg_eq_add]
+  field_simp
+  ring
+
+end Moments
+
 end PhysicsMath.Mathematics
