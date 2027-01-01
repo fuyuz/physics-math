@@ -2,6 +2,7 @@ module
 
 public import Mathlib.Analysis.Fourier.ZMod
 public import PhysicsMath.CondensedMatter.TopologicalChains.FiniteChain
+public import PhysicsMath.Mathematics.PartialPermutationSum
 public import PhysicsMath.Mathematics.SquareGeometricSum
 
 /-!
@@ -179,32 +180,6 @@ private theorem sq_sub_mul_sum_le {N : ℕ} (s w : ℝ) (h : |w| ≤ |s|) (u v :
   rw [mul_pow, EuclideanSpace.norm_sq_eq, EuclideanSpace.norm_sq_eq] at this
   exact this
 
-private theorem sum_sq_shift_le {N : ℕ} (u : Fin N → ℂ) (f : Fin N → Fin N → Prop)
-    [∀ i j, Decidable (f i j)] (huniq : ∀ i j k, f i j → f i k → j = k)
-    (hinj : ∀ i k j, f i j → f k j → i = k) :
-    ∑ i, ‖∑ j, if f i j then u j else 0‖ ^ 2 ≤ ∑ j, ‖u j‖ ^ 2 := by
-  have h : ∀ i, ‖∑ j, if f i j then u j else 0‖ ^ 2 = ∑ j, if f i j then ‖u j‖ ^ 2 else 0 := by
-    intro i
-    by_cases h : ∃ j, f i j
-    · obtain ⟨j, hj⟩ := h
-      rw [sum_eq_single j, sum_eq_single j, ite_eq_left hj, ite_eq_left hj]
-      · exact fun k _ hk => ite_eq_right fun h => hk (huniq i k j h hj)
-      · simp
-      · exact fun k _ hk => ite_eq_right fun h => hk (huniq i k j h hj)
-      · simp
-    · rw [not_exists] at h
-      simp [h]
-  simp only [h]
-  rw [sum_comm]
-  refine sum_le_sum fun j _ => ?_
-  by_cases hj : ∃ i, f i j
-  · obtain ⟨i, hi⟩ := hj
-    rw [sum_eq_single i, ite_eq_left hi]
-    · exact fun k _ hk => ite_eq_right fun h => hk (hinj k i j h hi)
-    · simp
-  · rw [not_exists] at hj
-    simp [hj]
-
 /-- **A gap for `a b > t₂²`**: every eigenvalue `E` of every finite open chain has
 `|E| ≥ √(a b) - |t₂|`. -/
 theorem le_abs_of_asymmetricChain {a b t₂ : ℝ} (hab : t₂ ^ 2 < a * b) {N : ℕ} {E : ℂ}
@@ -265,10 +240,10 @@ theorem le_abs_of_asymmetricChain {a b t₂ : ℝ} (hab : t₂ ^ 2 < a * b) {N :
       · by_cases h' : (i : ℕ) = j + 1 <;> simp [h, Ne.symm h, h']
     simp only [mulVec, dotProduct, hentry, sum_add_distrib, sum_ite_eq', mem_univ, ite_true,
       mul_sum]
-  have hA' := sq_sub_mul_sum_le s t₂ hts A _ (sum_sq_shift_le A
+  have hA' := sq_sub_mul_sum_le s t₂ hts A _ (sum_sq_partialPermutation_le A
     (fun i j => (j : ℕ) = i + 1) (fun i j k h h' => Fin.ext (h.trans h'.symm))
     fun i k j h h' => Fin.ext (by omega))
-  have hB' := sq_sub_mul_sum_le s t₂ hts B _ (sum_sq_shift_le B
+  have hB' := sq_sub_mul_sum_le s t₂ hts B _ (sum_sq_partialPermutation_le B
     (fun i j => (i : ℕ) = j + 1) (fun i j k h h' => Fin.ext (by omega))
     fun i k j h h' => Fin.ext (h.trans h'.symm))
   simp only [← hsplit, h2, Pi.smul_apply, smul_eq_mul, norm_mul, mul_pow, ← mul_sum] at hA'
