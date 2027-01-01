@@ -298,27 +298,27 @@ private theorem lipschitzWith_clampedMeanForce (hκ : 0 ≤ κ) (hd : 0 < d) (ha
   ring
 
 /-- **The motion exists** for all later times and all initial data off the row. -/
-theorem exists_isChannelMotion [CompleteSpace E] (hκ : 0 < κ) (hd : 0 < d) (hA : 0 < A)
+theorem exists_isChannelMotion [CompleteSpace E] (hκ : 0 < κ) (hd : 0 < d) (hA : A ≠ 0)
     (hM : 0 < M) {x₀ : E} (hx₀ : x₀ ≠ 0) (u₀ : E) :
     ∃ x v : ℝ → E, x 0 = x₀ ∧ v 0 = u₀ ∧ IsChannelMotion κ d A M (Ici 0) x v := by
   have hn : 0 < ‖x₀‖ := norm_pos_iff.2 hx₀
   set H := M / 2 * ‖u₀‖ ^ 2 + lindhardPotential κ d A ‖x₀‖ with hH
   -- a distance that the ion cannot reach
-  set a := min (‖x₀‖ / 2) (A * exp (-(H * d / (2 * κ) + 1))) with had
-  have ha : 0 < a := lt_min (half_pos hn) (mul_pos hA (exp_pos _))
+  set a := min (‖x₀‖ / 2) (|A| * exp (-(H * d / (2 * κ) + 1))) with had
+  have ha : 0 < a := lt_min (half_pos hn) (mul_pos (abs_pos.2 hA) (exp_pos _))
   have hHa : H < lindhardPotential κ d A a := by
-    have h1 : H * d / (2 * κ) + 1 ≤ log (A / a) := by
-      have h2 : exp (H * d / (2 * κ) + 1) ≤ A / a := by
+    have h1 : H * d / (2 * κ) + 1 ≤ log (|A| / a) := by
+      have h2 : exp (H * d / (2 * κ) + 1) ≤ |A| / a := by
         rw [le_div_iff₀ ha]
         refine (mul_le_mul_of_nonneg_left (min_le_right _ _) (exp_pos _).le).trans_eq ?_
         rw [mul_left_comm, ← exp_add, add_neg_cancel, exp_zero, mul_one]
       have h3 := log_le_log (exp_pos _) h2
       rwa [log_exp] at h3
-    have h4 : 2 * log (A / a) ≤ log (1 + A ^ 2 / a ^ 2) := by
-      have e : 2 * log (A / a) = log (A ^ 2 / a ^ 2) := by
-        rw [← div_pow, log_pow, Nat.cast_ofNat]
+    have h4 : 2 * log (|A| / a) ≤ log (1 + A ^ 2 / a ^ 2) := by
+      have e : 2 * log (|A| / a) = log (A ^ 2 / a ^ 2) := by
+        rw [← sq_abs A, ← div_pow, log_pow, Nat.cast_ofNat]
       rw [e]
-      exact log_le_log (div_pos (pow_pos hA 2) (pow_pos ha 2)) (le_add_of_nonneg_left zero_le_one)
+      exact log_le_log (div_pos (pow_two_pos_of_ne_zero hA) (pow_pos ha 2)) (le_add_of_nonneg_left zero_le_one)
     have h5 := mul_le_mul_of_nonneg_left
       ((mul_le_mul_of_nonneg_left h1 zero_le_two).trans h4) (div_pos hκ hd).le
     have e : κ / d * (2 * (H * d / (2 * κ) + 1)) = H + 2 * κ / d := by
@@ -342,7 +342,7 @@ theorem exists_isChannelMotion [CompleteSpace E] (hκ : 0 < κ) (hd : 0 < d) (hA
       ⟨fun s h => norm_pos_iff.1 (ha.trans_le (hs s h)), fun s _ => hx s, fun s h => by
         have h1 := hv s
         rwa [clampedMeanForce_of_le (hs s h)] at h1⟩
-    refine hm.lt_norm hκ hd hA.ne' hM ha ?_ ⟨ht.1, le_rfl⟩
+    refine hm.lt_norm hκ hd hA hM ha ?_ ⟨ht.1, le_rfl⟩
     rw [transverseEnergy, hx0, hv0]
     exact hHa
   have hfar' : ∀ t, 0 ≤ t → a < ‖x t‖ := fun t ht => hfar t t ⟨ht, le_rfl⟩
@@ -417,13 +417,13 @@ theorem IsChannelMotion.exists_le_of_energy {y w : ℝ → ℝ} {ρ₀ u : ℝ} 
 
 /-- The motion of the converse exists: an ion that runs straight towards the row with enough
 transverse energy does come as close as `ρ_c`. -/
-theorem exists_isChannelMotion_le (hκ : 0 < κ) (hd : 0 < d) (hA : 0 < A) (hM : 0 < M)
+theorem exists_isChannelMotion_le (hκ : 0 < κ) (hd : 0 < d) (hA : A ≠ 0) (hM : 0 < M)
     (hρc : 0 < ρc) {ρ₀ u : ℝ} (hρ : ρc ≤ ρ₀) (hu : 0 < u)
     (hE : lindhardPotential κ d A ρc < M / 2 * u ^ 2 + lindhardPotential κ d A ρ₀) :
     ∃ y w : ℝ → ℝ, y 0 = ρ₀ ∧ w 0 = -u ∧ IsChannelMotion κ d A M (Ici 0) y w ∧
       ∃ t, 0 ≤ t ∧ y t ≤ ρc := by
   obtain ⟨y, w, hy, hw, h⟩ := exists_isChannelMotion hκ hd hA hM (hρc.trans_le hρ).ne' (-u)
-  obtain ⟨t, ht, hyt⟩ := IsChannelMotion.exists_le_of_energy hκ hd hA.ne' hM hρc hρ hu hy hw hE
+  obtain ⟨t, ht, hyt⟩ := IsChannelMotion.exists_le_of_energy hκ hd hA hM hρc hρ hu hy hw hE
     (h.mono Icc_subset_Ici_self)
   exact ⟨y, w, hy, hw, h, t, ht.1, hyt⟩
 

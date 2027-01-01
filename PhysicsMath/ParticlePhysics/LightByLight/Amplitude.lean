@@ -269,7 +269,7 @@ noncomputable def splittingMomentum (k : ι → Space) : Option ι → Space :=
 /-- **Energy and momentum allow a splitting only into parallel photons**, and then every
 invariant `S_ij`, `P_ij` vanishes: for photons of energies `ωᵢ = |kᵢ| > 0` with
 `|∑ kᵢ| = ∑ ωᵢ`, and for all transverse polarizations. -/
-theorem pairing_eq_zero_of_splitting [Nonempty ι] {ω : ι → ℝ} {k : ι → Space}
+theorem pairing_eq_zero_of_splitting {ω : ι → ℝ} {k : ι → Space}
     (hω : ∀ i, 0 < ω i) (hk : ∀ i, k i ⬝ᵥ k i = ω i ^ 2)
     (hsum : (∑ i, k i) ⬝ᵥ (∑ i, k i) = (∑ i, ω i) ^ 2) {ε : Option ι → Fin 3 → ℂ}
     (hε : ∀ o, ofRealVec (splittingMomentum k o) ⬝ᵥ ε o = 0) (o o' : Option ι) :
@@ -277,6 +277,15 @@ theorem pairing_eq_zero_of_splitting [Nonempty ι] {ω : ι → ℝ} {k : ι →
         (photonField (splittingEnergy ω o') (splittingMomentum k o') (ε o')) = 0
       ∧ pairingP (photonField (splittingEnergy ω o) (splittingMomentum k o) (ε o))
         (photonField (splittingEnergy ω o') (splittingMomentum k o') (ε o')) = 0 := by
+  rcases isEmpty_or_nonempty ι with _ | _
+  · have h0 : ∀ o : Option ι,
+        photonField (splittingEnergy ω o) (splittingMomentum k o) (ε o) = 0 := by
+      rintro (_ | i)
+      · have e : ofRealVec 0 = 0 := funext fun _ => ofReal_zero
+        simp [photonField, splittingEnergy, splittingMomentum, e]
+      · exact isEmptyElim i
+    rw [h0, h0]
+    simp [pairingS, pairingP]
   obtain ⟨n, hn, h⟩ := exists_unit_eq_smul_of_sum Finset.univ_nonempty (fun i _ => hω i)
     (fun i _ => hk i) hsum
   have hpar : ∀ o, splittingMomentum k o = splittingEnergy ω o • n := by
@@ -301,7 +310,7 @@ theorem pairing_eq_zero_of_splitting [Nonempty ι] {ω : ι → ℝ} {k : ι →
 
 /-- **A photon cannot split in the vacuum**: every amplitude that is a polynomial without
 constant term in the invariants `S_ij` (`false`) and `P_ij` (`true`) of its photons vanishes. -/
-theorem splitting_polynomial_eq_zero [Nonempty ι] {ω : ι → ℝ} {k : ι → Space}
+theorem splitting_polynomial_eq_zero {ω : ι → ℝ} {k : ι → Space}
     (hω : ∀ i, 0 < ω i) (hk : ∀ i, k i ⬝ᵥ k i = ω i ^ 2)
     (hsum : (∑ i, k i) ⬝ᵥ (∑ i, k i) = (∑ i, ω i) ^ 2) {ε : Option ι → Fin 3 → ℂ}
     (hε : ∀ o, ofRealVec (splittingMomentum k o) ⬝ᵥ ε o = 0)

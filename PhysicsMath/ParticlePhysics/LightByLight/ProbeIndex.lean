@@ -99,7 +99,7 @@ theorem tendsto_index_of_isProbeSolution (hn : n ⬝ᵥ n = 1) (he : e₀ ⬝ᵥ
     have hn0 : n ≠ 0 := fun h0 => by
       rw [h0, zero_dotProduct] at hn
       exact zero_ne_one hn
-    obtain ⟨-, h2, -, h4⟩ := (isProbeSolution_cosineWave_iff (smul_ne_zero hν0 hn0)).1 h
+    obtain ⟨-, h2, -, h4⟩ := isProbeSolution_cosineWave_iff.1 h
     have hb : b τ = ν τ • (n ⨯₃ e τ) := by
       rw [map_smul, LinearMap.smul_apply, one_smul, sub_eq_zero] at h4
       exact h4.symm
@@ -435,7 +435,7 @@ theorem exists_probeSolution_family {z : Space} (h : IsTransverseFrame n z) (c�
   have hcc : n ⨯₃ (n ⨯₃ z) = -z := by
     rw [cross_cross_eq_smul_sub_smul', h.orth, h.unit_dir, zero_smul, one_smul, zero_sub]
   have hν0 : ν ≠ 0 := (sqrt_pos.2 h2).ne'
-  rw [isProbeSolution_cosineWave_iff (smul_ne_zero hν0 hn0), hd, hm]
+  rw [isProbeSolution_cosineWave_iff, hd, hm]
   refine ⟨?_, ?_, ?_, ?_⟩
   · rw [smul_dotProduct, dotProduct_smul, h.orth, smul_zero, smul_zero]
   · simp only [map_smul, LinearMap.smul_apply, hcc, one_smul]

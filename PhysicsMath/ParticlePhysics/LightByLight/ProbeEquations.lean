@@ -213,7 +213,7 @@ theorem probe_equations_cosineWave (c₁ c₂ ω : ℝ) (E₀ B₀ k e₁ b₁ :
 
 /-- Two plane waves solve the linearized equations exactly if their amplitudes obey the
 algebraic equations. -/
-theorem isProbeSolution_cosineWave_iff {ω : ℝ} {k e₁ b₁ : Space} (hk : k ≠ 0) :
+theorem isProbeSolution_cosineWave_iff {ω : ℝ} {k e₁ b₁ : Space} :
     IsProbeSolution c₁ c₂ E₀ B₀ (cosineWave ω k e₁) (cosineWave ω k b₁) ↔
       k ⬝ᵥ probeDisplacement c₁ c₂ E₀ B₀ e₁ b₁ = 0
         ∧ k ⨯₃ probeMagnetizing c₁ c₂ E₀ B₀ e₁ b₁
@@ -228,18 +228,26 @@ theorem isProbeSolution_cosineWave_iff {ω : ℝ} {k e₁ b₁ : Space} (hk : k 
     rw [spatialCurl_cosineWave, partialDeriv_cosineWave]
     simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
     ring
-  -- a point at which the sine is `1`
-  obtain ⟨x, hx⟩ : ∃ x : FourVector, sin (wavePhase ω k x) = 1 := by
-    have hkk : k ⬝ᵥ k ≠ 0 := fun h0 => hk (dotProduct_self_eq_zero.1 h0)
-    refine ⟨Fin.cons 0 ((π / 2 / (k ⬝ᵥ k)) • k), ?_⟩
-    have h1 : spatial (Fin.cons 0 ((π / 2 / (k ⬝ᵥ k)) • k) : FourVector)
-        = (π / 2 / (k ⬝ᵥ k)) • k := by
-      funext i
-      rw [spatial_apply, Fin.cons_succ]
-    rw [wavePhase_apply, h1, dotProduct_smul, smul_eq_mul, div_mul_cancel₀ _ hkk, Fin.cons_zero,
-      mul_zero, sub_zero, sin_pi_div_two]
   constructor
   · intro h
+    -- a point at which the sine is `1`, unless the wave is a constant
+    by_cases h0 : k = 0 ∧ ω = 0
+    · obtain ⟨rfl, rfl⟩ := h0
+      simp
+    obtain ⟨x, hx⟩ : ∃ x : FourVector, sin (wavePhase ω k x) = 1 := by
+      by_cases hk : k = 0
+      · have hω : ω ≠ 0 := fun h => h0 ⟨hk, h⟩
+        refine ⟨Fin.cons (-(π / 2) / ω) 0, ?_⟩
+        rw [wavePhase_apply, hk, zero_dotProduct, Fin.cons_zero, mul_div_cancel₀ _ hω, zero_sub,
+          neg_neg, sin_pi_div_two]
+      have hkk : k ⬝ᵥ k ≠ 0 := fun h0 => hk (dotProduct_self_eq_zero.1 h0)
+      refine ⟨Fin.cons 0 ((π / 2 / (k ⬝ᵥ k)) • k), ?_⟩
+      have h1 : spatial (Fin.cons 0 ((π / 2 / (k ⬝ᵥ k)) • k) : FourVector)
+          = (π / 2 / (k ⬝ᵥ k)) • k := by
+        funext i
+        rw [spatial_apply, Fin.cons_succ]
+      rw [wavePhase_apply, h1, dotProduct_smul, smul_eq_mul, div_mul_cancel₀ _ hkk, Fin.cons_zero,
+        mul_zero, sub_zero, sin_pi_div_two]
     refine ⟨?_, funext fun i => ?_, ?_, funext fun i => ?_⟩
     · have := (H x).1.symm.trans (h.gauss x)
       rwa [hx, neg_one_mul, neg_eq_zero] at this

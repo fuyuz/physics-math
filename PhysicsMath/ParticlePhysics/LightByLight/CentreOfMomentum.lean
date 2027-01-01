@@ -422,7 +422,7 @@ private noncomputable def amplitudeLinear (c₁ c₂ : ℝ) (F₂ F₃ F₄ : Fi
 
 /-- **The sum over linear polarizations is the same**: for every photon the linear polarizations
 `e i` and `nᵢ × e i`, where `nᵢ` is the direction of the photon (`±n`, `±m`). -/
-theorem sum_normSq_cmAmplitude_linear (c₁ c₂ ω r : ℝ) (hω : ω ≠ 0) (hr : r ≠ 0)
+theorem sum_normSq_cmAmplitude_linear (c₁ c₂ ω r : ℝ)
     (hn : n ⬝ᵥ n = 1) (hm : m ⬝ᵥ m = 1) {e₁ e₂ e₃ e₄ : Space} (h₁ : e₁ ⬝ᵥ e₁ = 1)
     (h₂ : e₂ ⬝ᵥ e₂ = 1) (h₃ : e₃ ⬝ᵥ e₃ = 1) (h₄ : e₄ ⬝ᵥ e₄ = 1) (t₁ : n ⬝ᵥ e₁ = 0)
     (t₂ : n ⬝ᵥ e₂ = 0) (t₃ : m ⬝ᵥ e₃ = 0) (t₄ : m ⬝ᵥ e₄ = 0) :
@@ -430,6 +430,11 @@ theorem sum_normSq_cmAmplitude_linear (c₁ c₂ ω r : ℝ) (hω : ω ≠ 0) (h
         (linearPair m e₃ c) (linearPair (-m) e₄ d)‖ ^ 2
       = 16 * (3 * c₁ ^ 2 - 2 * c₁ * c₂ + 3 * c₂ ^ 2) * ω ^ 4 * r ^ 4
         * (3 + (n ⬝ᵥ m) ^ 2) ^ 2 := by
+  have e0 : ofRealVec 0 = 0 := funext fun _ => Complex.ofReal_zero
+  rcases eq_or_ne ω 0 with rfl | hω
+  · simp [cmAmplitude, fourPhotonAmplitude, photonField, pairingS, pairingP, e0]
+  rcases eq_or_ne r 0 with rfl | hr
+  · simp [cmAmplitude, fourPhotonAmplitude, photonField, pairingS, pairingP, e0]
   have hnn : (-n) ⬝ᵥ (-n) = 1 := by rwa [neg_dotProduct_neg]
   have hmm : (-m) ⬝ᵥ (-m) = 1 := by rwa [neg_dotProduct_neg]
   have hpol : IsCMPolarization ω r n m ![circularPair (linearPair n e₁),

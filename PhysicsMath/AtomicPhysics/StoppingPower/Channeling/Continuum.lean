@@ -112,7 +112,7 @@ private theorem IsRowMotion.eq_of_clamped {x u x' u' : ℝ → E} {K : ℝ≥0} 
 `U(ρ_c)`. Then there are `C` and `s₀` such that for every longitudinal speed `s ≥ s₀`: the motion
 of the ion in the potential of the atoms exists on `[0, τ]`, it stays farther than `ρ_c` from the
 row, and it differs from the motion in the averaged potential by at most `C/s`. -/
-theorem continuum_approximation (hκ : 0 < κ) (hd : 0 < d) (hA : 0 < A) (hM : 0 < M)
+theorem continuum_approximation (hκ : 0 < κ) (hd : 0 < d) (hA : A ≠ 0) (hM : 0 < M)
     (hρc : 0 < ρc) {x₀ u₀ : E}
     (hE : M / 2 * ‖u₀‖ ^ 2 + lindhardPotential κ d A ‖x₀‖ < lindhardPotential κ d A ρc)
     (hτ : 0 ≤ τ) :
@@ -157,7 +157,7 @@ theorem continuum_approximation (hκ : 0 < κ) (hd : 0 < d) (hA : 0 < A) (hM : 0
     linarith
   -- the averaged motion stays beyond `ρ₁`
   have hyfar : ∀ t ∈ Icc 0 τ, ρ₁ < ‖y t‖ := fun t ht => by
-    refine hy.lt_norm hκ hd hA.ne' hM (hρc.trans hρ1) ?_ ht
+    refine hy.lt_norm hκ hd hA hM (hρc.trans hρ1) ?_ ht
     rwa [transverseEnergy, hy0, hq0]
   have hq : ∀ t ∈ Icc 0 τ, HasDerivAt q (periodAverage f d (y t)) t := by
     intro t ht
@@ -217,7 +217,7 @@ theorem continuum_approximation (hκ : 0 < κ) (hd : 0 < d) (hA : 0 < A) (hM : 0
 
 /-- **Channeling in the true potential of the row**: with the transverse energy below `U(ρ_c)`, an
 ion that is fast enough stays farther than `ρ_c` from the atoms of the row during `[0, τ]`. -/
-theorem eventually_lt_norm (hκ : 0 < κ) (hd : 0 < d) (hA : 0 < A) (hM : 0 < M) (hρc : 0 < ρc)
+theorem eventually_lt_norm (hκ : 0 < κ) (hd : 0 < d) (hA : A ≠ 0) (hM : 0 < M) (hρc : 0 < ρc)
     {x₀ u₀ : E} (hx₀ : x₀ ≠ 0)
     (hE : M / 2 * ‖u₀‖ ^ 2 + lindhardPotential κ d A ‖x₀‖ < lindhardPotential κ d A ρc)
     (hτ : 0 ≤ τ) :
@@ -234,7 +234,7 @@ theorem eventually_lt_norm (hκ : 0 < κ) (hd : 0 < d) (hA : 0 < A) (hM : 0 < M)
 /-- The same with Lindhard's critical angle. The condition depends on `V` and `ψ` only through the
 transverse speed `V sin ψ`, because `ψ₁²` is proportional to `1/V²`: for all faster ions with the
 same transverse speed it is the same condition. -/
-theorem eventually_lt_norm_of_lindhardAngle (hκ : 0 < κ) (hd : 0 < d) (hA : 0 < A) (hM : 0 < M)
+theorem eventually_lt_norm_of_lindhardAngle (hκ : 0 < κ) (hd : 0 < d) (hA : A ≠ 0) (hM : 0 < M)
     (hρc : 0 < ρc) {x₀ u₀ : E} (hx₀ : x₀ ≠ 0) (hV : V ≠ 0) (hu : ‖u₀‖ = V * sin ψ)
     (hψ : sin ψ ^ 2 < lindhardAngle κ d (M * V ^ 2 / 2) ^ 2
       * (log (1 + A ^ 2 / ρc ^ 2) / 2 - log (1 + A ^ 2 / ‖x₀‖ ^ 2) / 2))
