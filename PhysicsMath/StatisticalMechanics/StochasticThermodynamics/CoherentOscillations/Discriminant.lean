@@ -1,7 +1,9 @@
 module
 
+public import Mathlib.Analysis.Complex.Polynomial.Basic
 public import Mathlib.Analysis.Matrix.Spectrum
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
+public import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 public import PhysicsMath.Mathematics.CyclicTridiagonal
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.CoherentOscillations.Modes
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.CoherentOscillations.Ring
@@ -31,6 +33,7 @@ The system is a Markov jump process on a single cycle with arbitrary positive ra
 - `SingleCycle.nu_pos`, `SingleCycle.mu_pos`, `SingleCycle.prod_nu`, `SingleCycle.prod_mu`
 - `SingleCycle.exists_mode_iff`: **`λ` is the exponent of a mode exactly if
   `∏ (λ + ν j) = ∏ ν j`**
+- `SingleCycle.exists_isSlowestMode`: every ring has a slowest mode
 
 ## References
 - A. Kolchinsky, N. Ohga, S. Ito, *Cycle affinity and winding localize eigenvalues of Markov
@@ -395,5 +398,29 @@ theorem exists_mode_iff {lam : ℂ} :
 
 theorem prod_add_nu_eq {lam : ℂ} {v : ZMod N → ℂ} (h : IsRelaxationMode S.rates lam v) :
     ∏ j, (lam + S.nu j) = ∏ j, (S.nu j : ℂ) := S.exists_mode_iff.1 ⟨v, h⟩
+
+/-- **Every ring has a slowest mode.** The sum of the exponents is minus the sum of all rates, so
+there is an exponent that does not vanish. -/
+theorem exists_isSlowestMode : ∃ lam v, IsSlowestMode S.rates lam v := by
+  set M := S.generator.map ofRealHom with hM
+  have hroot : ∀ lam : ℂ, lam ∈ M.charpoly.roots ↔ ∃ v, IsRelaxationMode S.rates lam v :=
+    fun lam => by
+      rw [mem_roots (Matrix.charpoly_monic M).ne_zero, IsRoot, Matrix.eval_charpoly,
+        ← Matrix.exists_mulVec_eq_zero_iff]
+      exact exists_congr fun v => S.isRelaxationMode_iff.symm
+  have htr : M.trace = ((-∑ i, (S.a i + S.b (i - 1)) : ℝ) : ℂ) := by
+    rw [← sum_neg_distrib, ofReal_sum]
+    exact sum_congr rfl fun i _ => by simp [hM, generator, cyclicTridiagonal_apply]
+  obtain ⟨mu, hmu, hmu0⟩ : ∃ mu ∈ M.charpoly.roots, mu ≠ 0 := by
+    by_contra! h
+    have h1 := Matrix.trace_eq_sum_roots_charpoly M
+    rw [Multiset.sum_eq_zero h, htr, ofReal_eq_zero, neg_eq_zero] at h1
+    exact (sum_pos (fun i _ => add_pos (S.a_pos i) (S.b_pos _)) univ_nonempty).ne' h1
+  obtain ⟨lam, hlam, hmax⟩ := (M.charpoly.roots.toFinset.filter (· ≠ 0)).exists_max_image re
+    ⟨mu, mem_filter.2 ⟨Multiset.mem_toFinset.2 hmu, hmu0⟩⟩
+  obtain ⟨h1, h2⟩ := mem_filter.1 hlam
+  obtain ⟨v, hv⟩ := (hroot lam).1 (Multiset.mem_toFinset.1 h1)
+  exact ⟨lam, v, hv, h2, fun x y hx hy =>
+    hmax x (mem_filter.2 ⟨Multiset.mem_toFinset.2 ((hroot x).2 ⟨y, hy⟩), hx⟩)⟩
 
 end PhysicsMath.StatisticalMechanics.StochasticThermodynamics.CoherentOscillations.SingleCycle

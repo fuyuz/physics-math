@@ -11,6 +11,7 @@ arbitrary rates. If `λ_I ≥ λ_R`, the entropy production of the stationary st
 **`σ ≥ λ_I² / λ_R`**. Equivalently, a clock that is coherent for `𝒩 = λ_I / (2π λ_R) ≥ 1/(2π)`
 periods produces at least the entropy `4π² 𝒩` in every period. This is the inequality that
 Oberreiter, Seifert and Barato conjectured in 2022, for a single cycle with any number of states.
+The constant cannot be improved (`UniformRing.lean`).
 
 The mode is a polygon that turns once around the origin (`Winding.lean`). In its slopes and weights
 the inequality is an integral inequality over one turn. It follows from Wirtinger's inequality for a
