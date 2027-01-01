@@ -27,8 +27,8 @@ and `w_i w_{i+1}`. For plane waves `φ_k` the norm `‖T_w φ_k‖` depends only
 `∑ |λ|` is at most `∑_k ‖T_w φ_k‖`, which is the value for that chain.
 
 ## Physical assumptions
-Those of `PeierlsInstability/Ring.lean`; `κ, b > 0`. The comparison with a chain of period two
-and the existence of a minimizer hold for every `b`.
+Those of `PeierlsInstability/Ring.lean`; `κ, b > 0` (`b ≠ 0` for the period two). The comparison
+with a chain of period two and the existence of a minimizer hold for every `b`.
 
 ## Main results
 - `exists_alternating_le`: **some chain of period two has at most the energy of `w`**
