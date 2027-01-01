@@ -1,9 +1,7 @@
 module
 
-public import Mathlib.Analysis.Calculus.Deriv.MeanValue
-public import Mathlib.Analysis.PSeries
-public import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
-public import Mathlib.Analysis.SpecialFunctions.Log.Summable
+public import Mathlib.Analysis.Analytic.Binomial
+public import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 public import PhysicsMath.Mathematics.GaussEquation
 
 /-!
@@ -15,6 +13,8 @@ bounded as `u → 1⁻`. So a solution of Gauss's equation that is regular at `0
 
 ## Main results
 - `tendsto_norm_gaussSeries_atTop`
+- `not_eventuallyEq_gaussSeries_comp_one_sub`: the series agrees near `1` with no function that is
+  analytic in `1 - u`
 -/
 
 @[expose] public section
@@ -28,292 +28,213 @@ variable {a b c : ℂ} {u : ℝ}
 
 /-! ### The behaviour at `u = 1` -/
 
-/-- A sequence with `p (k+1) = (1 + ε k) p k`, `∑ |ε k| < ∞`, has a limit, which is not zero. -/
-private theorem exists_tendsto_of_ratio {p ε : ℕ → ℂ} (hp : ∀ k, p (k + 1) = (1 + ε k) * p k)
-    (h0 : p 0 ≠ 0) (hε : ∀ k, 1 + ε k ≠ 0) (hs : Summable fun k => ‖ε k‖) :
-    ∃ K, K ≠ 0 ∧ Tendsto p atTop (𝓝 K) := by
-  refine ⟨(∏' k, (1 + ε k)) * p 0, mul_ne_zero (tprod_one_add_ne_zero_of_summable hε hs) h0, ?_⟩
-  have e : ∀ n, p n = (∏ k ∈ range n, (1 + ε k)) * p 0 := by
-    intro n
-    induction n with
-    | zero => simp
-    | succ n ih => rw [hp, ih, prod_range_succ]; ring
-  exact ((multipliable_one_add_of_summable hs).hasProd.tendsto_prod_nat.mul_const (p 0)).congr
-    fun n => (e n).symm
+private theorem natCast_add_ne_zero {x : ℂ} (hx : 0 < x.re) (k : ℕ) : x + k ≠ 0 := fun h => by
+  have := congrArg re h
+  rw [add_re, natCast_re, zero_re] at this
+  linarith [(k.cast_nonneg : (0 : ℝ) ≤ k)]
 
-private theorem summable_const_div {x : ℂ} {y : ℂ} (C : ℂ) :
-    Summable fun k : ℕ => ‖C / ((x + k) * (y + k))‖ := by
-  have h : ∀ z : ℂ, ∀ᶠ k : ℕ in atTop, (k : ℝ) / 2 ≤ ‖z + k‖ := by
-    intro z
-    filter_upwards [tendsto_natCast_atTop_atTop.eventually_ge_atTop (2 * ‖z‖)] with k hk
-    have := norm_sub_norm_le (k : ℂ) (-z)
-    rw [norm_neg, sub_neg_eq_add, add_comm (k : ℂ), Complex.norm_natCast] at this
-    linarith
-  have hs : Summable fun k : ℕ => 4 * ‖C‖ * (1 / (k : ℝ) ^ 2) :=
-    (Real.summable_one_div_nat_pow.2 one_lt_two).mul_left _
-  refine Summable.of_norm_bounded_eventually_nat hs ?_
-  filter_upwards [h x, h y, eventually_gt_atTop 0] with k h1 h2 hk
-  have hk' : (0 : ℝ) < k := by exact_mod_cast hk
-  rw [norm_norm, norm_div, norm_mul]
-  have := mul_le_mul h1 h2 (by positivity) (norm_nonneg _)
-  refine (div_le_div_of_nonneg_left (norm_nonneg C) (by positivity) this).trans_eq ?_
+private theorem gaussCoeff_eq_prod (a b c : ℂ) (k : ℕ) :
+    gaussCoeff a b c k = (∏ j ∈ range k, (a + j)) * (∏ j ∈ range k, (b + j))
+      / ((∏ j ∈ range k, (c + j)) * k.factorial) := by
+  induction k with
+  | zero => simp [gaussCoeff]
+  | succ k ih =>
+    rw [gaussCoeff, ih, prod_range_succ, prod_range_succ, prod_range_succ, Nat.factorial_succ,
+      div_mul_div_comm]
+    push_cast
+    ring
+
+/-- `(w)_k/k!`. -/
+private theorem gaussCoeff_one_one (w : ℂ) (k : ℕ) :
+    gaussCoeff w 1 1 k = (∏ j ∈ range k, (w + j)) / k.factorial := by
+  have h : ∏ j ∈ range k, ((1 : ℂ) + j) = k.factorial := by
+    rw [← prod_range_add_one_eq_factorial]
+    push_cast
+    exact prod_congr rfl fun j _ => add_comm _ _
+  rw [gaussCoeff_eq_prod, h, mul_div_mul_right _ _ (by exact_mod_cast k.factorial_ne_zero)]
+
+/-- The rising product, written with the approximants of Euler's limit for `Γ`. -/
+private theorem prod_add_eq_div_GammaSeq (x : ℂ) {n : ℕ} (hn : n ≠ 0) :
+    ∏ j ∈ range (n + 1), (x + j) = (n : ℂ) ^ x * n.factorial / GammaSeq x n := by
+  have h1 : (n : ℂ) ^ x * n.factorial ≠ 0 :=
+    mul_ne_zero (by simp [cpow_eq_zero_iff, hn]) (by exact_mod_cast n.factorial_ne_zero)
+  rw [GammaSeq, div_div_cancel₀ h1]
+
+private theorem Gamma_ne_zero_of_add_natCast {x : ℂ} (hx : ∀ k : ℕ, x + k ≠ 0) : Gamma x ≠ 0 :=
+  Gamma_ne_zero fun m h => hx m (by rw [h, neg_add_cancel])
+
+/-- The coefficients behave like those of `(1-u)^{-(a+b-c)}`, up to a constant factor. -/
+private theorem tendsto_gaussCoeff_div (ha : ∀ k : ℕ, a + k ≠ 0) (hb : ∀ k : ℕ, b + k ≠ 0)
+    (hc : ∀ k : ℕ, c + k ≠ 0) (hw : ∀ k : ℕ, a + b - c + k ≠ 0) :
+    ∃ K, K ≠ 0
+      ∧ Tendsto (fun k => gaussCoeff a b c k / gaussCoeff (a + b - c) 1 1 k) atTop (𝓝 K) := by
+  set w := a + b - c with hw'
+  refine ⟨Gamma c * Gamma w / (Gamma a * Gamma b),
+    div_ne_zero (mul_ne_zero (Gamma_ne_zero_of_add_natCast hc) (Gamma_ne_zero_of_add_natCast hw))
+      (mul_ne_zero (Gamma_ne_zero_of_add_natCast ha) (Gamma_ne_zero_of_add_natCast hb)),
+    (tendsto_add_atTop_iff_nat 1).1 ?_⟩
+  have h := ((GammaSeq_tendsto_Gamma c).mul (GammaSeq_tendsto_Gamma w)).div
+    ((GammaSeq_tendsto_Gamma a).mul (GammaSeq_tendsto_Gamma b))
+    (mul_ne_zero (Gamma_ne_zero_of_add_natCast ha) (Gamma_ne_zero_of_add_natCast hb))
+  refine h.congr' ?_
+  filter_upwards [eventually_ne_atTop 0] with n hn
+  have hn' : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.2 hn
+  have hpow : (n : ℂ) ^ a * (n : ℂ) ^ b = (n : ℂ) ^ c * (n : ℂ) ^ w := by
+    rw [← cpow_add _ _ hn', ← cpow_add _ _ hn', hw', add_sub_cancel]
+  have nz : ∀ x : ℂ, (∀ k : ℕ, x + k ≠ 0) → GammaSeq x n ≠ 0 := fun x hx => by
+    refine div_ne_zero (mul_ne_zero (by simp [cpow_eq_zero_iff, hn]) ?_)
+      (prod_ne_zero_iff.2 fun j _ => hx j)
+    exact_mod_cast n.factorial_ne_zero
+  have h2 : ((n + 1).factorial : ℂ) ≠ 0 := by exact_mod_cast (n + 1).factorial_ne_zero
+  have h3 : (n.factorial : ℂ) ≠ 0 := by exact_mod_cast n.factorial_ne_zero
+  have h4 : ∀ x : ℂ, (n : ℂ) ^ x ≠ 0 := fun x => by simp [cpow_eq_zero_iff, hn]
+  have := nz a ha
+  have := nz b hb
+  have := nz c hc
+  have := nz w hw
+  have := h4 a
+  have := h4 b
+  have := h4 c
+  have := h4 w
+  simp only [Pi.div_apply]
+  rw [gaussCoeff_eq_prod, gaussCoeff_one_one, prod_add_eq_div_GammaSeq a hn,
+    prod_add_eq_div_GammaSeq b hn, prod_add_eq_div_GammaSeq c hn,
+    prod_add_eq_div_GammaSeq w hn]
   field_simp
-  ring
+  linear_combination -hpow
+
+/-- The coefficients of `(1-u)^{-w}` are bounded by those of `(1-u)^{-Re w}`. -/
+private theorem exists_norm_gaussCoeff_le {w : ℂ} (hw : 0 < w.re) :
+    ∃ C > 0, ∀ k, ‖gaussCoeff w 1 1 k‖ ≤ C * ‖gaussCoeff w.re 1 1 k‖ := by
+  set σ : ℝ := w.re with hσ
+  have hw0 := natCast_add_ne_zero (hσ ▸ hw)
+  have hσ0 := natCast_add_ne_zero (x := (σ : ℂ)) (by rwa [ofReal_re])
+  have pos : ∀ k, 0 < ‖gaussCoeff σ 1 1 k‖ := fun k => by
+    rw [gaussCoeff_one_one]
+    exact norm_pos_iff.2 (div_ne_zero (prod_ne_zero_iff.2 fun j _ => hσ0 j)
+      (by exact_mod_cast k.factorial_ne_zero))
+  have lim : Tendsto (fun k => ‖gaussCoeff w 1 1 k‖ / ‖gaussCoeff σ 1 1 k‖) atTop
+      (𝓝 (‖Gamma σ‖ / ‖Gamma w‖)) := by
+    refine (tendsto_add_atTop_iff_nat 1).1 ?_
+    refine ((GammaSeq_tendsto_Gamma σ).norm.div (GammaSeq_tendsto_Gamma w).norm
+      (norm_ne_zero_iff.2 (Gamma_ne_zero_of_add_natCast hw0))).congr' ?_
+    filter_upwards [eventually_ne_atTop 0] with n hn
+    have hpow : ‖(n : ℂ) ^ w‖ = ‖(n : ℂ) ^ (σ : ℂ)‖ := by
+      rw [norm_natCast_cpow_of_pos (Nat.pos_of_ne_zero hn),
+        norm_natCast_cpow_of_pos (Nat.pos_of_ne_zero hn), ofReal_re]
+    have h1 : ‖(n : ℂ) ^ (σ : ℂ)‖ ≠ 0 :=
+      norm_ne_zero_iff.2 (by simp [cpow_eq_zero_iff, hn])
+    have h2 : ((n + 1).factorial : ℝ) ≠ 0 := by exact_mod_cast (n + 1).factorial_ne_zero
+    have h3 : (n.factorial : ℝ) ≠ 0 := by exact_mod_cast n.factorial_ne_zero
+    simp only [Pi.div_apply]
+    rw [gaussCoeff_one_one, gaussCoeff_one_one, prod_add_eq_div_GammaSeq w hn,
+      prod_add_eq_div_GammaSeq σ hn]
+    simp only [norm_div, norm_mul, Complex.norm_natCast, hpow]
+    field_simp
+  obtain ⟨C, hC⟩ := lim.bddAbove_range
+  refine ⟨max C 1, lt_max_of_lt_right one_pos, fun k => ?_⟩
+  exact (div_le_iff₀ (pos k)).1 ((hC ⟨k, rfl⟩).trans (le_max_left C 1))
 
 /-- `∑ (w)_k/k! u^k = (1-u)^{-w}`. -/
 private theorem gaussSeries_binomial (w : ℂ) (hu : |u| < 1) :
     gaussSeries w 1 1 u = exp (-w * Real.log (1 - u)) := by
-  have hc : ∀ k : ℕ, (1 : ℂ) + k ≠ 0 := fun k => by
-    rw [add_comm]
-    exact_mod_cast k.succ_ne_zero
-  have near : ∀ v ∈ Ioo (-1 : ℝ) 1, HasDerivAt
-      (fun v => gaussSeries w 1 1 v * exp (w * Real.log (1 - v))) 0 v := by
-    intro v hv
-    have hv' : |v| < 1 := abs_lt.2 hv
-    have h1 : 1 - v ≠ 0 := (sub_pos.2 hv.2).ne'
-    have hlog : HasDerivAt (fun v => w * (Real.log (1 - v) : ℂ)) (w * (-(1 - v)⁻¹ : ℝ)) v := by
-      refine ((((hasDerivAt_id v).const_sub 1).log h1).congr_deriv ?_).ofReal_comp.const_mul w
-      rw [id_eq, neg_div, one_div]
-    refine ((hasDerivAt_gaussSeries hc hv').mul hlog.cexp).congr_deriv ?_
-    -- `(1 - v) F' = w F`
-    have key : (1 - v : ℂ) * (w * 1 / 1 * gaussSeries (w + 1) (1 + 1) (1 + 1) v)
-        = w * gaussSeries w 1 1 v := by
-      have h := gaussSeries_equation (a := w) (b := 1) (c := 1) hc hv'
-      -- the first order relation, term by term
-      have s0 : HasSum (fun k => gaussCoeff w 1 1 k * (v : ℂ) ^ k) (gaussSeries w 1 1 v) :=
-        hasSum_gaussSeries _ _ _ hv'
-      have s1 : HasSum (fun k : ℕ => ((k : ℂ) + 1) * gaussCoeff w 1 1 (k + 1) * (v : ℂ) ^ k)
-          (w * 1 / 1 * gaussSeries (w + 1) (1 + 1) (1 + 1) v) := by
-        refine ((hasSum_gaussSeries _ _ _ hv').mul_left _).congr_fun fun k => ?_
-        rw [gaussCoeff_shift hc, mul_assoc]
-      have s2 : HasSum (fun k : ℕ => (k : ℂ) * gaussCoeff w 1 1 k * (v : ℂ) ^ k)
-          (v * (w * 1 / 1 * gaussSeries (w + 1) (1 + 1) (1 + 1) v)) := by
-        have h' : HasSum (fun k : ℕ => ((k + 1 : ℕ) : ℂ) * gaussCoeff w 1 1 (k + 1)
-              * (v : ℂ) ^ (k + 1))
-            (v * (w * 1 / 1 * gaussSeries (w + 1) (1 + 1) (1 + 1) v)) :=
-          (s1.mul_left (v : ℂ)).congr_fun fun k => by push_cast; ring
-        rw [hasSum_nat_add_iff (f := fun k : ℕ => (k : ℂ) * gaussCoeff w 1 1 k * (v : ℂ) ^ k) 1]
-          at h'
-        simpa using h'
-      have := s1.unique (((s2.add (s0.mul_left w))).congr_fun fun k => by
-        have e := gaussCoeff_succ_mul (a := w) (b := 1) hc k
-        have h1k : (1 : ℂ) + k ≠ 0 := hc k
-        have e' : ((k : ℂ) + 1) * gaussCoeff w 1 1 (k + 1) = (w + k) * gaussCoeff w 1 1 k := by
-          refine mul_left_cancel₀ h1k ?_
-          linear_combination e
-        rw [e']
-        ring)
-      linear_combination this
-    have hv1 : (1 - v : ℂ) ≠ 0 := by exact_mod_cast h1
-    push_cast
-    field_simp
-    linear_combination cexp (w * Real.log (1 - v)) * key
-  have const := (isOpen_Ioo (a := (-1 : ℝ)) (b := 1)).is_const_of_deriv_eq_zero isPreconnected_Ioo
-    (fun v hv => (near v hv).differentiableAt.differentiableWithinAt)
-    (fun v hv => (near v hv).deriv)
-    (x := u) (y := 0) (abs_lt.1 hu) ⟨neg_one_lt_zero, one_pos⟩
-  rw [gaussSeries_zero, sub_zero, Real.log_one, ofReal_zero, mul_zero, exp_zero, mul_one] at const
-  rw [neg_mul, exp_neg]
-  exact eq_inv_of_mul_eq_one_left const
+  have h := (one_add_cpow_hasFPowerSeriesOnBall_zero (a := -w)).sum (y := -(u : ℂ))
+    (by simpa [← ofReal_norm] using hu)
+  rw [binomialSeries_eq_ordinaryHypergeometricSeries (b := (1 : ℂ))
+    (fun k h => natCast_add_ne_zero (x := 1) one_pos k (by rw [h, add_neg_cancel])), neg_neg] at h
+  have e : gaussSeries w 1 1 u = (1 + (0 + -(u : ℂ))) ^ (-w) := by
+    rw [gaussSeries_eq_ordinaryHypergeometric, h, ordinaryHypergeometric,
+      FormalMultilinearSeries.sum]
+    unfold FormalMultilinearSeries.sum
+    congr 1
+    funext n
+    rw [FormalMultilinearSeries.compContinuousLinearMap_apply]
+    congr 1
+    funext i
+    simp
+  have h1 : (0 : ℝ) < 1 - u := sub_pos.2 (abs_lt.1 hu).2
+  have h2 : (1 + (0 + -(u : ℂ))) = ((1 - u : ℝ) : ℂ) := by push_cast; ring
+  rw [e, h2, cpow_def_of_ne_zero (ofReal_ne_zero.2 h1.ne'), ← ofReal_log h1.le, mul_comm]
 
-/-- **Not bounded at `u = 1`**: if `Re(a+b-c) > 0` and none of `a`, `b`, `c`, `a+b-c` is in `-ℕ`,
-the series grows without bound. -/
+/-- A power series whose coefficients are eventually bounded by `ε h k` is bounded by `ε` times
+the series of `h`, up to a constant. -/
+private theorem norm_tsum_mul_pow_le {g : ℕ → ℂ} {h : ℕ → ℝ} {ε u S : ℝ} {N : ℕ} (h0 : 0 ≤ u)
+    (h1 : u ≤ 1) (hh : ∀ k, 0 ≤ h k) (hε : 0 ≤ ε) (hS : HasSum (fun k => h k * u ^ k) S)
+    (tail : ∀ k, N ≤ k → ‖g k‖ ≤ ε * h k) :
+    ‖∑' k, g k * (u : ℂ) ^ k‖ ≤ (∑ k ∈ range N, ‖g k‖) + ε * S := by
+  have head : HasSum (fun k => if k < N then ‖g k‖ else 0) (∑ k ∈ range N, ‖g k‖) := by
+    rw [← sum_congr rfl fun k hk => (ite_eq_left (Finset.mem_range.1 hk) :
+      (if k < N then ‖g k‖ else (0 : ℝ)) = ‖g k‖)]
+    exact hasSum_sum_of_ne_finset_zero fun k hk => ite_eq_right (by simpa using hk)
+  refine tsum_of_norm_bounded (head.add (hS.mul_left ε)) fun k => ?_
+  have h2 : 0 ≤ ε * (h k * u ^ k) := mul_nonneg hε (mul_nonneg (hh k) (pow_nonneg h0 _))
+  rw [norm_mul, norm_pow, norm_real, Real.norm_of_nonneg h0]
+  split
+  · exact le_add_of_le_of_nonneg (mul_le_of_le_one_right (norm_nonneg _) (pow_le_one₀ h0 h1)) h2
+  · rw [zero_add, ← mul_assoc]
+    exact mul_le_mul_of_nonneg_right (tail k (not_lt.1 ‹_›)) (pow_nonneg h0 _)
+
+/-- **Not bounded at `u = 1`**: if `Re(a+b-c) > 0` and none of `a`, `b`, `c` is in `-ℕ`, the
+series grows without bound. -/
 theorem tendsto_norm_gaussSeries_atTop (ha : ∀ k : ℕ, a + k ≠ 0) (hb : ∀ k : ℕ, b + k ≠ 0)
     (hc : ∀ k : ℕ, c + k ≠ 0) (hw : 0 < (a + b - c).re) :
     Tendsto (fun u => ‖gaussSeries a b c u‖) (𝓝[<] 1) atTop := by
   set w := a + b - c with hw'
   set σ : ℝ := w.re with hσ
-  have hw0 : ∀ k : ℕ, w + k ≠ 0 := fun k h => by
-    have := congrArg re h
-    rw [add_re, natCast_re, zero_re, ← hσ] at this
-    linarith [(k.cast_nonneg : (0 : ℝ) ≤ k)]
-  have hσ0 : ∀ k : ℕ, (σ : ℂ) + k ≠ 0 := fun k h => by
-    have := congrArg re h
-    rw [add_re, natCast_re, ofReal_re, zero_re] at this
-    linarith [(k.cast_nonneg : (0 : ℝ) ≤ k)]
-  have h1c : ∀ k : ℕ, (1 : ℂ) + k ≠ 0 := fun k => by
-    rw [add_comm]
-    exact_mod_cast k.succ_ne_zero
-  have e0 := gaussCoeff_ne_zero hw0 h1c h1c
-  have e1 := gaussCoeff_ne_zero hσ0 h1c h1c
-  have step : ∀ (x : ℂ) (k : ℕ), gaussCoeff x 1 1 (k + 1)
-      = (x + k) / (k + 1) * gaussCoeff x 1 1 k := fun x k => by
-    have h1 : ((k : ℂ) + 1) ≠ 0 := by exact_mod_cast k.succ_ne_zero
-    rw [gaussCoeff, add_comm (1 : ℂ) k]
-    field_simp
-  -- `d = f / e` has a limit `K ≠ 0`
-  obtain ⟨K, hK, hd⟩ : ∃ K, K ≠ 0
-      ∧ Tendsto (fun k => gaussCoeff a b c k / gaussCoeff w 1 1 k) atTop (𝓝 K) := by
-    have eps : ∀ k : ℕ, 1 + (a * b - c * w) / ((c + k) * (w + k))
-        = (a + k) * (b + k) / ((c + k) * (w + k)) := fun k => by
-      have h1 := hc k
-      have h2 := hw0 k
-      field_simp
-      rw [hw']
-      ring
-    refine exists_tendsto_of_ratio (ε := fun k => (a * b - c * w) / ((c + k) * (w + k)))
-      (fun k => ?_) (by simp [gaussCoeff]) (fun k => ?_) (summable_const_div _)
-    · have h1 := hc k
-      have h2 := hw0 k
-      have h3 : ((k : ℂ) + 1) ≠ 0 := by exact_mod_cast k.succ_ne_zero
-      have h4 := e0 k
-      rw [eps, step, gaussCoeff]
-      field_simp
-    · rw [eps]
-      exact div_ne_zero (mul_ne_zero (ha k) (hb k)) (mul_ne_zero (hc k) (hw0 k))
-  -- `|e| / e_σ` is bounded
-  obtain ⟨C, hC0, hC⟩ : ∃ C, 0 < C ∧ ∀ k, ‖gaussCoeff w 1 1 k‖ ≤ C * ‖gaussCoeff σ 1 1 k‖ := by
-    set q : ℕ → ℂ := fun k => ((‖gaussCoeff w 1 1 k‖ / ‖gaussCoeff σ 1 1 k‖ : ℝ) : ℂ) with hq
-    set δ : ℕ → ℝ := fun k => ‖w + k‖ / (σ + k) - 1 with hδ
-    have hσk : ∀ k : ℕ, 0 < σ + k := fun k => by
-      linarith [(k.cast_nonneg : (0 : ℝ) ≤ k)]
-    have hnorm : ∀ k : ℕ, σ + k ≤ ‖w + k‖ := fun k => by
-      have := re_le_norm (w + k)
-      rwa [add_re, natCast_re] at this
-    have hδ0 : ∀ k, 0 ≤ δ k := fun k => by
-      rw [hδ]
-      exact sub_nonneg.2 ((one_le_div (hσk k)).2 (hnorm k))
-    have hδ1 : ∀ k, δ k ≤ ‖((w.im : ℂ) ^ 2) / (((σ : ℂ) + k) * ((σ : ℂ) + k))‖ := by
-      intro k
-      have hsq : ‖w + k‖ ^ 2 = (σ + k) ^ 2 + w.im ^ 2 := by
-        rw [Complex.sq_norm, normSq_apply, add_re, add_im, natCast_re, natCast_im, add_zero, hσ]
-        ring
-      have e : ‖((w.im : ℂ) ^ 2) / (((σ : ℂ) + k) * ((σ : ℂ) + k))‖ = w.im ^ 2 / (σ + k) ^ 2 := by
-        have : ((σ : ℂ) + k) = ((σ + k : ℝ) : ℂ) := by push_cast; rfl
-        rw [this, norm_div, norm_mul, norm_pow, norm_real, norm_real, Real.norm_eq_abs,
-          Real.norm_eq_abs, sq_abs, abs_of_pos (hσk k), ← pow_two]
-      rw [e]
-      change ‖w + k‖ / (σ + k) - 1 ≤ _
-      have h1 := hσk k
-      have h2 := hnorm k
-      have h3 : ‖w + k‖ / (σ + k) - 1 = (‖w + k‖ - (σ + k)) / (σ + k) := by
-        field_simp
-      have h4 : (‖w + k‖ - (σ + k)) * (σ + k) ≤ w.im ^ 2 := by
-        have := mul_le_mul_of_nonneg_left (add_le_add h2 (le_refl (σ + k)))
-          (sub_nonneg.2 h2)
-        have h5 := mul_le_mul_of_nonneg_left (le_add_of_nonneg_left (a := σ + k) (norm_nonneg
-          (w + k))) (sub_nonneg.2 h2)
-        linear_combination h5 + hsq
-      rw [h3, div_le_div_iff₀ h1 (pow_pos h1 2), pow_two (σ + k), ← mul_assoc]
-      exact mul_le_mul_of_nonneg_right h4 h1.le
-    obtain ⟨L, -, hL⟩ : ∃ L, L ≠ 0 ∧ Tendsto q atTop (𝓝 L) := by
-      refine exists_tendsto_of_ratio (ε := fun k => (δ k : ℂ)) (fun k => ?_) ?_ (fun k => ?_)
-        (Summable.of_nonneg_of_le (fun _ => norm_nonneg _) (fun k => ?_)
-          (summable_const_div (x := (σ : ℂ)) (y := σ) ((w.im : ℂ) ^ 2)))
-      · have h1 : (1 : ℂ) + (δ k : ℂ) = ((‖w + k‖ / (σ + k) : ℝ) : ℂ) := by
-          rw [hδ]
-          push_cast
-          ring
-        rw [h1, hq]
-        dsimp only
-        rw [← ofReal_mul, step, step, norm_mul, norm_mul, norm_div, norm_div]
-        congr 1
-        have h2 : ‖(σ : ℂ) + k‖ = σ + k := by
-          rw [show ((σ : ℂ) + k) = ((σ + k : ℝ) : ℂ) by push_cast; rfl, norm_real,
-            Real.norm_of_nonneg (hσk k).le]
-        have h3 : ‖(k : ℂ) + 1‖ ≠ 0 := norm_ne_zero_iff.2 (by exact_mod_cast k.succ_ne_zero)
-        have h4 := norm_ne_zero_iff.2 (e1 k)
-        have h5 := (hσk k).ne'
-        rw [h2]
-        field_simp
-      · simp [hq, gaussCoeff]
-      · exact_mod_cast (show (1 : ℝ) + δ k ≠ 0 by linarith [hδ0 k])
-      · rw [norm_real, Real.norm_of_nonneg (hδ0 k)]
-        exact hδ1 k
-    obtain ⟨C, hC⟩ := hL.norm.bddAbove_range
-    refine ⟨max C 1, lt_max_of_lt_right one_pos, fun k => ?_⟩
-    have h := (hC ⟨k, rfl⟩).trans (le_max_left C 1)
-    rw [hq] at h
-    dsimp only at h
-    rw [norm_real, Real.norm_of_nonneg (div_nonneg (norm_nonneg _) (norm_nonneg _)),
-      div_le_iff₀ (norm_pos_iff.2 (e1 k))] at h
-    exact h
-  -- `e_σ` is positive
-  have pos : ∀ k, ‖gaussCoeff σ 1 1 k‖ = (gaussCoeff σ 1 1 k).re
-      ∧ gaussCoeff σ 1 1 k = ((gaussCoeff σ 1 1 k).re : ℂ) := by
-    have h : ∀ k, ∃ r : ℝ, 0 ≤ r ∧ gaussCoeff σ 1 1 k = r := by
-      intro k
-      induction k with
-      | zero => exact ⟨1, zero_le_one, by simp [gaussCoeff]⟩
-      | succ k ih =>
-        obtain ⟨r, hr, e⟩ := ih
-        refine ⟨(σ + k) / (k + 1) * r, mul_nonneg (div_nonneg ?_ (by positivity)) hr, ?_⟩
-        · linarith [(k.cast_nonneg : (0 : ℝ) ≤ k)]
-        · rw [step, e]
-          push_cast
-          ring
-    intro k
-    obtain ⟨r, hr, e⟩ := h k
-    rw [e, norm_real, Real.norm_of_nonneg hr, ofReal_re]
-    exact ⟨rfl, rfl⟩
+  obtain ⟨K, hK, hd⟩ := tendsto_gaussCoeff_div ha hb hc (hw' ▸ natCast_add_ne_zero (hσ ▸ hw))
+  obtain ⟨C, hC0, hC⟩ := exists_norm_gaussCoeff_le (w := w) (hσ ▸ hw)
+  rw [← hw'] at hd
+  rw [← hσ] at hC
+  -- the coefficients of `(1-u)^{-σ}` are positive
+  set h : ℕ → ℝ := fun k => (∏ j ∈ range k, (σ + j)) / k.factorial with hh
+  have hh0 : ∀ k, 0 ≤ h k := fun k => by
+    refine div_nonneg (prod_nonneg fun j _ => add_nonneg hw.le j.cast_nonneg) (Nat.cast_nonneg _)
+  have eh : ∀ k, gaussCoeff σ 1 1 k = (h k : ℂ) := fun k => by
+    rw [gaussCoeff_one_one, hh]
+    push_cast
+    rfl
+  have e0 : ∀ k, gaussCoeff w 1 1 k ≠ 0 := fun k => by
+    rw [gaussCoeff_one_one]
+    exact div_ne_zero (prod_ne_zero_iff.2 fun j _ => natCast_add_ne_zero (hσ ▸ hw) j)
+      (by exact_mod_cast k.factorial_ne_zero)
   -- the main term and the rest
   have hK2 : 0 < ‖K‖ / 2 := half_pos (norm_pos_iff.2 hK)
-  set η := ‖K‖ / 2 / C with hη
-  have hη0 : 0 < η := div_pos hK2 hC0
-  obtain ⟨N, hN⟩ := eventually_atTop.1 ((Metric.tendsto_nhds.1 hd) η hη0)
+  obtain ⟨N, hN⟩ := eventually_atTop.1 ((Metric.tendsto_nhds.1 hd) _ (div_pos hK2 hC0))
   set g : ℕ → ℂ := fun k => gaussCoeff a b c k - K * gaussCoeff w 1 1 k with hg
-  set B := ∑ k ∈ range N, ‖g k‖ with hB
-  have tail : ∀ k, N ≤ k → ‖g k‖ ≤ ‖K‖ / 2 * (gaussCoeff σ 1 1 k).re := by
+  have tail : ∀ k, N ≤ k → ‖g k‖ ≤ ‖K‖ / 2 * h k := by
     intro k hk
-    have h := (hN k hk).le
-    rw [dist_eq_norm] at h
+    have hk' := (hN k hk).le
+    rw [dist_eq_norm] at hk'
     have e : g k = (gaussCoeff a b c k / gaussCoeff w 1 1 k - K) * gaussCoeff w 1 1 k := by
       rw [hg]
       dsimp only
       rw [sub_mul, div_mul_cancel₀ _ (e0 k)]
-    rw [e, norm_mul, ← (pos k).1]
-    refine (mul_le_mul h (hC k) (norm_nonneg _) hη0.le).trans_eq ?_
-    rw [hη]
+    have hCk := hC k
+    rw [eh, norm_real, Real.norm_of_nonneg (hh0 k)] at hCk
+    rw [e, norm_mul]
+    refine (mul_le_mul hk' hCk (norm_nonneg _) (div_pos hK2 hC0).le).trans_eq ?_
     field_simp
   have bound : ∀ u ∈ Ioo (0 : ℝ) 1,
-      ‖K‖ / 2 * Real.exp (-σ * Real.log (1 - u)) - B ≤ ‖gaussSeries a b c u‖ := by
+      ‖K‖ / 2 * Real.exp (-σ * Real.log (1 - u)) - ∑ k ∈ range N, ‖g k‖
+        ≤ ‖gaussSeries a b c u‖ := by
     intro u hu
     have hu' : |u| < 1 := abs_lt.2 ⟨by linarith [hu.1], hu.2⟩
-    have sf := hasSum_gaussSeries a b c hu'
-    have se := (hasSum_gaussSeries w 1 1 hu').mul_left K
     have sg : HasSum (fun k => g k * (u : ℂ) ^ k)
         (gaussSeries a b c u - K * gaussSeries w 1 1 u) :=
-      (sf.sub se).congr_fun fun k => by
-        rw [hg]
-        ring
-    have sσ : HasSum (fun k => (gaussCoeff σ 1 1 k).re * u ^ k)
-        (Real.exp (-σ * Real.log (1 - u))) := by
-      have h := hasSum_gaussSeries (σ : ℂ) 1 1 hu'
-      rw [gaussSeries_binomial _ hu'] at h
+      ((hasSum_gaussSeries a b c hu').sub ((hasSum_gaussSeries w 1 1 hu').mul_left K)).congr_fun
+        fun k => by
+          rw [hg]
+          ring
+    have sσ : HasSum (fun k => h k * u ^ k) (Real.exp (-σ * Real.log (1 - u))) := by
+      have s := hasSum_gaussSeries (σ : ℂ) 1 1 hu'
       have e : exp (-(σ : ℂ) * Real.log (1 - u)) = (Real.exp (-σ * Real.log (1 - u)) : ℂ) := by
         push_cast
         rfl
-      rw [e] at h
-      refine hasSum_ofReal.1 (h.congr_fun fun k => ?_)
-      rw [ofReal_mul, ofReal_pow, ← (pos k).2]
-    have small : ‖gaussSeries a b c u - K * gaussSeries w 1 1 u‖
-        ≤ B + ‖K‖ / 2 * Real.exp (-σ * Real.log (1 - u)) := by
-      have hs : Summable fun k => (if k < N then ‖g k‖ else 0)
-          + ‖K‖ / 2 * ((gaussCoeff σ 1 1 k).re * u ^ k) :=
-        (summable_of_ne_finset_zero (s := range N) fun k hk => by
-          rw [Finset.mem_range] at hk
-          exact ite_eq_right hk).add (sσ.summable.mul_left _)
-      have le : ∀ k, ‖g k * (u : ℂ) ^ k‖ ≤ (if k < N then ‖g k‖ else 0)
-          + ‖K‖ / 2 * ((gaussCoeff σ 1 1 k).re * u ^ k) := by
-        intro k
-        have hre : 0 ≤ (gaussCoeff σ 1 1 k).re := (pos k).1 ▸ norm_nonneg _
-        have huk : u ^ k ≤ 1 := pow_le_one₀ hu.1.le hu.2.le
-        have h0 : 0 ≤ ‖K‖ / 2 * ((gaussCoeff σ 1 1 k).re * u ^ k) :=
-          mul_nonneg hK2.le (mul_nonneg hre (pow_nonneg hu.1.le _))
-        rw [norm_mul, norm_pow, norm_real, Real.norm_of_nonneg hu.1.le]
-        split
-        · exact le_add_of_le_of_nonneg (mul_le_of_le_one_right (norm_nonneg _) huk) h0
-        · rw [zero_add, ← mul_assoc]
-          exact mul_le_mul_of_nonneg_right (tail k (not_lt.1 ‹_›)) (pow_nonneg hu.1.le _)
-      rw [← sg.tsum_eq]
-      refine (tsum_of_norm_bounded hs.hasSum le).trans_eq ?_
-      rw [Summable.tsum_add (summable_of_ne_finset_zero (s := range N) fun k hk => by
-          rw [Finset.mem_range] at hk
-          exact ite_eq_right hk) (sσ.summable.mul_left _), tsum_mul_left, sσ.tsum_eq,
-        tsum_eq_sum (s := range N) fun k hk => by
-          rw [Finset.mem_range] at hk
-          exact ite_eq_right hk,
-        sum_congr rfl fun k hk => ite_eq_left (Finset.mem_range.1 hk)]
+      rw [gaussSeries_binomial _ hu', e] at s
+      refine hasSum_ofReal.1 (s.congr_fun fun k => ?_)
+      rw [ofReal_mul, ofReal_pow, eh]
+    have small := norm_tsum_mul_pow_le hu.1.le hu.2.le hh0 hK2.le sσ tail
+    rw [sg.tsum_eq] at small
     have main : ‖K * gaussSeries w 1 1 u‖ = ‖K‖ * Real.exp (-σ * Real.log (1 - u)) := by
       rw [gaussSeries_binomial _ hu', norm_mul, norm_exp]
       congr 2
@@ -330,14 +251,52 @@ theorem tendsto_norm_gaussSeries_atTop (ha : ∀ k : ℕ, a + k ≠ 0) (hb : ∀
         exact h.mono_left nhdsWithin_le_nhds
       · filter_upwards [self_mem_nhdsWithin] with u hu
         exact sub_pos.2 hu
-    have h2 := Real.tendsto_log_nhdsGT_zero.comp h1
-    refine Real.tendsto_exp_atTop.comp ?_
-    have := h2.const_mul_atBot_of_neg (neg_neg_of_pos hw)
-    exact this
-  refine tendsto_atTop_mono' _ ?_ (tendsto_atTop_add_const_right _ (-B)
+    exact Real.tendsto_exp_atTop.comp
+      ((Real.tendsto_log_nhdsGT_zero.comp h1).const_mul_atBot_of_neg (neg_neg_of_pos hw))
+  refine tendsto_atTop_mono' _ ?_ (tendsto_atTop_add_const_right _ (-∑ k ∈ range N, ‖g k‖)
     (hlim.const_mul_atTop hK2))
   filter_upwards [Ioo_mem_nhdsLT zero_lt_one] with u hu
   rw [← sub_eq_add_neg]
   exact bound u hu
+/-- **The solution that is regular at `0` is not regular at `1`**: if none of `a`, `b`, `c` is in
+`-ℕ`, the series agrees near `u = 1` with no function that is analytic in `1 - u`. -/
+theorem not_eventuallyEq_gaussSeries_comp_one_sub (ha : ∀ k : ℕ, a + k ≠ 0)
+    (hb : ∀ k : ℕ, b + k ≠ 0) (hc : ∀ k : ℕ, c + k ≠ 0) {H : ℝ → ℂ} (hH : AnalyticAt ℝ H 0) :
+    ¬ gaussSeries a b c =ᶠ[𝓝[<] 1] fun u => H (1 - u) := by
+  intro near1
+  -- a high derivative of the series is not bounded at `1`
+  obtain ⟨m, hm⟩ := exists_nat_gt (-(a + b - c).re)
+  have shift : ∀ {x : ℂ}, (∀ k : ℕ, x + k ≠ 0) → ∀ k : ℕ, x + m + k ≠ 0 := fun hx k e =>
+    hx (m + k) (by rw [Nat.cast_add, ← add_assoc]; exact e)
+  have unbounded := tendsto_norm_gaussSeries_atTop (a := a + m) (b := b + m) (c := c + m)
+    (shift ha) (shift hb) (shift hc) (by
+      have e : a + m + (b + m) - (c + m) = a + b - c + m := by ring
+      rw [e, add_re, natCast_re]
+      linarith)
+  set κ := ∏ j ∈ range m, (a + j) * (b + j) / (c + j) with hκ
+  have hκ0 : κ ≠ 0 := prod_ne_zero_iff.2 fun j _ =>
+    div_ne_zero (mul_ne_zero (ha j) (hb j)) (hc j)
+  have bounded : Tendsto (fun u => iteratedDeriv m (gaussSeries a b c) u) (𝓝[<] 1)
+      (𝓝 ((-1 : ℝ) ^ m • iteratedDeriv m H 0)) := by
+    have h2 : Tendsto (fun u : ℝ => 1 - u) (𝓝[<] 1) (𝓝 0) := by
+      have : Tendsto (fun u : ℝ => 1 - u) (𝓝 1) (𝓝 0) := by
+        simpa using (tendsto_id (x := 𝓝 (1 : ℝ))).const_sub 1
+      exact this.mono_left nhdsWithin_le_nhds
+    have hc' : ContinuousAt (iteratedDeriv m H) 0 := by
+      rw [iteratedDeriv_eq_iterate]
+      exact (hH.iterated_deriv m).continuousAt
+    refine ((hc'.tendsto.comp h2).const_smul ((-1 : ℝ) ^ m)).congr' ?_
+    obtain ⟨δ, hδ, hsub⟩ := mem_nhdsLT_iff_exists_Ioo_subset.1 near1
+    filter_upwards [Ioo_mem_nhdsLT (show δ < 1 from hδ)] with u hu
+    have e : gaussSeries a b c =ᶠ[𝓝 u] fun u => H (1 - u) := by
+      filter_upwards [isOpen_Ioo.mem_nhds hu] with w hw using hsub hw
+    rw [e.iteratedDeriv_eq, iteratedDeriv_comp_const_sub]
+    rfl
+  have : Tendsto (fun u => ‖iteratedDeriv m (gaussSeries a b c) u‖) (𝓝[<] 1) atTop := by
+    refine (unbounded.const_mul_atTop (norm_pos_iff.2 hκ0)).congr' ?_
+    filter_upwards [Ioo_mem_nhdsLT zero_lt_one] with u hu
+    rw [iteratedDeriv_gaussSeries hc m u (abs_lt.2 ⟨neg_one_lt_zero.trans hu.1, hu.2⟩),
+      norm_mul, ← hκ]
+  exact not_tendsto_atTop_of_tendsto_nhds bounded.norm this
 
 end PhysicsMath.Mathematics

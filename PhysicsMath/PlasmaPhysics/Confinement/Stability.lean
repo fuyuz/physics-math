@@ -188,12 +188,8 @@ private theorem hasDerivAt_energyForm (he : IsStaticEquilibrium p B) (hp : ContD
   obtain ⟨K, hK, h0⟩ := h.compact_support
   have hξ := h.contDiff_displacement
   have hB' : ContDiff ℝ 2 fun z : ℝ × (Fin 3 → ℝ) => B z.2 := hB.comp contDiff_snd
-  have hcross : ContDiff ℝ 2 fun z : ℝ × (Fin 3 → ℝ) => ξ z.1 z.2 ⨯₃ B z.2 := by
-    have h1 := contDiff_pi.1 hξ
-    have h2 := contDiff_pi.1 hB'
-    refine contDiff_pi.2 fun i => ?_
-    fin_cases i <;> simp only [cross_apply, Fin.reduceFinMk, Matrix.cons_val] <;>
-      exact ((h1 _).mul (h2 _)).sub ((h1 _).mul (h2 _))
+  have hcross : ContDiff ℝ 2 fun z : ℝ × (Fin 3 → ℝ) => ξ z.1 z.2 ⨯₃ B z.2 :=
+    hξ.crossProduct hB'
   -- the parts of the density, jointly in time and space
   have hQ : ContDiff ℝ 1 fun z : ℝ × (Fin 3 → ℝ) => perturbedField B (ξ z.1) z.2 :=
     contDiff_slice_curl (G := fun s x => ξ s x ⨯₃ B x) hcross
@@ -207,19 +203,12 @@ private theorem hasDerivAt_energyForm (he : IsStaticEquilibrium p B) (hp : ContD
     (contDiff_vecCurl (n := 1) hB).comp contDiff_snd
   have hp1 : ContDiff ℝ 1 fun z : ℝ × (Fin 3 → ℝ) => p z.2 :=
     (hp.of_le one_le_two).comp contDiff_snd
-  have hdot : ∀ {a b : ℝ × (Fin 3 → ℝ) → Fin 3 → ℝ}, ContDiff ℝ 1 a → ContDiff ℝ 1 b →
-      ContDiff ℝ 1 fun z => a z ⬝ᵥ b z := fun ha hb =>
-    ContDiff.sum fun i _ => (contDiff_pi.1 ha i).mul (contDiff_pi.1 hb i)
-  have hjx : ContDiff ℝ 1 fun z : ℝ × (Fin 3 → ℝ) => vecCurl B z.2 ⨯₃ ξ z.1 z.2 := by
-    have h1 := contDiff_pi.1 hj
-    have h2 := contDiff_pi.1 hξ1
-    refine contDiff_pi.2 fun i => ?_
-    fin_cases i <;> simp only [cross_apply, Fin.reduceFinMk, Matrix.cons_val] <;>
-      exact ((h1 _).mul (h2 _)).sub ((h1 _).mul (h2 _))
+  have hjx : ContDiff ℝ 1 fun z : ℝ × (Fin 3 → ℝ) => vecCurl B z.2 ⨯₃ ξ z.1 z.2 :=
+    hj.crossProduct hξ1
   have hF : ContDiff ℝ 1 fun z : ℝ × (Fin 3 → ℝ) =>
       energyDensity γ p B (ξ z.1) (ξ z.1) z.2 :=
-    (((hdot hQ hQ).add ((contDiff_const.mul hp1).mul (hD.mul hD))).add
-      ((hdot hξ1 hg).mul hD)).add (hdot hQ hjx)
+    (((hQ.dotProduct_three hQ).add ((contDiff_const.mul hp1).mul (hD.mul hD))).add
+      ((hξ1.dotProduct_three hg).mul hD)).add (hQ.dotProduct_three hjx)
   have hd := hasDerivAt_integral_prod (μ := volume) hF hK (t := t) one_pos fun s _ x hx => by
     have hx' : x ∉ tsupport (ξ s) := fun hc =>
       hx (closure_minimal (fun y hy => by_contra fun hyK => Function.mem_support.1 hy (h0 s y hyK))
@@ -235,20 +224,16 @@ private theorem hasDerivAt_energyForm (he : IsStaticEquilibrium p B) (hp : ContD
     intro x
     have hQt : HasDerivAt (fun s => perturbedField B (ξ s) x) (perturbedField B (w t) x) t :=
       hasDerivAt_slice_curl (G := fun s x => ξ s x ⨯₃ B x) hcross
-        (g := fun x => w t x ⨯₃ B x) (fun y => by
-          have h1 := hasDerivAt_pi.1 (h.velocity t y)
-          refine hasDerivAt_pi.2 fun i => ?_
-          fin_cases i <;> simp only [cross_apply, Fin.reduceFinMk, Matrix.cons_val] <;>
-            exact ((h1 _).mul_const _).sub ((h1 _).mul_const _)) x
+        (g := fun x => w t x ⨯₃ B x) (fun y =>
+          ((h.velocity t y).crossProduct (hasDerivAt_const t (B y))).congr_deriv
+            (by rw [map_zero, add_zero])) x
     have hDt : HasDerivAt (fun s => vecDiv (ξ s) x) (vecDiv (w t) x) t :=
       HasDerivAt.fun_sum fun i _ => hasDerivAt_slice_partialDeriv
         (G := fun z => ξ z.1 z.2 i) (contDiff_pi.1 hξ i)
         (fun y => hasDerivAt_pi.1 (h.velocity t y) i) i x
-    have hjt : HasDerivAt (fun s => vecCurl B x ⨯₃ ξ s x) (vecCurl B x ⨯₃ w t x) t := by
-      have h1 := hasDerivAt_pi.1 (h.velocity t x)
-      refine hasDerivAt_pi.2 fun i => ?_
-      fin_cases i <;> simp only [cross_apply, Fin.reduceFinMk, Matrix.cons_val] <;>
-        exact ((h1 _).const_mul _).sub ((h1 _).const_mul _)
+    have hjt : HasDerivAt (fun s => vecCurl B x ⨯₃ ξ s x) (vecCurl B x ⨯₃ w t x) t :=
+      ((hasDerivAt_const t (vecCurl B x)).crossProduct (h.velocity t x)).congr_deriv
+        (by rw [map_zero, LinearMap.zero_apply, zero_add])
     have hgt : HasDerivAt (fun s => ξ s x ⬝ᵥ vecGrad p x) (w t x ⬝ᵥ vecGrad p x) t :=
       (HasDerivAt.dotProduct_fin (h.velocity t x) (hasDerivAt_const t _)).congr_deriv
         (by rw [dotProduct_zero, add_zero])

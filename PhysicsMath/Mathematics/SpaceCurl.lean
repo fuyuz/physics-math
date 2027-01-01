@@ -28,6 +28,7 @@ Pure analysis; no physical assumption is used.
 - `integral_vecDiv_eq_zero`, `integral_dotProduct_vecGrad`, `integral_dotProduct_vecCurl`:
   integration by parts for compactly supported fields
 - `spatialGradient_comp_tail`, `spatialDiv_comp_tail`, `spatialCurl_comp_tail`
+- `spatialDiv_vecCons`, `spatialCurl_vecCons`: the same at a fixed time
 -/
 
 @[expose] public section
@@ -68,6 +69,14 @@ theorem contDiff_vecCurl (hF : ContDiff ℝ (n + 1) F) : ContDiff ℝ n (vecCurl
     fun _ j => contDiff_partialDeriv (contDiff_pi.1 hF j)
   refine contDiff_pi.2 fun i => ?_
   fin_cases i <;> exact (h _ _).sub (h _ _)
+
+theorem vecCurl_neg (F : (Fin 3 → ℝ) → Fin 3 → ℝ) (x : Fin 3 → ℝ) :
+    vecCurl (fun y => -F y) x = -vecCurl F x := by
+  have h : ∀ i j : Fin 3, partialDeriv i (fun y => -F y j) x = -partialDeriv i (fun y => F y j) x :=
+    fun _ _ => partialDeriv_neg
+  funext i
+  fin_cases i <;>
+    simp only [vecCurl, Pi.neg_apply, h, Fin.reduceFinMk, Matrix.cons_val] <;> ring
 
 /-- `∇·(f F) = ∇f·F + f ∇·F`. -/
 theorem vecDiv_smul (hf : DifferentiableAt ℝ f x) (hF : DifferentiableAt ℝ F x) :
@@ -252,6 +261,23 @@ theorem spatialCurl_comp_tail (F : (Fin 3 → ℝ) → Fin 3 → ℝ) (e : Fin 4
   have h2 : (2 : Fin 4) = (1 : Fin 3).succ := rfl
   have h3 : (3 : Fin 4) = (2 : Fin 3).succ := rfl
   simp only [spatialCurl, vecCurl, h1, h2, h3, h]
+
+/-- At a fixed time the spatial divergence is the divergence of the field at that time. -/
+theorem spatialDiv_vecCons {F : (Fin 4 → ℝ) → Fin 3 → ℝ} {t : ℝ} {x : Fin 3 → ℝ}
+    (hF : DifferentiableAt ℝ F (vecCons t x)) :
+    spatialDiv F (vecCons t x) = vecDiv (fun w => F (vecCons t w)) x :=
+  Finset.sum_congr rfl fun i _ =>
+    (partialDeriv_comp_cons (F := fun y => F y i) (differentiableAt_pi.1 hF i) i).symm
+
+/-- At a fixed time the spatial curl is the curl of the field at that time. -/
+theorem spatialCurl_vecCons {F : (Fin 4 → ℝ) → Fin 3 → ℝ} {t : ℝ} {x : Fin 3 → ℝ}
+    (hF : DifferentiableAt ℝ F (vecCons t x)) :
+    spatialCurl F (vecCons t x) = vecCurl (fun w => F (vecCons t w)) x := by
+  have h : ∀ i j : Fin 3, partialDeriv i (fun w => F (vecCons t w) j) x
+      = partialDeriv i.succ (fun y => F y j) (vecCons t x) :=
+    fun i j => partialDeriv_comp_cons (F := fun y => F y j) (differentiableAt_pi.1 hF j) i
+  simp only [spatialCurl, vecCurl, h, Fin.succ_zero_eq_one, Fin.succ_one_eq_two,
+    show (2 : Fin 3).succ = 3 from rfl]
 
 /-! ### Identities that follow from the ones on spacetime -/
 

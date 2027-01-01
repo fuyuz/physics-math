@@ -1,12 +1,12 @@
 module
 
-public import PhysicsMath.Mathematics.LinearDifferentialInequality
+public import PhysicsMath.Mathematics.ForcedLinearDecay
 
 /-!
 # A linear equation with a source that has a limit
 
-A solution of `y' = -k y + f(t)` with `k > 0` and `f(t) → l` tends to `l/k`. Pure analysis; no
-physical assumption is used.
+A solution of `y' = -k y + f(t)` with `k > 0` and `f(t) → l` tends to `l/k`: the real case of
+`ForcedLinearDecay.lean`, shifted by the limit. Pure analysis; no physical assumption is used.
 
 ## Main results
 - `tendsto_of_hasDerivWithinAt_forced`
@@ -14,7 +14,7 @@ physical assumption is used.
 
 @[expose] public section
 
-open Real Filter Set
+open Filter Set
 open scoped Topology
 
 namespace PhysicsMath.Mathematics
@@ -24,42 +24,18 @@ namespace PhysicsMath.Mathematics
 theorem tendsto_of_hasDerivWithinAt_forced {y f : ℝ → ℝ} {k l : ℝ} (hk : 0 < k)
     (hy : ∀ t, 0 ≤ t → HasDerivWithinAt y (-k * y t + f t) (Ici 0) t)
     (hf : Tendsto f atTop (𝓝 l)) : Tendsto y atTop (𝓝 (l / k)) := by
-  refine Metric.tendsto_atTop.2 fun ε hε => ?_
-  obtain ⟨T, hT⟩ := eventually_atTop.1
-    ((hf.eventually (Metric.closedBall_mem_nhds l (mul_pos hk (half_pos hε)))).and
-      (eventually_ge_atTop 0))
-  have hT0 : 0 ≤ T := (hT T le_rfl).2
-  have hdecay : Tendsto (fun s => |y T - l / k| * exp (-k * s)) atTop (𝓝 0) := by
-    simpa [neg_mul] using (tendsto_exp_neg_atTop_nhds_zero.comp
-      (tendsto_id.const_mul_atTop hk)).const_mul |y T - l / k|
-  obtain ⟨S, hS⟩ := eventually_atTop.1
-    ((hdecay.eventually (gt_mem_nhds (half_pos hε))).and (eventually_ge_atTop 0))
-  refine ⟨T + S, fun t ht => ?_⟩
-  have hS0 : 0 ≤ S := (hS S le_rfl).2
-  set s := t - T with hs
-  have hsS : S ≤ s := by linarith
-  have hs0 : 0 ≤ s := hS0.trans hsS
-  -- the difference from the limit, started at the time `T`
-  have hmaps : MapsTo (fun r => T + r) (Ici (0 : ℝ)) (Ici 0) := fun r hr =>
-    add_nonneg hT0 hr
-  have key := abs_le_of_hasDerivWithinAt_neg_mul_add (y := fun r => y (T + r) - l / k)
-    (μ := fun _ => k) (f := fun r => f (T + r) - l) (lam := k) (F := k * (ε / 2)) hk
-    (fun r hr => by
-      have h := ((hy (T + r) (hmaps hr)).comp r
-        ((hasDerivAt_id r).const_add T).hasDerivWithinAt hmaps).sub_const (l / k)
-      refine h.congr_deriv ?_
-      have := hk.ne'
+  -- the difference from the limit is a forced complex equation
+  have hf0 : Tendsto (fun t => ((f t - l : ℝ) : ℂ)) atTop (𝓝 0) :=
+    (Complex.continuous_ofReal.tendsto' _ _ Complex.ofReal_zero).comp
+      (tendsto_sub_nhds_zero_iff.2 hf)
+  have h := tendsto_zero_of_forced (z := -k) (by simpa using hk)
+    (w := fun t => ((y t - l / k : ℝ) : ℂ)) (f := fun t => ((f t - l : ℝ) : ℂ))
+    (fun t ht => ((hy t ht).sub_const (l / k)).ofReal_comp.congr_deriv (by
+      have := Complex.ofReal_ne_zero.2 hk.ne'
+      push_cast
       field_simp
-      ring)
-    (fun _ _ => le_rfl)
-    (fun r hr => by
-      have h := (hT (T + r) (le_add_of_nonneg_right hr)).1
-      rwa [dist_eq] at h) hs0
-  rw [add_zero, show T + s = t by ring, mul_div_cancel_left₀ _ hk.ne'] at key
-  rw [dist_eq]
-  have h1 := (hS s hsS).1
-  have h2 : ε / 2 * (1 - exp (-k * s)) ≤ ε / 2 :=
-    mul_le_of_le_one_right (half_pos hε).le (sub_le_self _ (exp_pos _).le)
-  linarith
+      ring)) hf0
+  have h' := (Complex.continuous_re.tendsto' _ _ Complex.zero_re).comp h
+  exact tendsto_sub_nhds_zero_iff.1 (h'.congr fun t => Complex.ofReal_re _)
 
 end PhysicsMath.Mathematics

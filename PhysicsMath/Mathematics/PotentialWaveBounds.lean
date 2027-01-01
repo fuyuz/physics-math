@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.LayerInequalities
 public import PhysicsMath.Mathematics.PotentialWave
 
 /-!
@@ -11,6 +12,7 @@ for all times. Pure analysis; no physical assumption is used.
 ## Main results
 - `IsPotentialWave.sq_le_energy`: if `V ≥ v₀ > 0` on `[0, 1]`, then
   `u(t, x)² ≤ (4/v₀ + 4) (1 + |x|) E`
+- `HasCompactData.timeDeriv`: `∂_t w` has data with the same support as `w`
 - `IsPotentialWave.sq_timeDeriv_le_energy`: `(∂_t w)² ≤ 2 (E[w] + E[∂_t w])`, uniformly in `t`
   and `x`
 -/
@@ -30,30 +32,9 @@ private theorem sq_integral_le {f : ℝ → ℝ} (hf : Continuous f) (a b : ℝ)
   · have h := this b a (le_of_not_ge hab)
     rw [integral_symm, neg_sq, integral_symm (a := b), abs_neg, abs_sub_comm]
     exact h
-  rcases hab.eq_or_lt with rfl | hlt
-  · simp
-  set I := ∫ y in a..b, f y with hI
-  set m := I / (b - a) with hm
-  have hd : 0 < b - a := sub_pos.2 hlt
-  have i1 : IntervalIntegrable (fun y => f y ^ 2) volume a b := (hf.pow 2).intervalIntegrable _ _
-  have i2 : IntervalIntegrable (fun y => 2 * m * f y) volume a b :=
-    (hf.const_mul _).intervalIntegrable _ _
-  have h : 0 ≤ ∫ y in a..b, (f y - m) ^ 2 :=
-    integral_nonneg hab fun _ _ => sq_nonneg _
-  have e : ∫ y in a..b, (f y - m) ^ 2 = (∫ y in a..b, f y ^ 2) - 2 * m * I + (b - a) * m ^ 2 := by
-    have : ∀ y, (f y - m) ^ 2 = f y ^ 2 - 2 * m * f y + m ^ 2 := fun y => by ring
-    simp only [this]
-    rw [integral_add (i1.sub i2) intervalIntegrable_const, integral_sub i1 i2,
-      intervalIntegral.integral_const_mul, intervalIntegral.integral_const, smul_eq_mul]
-  have hI' : I = m * (b - a) := by
-    rw [hm]
-    field_simp
-  rw [abs_of_pos hd, abs_of_nonneg (integral_nonneg hab fun y _ => sq_nonneg (f y))]
-  have : (b - a) * (∫ y in a..b, f y ^ 2) - I ^ 2 = (b - a) * ∫ y in a..b, (f y - m) ^ 2 := by
-    rw [e, hI']
-    ring
-  have := mul_nonneg hd.le h
-  linarith
+  rw [abs_of_nonneg (sub_nonneg.2 hab),
+    abs_of_nonneg (integral_nonneg hab fun y _ => sq_nonneg (f y))]
+  exact sq_intervalIntegral_le hf hab
 
 private theorem intervalIntegral_le_integral {f g : ℝ → ℝ} (hf : Continuous f) (hg : Integrable g)
     (hf0 : ∀ x, 0 ≤ f x) (h : ∀ x, f x ≤ g x) (a b : ℝ) :
@@ -131,72 +112,72 @@ theorem IsPotentialWave.sq_le_energy (hu : IsPotentialWave V u) (hV : Continuous
       (le_add_of_nonneg_right (abs_nonneg x)) (by positivity)) hE0
   linear_combination hint + 2 * hmean + h4
 
+/-- A function on the line that vanishes somewhere to the left of `x` satisfies
+`f(x)² ≤ ∫ (f² + f'²)`. -/
+private theorem sq_le_integral_of_deriv {f f' g : ℝ → ℝ} (hf : ∀ z, HasDerivAt f (f' z) z)
+    (hf' : Continuous f') (hg : Integrable g) (h : ∀ z, f z ^ 2 + f' z ^ 2 ≤ g z) {a x : ℝ}
+    (hax : a ≤ x) (ha : f a = 0) : f x ^ 2 ≤ ∫ z, g z := by
+  have hc : Continuous f := continuous_iff_continuousAt.2 fun z => (hf z).continuousAt
+  have i2 : Continuous fun z => 2 * f z * f' z := (continuous_const.mul hc).mul hf'
+  have ftc : ∫ z in a..x, 2 * f z * f' z = f x ^ 2 := by
+    rw [integral_eq_sub_of_hasDerivAt (f := fun z => f z ^ 2)
+      (fun z _ => ((hf z).fun_pow 2).congr_deriv (by push_cast; ring))
+      (i2.intervalIntegrable _ _), ha]
+    ring
+  rw [← ftc, integral_of_le hax]
+  refine (setIntegral_mono i2.integrableOn_Ioc hg.integrableOn fun z => ?_).trans
+    (setIntegral_le_integral hg (ae_of_all _ fun z =>
+      (add_nonneg (sq_nonneg _) (sq_nonneg _)).trans (h z)))
+  exact (two_mul_le_add_sq _ _).trans (h z)
+
+/-- The time derivative of a solution has data with the same support. -/
+theorem HasCompactData.timeDeriv (hR : HasCompactData w R) (hw : IsPotentialWave V w) :
+    HasCompactData (fstDeriv w) R := by
+  intro y hy
+  refine ⟨(hR y hy).2, ?_⟩
+  have out : ∀ᶠ z in 𝓝 y, R < |z| := (isOpen_lt continuous_const continuous_abs).mem_nhds hy
+  have dx : ∀ᶠ z in 𝓝 y, sndDeriv w (0, z) = 0 := by
+    filter_upwards [out.eventually_nhds] with z hz
+    have h0 : (fun r => w (0, r)) =ᶠ[𝓝 z] fun _ => 0 := hz.mono fun r hr => (hR r hr).1
+    exact (hasDerivAt_sndDeriv (p := (0, z)) (hw.contDiff.differentiable two_ne_zero _)).unique
+      ((hasDerivAt_const z (0 : ℝ)).congr_of_eventuallyEq h0)
+  have dxx : sndDeriv (sndDeriv w) (0, y) = 0 :=
+    (hasDerivAt_sndDeriv (p := (0, y))
+      ((contDiff_sndDeriv (n := 1) hw.contDiff).differentiable one_ne_zero _)).unique
+      ((hasDerivAt_const y (0 : ℝ)).congr_of_eventuallyEq dx)
+  have e := hw.equation (0, y)
+  rwa [dxx, (hR y hy).1, sub_zero, smul_zero, add_zero] at e
+
 /-- **A uniform bound from two energies**: for `V ≥ 0`, the time derivative of a `C³` solution
 `w` satisfies `(∂_t w)² ≤ 2 (E[w] + E[∂_t w])` everywhere. -/
 theorem IsPotentialWave.sq_timeDeriv_le_energy (hw : IsPotentialWave V w) (h3 : ContDiff ℝ 3 w)
     (hV : Continuous V) (hV0 : ∀ x, 0 ≤ V x) (hR : HasCompactData w R) (t x : ℝ) :
     fstDeriv w (t, x) ^ 2 ≤ 2 * (waveEnergy V w 0 + waveEnergy V (fstDeriv w) 0) := by
   have hu := hw.timeDeriv h3
-  have hRu : HasCompactData (fstDeriv w) (R + 1) := by
-    intro y hy
-    have v : ∀ s z : ℝ, R + |s| < |z| → fstDeriv w (s, z) = 0 := by
-      intro s z hz
-      have h : w =ᶠ[𝓝 (s, z)] fun _ => 0 := by
-        have o : IsOpen {p : ℝ × ℝ | R + |p.1| < |p.2|} :=
-          isOpen_lt (continuous_const.add (continuous_abs.comp continuous_fst))
-            (continuous_abs.comp continuous_snd)
-        filter_upwards [o.mem_nhds hz] with p hp
-        exact hw.eq_zero_of_compactData hV hV0 hR hp
-      rw [fstDeriv, h.fderiv_eq, fderiv_fun_const]
-      simp
-    refine ⟨v 0 y (by rw [abs_zero]; linarith), ?_⟩
-    have h1 := hasDerivAt_fstDeriv (p := (0, y)) ((hu.contDiff.differentiable two_ne_zero) _)
-    have h2 : (fun s => fstDeriv w (s, y)) =ᶠ[𝓝 0] fun _ => 0 := by
-      filter_upwards [Metric.ball_mem_nhds (0 : ℝ) one_pos] with s hs
-      rw [mem_ball_zero_iff, Real.norm_eq_abs] at hs
-      exact v s y (by linarith)
-    exact h1.unique ((hasDerivAt_const (0 : ℝ) (0 : ℝ)).congr_of_eventuallyEq h2)
+  have hRu := hR.timeDeriv hw
   rw [← hw.waveEnergy_eq hV hV0 hR t, ← hu.waveEnergy_eq hV hV0 hRu t]
-  have hi := hw.integrable_waveDensity hV hV0 hR t
-  have hiu := hu.integrable_waveDensity hV hV0 hRu t
-  have hcu : Continuous fun y => fstDeriv w (t, y) :=
-    hu.contDiff.continuous.comp (Continuous.prodMk_right t)
+  have hi := (hw.integrable_waveDensity hV hV0 hR t).const_mul 2
+  have hiu := (hu.integrable_waveDensity hV hV0 hRu t).const_mul 2
   have hcx : Continuous fun y => sndDeriv (fstDeriv w) (t, y) :=
     (contDiff_sndDeriv (n := 1) hu.contDiff).continuous.comp (Continuous.prodMk_right t)
-  set a := -(|x| + |R + 1| + |t| + 1) with ha
-  have hza : fstDeriv w (t, a) = 0 := by
-    have hax : R + 1 + |t| < |a| := by
-      rw [ha, abs_neg, abs_of_nonneg (by positivity : (0 : ℝ) ≤ |x| + |R + 1| + |t| + 1)]
-      linarith [le_abs_self (R + 1), abs_nonneg x]
-    exact hu.eq_zero_of_compactData hV hV0 hRu hax
-  have i2 : Continuous fun z => 2 * fstDeriv w (t, z) * sndDeriv (fstDeriv w) (t, z) :=
-    (continuous_const.mul hcu).mul hcx
-  have ftc : ∫ z in a..x, 2 * fstDeriv w (t, z) * sndDeriv (fstDeriv w) (t, z)
-      = fstDeriv w (t, x) ^ 2 := by
-    rw [integral_eq_sub_of_hasDerivAt (f := fun z => fstDeriv w (t, z) ^ 2) (fun z _ => ?_)
-      (i2.intervalIntegrable _ _), hza]
-    · ring
-    have := (hasDerivAt_sndDeriv (p := (t, z))
-      ((hu.contDiff.differentiable two_ne_zero) _)).fun_pow 2
-    exact this.congr_deriv (by push_cast; ring)
+  set a := -(|x| + |R| + |t| + 1) with ha
   have hax : a ≤ x := by
     have := neg_abs_le x
-    linarith [abs_nonneg (R + 1), abs_nonneg t]
-  have hle : ∫ z in a..x, 2 * fstDeriv w (t, z) * sndDeriv (fstDeriv w) (t, z)
-      ≤ ∫ z, (2 * waveDensity V w (t, z) + 2 * waveDensity V (fstDeriv w) (t, z)) := by
-    have hg := (hi.const_mul 2).add (hiu.const_mul 2)
-    rw [integral_of_le hax]
-    refine (setIntegral_mono i2.integrableOn_Ioc hg.integrableOn
-      fun z => ?_).trans (setIntegral_le_integral hg (ae_of_all _ fun z => ?_))
-    · have h1 := mul_nonneg (hV0 z) (sq_nonneg (w (t, z)))
-      have h2 := mul_nonneg (hV0 z) (sq_nonneg (fstDeriv w (t, z)))
-      simp only [Pi.add_apply, waveDensity]
-      linarith [sq_nonneg (fstDeriv w (t, z) - sndDeriv (fstDeriv w) (t, z)),
-        sq_nonneg (sndDeriv w (t, z)), sq_nonneg (fstDeriv (fstDeriv w) (t, z))]
-    · exact add_nonneg (mul_nonneg zero_le_two (waveDensity_nonneg hV0 _))
-        (mul_nonneg zero_le_two (waveDensity_nonneg hV0 _))
-  rw [ftc, integral_add (hi.const_mul 2) (hiu.const_mul 2), MeasureTheory.integral_const_mul,
-    MeasureTheory.integral_const_mul, ← waveEnergy, ← waveEnergy] at hle
-  linarith
+    linarith [abs_nonneg R, abs_nonneg t]
+  have hza : fstDeriv w (t, a) = 0 := by
+    refine hu.eq_zero_of_compactData hV hV0 hRu ?_
+    rw [ha, abs_neg, abs_of_nonneg (by positivity : (0 : ℝ) ≤ |x| + |R| + |t| + 1)]
+    linarith [le_abs_self R, abs_nonneg x]
+  refine (sq_le_integral_of_deriv (f := fun y => fstDeriv w (t, y)) (fun z =>
+    hasDerivAt_sndDeriv (p := (t, z)) (hu.contDiff.differentiable two_ne_zero _)) hcx
+    (hi.add hiu) (fun z => ?_) hax hza).trans_eq ?_
+  · have h1 := mul_nonneg (hV0 z) (sq_nonneg (w (t, z)))
+    have h2 := mul_nonneg (hV0 z) (sq_nonneg (fstDeriv w (t, z)))
+    simp only [Pi.add_apply, waveDensity]
+    linarith [sq_nonneg (sndDeriv w (t, z)), sq_nonneg (fstDeriv (fstDeriv w) (t, z))]
+  · simp only [Pi.add_apply]
+    rw [integral_add hi hiu, MeasureTheory.integral_const_mul,
+      MeasureTheory.integral_const_mul, ← waveEnergy, ← waveEnergy]
+    ring
 
 end PhysicsMath.Mathematics

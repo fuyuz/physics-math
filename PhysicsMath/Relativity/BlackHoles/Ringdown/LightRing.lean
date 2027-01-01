@@ -115,8 +115,7 @@ theorem escapeRate_lightRing (hrs : 0 < rs) : escapeRate rs (3 * rs / 2) = light
     lightRingRate]
   field_simp
 
-theorem continuousAt_escapeRate (rs : ℝ) (hr : 0 < r) : ContinuousAt (escapeRate rs) r := by
-  have h1 := hr.ne'
+theorem continuousAt_escapeRate (rs : ℝ) (h1 : r ≠ 0) : ContinuousAt (escapeRate rs) r := by
   have h3 := pow_ne_zero 3 h1
   refine ContinuousAt.mul ?_ (ContinuousAt.sqrt ?_)
   · exact continuousAt_const.sub (continuousAt_const.div continuousAt_id h1)

@@ -44,6 +44,46 @@ namespace PhysicsMath.PlasmaPhysics
 
 variable {f P : ℝ → ℝ} {γ : ℝ}
 
+/-- The energy density of the trial displacement `α = A(s) Φ'(z)`, `ζ = b(s) Φ(z)` with
+`b = c A - 2A - 2sA'`, `c = 2 s f²/(γP + s f²)`, so that `∇·ξ = c α`. -/
+private theorem energyDensity_trial (hf : ContDiff ℝ 1 f) (hP : ContDiff ℝ 1 P)
+    (heq : IsStaticEquilibrium (pinchPressure P) (pinchField f fun _ => 0))
+    {A b φ Φ : ℝ → ℝ} (hA : Differentiable ℝ A) (hb : Differentiable ℝ b)
+    (hφ : Differentiable ℝ φ) (hΦ : ∀ z, HasDerivAt Φ (φ z) z) (x : Fin 3 → ℝ)
+    (hbx : b (radSq x)
+      = 2 * radSq x * f (radSq x) ^ 2 / (γ * P (radSq x) + radSq x * f (radSq x) ^ 2)
+        * A (radSq x) - 2 * A (radSq x) - 2 * radSq x * deriv A (radSq x))
+    (hden : A (radSq x) ≠ 0 → γ * P (radSq x) + radSq x * f (radSq x) ^ 2 ≠ 0) :
+    energyDensity γ (pinchPressure P) (pinchField f fun _ => 0)
+        (axisymmetricDisplacement (fun s z => A s * φ z) (fun _ _ => 0) fun s z => b s * Φ z)
+        (axisymmetricDisplacement (fun s z => A s * φ z) (fun _ _ => 0) fun s z => b s * Φ z) x
+      = 4 * radSq x * (A (radSq x) * φ (x 2)) ^ 2
+        * (deriv P (radSq x) + γ * P (radSq x) * f (radSq x) ^ 2
+          / (γ * P (radSq x) + radSq x * f (radSq x) ^ 2)) := by
+  have hαd : Differentiable ℝ (Function.uncurry fun s z => A s * φ z) :=
+    (hA.comp differentiable_fst).mul (hφ.comp differentiable_snd)
+  have hζd : Differentiable ℝ (Function.uncurry fun s z => b s * Φ z) :=
+    (hb.comp differentiable_fst).mul
+      (Differentiable.comp (fun z => (hΦ z).differentiableAt) differentiable_snd)
+  have h0d : Differentiable ℝ (Function.uncurry fun _ _ : ℝ => (0 : ℝ)) :=
+    differentiable_const (0 : ℝ)
+  have hdiv : vecDiv (axisymmetricDisplacement (fun s z => A s * φ z) (fun _ _ => 0)
+        fun s z => b s * Φ z) x
+      = 2 * radSq x * f (radSq x) ^ 2 / (γ * P (radSq x) + radSq x * f (radSq x) ^ 2)
+        * A (radSq x) * φ (x 2) := by
+    rw [vecDiv_axisymmetric hαd h0d hζd]
+    have h1 : deriv (fun s => A s * φ (x 2)) (radSq x) = deriv A (radSq x) * φ (x 2) :=
+      deriv_mul_const_field _
+    have h2 : deriv (fun z => b (radSq x) * Φ z) (x 2) = b (radSq x) * φ (x 2) :=
+      ((hΦ (x 2)).const_mul _).deriv
+    rw [h1, h2, hbx]
+    ring
+  rw [energyDensity_axisymmetric hf hP heq hαd h0d hζd x rfl, hdiv]
+  rcases eq_or_ne (A (radSq x)) 0 with hA0 | hA0
+  · simp [hA0]
+  rw [energy_square_add hf hP heq (radSq_nonneg x) (hden hA0)]
+  ring
+
 /-- **Instability**: if `P' + γP f²/(γP + s f²) < 0` at one radius, there is a twice continuously
 differentiable axisymmetric displacement with compact support and `W < 0`. It can be confined to an
 arbitrarily thin layer around that radius. -/
@@ -105,36 +145,16 @@ theorem exists_potentialEnergy_neg_of_not_kadomtsev (hf : ContDiff ℝ 2 f) (hP 
   have h0c : ContDiff ℝ 2 (Function.uncurry fun _ _ : ℝ => (0 : ℝ)) := contDiff_const
   set ξ := axisymmetricDisplacement α (fun _ _ => 0) ζ with hξ
   have hξc : ContDiff ℝ 2 ξ := contDiff_axisymmetricDisplacement hαc h0c hζc
-  -- the divergence is `c α`
-  have hdiv : ∀ x, vecDiv ξ x = cA (radSq x) * φ (x 2) := by
-    intro x
-    rw [hξ, vecDiv_axisymmetric (hαc.differentiable two_ne_zero)
-      (h0c.differentiable two_ne_zero) (hζc.differentiable two_ne_zero)]
-    have h1 : deriv (fun s => α s (x 2)) (radSq x) = deriv A (radSq x) * φ (x 2) :=
-      deriv_mul_const_field _
-    have h2 : deriv (ζ (radSq x)) (x 2) = b (radSq x) * φ (x 2) := deriv_const_mul_field _
-    rw [h1, h2]
-    simp only [hα, hb]
-    ring
   -- the density of the energy
   have hdens : ∀ x, energyDensity γ (pinchPressure P) (pinchField f fun _ => 0) ξ ξ x
-      = 4 * radSq x * (A (radSq x) * φ (x 2)) ^ 2 * k (radSq x) := by
-    intro x
-    rw [hξ, energyDensity_axisymmetric hf1 hP1 heq (hαc.differentiable two_ne_zero)
-      (h0c.differentiable two_ne_zero) (hζc.differentiable two_ne_zero) x rfl, ← hξ, hdiv]
-    rcases eq_or_ne (A (radSq x)) 0 with hA | hA
-    · simp [hα, hcA, hA]
+      = 4 * radSq x * (A (radSq x) * φ (x 2)) ^ 2 * k (radSq x) := fun x => by
+    refine energyDensity_trial hf1 hP1 heq (hAc.differentiable two_ne_zero)
+      (hbc.differentiable two_ne_zero) (hφc.differentiable two_ne_zero)
+      (fun z => (hΦ.differentiable (by norm_num) z).hasDerivAt) x rfl fun hA => ?_
     have hmem : radSq x ∈ Metric.closedBall s₀ δ := by
       rw [← A.tsupport_eq]
       exact subset_tsupport _ hA
-    rw [energy_square_add hf1 hP1 heq (radSq_nonneg x) (hball _ hmem).2.1.ne']
-    have e : cA (radSq x) * φ (x 2)
-        - 2 * radSq x * f (radSq x) ^ 2 / d (radSq x) * α (radSq x) (x 2) = 0 := by
-      simp only [hcA, hα]
-      ring
-    rw [show γ * P (radSq x) + radSq x * f (radSq x) ^ 2 = d (radSq x) from rfl, e]
-    simp only [hk, hα]
-    ring
+    exact (hball _ hmem).2.1.ne'
   have hle : ∀ x, 4 * radSq x * (A (radSq x) * φ (x 2)) ^ 2 * k (radSq x) ≤ 0 := by
     intro x
     rcases eq_or_ne (A (radSq x)) 0 with hA | hA
@@ -166,23 +186,13 @@ theorem exists_potentialEnergy_neg_of_not_kadomtsev (hf : ContDiff ℝ 2 f) (hP 
     have h2 : φ (x 2) = 0 := by rw [hφ, h'.deriv_eq]; exact deriv_const _ _
     exact hx (hzero x (by simp [hα, h2]) (by simp [hζ, h1]))
   have hξs : HasCompactSupport ξ := by
-    refine HasCompactSupport.intro (isCompact_closedBall (0 : Fin 3 → ℝ) (s₀ + δ + 2))
-      fun x hx => ?_
+    refine HasCompactSupport.intro (isCompact_tube (s₀ + δ) 2) fun x hx => ?_
     by_contra hne
     have h1 := hlayer x hne
     have h2 := hheight x hne
-    refine hx (mem_closedBall_zero_iff.2 ((pi_norm_le_iff_of_nonneg (by positivity)).2 ?_))
     rw [Metric.mem_closedBall, Real.dist_eq] at h1
     rw [mem_closedBall_zero_iff, Real.norm_eq_abs] at h2
-    have h3 : radSq x ≤ s₀ + δ := by linarith [le_abs_self (radSq x - s₀)]
-    have h4 : ∀ y : ℝ, y ^ 2 ≤ s₀ + δ → |y| ≤ s₀ + δ + 2 := fun y hy =>
-      abs_le.2 ⟨by nlinarith, by nlinarith⟩
-    intro i
-    rw [Real.norm_eq_abs]
-    fin_cases i
-    · exact h4 _ ((le_add_of_nonneg_right (sq_nonneg (x 1))).trans h3)
-    · exact h4 _ ((le_add_of_nonneg_left (sq_nonneg (x 0))).trans h3)
-    · exact h2.trans (by linarith)
+    exact hx ⟨by linarith [le_abs_self (radSq x - s₀)], h2⟩
   have hsub : tsupport ξ ⊆ radSq ⁻¹' Metric.closedBall s₀ δ :=
     closure_minimal hlayer
       (Metric.isClosed_closedBall.preimage (contDiff_radSq (n := 0)).continuous)

@@ -101,18 +101,16 @@ theorem isLinearlyStable_iff_of_blue (hδ : 0 ≤ δ) :
   rw [isLinearlyStable_iff, and_iff_right]
   positivity
 
-/-- Without damping of the mirror any blue detuned light makes the state unstable. -/
-theorem not_isLinearlyStable_of_blue_of_undamped (hΓ : S.damping = 0) (hδ : 0 < δ)
-    (hα : α₀ ≠ 0) : ¬S.IsLinearlyStable α₀ δ := by
-  have hw : 0 < S.stiffness α₀ δ := by
+/-- A mirror without damping is not stable on the blue side or at resonance, `δ ≥ 0`: blue
+detuned light makes the motion grow, and without light it does not decay. -/
+theorem not_isLinearlyStable_of_blue_of_undamped (hΓ : S.damping = 0) (hδ : 0 ≤ δ) :
+    ¬S.IsLinearlyStable α₀ δ := by
+  have hw : 0 ≤ S.stiffness α₀ δ := by
     have := S.hbar_pos
-    have := S.pull_pos
     have := S.mass_pos
-    have := norm_pos_iff.2 hα
     unfold stiffness
     positivity
-  rw [S.isLinearlyStable_iff_of_blue α₀ δ hδ.le, hΓ, zero_mul, zero_mul, add_zero, not_lt]
-  have := S.loss_pos
+  rw [S.isLinearlyStable_iff_of_blue α₀ δ hδ, hΓ, zero_mul, zero_mul, not_lt]
   positivity
 
 /-! ### Static instability and the three states -/
@@ -173,7 +171,7 @@ theorem static_stiffness_eq (x : ℝ) :
 
 /-- **Of three stationary states the middle one is unstable**, and the one with the least light
 shift is stable. -/
-theorem stability_of_three_states (hE : E ≠ 0) (h : S.Bistable)
+theorem stability_of_three_states (h : S.Bistable)
     (h2 : S.cubic S.foldHigh < S.kerrShift * E ^ 2)
     (h1 : S.kerrShift * E ^ 2 < S.cubic S.foldLow) :
     ∃ x₁ x₂ x₃ : ℝ, x₁ < x₂ ∧ x₂ < x₃
@@ -185,6 +183,11 @@ theorem stability_of_three_states (hE : E ≠ 0) (h : S.Bistable)
   obtain ⟨a, b, c, ha, hab, hbc, hfa, hfb, hfc⟩ := S.three_states_iff.2 ⟨h, h2, h1⟩
   obtain ⟨o1, o2, o3, o4⟩ := S.order_of_three_states ha hab hbc hfa hfb hfc
   obtain ⟨_, h12, hd⟩ := S.fold_properties h
+  have hE : E ≠ 0 := by
+    rintro rfl
+    have := S.cubic_pos ((S.fold_properties h).1.trans h12)
+    rw [zero_pow two_ne_zero, mul_zero] at h2
+    exact (this.trans h2).false
   have hx : ∀ u : ℝ, S.pull * (u / S.pull) = u := fun u => mul_div_cancel₀ u hG.ne'
   have hrest : ∀ u, S.cubic u = S.kerrShift * E ^ 2 →
       S.mass * S.freq ^ 2 * (u / S.pull) = S.lightForce E (u / S.pull) := fun u hu => by

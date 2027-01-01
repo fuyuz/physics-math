@@ -129,6 +129,24 @@ private theorem flux_eq (hrs : 0 ≤ rs) (hy : y ∈ (schwarzschildMetric rs hrs
   · intro h
     exact absurd (Finset.mem_univ a) h
 
+/-- A product `c(r) d(θ) u(x⁰, r_*(r)) Z(θ, φ)` is differentiable. -/
+private theorem differentiableAt_separated (hrs : 0 < rs) {c d : ℝ → ℝ} {u Z : ℝ × ℝ → ℂ}
+    (hu : Differentiable ℝ u) (hZ : Differentiable ℝ Z) (hr : rs < y 1)
+    (hc : DifferentiableAt ℝ c (y 1)) (hd : DifferentiableAt ℝ d (y 2)) :
+    DifferentiableAt ℝ (fun z : Fin 4 → ℝ => ((c (z 1) * d (z 2) : ℝ) : ℂ)
+      * (u (z 0, tortoise rs (z 1)) * Z (z 2, z 3))) y := by
+  have hco : ∀ k : Fin 4, DifferentiableAt ℝ (fun z : Fin 4 → ℝ => z k) y := fun k =>
+    differentiableAt_apply k y
+  have h1 : DifferentiableAt ℝ (fun z : Fin 4 → ℝ => c (z 1) * d (z 2)) y :=
+    (hc.comp y (f := fun z : Fin 4 → ℝ => z 1) (hco 1)).mul
+      (hd.comp y (f := fun z : Fin 4 → ℝ => z 2) (hco 2))
+  have h2 : DifferentiableAt ℝ (fun z : Fin 4 → ℝ => u (z 0, tortoise rs (z 1))) y :=
+    (hu _).comp y ((hco 0).prodMk ((hasDerivAt_tortoise hrs hr).differentiableAt.comp y
+      (f := fun z : Fin 4 → ℝ => z 1) (hco 1)))
+  have h3 : DifferentiableAt ℝ (fun z : Fin 4 → ℝ => Z (z 2, z 3)) y :=
+    (hZ _).comp y ((hco 2).prodMk (hco 3))
+  exact (ofRealCLM.differentiableAt.comp y h1).mul (h2.mul h3)
+
 /-- The partial derivatives of a product `c(r) d(θ) u(x⁰, r_*(r)) Z(θ, φ)`. -/
 private theorem partialDeriv_separated (hrs : 0 < rs) {c d : ℝ → ℝ} {c' d' : ℝ}
     {u Z : ℝ × ℝ → ℂ} (hu : Differentiable ℝ u) (hZ : Differentiable ℝ Z)
@@ -144,25 +162,13 @@ private theorem partialDeriv_separated (hrs : 0 < rs) {c d : ℝ → ℝ} {c' d'
             * ((d' : ℂ) * Z (y 2, y 3) + (d (y 2) : ℂ) * fstDeriv Z (y 2, y 3)),
           ((c (y 1) * d (y 2) : ℝ) : ℂ)
             * (u (y 0, tortoise rs (y 1)) * sndDeriv Z (y 2, y 3))] i := by
-  have htor := hasDerivAt_tortoise hrs hr
-  have hco : ∀ k : Fin 4, DifferentiableAt ℝ (fun z : Fin 4 → ℝ => z k) y := fun k =>
-    differentiableAt_apply k y
-  have hF : DifferentiableAt ℝ (fun z => ((c (z 1) * d (z 2) : ℝ) : ℂ)
-      * (u (z 0, tortoise rs (z 1)) * Z (z 2, z 3))) y := by
-    have h1 : DifferentiableAt ℝ (fun z : Fin 4 → ℝ => c (z 1) * d (z 2)) y :=
-      (hc.differentiableAt.comp y (f := fun z : Fin 4 → ℝ => z 1) (hco 1)).mul
-        (hd.differentiableAt.comp y (f := fun z : Fin 4 → ℝ => z 2) (hco 2))
-    have h2 : DifferentiableAt ℝ (fun z : Fin 4 → ℝ => u (z 0, tortoise rs (z 1))) y :=
-      (hu _).comp y ((hco 0).prodMk
-        (htor.differentiableAt.comp y (f := fun z : Fin 4 → ℝ => z 1) (hco 1)))
-    have h3 : DifferentiableAt ℝ (fun z : Fin 4 → ℝ => Z (z 2, z 3)) y :=
-      (hZ _).comp y ((hco 2).prodMk (hco 3))
-    exact (ofRealCLM.differentiableAt.comp y h1).mul (h2.mul h3)
-  refine partialDeriv_eq_of_line hF ?_
+  refine partialDeriv_eq_of_line
+    (differentiableAt_separated hrs hu hZ hr hc.differentiableAt hd.differentiableAt) ?_
   have hu1 : HasDerivAt (fun s => u (y 0, s)) (sndDeriv u (y 0, tortoise rs (y 1)))
       (tortoise rs (y 1)) := hasDerivAt_sndDeriv (p := (y 0, tortoise rs (y 1))) (hu _)
   have hx : HasDerivAt (fun r => u (y 0, tortoise rs r))
-      ((1 - rs / y 1)⁻¹ • sndDeriv u (y 0, tortoise rs (y 1))) (y 1) := hu1.scomp (y 1) htor
+      ((1 - rs / y 1)⁻¹ • sndDeriv u (y 0, tortoise rs (y 1))) (y 1) :=
+    hu1.scomp (y 1) (hasDerivAt_tortoise hrs hr)
   fin_cases i <;> simp only [Function.update_apply, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk,
     Fin.reduceEq, Fin.isValue, ↓reduceIte, Matrix.cons_val_zero, Matrix.cons_val_one,
     Matrix.cons_val]
@@ -176,6 +182,27 @@ private theorem partialDeriv_separated (hrs : 0 < rs) {c d : ℝ → ℝ} {c' d'
     push_cast
     ring
   · exact ((hasDerivAt_sndDeriv (p := (y 2, y 3)) (hZ _)).const_mul _).const_mul _
+
+/-- The Laplace operator of the sphere, multiplied by `sin θ` and differentiated out. -/
+private theorem sin_mul_sphericalLaplacian {Y : ℝ × ℝ → ℂ} (hY : ContDiff ℝ 2 Y) {p : ℝ × ℝ}
+    (hp : Real.sin p.1 ≠ 0) :
+    (Real.sin p.1 : ℂ) * sphericalLaplacian Y p
+      = (Real.cos p.1 : ℂ) * fstDeriv Y p + (Real.sin p.1 : ℂ) * fstDeriv (fstDeriv Y) p
+        + (Real.sin p.1 : ℂ)⁻¹ * sndDeriv (sndDeriv Y) p := by
+  have dY1 : Differentiable ℝ (fstDeriv Y) :=
+    (contDiff_fstDeriv (n := 1) hY).differentiable one_ne_zero
+  have hsin := Real.hasDerivAt_sin p.1
+  have e : fstDeriv (fun q => Real.sin q.1 • fstDeriv Y q) p
+      = (Real.cos p.1 : ℂ) * fstDeriv Y p + (Real.sin p.1 : ℂ) * fstDeriv (fstDeriv Y) p := by
+    have hd : DifferentiableAt ℝ (fun q => Real.sin q.1 • fstDeriv Y q) p :=
+      (hsin.differentiableAt.comp p differentiableAt_fst).smul (dY1 _)
+    have := hsin.smul (hasDerivAt_fstDeriv (p := p) (dY1 _))
+    refine (hasDerivAt_fstDeriv hd).unique (this.congr_deriv ?_)
+    rw [real_smul, real_smul, add_comm]
+  have hs : (Real.sin p.1 : ℂ) ≠ 0 := ofReal_ne_zero.2 hp
+  rw [sphericalLaplacian, e, real_smul, real_smul]
+  push_cast at hs ⊢
+  field_simp
 
 /-- **The wave operator of a separated field**: `□Φ = (Y/(r f)) (∂_0²ψ - ∂_x²ψ + Vψ)` at
 `x = r_*(r)`, with the potential of Regge and Wheeler for spin `0`. -/
@@ -222,24 +249,18 @@ theorem dAlembertian_schwarzschildWave (hrs : 0 < rs)
       ofReal_zero, zero_mul, zero_add, one_mul]
     push_cast
     ring
-  -- the divergence of the flux, component by component
-  have comp : ∀ (a : Fin 4) (c d : ℝ → ℝ) (c' d' : ℝ) (u Z : ℝ × ℝ → ℂ),
-      Differentiable ℝ u → Differentiable ℝ Z → HasDerivAt c c' (y 1) → HasDerivAt d d' (y 2) →
+  -- the divergence of the flux: each component may be replaced by its value near `y`
+  have comp : ∀ (a : Fin 4) (F : (Fin 4 → ℝ) → ℂ),
       (∀ z ∈ (schwarzschildMetric rs hrs.le).domain,
         (z 1 ^ 2 * Real.sin (z 2) * (schwarzschildDiagonal rs a z)⁻¹)
-            • partialDeriv a (schwarzschildWave rs ψ Y) z
-          = ((c (z 1) * d (z 2) : ℝ) : ℂ) * (u (z 0, tortoise rs (z 1)) * Z (z 2, z 3))) →
+            • partialDeriv a (schwarzschildWave rs ψ Y) z = F z) →
       partialDeriv a (fun z => √|((schwarzschildMetric rs hrs.le).toFun z).det|
           • ∑ b, (schwarzschildMetric rs hrs.le).inverse z a b
-            • partialDeriv b (schwarzschildWave rs ψ Y) z) y
-        = partialDeriv a (fun z => ((c (z 1) * d (z 2) : ℝ) : ℂ)
-          * (u (z 0, tortoise rs (z 1)) * Z (z 2, z 3))) y := by
-    intro a c d c' d' u Z _ _ _ _ h
+            • partialDeriv b (schwarzschildWave rs ψ Y) z) y = partialDeriv a F y := by
+    intro a F h
     have e : (fun z => √|((schwarzschildMetric rs hrs.le).toFun z).det|
           • ∑ b, (schwarzschildMetric rs hrs.le).inverse z a b
-            • partialDeriv b (schwarzschildWave rs ψ Y) z)
-        =ᶠ[𝓝 y] fun z => ((c (z 1) * d (z 2) : ℝ) : ℂ)
-          * (u (z 0, tortoise rs (z 1)) * Z (z 2, z 3)) := by
+            • partialDeriv b (schwarzschildWave rs ψ Y) z) =ᶠ[𝓝 y] F := by
       filter_upwards [near] with z hz
       rw [flux_eq hrs.le hz]
       exact h z hz
@@ -254,96 +275,51 @@ theorem dAlembertian_schwarzschildWave (hrs : 0 < rs)
       field_simp
     exact (hasDerivAt_id' (y 1)).mul (hf.inv h3)
   have hsin := Real.hasDerivAt_sin (y 2)
-  have D0 := comp 0 (fun r => r * (1 - rs / r)⁻¹) Real.sin _ _ (fstDeriv ψ) Y dψ1 dY hc0 hsin
-    (fun z hz => by
+  have D0 := comp 0 (fun z => (((z 1 * (1 - rs / z 1)⁻¹) * Real.sin (z 2) : ℝ) : ℂ)
+      * (fstDeriv ψ (z 0, tortoise rs (z 1)) * Y (z 2, z 3))) (fun z hz => by
       have hz1 : (z 1 : ℂ) ≠ 0 := ofReal_ne_zero.2 (ne_zero_of_mem hrs.le hz).1
       rw [dPhi z hz]
       simp only [schwarzschildDiagonal, Matrix.cons_val_zero, real_smul]
       push_cast
       field_simp)
-  have hco : ∀ k : Fin 4, DifferentiableAt ℝ (fun z : Fin 4 → ℝ => z k) y := fun k =>
-    differentiableAt_apply k y
   have hf : HasDerivAt (fun r : ℝ => 1 - rs / r) (rs / y 1 ^ 2) (y 1) := by
     refine (((hasDerivAt_inv h1).const_mul rs).const_sub 1).congr_deriv ?_
     field_simp
-  have sep : ∀ (c : ℝ → ℝ) (u : ℝ × ℝ → ℂ), Differentiable ℝ u → DifferentiableAt ℝ c (y 1) →
-      DifferentiableAt ℝ (fun z : Fin 4 → ℝ => ((c (z 1) * Real.sin (z 2) : ℝ) : ℂ)
-        * (u (z 0, tortoise rs (z 1)) * Y (z 2, z 3))) y := by
-    intro c u hu hc
-    have h5 : DifferentiableAt ℝ (fun z : Fin 4 → ℝ => c (z 1) * Real.sin (z 2)) y :=
-      (hc.comp y (f := fun z : Fin 4 → ℝ => z 1) (hco 1)).mul
-        (hsin.differentiableAt.comp y (f := fun z : Fin 4 → ℝ => z 2) (hco 2))
-    have h6 : DifferentiableAt ℝ (fun z : Fin 4 → ℝ => u (z 0, tortoise rs (z 1))) y :=
-      (hu _).comp y ((hco 0).prodMk ((hasDerivAt_tortoise hrs hr).differentiableAt.comp y
-        (f := fun z : Fin 4 → ℝ => z 1) (hco 1)))
-    have h7 : DifferentiableAt ℝ (fun z : Fin 4 → ℝ => Y (z 2, z 3)) y :=
-      (dY _).comp y ((hco 2).prodMk (hco 3))
-    exact (ofRealCLM.differentiableAt.comp y h5).mul (h6.mul h7)
-  have D1 : partialDeriv 1 (fun z => √|((schwarzschildMetric rs hrs.le).toFun z).det|
-          • ∑ b, (schwarzschildMetric rs hrs.le).inverse z 1 b
-            • partialDeriv b (schwarzschildWave rs ψ Y) z) y
-      = partialDeriv 1 (fun z => (((1 - rs / z 1) * Real.sin (z 2) : ℝ) : ℂ)
-            * (ψ (z 0, tortoise rs (z 1)) * Y (z 2, z 3))) y
-        - partialDeriv 1 (fun z => ((z 1 * Real.sin (z 2) : ℝ) : ℂ)
-            * (sndDeriv ψ (z 0, tortoise rs (z 1)) * Y (z 2, z 3))) y := by
-    have e : (fun z => √|((schwarzschildMetric rs hrs.le).toFun z).det|
-          • ∑ b, (schwarzschildMetric rs hrs.le).inverse z 1 b
-            • partialDeriv b (schwarzschildWave rs ψ Y) z)
-        =ᶠ[𝓝 y] fun z => (((1 - rs / z 1) * Real.sin (z 2) : ℝ) : ℂ)
-              * (ψ (z 0, tortoise rs (z 1)) * Y (z 2, z 3))
-            - ((z 1 * Real.sin (z 2) : ℝ) : ℂ)
-              * (sndDeriv ψ (z 0, tortoise rs (z 1)) * Y (z 2, z 3)) := by
-      filter_upwards [near] with z hz
-      obtain ⟨hz1, hz2, hz3, -⟩ := ne_zero_of_mem hrs.le hz
+  have D1 := comp 1 (fun z => (((1 - rs / z 1) * Real.sin (z 2) : ℝ) : ℂ)
+        * (ψ (z 0, tortoise rs (z 1)) * Y (z 2, z 3))
+      - ((z 1 * Real.sin (z 2) : ℝ) : ℂ)
+        * (sndDeriv ψ (z 0, tortoise rs (z 1)) * Y (z 2, z 3))) (fun z hz => by
+      obtain ⟨hz1, hz2, -, -⟩ := ne_zero_of_mem hrs.le hz
       have hzc : (z 1 : ℂ) ≠ 0 := ofReal_ne_zero.2 hz1
       have hzs : (z 1 : ℂ) - rs ≠ 0 := by exact_mod_cast hz2
-      rw [flux_eq hrs.le hz, dPhi z hz]
+      rw [dPhi z hz]
       simp only [schwarzschildDiagonal, Matrix.cons_val_one, Matrix.cons_val_zero, real_smul]
       push_cast
       field_simp
-      ring
-    rw [partialDeriv, e.fderiv_eq]
-    exact partialDeriv_sub
-      (sep (fun r => 1 - rs / r) ψ dψ hf.differentiableAt)
-      (sep (fun r => r) (sndDeriv ψ) dψ2 differentiableAt_fun_id)
-  have D2 := comp 2 (fun r => -r⁻¹) Real.sin _ _ ψ (fstDeriv Y) dψ dY1
-    (hasDerivAt_inv h1).fun_neg hsin
-    (fun z hz => by
+      ring)
+  have hsub := partialDeriv_sub (i := (1 : Fin 4))
+    (differentiableAt_separated (y := y) (c := fun r => 1 - rs / r) (d := Real.sin) hrs dψ dY hr
+      hf.differentiableAt hsin.differentiableAt)
+    (differentiableAt_separated (y := y) (c := fun r => r) (d := Real.sin) hrs dψ2 dY hr
+      differentiableAt_fun_id hsin.differentiableAt)
+  have D2 := comp 2 (fun z => ((-(z 1)⁻¹ * Real.sin (z 2) : ℝ) : ℂ)
+        * (ψ (z 0, tortoise rs (z 1)) * fstDeriv Y (z 2, z 3))) (fun z hz => by
       have hz1 : (z 1 : ℂ) ≠ 0 := ofReal_ne_zero.2 (ne_zero_of_mem hrs.le hz).1
       have := sin_ne z hz
       rw [dPhi z hz]
       simp only [schwarzschildDiagonal, Matrix.cons_val, real_smul]
       push_cast at this ⊢
       field_simp)
-  have D3 := comp 3 (fun r => -r⁻¹) (fun θ => (Real.sin θ)⁻¹) _ _ ψ (sndDeriv Y) dψ dY2
-    (hasDerivAt_inv h1).fun_neg (hsin.fun_inv h4) (fun z hz => by
+  have D3 := comp 3 (fun z => ((-(z 1)⁻¹ * (Real.sin (z 2))⁻¹ : ℝ) : ℂ)
+        * (ψ (z 0, tortoise rs (z 1)) * sndDeriv Y (z 2, z 3))) (fun z hz => by
       have hz1 : (z 1 : ℂ) ≠ 0 := ofReal_ne_zero.2 (ne_zero_of_mem hrs.le hz).1
       have := sin_ne z hz
       rw [dPhi z hz]
       simp only [schwarzschildDiagonal, Matrix.cons_val, real_smul]
       push_cast at this ⊢
       field_simp)
-  -- the angular equation, multiplied out
-  have hA : (Real.cos (y 2) : ℂ) * fstDeriv Y (y 2, y 3)
-        + (Real.sin (y 2) : ℂ) * fstDeriv (fstDeriv Y) (y 2, y 3)
-        + ((Real.sin (y 2))⁻¹ : ℝ) * sndDeriv (sndDeriv Y) (y 2, y 3)
-      = -(l * (l + 1)) * (Real.sin (y 2) : ℂ) * Y (y 2, y 3) := by
-    have e : fstDeriv (fun q => Real.sin q.1 • fstDeriv Y q) (y 2, y 3)
-        = (Real.cos (y 2) : ℂ) * fstDeriv Y (y 2, y 3)
-          + (Real.sin (y 2) : ℂ) * fstDeriv (fstDeriv Y) (y 2, y 3) := by
-      have hd : DifferentiableAt ℝ (fun q => Real.sin q.1 • fstDeriv Y q) (y 2, y 3) :=
-        (hsin.differentiableAt.comp (y 2, y 3) differentiableAt_fst).smul (dY1 _)
-      have := hsin.smul (hasDerivAt_fstDeriv (p := (y 2, y 3)) (dY1 _))
-      refine (hasDerivAt_fstDeriv hd).unique (this.congr_deriv ?_)
-      rw [real_smul, real_smul, add_comm]
-    have h := hang
-    rw [sphericalLaplacian, e, real_smul, real_smul] at h
-    have hs := sin_ne y hy
-    push_cast at h hs ⊢
-    field_simp at h ⊢
-    linear_combination h
   unfold dAlembertian
-  rw [sqrt_abs_det_schwarzschildMetric hrs.le hy, Fin.sum_univ_four, D0, D1, D2, D3,
+  rw [sqrt_abs_det_schwarzschildMetric hrs.le hy, Fin.sum_univ_four, D0, D1, hsub, D2, D3,
     partialDeriv_separated hrs dψ1 dY hr hc0 hsin,
     partialDeriv_separated hrs dψ dY hr hf hsin,
     partialDeriv_separated hrs dψ2 dY hr (hasDerivAt_id' (y 1)) hsin,
@@ -356,8 +332,9 @@ theorem dAlembertian_schwarzschildWave (hrs : 0 < rs)
       = (Real.sin (y 2) : ℂ) * (-(l * (l + 1)) * (Real.sin (y 2) : ℂ) * Y (y 2, y 3)
         - (Real.cos (y 2) : ℂ) * fstDeriv Y (y 2, y 3)
         - (Real.sin (y 2) : ℂ) * fstDeriv (fstDeriv Y) (y 2, y 3)) := by
-    rw [ofReal_inv] at hA
-    linear_combination (norm := (field_simp; ring)) (Real.sin (y 2) : ℂ) * hA
+    have hA := sin_mul_sphericalLaplacian hY (p := (y 2, y 3)) h4
+    rw [hang] at hA
+    linear_combination (norm := (field_simp; ring)) -(Real.sin (y 2) : ℂ) * hA
   simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, reggeWheelerPotential]
   rw [hC]
   push_cast at h4c ⊢

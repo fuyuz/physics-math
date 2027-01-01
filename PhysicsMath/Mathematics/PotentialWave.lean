@@ -228,10 +228,10 @@ private theorem antitone_cone_energy (hV : Continuous V) (hV0 : ∀ x, 0 ≤ V x
   have hdint : ∀ (s a b : ℝ), IntervalIntegrable (fun y => densityDt V u (s, y)) volume a b :=
     fun s a b => (hc.comp (Continuous.prodMk_right s)).intervalIntegrable _ _
   -- the two pieces that are cut off
-  have side : ∀ (c σ : ℝ), σ ^ 2 = 1 → ∀ s, HasDerivAt
+  have side : ∀ (c σ s : ℝ), HasDerivAt
       (fun s => ∫ r in (0 : ℝ)..s, waveDensity V u (s, c + σ * r))
       (waveDensity V u (s, c + σ * s) + ∫ r in (0 : ℝ)..s, densityDt V u (s, c + σ * r)) s := by
-    intro c σ _ s
+    intro c σ s
     have hm : Continuous fun p : ℝ × ℝ => (p.1, c + σ * p.2) := by fun_prop
     exact hasDerivAt_integral_self (K := fun s r => waveDensity V u (s, c + σ * r))
       (K' := fun s r => densityDt V u (s, c + σ * r)) (he.comp hm) (hc.comp hm)
@@ -254,8 +254,7 @@ private theorem antitone_cone_energy (hV : Continuous V) (hV0 : ∀ x, 0 ≤ V x
       ((fstDeriv u (s, b - s) * sndDeriv u (s, b - s) - waveDensity V u (s, b - s))
         - (fstDeriv u (s, a + s) * sndDeriv u (s, a + s) + waveDensity V u (s, a + s))) s := by
     intro s
-    have h := ((hasDerivAt_integral_density hV hu s a b).sub (side a 1 (one_pow 2) s)).sub
-      (side b (-1) (by norm_num) s)
+    have h := ((hasDerivAt_integral_density hV hu s a b).sub (side a 1 s)).sub (side b (-1) s)
     have e : (fun s => ∫ y in (a + s)..(b - s), waveDensity V u (s, y))
         = ((fun s => ∫ y in a..b, waveDensity V u (s, y))
           - fun s => ∫ r in (0 : ℝ)..s, waveDensity V u (s, a + 1 * r))

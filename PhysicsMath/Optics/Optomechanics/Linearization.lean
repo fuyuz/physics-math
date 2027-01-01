@@ -277,23 +277,15 @@ theorem charPoly_eq (z : ℂ) :
   push_cast
   ring
 
-private theorem tendsto_of_roots_neg
-    (hroots : ∀ z : ℂ, S.charPoly α₀ δ z = 0 → z.re < 0) {c : ℝ → ℂ} {x v : ℝ → ℝ}
+/-- The force `F` of the light per mass of the mirror obeys
+`F'' + κ F' + (κ²/4 + δ²) F + w x = 0`, and Newton's equation is `x'' = F - Γ x' - Ω² x`. -/
+private theorem exists_force_of_isLinearMotion {c : ℝ → ℂ} {x v : ℝ → ℝ}
     (h : S.IsLinearMotion α₀ δ c x v) :
-    Tendsto c atTop (𝓝 0) ∧ Tendsto x atTop (𝓝 0) ∧ Tendsto v atTop (𝓝 0) := by
-  obtain ⟨p₁, q₁, p₂, q₂, e3, e2, e1, e0⟩ := exists_quadratic_factors_of_quartic
-    (S.loss + S.damping) (S.lorentzDenom δ + S.damping * S.loss + S.freq ^ 2)
-    (S.damping * S.lorentzDenom δ + S.loss * S.freq ^ 2)
-    (S.freq ^ 2 * S.lorentzDenom δ + S.stiffness α₀ δ)
-  have hfac : ∀ z : ℂ, S.charPoly α₀ δ z
-      = (z ^ 2 + p₁ * z + q₁) * (z ^ 2 + p₂ * z + q₂) := fun z => by
-    rw [charPoly_eq, e3, e2, e1, e0]
-    push_cast
-    ring
-  have r1 : ∀ z : ℂ, z ^ 2 + p₁ * z + q₁ = 0 → z.re < 0 := fun z hz =>
-    hroots z (by rw [hfac, hz, zero_mul])
-  have r2 : ∀ z : ℂ, z ^ 2 + p₂ * z + q₂ = 0 → z.re < 0 := fun z hz =>
-    hroots z (by rw [hfac, hz, mul_zero])
+    ∃ F F' : ℝ → ℝ, (∀ t ∈ Ici (0 : ℝ), HasDerivWithinAt F (F' t) (Ici 0) t)
+      ∧ (∀ t ∈ Ici (0 : ℝ), HasDerivWithinAt F'
+        (-(S.loss * F' t) - S.lorentzDenom δ * F t - S.stiffness α₀ δ * x t) (Ici 0) t)
+      ∧ ∀ t ∈ Ici (0 : ℝ), HasDerivWithinAt v
+        (F t - S.damping * v t - S.freq ^ 2 * x t) (Ici 0) t := by
   have hre : ∀ {f : ℝ → ℂ} {f' : ℂ} {t : ℝ}, HasDerivWithinAt f f' (Ici 0) t →
       HasDerivWithinAt (fun s => (f s).re) f'.re (Ici 0) t := fun hf =>
     reCLM.hasFDerivAt.comp_hasDerivWithinAt _ hf
@@ -339,11 +331,30 @@ private theorem tendsto_of_roots_neg
     rw [hw]
     simp only [hH, hH', lorentzDenom]
     ring
-  set A : ℝ → ℝ := fun t => H t - S.damping * v t - S.freq ^ 2 * x t with hA
-  have hvd : ∀ t ∈ Ici (0 : ℝ), HasDerivWithinAt v (A t) (Ici 0) t := fun t ht => by
-    refine (h.newton t ht).congr_deriv ?_
-    simp only [hA, hH, ha, hP]
+  refine ⟨H, H', hHd, hH'd, fun t ht => (h.newton t ht).congr_deriv ?_⟩
+  simp only [hH, ha, hP]
+  ring
+
+private theorem tendsto_of_roots_neg
+    (hroots : ∀ z : ℂ, S.charPoly α₀ δ z = 0 → z.re < 0) {c : ℝ → ℂ} {x v : ℝ → ℝ}
+    (h : S.IsLinearMotion α₀ δ c x v) :
+    Tendsto c atTop (𝓝 0) ∧ Tendsto x atTop (𝓝 0) ∧ Tendsto v atTop (𝓝 0) := by
+  obtain ⟨p₁, q₁, p₂, q₂, e3, e2, e1, e0⟩ := exists_quadratic_factors_of_quartic
+    (S.loss + S.damping) (S.lorentzDenom δ + S.damping * S.loss + S.freq ^ 2)
+    (S.damping * S.lorentzDenom δ + S.loss * S.freq ^ 2)
+    (S.freq ^ 2 * S.lorentzDenom δ + S.stiffness α₀ δ)
+  have hfac : ∀ z : ℂ, S.charPoly α₀ δ z
+      = (z ^ 2 + p₁ * z + q₁) * (z ^ 2 + p₂ * z + q₂) := fun z => by
+    rw [charPoly_eq, e3, e2, e1, e0]
+    push_cast
     ring
+  have r1 : ∀ z : ℂ, z ^ 2 + p₁ * z + q₁ = 0 → z.re < 0 := fun z hz =>
+    hroots z (by rw [hfac, hz, zero_mul])
+  have r2 : ∀ z : ℂ, z ^ 2 + p₂ * z + q₂ = 0 → z.re < 0 := fun z hz =>
+    hroots z (by rw [hfac, hz, mul_zero])
+  -- the force of the light and the acceleration `A` of the mirror
+  obtain ⟨H, H', hHd, hH'd, hvd⟩ := S.exists_force_of_isLinearMotion α₀ δ h
+  set A : ℝ → ℝ := fun t => H t - S.damping * v t - S.freq ^ 2 * x t with hA
   have hAd : ∀ t ∈ Ici (0 : ℝ), HasDerivWithinAt A
       (H' t - S.damping * A t - S.freq ^ 2 * v t) (Ici 0) t := fun t ht =>
     ((hHd t ht).sub ((hvd t ht).const_mul _)).sub ((h.position t ht).const_mul _)
@@ -363,28 +374,19 @@ private theorem tendsto_of_roots_neg
     simp only [hy, hy', hHA]
     linear_combination (-(H' t - S.damping * A t - S.freq ^ 2 * v t)) * e3 - A t * e2
       - v t * e1 - x t * e0
-  have hy0 := (tendsto_zero_of_forced_second_order r1 (u := fun t => (y t : ℂ))
-    (u' := fun t => (y' t : ℂ)) (f := fun _ => 0) (fun t ht => (hyd t ht).ofReal_comp)
-    (fun t ht => (hy'd t ht).ofReal_comp.congr_deriv (by push_cast; ring))
+  have hy0 := (tendsto_zero_of_forced_second_order_real r1 (f := fun _ => 0) hyd hy'd
     tendsto_const_nhds).1
-  have hxv := tendsto_zero_of_forced_second_order r2 (u := fun t => (x t : ℂ))
-    (u' := fun t => (v t : ℂ)) (f := fun t => (y t : ℂ))
-    (fun t ht => (h.position t ht).ofReal_comp)
-    (fun t ht => (hvd t ht).ofReal_comp.congr_deriv (by
-      simp only [hy]
-      push_cast
-      ring)) hy0
-  have hback : ∀ {f : ℝ → ℝ}, Tendsto (fun t => (f t : ℂ)) atTop (𝓝 0) →
-      Tendsto f atTop (𝓝 0) := fun hf => by
-    have := (continuous_re.tendsto 0).comp hf
-    simpa [Function.comp_def] using this
-  refine ⟨?_, hback hxv.1, hback hxv.2⟩
+  have hxv := tendsto_zero_of_forced_second_order_real r2 (f := y) h.position
+    (fun t ht => (hvd t ht).congr_deriv (by simp only [hy, hA]; ring)) hy0
+  refine ⟨?_, hxv⟩
   have hdec : (I * δ - S.loss / 2 : ℂ).re < 0 := by
     simp only [sub_re, mul_re, I_re, zero_mul, I_im, ofReal_im, mul_zero, sub_self,
       div_ofNat_re, ofReal_re, zero_sub]
     linarith [S.loss_pos]
   refine tendsto_zero_of_forced hdec h.field ?_
-  have := hxv.1.const_mul (I * S.pull * α₀)
+  have hx : Tendsto (fun t => (x t : ℂ)) atTop (𝓝 0) :=
+    (continuous_ofReal.tendsto' _ _ ofReal_zero).comp hxv.1
+  have := hx.const_mul (I * S.pull * α₀)
   rwa [mul_zero] at this
 
 /-- **Stability of the stationary state means that all roots have negative real parts.** -/

@@ -1,9 +1,9 @@
 module
 
+public import Mathlib.Analysis.Calculus.FDeriv.Extend
+public import Mathlib.Analysis.Calculus.MeanValue
+public import Mathlib.Analysis.Calculus.SmoothSeries
 public import Mathlib.Analysis.Normed.Group.FunctionSeries
-public import Mathlib.MeasureTheory.Integral.DominatedConvergence
-public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-public import Mathlib.Topology.Order.ProjIcc
 public import PhysicsMath.Mathematics.ScalarLinearODE
 
 /-!
@@ -21,7 +21,7 @@ Pure analysis; no physical assumption is used.
 
 @[expose] public section
 
-open Set Filter Real MeasureTheory intervalIntegral
+open Set Filter Real
 open scoped Topology
 
 namespace PhysicsMath.Mathematics
@@ -218,6 +218,26 @@ private theorem abs_birthDeathRHS_le {A C : ℝ} {q M : ℕ → ℝ}
     rw [Nat.cast_succ]
     linarith
 
+/-- A function on `[0, T]` that has the derivative `g` inside, with `g` continuous up to the
+endpoint, has the right derivative `g t` at every `t ∈ [0, T)`. -/
+private theorem hasDerivWithinAt_Ici_of_interior {f g : ℝ → ℝ} {T t : ℝ}
+    (hf : ContinuousOn f (Icc 0 T)) (hg : ContinuousOn g (Icc 0 T))
+    (hd : ∀ s ∈ Ioo 0 T, HasDerivAt f (g s) s) (ht : t ∈ Ico 0 T) :
+    HasDerivWithinAt f (g t) (Ici t) t := by
+  rcases ht.1.eq_or_lt with rfl | h0
+  swap
+  · exact (hd t ⟨h0, ht.2⟩).hasDerivWithinAt
+  have h0 : (0 : ℝ) ∈ Icc 0 T := ⟨le_rfl, ht.2.le⟩
+  have hI : Ioo 0 T ∈ 𝓝[>] (0 : ℝ) := Ioo_mem_nhdsGT ht.2
+  refine hasDerivWithinAt_Ici_of_tendsto_deriv
+    (fun s hs => (hd s hs).differentiableAt.differentiableWithinAt)
+    ((hf 0 h0).mono Ioo_subset_Icc_self) hI ?_
+  have hlim : Tendsto g (𝓝[>] 0) (𝓝 (g 0)) :=
+    (hg 0 h0).mono_of_mem_nhdsWithin (mem_of_superset hI Ioo_subset_Icc_self)
+  refine hlim.congr' ?_
+  filter_upwards [hI] with s hs
+  exact (hd s hs).deriv.symm
+
 /-- **The total probability is conserved and the mean number obeys a linear equation**,
 `m' = A (m + S) - C m`. -/
 theorem IsBirthDeathMotion.mean {A C : ℝ} {p : ℝ → ℕ → ℝ}
@@ -228,103 +248,59 @@ theorem IsBirthDeathMotion.mean {A C : ℝ} {p : ℝ → ℕ → ℝ}
         (Ici 0) t := by
   set S : ℝ → ℝ := fun t => ∑' n, p t n with hS
   set m : ℝ → ℝ := fun t => ∑' n : ℕ, (n : ℝ) * p t n with hm
-  have hpc : ∀ (T : ℝ) (n : ℕ), ContinuousOn (fun t => p t n) (Icc 0 T) := fun T n t ht =>
-    (h.deriv n t ht.1).continuousWithinAt.mono Icc_subset_Ici_self
-  have hrc : ∀ (T : ℝ) (n : ℕ), ContinuousOn (fun t => birthDeathRHS A C (p t) n) (Icc 0 T) := by
-    intro T n
-    have := hpc T
-    cases n with
-    | zero => exact ((this 1).const_mul _).sub ((this 0).const_mul _)
-    | succ n =>
-      exact (((this (n + 2)).const_mul _).add ((this n).const_mul _)).sub
-        ((this (n + 1)).const_mul _)
-  -- the integrals of the sums
-  have key : ∀ T : ℝ, 0 ≤ T → ContinuousOn m (Icc 0 T) ∧ ∀ t ∈ Icc (0 : ℝ) T,
-      S t = S 0 ∧ m t = m 0 + ∫ s in (0 : ℝ)..t, (A * (m s + S s) - C * m s) := by
+  -- both sums may be differentiated term by term
+  have key : ∀ T : ℝ, 0 < T → ContinuousOn S (Icc 0 T) ∧ ContinuousOn m (Icc 0 T)
+      ∧ ∀ t ∈ Ioo 0 T, HasDerivAt S 0 t ∧ HasDerivAt m (A * (m t + S t) - C * m t) t := by
     intro T hT
     obtain ⟨M, hM, hb⟩ := h.tail T
-    have hmom : ∀ t ∈ Icc (0 : ℝ) T, Summable (fun n => p t n)
-        ∧ Summable (fun n : ℕ => (n : ℝ) * p t n) := fun t ht => by
-      have mm := moments_le (hb t ht)
-      refine ⟨Summable.of_norm_bounded hM fun n => (mm n).1,
-        Summable.of_norm_bounded hM fun n => ?_⟩
-      rw [norm_mul, Real.norm_natCast]
-      exact (mm n).2.1
-    have hmc : ContinuousOn m (Icc 0 T) := by
-      refine continuousOn_tsum (fun n => (hpc T n).const_mul _) hM fun n t ht => ?_
-      rw [norm_mul, Real.norm_natCast]
-      exact (moments_le (hb t ht) n).2.1
-    refine ⟨hmc, fun t ht => ?_⟩
-    have hsub : uIcc 0 t ⊆ Icc 0 T := by
-      rw [uIcc_of_le ht.1]
-      exact Icc_subset_Icc_right ht.2
-    have hFTC : ∀ n, ∫ s in (0 : ℝ)..t, birthDeathRHS A C (p s) n = p t n - p 0 n := fun n => by
-      refine integral_eq_sub_of_hasDerivAt_of_le ht.1
-        ((hpc T n).mono (Icc_subset_Icc_right ht.2)) (fun s hs => ?_)
-        ((hrc T n).mono hsub).intervalIntegrable
-      exact (h.deriv n s hs.1.le).hasDerivAt (Ici_mem_nhds hs.1)
-    have swap : ∀ (w : ℕ → ℝ) (g : ℝ → ℝ), (∀ n, 0 ≤ w n) →
+    have series : ∀ w : ℕ → ℝ, (∀ n, 0 ≤ w n) →
+        (∀ s ∈ Icc (0 : ℝ) T, ∀ n, w n * |p s n| ≤ M n) →
         (∀ s ∈ Icc (0 : ℝ) T, ∀ n, w n * |birthDeathRHS A C (p s) n| ≤ rhsBound A C M n) →
-        (∀ s ∈ Icc (0 : ℝ) T, HasSum (fun n => w n * birthDeathRHS A C (p s) n) (g s)) →
-        HasSum (fun n => w n * (p t n - p 0 n)) (∫ s in (0 : ℝ)..t, g s) := by
-      intro w g hw hbound hsum
-      have hmem : ∀ s ∈ uIoc 0 t, s ∈ Icc 0 T := fun s hs => hsub (uIoc_subset_uIcc hs)
-      have := hasSum_integral_of_dominated_convergence (a := 0) (b := t) (μ := volume)
-        (F := fun n s => w n * birthDeathRHS A C (p s) n) (f := g)
-        (fun n _ => rhsBound A C M n)
-        (fun n => ((((hrc T n).mono hsub).const_smul (w n)).mono
-          uIoc_subset_uIcc).aestronglyMeasurable measurableSet_uIoc)
-        (fun n => Eventually.of_forall fun s hs => by
-          rw [norm_mul, Real.norm_of_nonneg (hw n)]
-          exact hbound s (hmem s hs) n)
-        (Eventually.of_forall fun _ _ => summable_rhsBound hM)
-        intervalIntegrable_const
-        (Eventually.of_forall fun s hs => hsum s (hmem s hs))
-      simpa only [intervalIntegral.integral_const_mul, hFTC] using this
-    have h0T : (0 : ℝ) ∈ Icc 0 T := ⟨le_rfl, hT⟩
-    constructor
-    · have h1 := swap (fun _ => 1) (fun _ => 0) (fun _ => zero_le_one)
-        (fun s hs n => by rw [one_mul]; exact (abs_birthDeathRHS_le (hb s hs) n).1)
-        (fun s hs => by simpa only [one_mul] using (hasSum_birthDeathRHS hM (hb s hs)).1)
-      simp only [one_mul, intervalIntegral.integral_zero] at h1
-      exact sub_eq_zero.1 ((((hmom t ht).1.hasSum.sub (hmom 0 h0T).1.hasSum)).unique h1)
-    · have h1 := swap (fun n => (n : ℝ)) (fun s => A * (m s + S s) - C * m s)
-        (fun n => Nat.cast_nonneg n) (fun s hs n => (abs_birthDeathRHS_le (hb s hs) n).2)
-        (fun s hs => (hasSum_birthDeathRHS hM (hb s hs)).2)
-      simp only [mul_sub] at h1
-      have := ((hmom t ht).2.hasSum.sub (hmom 0 h0T).2.hasSum).unique h1
-      rw [← this]
-      simp only [hm]
-      ring
-  have hcons : ∀ t ∈ Ici (0 : ℝ), S t = S 0 := fun t ht => ((key t ht).2 t ⟨ht, le_rfl⟩).1
+        ContinuousOn (fun t => ∑' n, w n * p t n) (Icc 0 T) ∧ ∀ t ∈ Ioo 0 T,
+          HasDerivAt (fun t => ∑' n, w n * p t n)
+            (∑' n, w n * birthDeathRHS A C (p t) n) t := by
+      intro w hw h1 h2
+      have hnorm : ∀ (x : ℝ) (n : ℕ), ‖w n * x‖ = w n * |x| := fun x n => by
+        rw [norm_mul, Real.norm_of_nonneg (hw n), Real.norm_eq_abs]
+      refine ⟨continuousOn_tsum (fun n => ?_) hM fun n s hs => (hnorm _ n).trans_le (h1 s hs n),
+        fun t ht => ?_⟩
+      · have hc : ContinuousOn (fun s => p s n) (Icc 0 T) := fun s hs =>
+          (h.deriv n s hs.1).continuousWithinAt.mono Icc_subset_Ici_self
+        exact continuousOn_const.mul hc
+      refine hasDerivAt_tsum_of_isPreconnected (summable_rhsBound hM) isOpen_Ioo
+        isPreconnected_Ioo (fun n s hs => ?_)
+        (fun n s hs => (hnorm _ n).trans_le (h2 s (Ioo_subset_Icc_self hs) n)) ht ?_ ht
+      · exact ((h.deriv n s hs.1.le).hasDerivAt (Ici_mem_nhds hs.1)).const_mul _
+      exact Summable.of_norm_bounded hM fun n =>
+        (hnorm _ n).trans_le (h1 t (Ioo_subset_Icc_self ht) n)
+    obtain ⟨hSc, hSd⟩ := series (fun _ => 1) (fun _ => zero_le_one)
+      (fun s hs n => by rw [one_mul]; exact (moments_le (hb s hs) n).1)
+      (fun s hs n => by rw [one_mul]; exact (abs_birthDeathRHS_le (hb s hs) n).1)
+    obtain ⟨hmc, hmd⟩ := series (fun n => (n : ℝ)) (fun n => Nat.cast_nonneg n)
+      (fun s hs n => (moments_le (hb s hs) n).2.1)
+      (fun s hs n => (abs_birthDeathRHS_le (hb s hs) n).2)
+    simp only [one_mul] at hSc hSd
+    refine ⟨hSc, hmc, fun t ht => ?_⟩
+    have hsum := hasSum_birthDeathRHS (A := A) (C := C) hM (hb t (Ioo_subset_Icc_self ht))
+    exact ⟨(hSd t ht).congr_deriv hsum.1.tsum_eq, (hmd t ht).congr_deriv hsum.2.tsum_eq⟩
+  have hcons : ∀ t, 0 ≤ t → S t = S 0 := fun t ht => by
+    have hT : 0 < t + 1 := by linarith
+    obtain ⟨hSc, -, hd⟩ := key (t + 1) hT
+    exact constant_of_has_deriv_right_zero hSc (fun s hs => hasDerivWithinAt_Ici_of_interior hSc
+      continuousOn_const (fun u hu => (hd u hu).1) hs) t ⟨ht, by linarith⟩
   refine ⟨hcons, fun t ht => ?_⟩
   rw [mem_Ici] at ht
-  have hT : (0 : ℝ) ≤ t + 1 := by linarith
-  obtain ⟨hmc, hk⟩ := key (t + 1) hT
-  set g : ℝ → ℝ := fun s => A * (m s + S 0) - C * m s with hg
-  have hgc : ContinuousOn g (Icc 0 (t + 1)) :=
-    ((hmc.add continuousOn_const).const_mul A).sub (hmc.const_mul C)
-  set G : ℝ → ℝ := IccExtend hT ((Icc 0 (t + 1)).domRestrict g) with hG
-  have hGc : Continuous G := hgc.domRestrict.Icc_extend'
-  have hGe : ∀ s ∈ Icc (0 : ℝ) (t + 1), G s = g s := fun s hs => IccExtend_of_mem _ _ hs
-  have htm : t ∈ Icc (0 : ℝ) (t + 1) := ⟨ht, by linarith⟩
-  have hrep : ∀ s ∈ Icc (0 : ℝ) (t + 1), m s = m 0 + ∫ u in (0 : ℝ)..s, G u := by
-    intro s hs
-    rw [(hk s hs).2]
-    congr 1
-    refine integral_congr fun u hu => ?_
-    rw [uIcc_of_le hs.1] at hu
-    have hu' : u ∈ Icc (0 : ℝ) (t + 1) := ⟨hu.1, hu.2.trans hs.2⟩
-    rw [hGe u hu', hg]
-    simp only
-    rw [hcons u hu'.1]
-  have hd : HasDerivAt (fun s => m 0 + ∫ u in (0 : ℝ)..s, G u) (G t) t :=
-    (hGc.integral_hasStrictDerivAt 0 t).hasDerivAt.const_add _
-  rw [hGe t htm] at hd
-  refine hd.hasDerivWithinAt.congr_of_eventuallyEq ?_ (hrep t htm)
-  filter_upwards [self_mem_nhdsWithin,
-    mem_nhdsWithin_of_mem_nhds (Iio_mem_nhds (lt_add_one t))] with s hs hs'
-  exact hrep s ⟨hs, le_of_lt hs'⟩
+  have hT : 0 < t + 1 := by linarith
+  obtain ⟨hSc, hmc, hd⟩ := key (t + 1) hT
+  change HasDerivWithinAt m (A * (m t + S 0) - C * m t) (Ici 0) t
+  rw [← hcons t ht]
+  have hmt := hasDerivWithinAt_Ici_of_interior (t := t) hmc
+    ((continuousOn_const.mul (hmc.add hSc)).sub (continuousOn_const.mul hmc))
+    (fun u hu => (hd u hu).2)
+    ⟨ht, by linarith⟩
+  rcases ht.eq_or_lt with rfl | ht0
+  · exact hmt
+  exact (hd t ⟨ht0, by linarith⟩).2.hasDerivWithinAt
 
 /-- **From every initial distribution the mean number converges** to the stationary one,
 `A/(C - A)`, if the losses win. -/

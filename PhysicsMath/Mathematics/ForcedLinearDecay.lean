@@ -14,6 +14,7 @@ physical assumption is used.
 
 ## Main results
 - `tendsto_zero_of_forced`, `tendsto_zero_of_forced_second_order`
+- `tendsto_zero_of_forced_second_order_real`
 -/
 
 @[expose] public section
@@ -112,5 +113,22 @@ theorem tendsto_zero_of_forced_second_order {p q : ℝ}
   have := hw.add (hu.const_mul r)
   rw [mul_zero, add_zero] at this
   exact this.congr fun t => by ring
+
+/-- `tendsto_zero_of_forced_second_order` for real solutions. -/
+theorem tendsto_zero_of_forced_second_order_real {p q : ℝ}
+    (hroots : ∀ z : ℂ, z ^ 2 + p * z + q = 0 → z.re < 0) {u u' f : ℝ → ℝ}
+    (h1 : ∀ t ∈ Ici (0 : ℝ), HasDerivWithinAt u (u' t) (Ici 0) t)
+    (h2 : ∀ t ∈ Ici (0 : ℝ), HasDerivWithinAt u' (f t - p * u' t - q * u t) (Ici 0) t)
+    (hf : Tendsto f atTop (𝓝 0)) : Tendsto u atTop (𝓝 0) ∧ Tendsto u' atTop (𝓝 0) := by
+  have hf' : Tendsto (fun t => (f t : ℂ)) atTop (𝓝 0) :=
+    (Complex.continuous_ofReal.tendsto' _ _ Complex.ofReal_zero).comp hf
+  have h := tendsto_zero_of_forced_second_order hroots (u := fun t => (u t : ℂ))
+    (u' := fun t => (u' t : ℂ)) (f := fun t => (f t : ℂ)) (fun t ht => (h1 t ht).ofReal_comp)
+    (fun t ht => (h2 t ht).ofReal_comp.congr_deriv (by push_cast; ring)) hf'
+  have back : ∀ {g : ℝ → ℝ}, Tendsto (fun t => (g t : ℂ)) atTop (𝓝 0) →
+      Tendsto g atTop (𝓝 0) := fun hg =>
+    ((Complex.continuous_re.tendsto' _ _ Complex.zero_re).comp hg).congr fun _ =>
+      Complex.ofReal_re _
+  exact ⟨back h.1, back h.2⟩
 
 end PhysicsMath.Mathematics

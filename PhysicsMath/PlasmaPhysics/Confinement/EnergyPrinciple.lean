@@ -243,27 +243,21 @@ theorem integral_dotProduct_mhdForce (hp : ContDiff ℝ 2 p) (hB : ContDiff ℝ 
   have int : ∀ f : (Fin 3 → ℝ) → ℝ, Continuous f → (∀ x, x ∉ tsupport η → f x = 0) →
       Integrable f := fun f hf h0 =>
     hf.integrable_of_hasCompactSupport (HasCompactSupport.intro hηs h0)
-  have hdot : ∀ {a b : (Fin 3 → ℝ) → Fin 3 → ℝ}, Continuous a → Continuous b →
-      Continuous fun x => a x ⬝ᵥ b x := fun ha hb =>
-    (ContDiff.dotProduct_three (n := 0) (contDiff_zero.2 ha) (contDiff_zero.2 hb)).continuous
-  have hcr : ∀ {a b : (Fin 3 → ℝ) → Fin 3 → ℝ}, Continuous a → Continuous b →
-      Continuous fun x => a x ⨯₃ b x := fun ha hb =>
-    (ContDiff.crossProduct (n := 0) (contDiff_zero.2 ha) (contDiff_zero.2 hb)).continuous
   have hcQ : Continuous (vecCurl Q) := (contDiff_vecCurl (n := 0) hQ1).continuous
   have i1 : Integrable fun x => η x ⬝ᵥ (vecCurl Q x ⨯₃ B x) :=
-    int _ (hdot hη.continuous (hcr hcQ hB.continuous)) fun x hx => by
+    int _ (hη.continuous.dotProduct (hcQ.crossProduct hB.continuous)) fun x hx => by
       rw [image_eq_zero_of_notMem_tsupport hx, zero_dotProduct]
   have i2 : Integrable fun x => η x ⬝ᵥ (vecCurl B x ⨯₃ Q x) :=
-    int _ (hdot hη.continuous (hcr hj.continuous hQ1.continuous)) fun x hx => by
+    int _ (hη.continuous.dotProduct (hj.continuous.crossProduct hQ1.continuous)) fun x hx => by
       rw [image_eq_zero_of_notMem_tsupport hx, zero_dotProduct]
   have i3 : Integrable fun x => η x ⬝ᵥ vecGrad P x :=
-    int _ (hdot hη.continuous (contDiff_vecGrad (n := 0) hP1).continuous) fun x hx => by
+    int _ (hη.continuous.dotProduct (contDiff_vecGrad (n := 0) hP1).continuous) fun x hx => by
       rw [image_eq_zero_of_notMem_tsupport hx, zero_dotProduct]
   have i4 : Integrable fun x => Q x ⬝ᵥ perturbedField B η x :=
-    int _ (hdot hQ1.continuous hQη.continuous) fun x hx => by
+    int _ (hQ1.continuous.dotProduct hQη.continuous) fun x hx => by
       rw [perturbedField_eq_zero_of_notMem_tsupport hx, dotProduct_zero]
   have i5 : Integrable fun x => Q x ⬝ᵥ (vecCurl B x ⨯₃ η x) :=
-    int _ (hdot hQ1.continuous (hcr hj.continuous hη.continuous)) fun x hx => by
+    int _ (hQ1.continuous.dotProduct (hj.continuous.crossProduct hη.continuous)) fun x hx => by
       rw [image_eq_zero_of_notMem_tsupport hx, map_zero, dotProduct_zero]
   have i6 : Integrable fun x => vecDiv η x * P x :=
     int _ ((contDiff_vecDiv (n := 0) hη).continuous.mul hP1.continuous) fun x hx => by
@@ -272,22 +266,9 @@ theorem integral_dotProduct_mhdForce (hp : ContDiff ℝ 2 p) (hB : ContDiff ℝ 
   have t1 : ∫ x, η x ⬝ᵥ (vecCurl Q x ⨯₃ B x) = -∫ x, Q x ⬝ᵥ perturbedField B η x := by
     have e : ∀ x, η x ⬝ᵥ (vecCurl Q x ⨯₃ B x) = (B x ⨯₃ η x) ⬝ᵥ vecCurl Q x := fun x => by
       rw [triple_product_permutation, dotProduct_comm]
-    have hn : (fun y => B y ⨯₃ η y) = (-1 : ℝ) • fun y => η y ⨯₃ B y := by
-      funext y
-      rw [Pi.smul_apply, neg_one_smul, cross_anticomm]
-    have hc : ∀ x, vecCurl (fun y => B y ⨯₃ η y) x = -perturbedField B η x := by
-      intro x
-      have h : ∀ i j : Fin 3, partialDeriv i (fun y => (B y ⨯₃ η y) j) x
-          = -partialDeriv i (fun y => (η y ⨯₃ B y) j) x := by
-        intro i j
-        rw [← partialDeriv_neg]
-        congr 1
-        funext y
-        rw [← cross_anticomm, Pi.neg_apply]
-      funext i
-      fin_cases i <;>
-        simp only [perturbedField, vecCurl, h, Fin.reduceFinMk, Matrix.cons_val, Pi.neg_apply] <;>
-        ring
+    have hc : ∀ x, vecCurl (fun y => B y ⨯₃ η y) x = -perturbedField B η x := fun x => by
+      rw [perturbedField, ← vecCurl_neg]
+      exact congrArg (vecCurl · x) (funext fun y => (cross_anticomm (η y) (B y)).symm)
     simp only [e]
     rw [← integral_dotProduct_vecCurl hQ1 hbη hbηs]
     simp only [hc, dotProduct_neg, integral_neg]
