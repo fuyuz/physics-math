@@ -266,11 +266,10 @@ theorem pos_of_derivative_eq_zero (h : IsBandPolynomial n c b p) (hb : 0 < b) {x
   rw [(mul_eq_zero.1 h1.symm).resolve_left hx0] at h2
   simp at h2
 
-/-- **The critical points.** A polynomial of the class has the degree `m + 1`, where `m` is the
-number of its critical points. These are positive, different from each other, and `p` takes values
-`≤ -2` and `≥ 2` in turn at them, and at a later point. -/
-theorem exists_critical (h : IsBandPolynomial n c b p) (hb : 0 < b) :
-    ∃ (m : ℕ) (ξ : Fin m → ℝ) (a t : ℝ), HasCriticalPoints p ξ a t := by
+/-- The zeros of `p'` are simple, and there are `natDegree p - 1` of them. -/
+theorem exists_derivative_eq (h : IsBandPolynomial n c b p) (hb : 0 < b) :
+    ∃ (m : ℕ) (ξ : Fin m → ℝ), p.natDegree = m + 1 ∧ StrictMono ξ
+      ∧ p.derivative = C p.derivative.leadingCoeff * ∏ i, (X - C (ξ i)) := by
   obtain ⟨m, hm⟩ := Nat.exists_eq_succ_of_ne_zero (h.natDegree_ne_zero hb)
   have hs : p.derivative.Splits := by simpa using h.splits_sub.derivative
   have hp0 : p.derivative ≠ 0 := fun h0 => by
@@ -294,16 +293,22 @@ theorem exists_critical (h : IsBandPolynomial n c b p) (hb : 0 < b) :
       (p.derivative.roots.toFinset.orderEmbOfFin hcard).strictMono, ?_⟩
     rw [← coe_inj, coe_image, coe_univ, Set.image_univ]
     exact range_orderEmbOfFin _ hcard
-  have hprod : p.derivative = C p.derivative.leadingCoeff * ∏ i, (X - C (ξ i)) := by
-    conv_lhs => rw [hs.eq_prod_roots]
-    congr 1
-    rw [← prod_image (f := fun x => X - C x) fun i _ j _ hij => hmono.injective hij, himage,
-      Finset.prod, Multiset.toFinset_val, hnodup.dedup]
+  refine ⟨m, ξ, hm, hmono, ?_⟩
+  conv_lhs => rw [hs.eq_prod_roots]
+  congr 1
+  rw [← prod_image (f := fun x => X - C x) fun i _ j _ hij => hmono.injective hij, himage,
+    Finset.prod, Multiset.toFinset_val, hnodup.dedup]
+
+/-- **The critical points.** A polynomial of the class has the degree `m + 1`, where `m` is the
+number of its critical points. These are positive, different from each other, and `p` takes values
+`≤ -2` and `≥ 2` in turn at them, and at a later point. -/
+theorem exists_critical (h : IsBandPolynomial n c b p) (hb : 0 < b) :
+    ∃ (m : ℕ) (ξ : Fin m → ℝ) (a t : ℝ), HasCriticalPoints p ξ a t := by
+  obtain ⟨m, ξ, hm, hmono, hprod⟩ := h.exists_derivative_eq hb
   have hroot : ∀ i, p.derivative.eval (ξ i) = 0 := fun i => by
     rw [hprod, eval_mul, eval_prod, prod_eq_zero (mem_univ i) (by simp), mul_zero]
   have hpos : ∀ i, 0 < ξ i := fun i => h.pos_of_derivative_eq_zero hb (hroot i)
   set a := p.derivative.leadingCoeff with ha
-  have ha0 : a ≠ 0 := leadingCoeff_ne_zero.2 hp0
   have hsign : 0 < (-1) ^ (m + 1) * a := by
     have h1 := h.eval_derivative_zero
     rw [hprod, eval_mul, eval_C, eval_prod] at h1
@@ -313,6 +318,7 @@ theorem exists_critical (h : IsBandPolynomial n c b p) (hb : 0 < b) :
     refine pos_of_mul_pos_left ?_ h2.le
     rw [pow_succ]
     linear_combination hb + h1
+  have ha0 : a ≠ 0 := right_ne_zero_of_mul hsign.ne'
   have htwo : ∀ i : Fin m, 2 ≤ (-1) ^ ((i : ℕ) + 1) * p.eval (ξ i) := fun i => by
     obtain ⟨h1, h2⟩ := h.two_le_abs_eval hb (hroot i)
     rw [eval_derivative_derivative hprod] at h2

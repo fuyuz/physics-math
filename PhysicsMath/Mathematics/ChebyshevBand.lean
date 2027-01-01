@@ -24,6 +24,7 @@ Pure mathematics; no physical assumption is used.
 - `eq_C_mul_T_of_ode`: the polynomial solutions of Chebyshev's differential equation
 - `IsBandPolynomial.exists_sq_sub_eq`: `p² - 4 = p'² (z - e₀) (z - e₁) / k²`
 - `IsBandPolynomial.aeval_eq_chebyshev`: **the polynomial without gaps**
+- `IsBandPolynomial.exists_zero_eq`: the zeros of `p - p 0`
 - `IsBandPolynomial.le_re_of_closed`: **its complex zeros have `Re z ≥ 2k sin² (π/k) coth (A/2k)`**
 -/
 
@@ -324,16 +325,15 @@ theorem sin_pi_div_sq_le {k : ℕ} (hk : 0 < k) {l : ℤ} (hl : ¬ (k : ℤ) ∣
     exact Real.sin_le_sin_of_le_of_le_pi_div_two (by linarith [div_pos hπ hk']) (by linarith)
       (by linarith)
 
-/-- **The complex zeros of `p - p 0` for a polynomial without gaps**:
-`z = k (1 - cos φ) coth a ± i k sin φ` with `φ = 2πl/k`. So there are some only for `k ≥ 3`, and the
-smallest real part belongs to `l = 1`. -/
-theorem IsBandPolynomial.le_re_of_closed {A : ℝ} (hA : 0 < A)
+/-- **The zeros of `p - p 0`** for a band polynomial without gaps: they are
+`k (1 - cos φ) coth a - i k sin φ` with `φ = 2πl/k` and `a = A/2k`. -/
+theorem IsBandPolynomial.exists_zero_eq {A : ℝ} (hA : 0 < A)
     (h : IsBandPolynomial n (2 * Real.cosh (A / 2)) (2 * Real.sinh (A / 2)) p)
     (hclosed : ∀ x, p.derivative.eval x = 0 → |p.eval x| = 2) {z : ℂ}
-    (hz : aeval z p = ((2 * Real.cosh (A / 2) : ℝ) : ℂ)) (him : z.im ≠ 0) :
-    3 ≤ p.natDegree ∧ |z.im| ≤ p.natDegree
-      ∧ 2 * p.natDegree * Real.sin (Real.pi / p.natDegree) ^ 2
-        / Real.tanh (A / (2 * p.natDegree)) ≤ z.re := by
+    (hz : aeval z p = ((2 * Real.cosh (A / 2) : ℝ) : ℂ)) :
+    ∃ l : ℤ, z.re = p.natDegree * (1 - Real.cos (2 * Real.pi * l / p.natDegree))
+        * (Real.cosh (A / (2 * p.natDegree)) / Real.sinh (A / (2 * p.natDegree)))
+      ∧ z.im = -(p.natDegree * Real.sin (2 * Real.pi * l / p.natDegree)) := by
   have hb : 0 < 2 * Real.sinh (A / 2) := mul_pos two_pos (Real.sinh_pos_iff.2 (by linarith))
   have hk0 := Nat.pos_of_ne_zero (h.natDegree_ne_zero hb)
   have hval := h.aeval_eq_chebyshev hA hclosed rfl z
@@ -366,6 +366,7 @@ theorem IsBandPolynomial.le_re_of_closed {A : ℝ} (hA : 0 < A)
       push_cast at hl ⊢
       field_simp
       linear_combination hl
+  refine ⟨l, ?_⟩
   set φ := 2 * Real.pi * l / k with hφ
   rw [hl, Complex.cos_sub, Complex.cos_mul_I, Complex.sin_mul_I, ← Complex.ofReal_cos,
     ← Complex.ofReal_sin, ← Complex.ofReal_cosh, ← Complex.ofReal_sinh] at hθ
@@ -374,12 +375,30 @@ theorem IsBandPolynomial.le_re_of_closed {A : ℝ} (hA : 0 < A)
   simp only [Complex.add_re, Complex.add_im, Complex.sub_re, Complex.sub_im, Complex.mul_re,
     Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im, Complex.I_re, Complex.I_im, mul_zero,
     zero_mul, sub_zero, add_zero, zero_add, mul_one, zero_sub] at hre him'
-  have e1 : z.re = k * (1 - Real.cos φ) * (Real.cosh a / Real.sinh a) := by
-    field_simp at hre ⊢
+  constructor
+  · field_simp at hre ⊢
     linear_combination hre
-  have e2 : z.im = -(k * Real.sin φ) := by
-    field_simp at him'
+  · field_simp at him'
     linear_combination him'
+
+/-- **The complex zeros of `p - p 0` for a polynomial without gaps**:
+`z = k (1 - cos φ) coth a ± i k sin φ` with `φ = 2πl/k`. So there are some only for `k ≥ 3`, and the
+smallest real part belongs to `l = 1`. -/
+theorem IsBandPolynomial.le_re_of_closed {A : ℝ} (hA : 0 < A)
+    (h : IsBandPolynomial n (2 * Real.cosh (A / 2)) (2 * Real.sinh (A / 2)) p)
+    (hclosed : ∀ x, p.derivative.eval x = 0 → |p.eval x| = 2) {z : ℂ}
+    (hz : aeval z p = ((2 * Real.cosh (A / 2) : ℝ) : ℂ)) (him : z.im ≠ 0) :
+    3 ≤ p.natDegree ∧ |z.im| ≤ p.natDegree
+      ∧ 2 * p.natDegree * Real.sin (Real.pi / p.natDegree) ^ 2
+        / Real.tanh (A / (2 * p.natDegree)) ≤ z.re := by
+  have hb : 0 < 2 * Real.sinh (A / 2) := mul_pos two_pos (Real.sinh_pos_iff.2 (by linarith))
+  have hk0 := Nat.pos_of_ne_zero (h.natDegree_ne_zero hb)
+  obtain ⟨l, e1, e2⟩ := h.exists_zero_eq hA hclosed hz
+  set k := p.natDegree
+  have hk : (0 : ℝ) < k := Nat.cast_pos.2 hk0
+  set a := A / (2 * k) with ha
+  have hs : 0 < Real.sinh a := Real.sinh_pos_iff.2 (by positivity)
+  set φ := 2 * Real.pi * l / k with hφ
   have hdvd : ¬ (k : ℤ) ∣ 2 * l := fun ⟨t, ht⟩ => him (by
     have h2 : φ = t * Real.pi := by
       have h3 : (2 * l : ℝ) = k * t := by exact_mod_cast ht
