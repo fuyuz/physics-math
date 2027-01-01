@@ -151,16 +151,18 @@ theorem diracAtomEnergy_mul (M ζ : ℝ) (n J : ℕ) :
 /-- **The nonrelativistic limit**: with `ħ` and `c` restored, the mass is `M c²` and
 `ζ = κ/(ħ c)`, and `E(n, J) - M c²` tends to the level `E_n` of Schrödinger's atom
 (`HydrogenAtom.energyLevel`) for `c → ∞`. -/
-theorem tendsto_diracAtomEnergy_nonrelativistic (o : HydrogenAtom) (hκ : 0 < o.coupling)
-    (hJ : 1 ≤ J) (hJn : J ≤ n) :
+theorem tendsto_diracAtomEnergy_nonrelativistic (o : HydrogenAtom) (hJ : 1 ≤ J) (hJn : J ≤ n) :
     Tendsto (fun c => diracAtomEnergy (o.mass * c ^ 2) (o.coupling / (o.hbar * c)) n J
       - o.mass * c ^ 2) atTop (𝓝 (o.energyLevel n)) := by
+  rcases eq_or_ne o.coupling 0 with hκ | hκ
+  · simp [hκ, diracAtomEnergy, sommerfeldEnergy, HydrogenAtom.energyLevel,
+      HydrogenAtom.groundStateEnergy]
   have hħ := o.hbar_pos.ne'
   have hζ : Tendsto (fun c => o.coupling / (o.hbar * c)) atTop (𝓝[≠] 0) := by
     refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
     · exact tendsto_const_nhds.div_atTop (tendsto_id.const_mul_atTop o.hbar_pos)
     filter_upwards [eventually_gt_atTop (0 : ℝ)] with c hc
-    exact div_ne_zero hκ.ne' (mul_ne_zero hħ hc.ne')
+    exact div_ne_zero hκ (mul_ne_zero hħ hc.ne')
   have h := ((tendsto_diracAtomEnergy_bohr 1 hJ hJn).comp hζ).const_mul
     (o.mass * o.coupling ^ 2 / o.hbar ^ 2)
   have hE : o.mass * o.coupling ^ 2 / o.hbar ^ 2 * -(1 / (2 * (n : ℝ) ^ 2))
@@ -170,7 +172,6 @@ theorem tendsto_diracAtomEnergy_nonrelativistic (o : HydrogenAtom) (hκ : 0 < o.
   rw [hE] at h
   refine h.congr' ?_
   filter_upwards [eventually_gt_atTop (0 : ℝ)] with c hc
-  have hκ' := hκ.ne'
   have hc' := hc.ne'
   rw [Function.comp_apply, diracAtomEnergy_mul (o.mass * c ^ 2)]
   field_simp
