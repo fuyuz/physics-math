@@ -56,6 +56,12 @@ theorem matVec_smul (c : ℝ) (M : Matrix (Fin n) (Fin n) ℝ) (v : Fin n → V)
   funext i
   simp [matVec, Finset.smul_sum, smul_smul]
 
+theorem matVec_diagonal (d : Fin n → ℝ) (v : Fin n → V) :
+    matVec (diagonal d) v = fun i => d i • v i := by
+  funext i
+  rw [matVec, Finset.sum_eq_single i (fun j _ hj => by rw [diagonal_apply_ne' _ hj, zero_smul])
+    fun h => absurd (Finset.mem_univ i) h, diagonal_apply_eq]
+
 /-- The divergence `∑ᵢ ∂ᵢDᵢ`. -/
 noncomputable def fieldDiv (D : (Fin n → ℝ) → Fin n → V) (x : Fin n → ℝ) : V :=
   ∑ i, partialDeriv i (fun y => D y i) x
@@ -65,6 +71,29 @@ noncomputable def fieldCurl (E : (Fin 3 → ℝ) → Fin 3 → V) (x : Fin 3 →
   ![partialDeriv 1 (fun y => E y 2) x - partialDeriv 2 (fun y => E y 1) x,
     partialDeriv 2 (fun y => E y 0) x - partialDeriv 0 (fun y => E y 2) x,
     partialDeriv 0 (fun y => E y 1) x - partialDeriv 1 (fun y => E y 0) x]
+
+section
+
+variable {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 V] [SMulCommClass ℝ 𝕜 V]
+
+private theorem partialDeriv_smul_field (c : 𝕜) {f : (Fin n → ℝ) → V} {x : Fin n → ℝ}
+    (hf : DifferentiableAt ℝ f x) (j : Fin n) :
+    partialDeriv j (fun y => c • f y) x = c • partialDeriv j f x := by
+  rw [partialDeriv, partialDeriv, fderiv_fun_const_smul hf, _root_.smul_apply]
+
+theorem fieldDiv_const_smul (c : 𝕜) {D : (Fin n → ℝ) → Fin n → V} {x : Fin n → ℝ}
+    (hD : DifferentiableAt ℝ D x) : fieldDiv (fun y => c • D y) x = c • fieldDiv D x := by
+  simp only [fieldDiv, Pi.smul_apply, Finset.smul_sum]
+  exact Finset.sum_congr rfl fun i _ =>
+    partialDeriv_smul_field c (differentiableAt_pi.1 hD i) i
+
+theorem fieldCurl_const_smul (c : 𝕜) {E : (Fin 3 → ℝ) → Fin 3 → V} {x : Fin 3 → ℝ}
+    (hE : DifferentiableAt ℝ E x) : fieldCurl (fun y => c • E y) x = c • fieldCurl E x := by
+  have h := fun i j => partialDeriv_smul_field c (differentiableAt_pi.1 hE i) j
+  funext i
+  fin_cases i <;> simp [fieldCurl, h, smul_sub]
+
+end
 
 /-- The pull back `Jᵀ E∘F` of a covector field. -/
 noncomputable def pullCovector (F : (Fin n → ℝ) → Fin n → ℝ) (E : (Fin n → ℝ) → Fin n → V)
