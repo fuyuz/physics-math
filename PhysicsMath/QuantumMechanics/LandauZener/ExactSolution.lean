@@ -55,20 +55,6 @@ theorem sweepPhase_re_pos : 0 < sweepPhase.re := by
   rw [sweepPhase, exp_ofReal_mul_I_re, Real.cos_pi_div_four]
   positivity
 
-/-- `U_s(z) = e^(-z²/4) F_s(z)`, up to `Γ(s)` the parabolic cylinder function `D_(-s)`. -/
-noncomputable def weberFunction (s z : ℂ) : ℂ := cexp (-(z ^ 2 / 4)) * gaussianMellin s z
-
-/-- `U_s' = -(z/2) U_s - U_(s+1)`. -/
-theorem hasDerivAt_weberFunction {s : ℂ} (hs : 0 < s.re) (z : ℂ) :
-    HasDerivAt (weberFunction s) (-(z / 2) * weberFunction s z - weberFunction (s + 1) z) z := by
-  have h : HasDerivAt (fun w : ℂ => -(w ^ 2 / 4)) (-(z / 2)) z := by
-    refine ((hasDerivAt_pow 2 z).div_const 4).neg.congr_deriv ?_
-    push_cast
-    ring
-  refine (h.cexp.mul (hasDerivAt_gaussianMellin hs z)).congr_deriv ?_
-  simp only [weberFunction]
-  ring
-
 /-- The exact solution: the amplitude of the first state. -/
 noncomputable def sweepFirst (g t : ℝ) : ℂ :=
   (sweepPhase * g)⁻¹ * (weberFunction ((g ^ 2 : ℝ) * I + 1 + 1) (sweepPhase * t)
