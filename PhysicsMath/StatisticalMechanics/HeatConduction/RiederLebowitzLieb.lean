@@ -1,5 +1,7 @@
 module
 
+public import PhysicsMath.Mathematics.HyperbolicBounds
+public import PhysicsMath.Mathematics.HyperbolicCotangent
 public import PhysicsMath.Mathematics.HyperbolicLimits
 public import PhysicsMath.StatisticalMechanics.HeatConduction.ExactSolution
 
@@ -114,18 +116,6 @@ theorem current_two_le (hl : P.rate = 0) (hT : P.cold < P.hot) (hN : 2 ≤ N)
   refine Nat.le_induction le_rfl (fun n hn ih => ?_) N hN
   exact ih.trans (ballisticCurrent_lt_succ hT (by omega)).le
 
-private theorem tendsto_cosh_div_sinh : Tendsto (fun x => cosh x / sinh x) atTop (𝓝 1) := by
-  have h : Tendsto (fun x => 1 + exp (-x) / sinh x) atTop (𝓝 (1 + 0)) :=
-    tendsto_const_nhds.add
-      (tendsto_exp_neg_atTop_nhds_zero.div_atTop PhysicsMath.Mathematics.tendsto_sinh_atTop)
-  rw [add_zero] at h
-  refine h.congr' ?_
-  filter_upwards [eventually_gt_atTop 0] with x hx
-  have hs : sinh x ≠ 0 := (sinh_pos_iff.2 hx).ne'
-  rw [← cosh_sub_sinh]
-  field_simp
-  ring
-
 theorem tendsto_ballisticCurrent : Tendsto P.ballisticCurrent atTop
     (𝓝 (P.stiffness * (P.hot - P.cold) / (2 * P.friction) * exp (-P.decay))) := by
   have hx : Tendsto (fun N : ℕ => (N : ℝ) * P.decay) atTop atTop :=
@@ -133,7 +123,7 @@ theorem tendsto_ballisticCurrent : Tendsto P.ballisticCurrent atTop
   have h : Tendsto (fun N : ℕ => cosh P.decay
         - cosh (N * P.decay) / sinh (N * P.decay) * sinh P.decay) atTop
       (𝓝 (cosh P.decay - 1 * sinh P.decay)) :=
-    tendsto_const_nhds.sub ((tendsto_cosh_div_sinh.comp hx).mul_const _)
+    tendsto_const_nhds.sub ((PhysicsMath.Mathematics.tendsto_thermalCoth_atTop.comp hx).mul_const _)
   rw [one_mul, cosh_sub_sinh] at h
   refine (h.const_mul _).congr' ?_
   filter_upwards [eventually_ge_atTop 1] with N hN
@@ -197,14 +187,6 @@ theorem temperature_add_mirror (h : (P.chain N).IsStationaryMoments C) (hN : 2 �
   simp only [e1, eN, ite_true]
   ring
 
-private theorem sinh_div_sinh_le {x y : ℝ} (hxy : x ≤ y) (hy : 0 < y) :
-    sinh x / sinh y ≤ exp (x - y) := by
-  rw [div_le_iff₀ (sinh_pos_iff.2 hy), sinh_eq, sinh_eq, ← mul_div_assoc,
-    div_le_div_iff_of_pos_right zero_lt_two, mul_sub, ← exp_add, ← exp_add,
-    sub_add_cancel]
-  refine sub_le_sub_left (exp_le_exp.2 ?_) _
-  linarith
-
 /-- **The profile is flat** away from the ends: in the left half of the chain
 `|Tᵢ - T̄| ≤ (k|Δ|/2γ²) e^{-(2i-1)α}`, uniformly in the length. -/
 theorem abs_temperature_sub_mean_le (h : (P.chain N).IsStationaryMoments C) (hl : P.rate = 0)
@@ -219,7 +201,8 @@ theorem abs_temperature_sub_mean_le (h : (P.chain N).IsStationaryMoments C) (hl 
   have hx : 0 ≤ sinh (((N : ℝ) + 1 - 2 * i) * P.decay) :=
     sinh_nonneg_iff.2 (mul_nonneg (by linarith) hα.le)
   have hy : 0 < sinh (N * P.decay) := sinh_pos_iff.2 (mul_pos hN hα)
-  have hb := sinh_div_sinh_le (x := ((N : ℝ) + 1 - 2 * i) * P.decay) (y := N * P.decay)
+  have hb := PhysicsMath.Mathematics.sinh_div_sinh_le
+    (x := ((N : ℝ) + 1 - 2 * i) * P.decay) (y := N * P.decay)
     (mul_le_mul_of_nonneg_right (by linarith) hα.le) (mul_pos hN hα)
   rw [show ((N : ℝ) + 1 - 2 * i) * P.decay - N * P.decay = -((2 * (i : ℝ) - 1) * P.decay) by
     ring] at hb

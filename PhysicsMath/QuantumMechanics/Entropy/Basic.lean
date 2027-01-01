@@ -425,7 +425,8 @@ theorem neg_log_purity_le_vonNeumannEntropy (ρ : DensityOperator H) :
     rw [Real.negMulLog]
     ring
   have h := Finset.sum_le_sum fun i (_ : i ∈ Finset.univ) => hterm i
-  rw [Finset.sum_sub_distrib, Finset.sum_sub_distrib, ← Finset.sum_mul, ← Finset.sum_div, ← purity_eq_sum,
+  rw [Finset.sum_sub_distrib, Finset.sum_sub_distrib, ← Finset.sum_mul, ← Finset.sum_div,
+    ← purity_eq_sum,
     ρ.sum_eigenvalues, one_mul, div_self hpos.ne', sub_self] at h
   exact sub_nonpos.1 h
 

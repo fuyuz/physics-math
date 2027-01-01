@@ -12,6 +12,7 @@ Pure analysis; no physical assumption is used.
 
 ## Main results
 - `sinh_lt_mul_cosh`: `sinh x < x cosh x` for `x > 0`
+- `sinh_div_sinh_le`: `sinh x / sinh y ≤ e^{x-y}` for `x ≤ y`, `y > 0`
 - `strictMonoOn_mul_tanh`, `exists_mul_tanh_eq_one`: `x tanh x = 1` has exactly one positive
   solution, between `1.195` and `1.205`
 - `mul_cosh_lt_mul_sinh`: `μ cosh μ < (0.1024 + 1 + μ²/4) sinh μ`
@@ -173,5 +174,14 @@ theorem mul_cosh_lt_mul_sinh {x : ℝ} (hx : 0 < x) :
   rw [sum] at le
   have := mul_pos hx poly
   nlinarith
+
+/-- `sinh x / sinh y ≤ e^{x-y}` for `x ≤ y` and `y > 0`. -/
+theorem sinh_div_sinh_le {x y : ℝ} (hxy : x ≤ y) (hy : 0 < y) :
+    sinh x / sinh y ≤ exp (x - y) := by
+  rw [div_le_iff₀ (sinh_pos_iff.2 hy), sinh_eq, sinh_eq, ← mul_div_assoc,
+    div_le_div_iff_of_pos_right zero_lt_two, mul_sub, ← exp_add, ← exp_add,
+    sub_add_cancel]
+  refine sub_le_sub_left (exp_le_exp.2 ?_) _
+  linarith
 
 end PhysicsMath.Mathematics
