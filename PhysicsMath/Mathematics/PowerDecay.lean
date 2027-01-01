@@ -14,7 +14,7 @@ than one, its powers decay exponentially. Pure mathematics; no physical assumpti
 - `exists_norm_pow_apply_le`: `‖f^k v‖ ≤ C r^k ‖v‖` with `r < 1`
 
 ## References
-- R. A. Horn, C. R. Johnson, *Matrix Analysis*, Cambridge University Press, §5.6
+- R. A. Horn, C. R. Johnson, *Matrix Analysis* (Cambridge University Press, 1985), §5.6
 -/
 
 @[expose] public section

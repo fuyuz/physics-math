@@ -21,7 +21,9 @@ assumption is used.
   exponential decay, and correlations that vanish exactly from the second step on**
 
 ## Not covered
-A classification of the gates by the spectrum of `M`.
+A classification of the gates by the spectrum of `M`. That two periods of the kicked chain, couplings
+on all bonds and then kicks on all sites, are two layers of a brickwork circuit with this gate: the
+couplings commute with each other, so they can be regrouped.
 
 ## References
 - B. Bertini, P. Kos, T. Prosen, *Exact correlation functions for dual-unitary lattice models in
