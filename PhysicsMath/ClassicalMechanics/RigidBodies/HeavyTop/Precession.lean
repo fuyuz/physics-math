@@ -226,10 +226,10 @@ theorem isRoot_slowRate {J₁ J₃ : ℝ} (hJ : J₁ ≠ 0) (hc : cos θ ≠ 0)
   linear_combination hs
 
 /-- **Fast spin**: the slow rate of precession is asymptotically `λ/(I₃ Ω₃)`. -/
-theorem tendsto_slowRate {J₁ J₃ : ℝ} (hJ : 0 < J₁) (hJ3 : 0 < J₃) (hc : 0 < cos θ) :
+theorem tendsto_slowRate {J₁ J₃ : ℝ} (hJ : J₁ ≠ 0) (hJ3 : 0 < J₃) (hc : cos θ ≠ 0) :
     Tendsto (fun W => slowRate J₁ J₃ lam θ W * (J₃ * W)) atTop (𝓝 lam) := by
   set A := J₁ * cos θ with hA
-  have hA0 : 0 < A := mul_pos hJ hc
+  have hA0 : A ≠ 0 := mul_ne_zero hJ hc
   have hB : Tendsto (fun W => J₃ * W) atTop atTop := tendsto_id.const_mul_atTop hJ3
   have hlim : Tendsto (fun W => 2 * lam / (1 + √(1 - 4 * A * lam * ((J₃ * W)⁻¹) ^ 2))) atTop
       (𝓝 (2 * lam / (1 + √(1 - 4 * A * lam * 0 ^ 2)))) := by
@@ -270,7 +270,7 @@ theorem tendsto_slowRate {J₁ J₃ : ℝ} (hJ : 0 < J₁) (hJ3 : 0 < J₃) (hc 
     field_simp
     ring
   rw [slowRate, ← hBdef, hsq, ← hA, div_mul_eq_mul_div,
-    div_eq_div_iff hS1 (mul_ne_zero two_ne_zero hA0.ne')]
+    div_eq_div_iff hS1 (mul_ne_zero two_ne_zero hA0)]
   linear_combination h4
 
 end PhysicsMath.ClassicalMechanics.RigidBodies
