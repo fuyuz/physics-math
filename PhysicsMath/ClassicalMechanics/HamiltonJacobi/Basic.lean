@@ -222,6 +222,20 @@ theorem isHamiltonSolutionOn (h : IsHamiltonJacobiSolution H U S) {I : Set ℝ} 
   rw [H.vectorField_eq dom]
   exact d.prodMk (h.hasDerivAt_momentum hz d)
 
+/-- Along `p = ∂_q S` a curve with velocity `q'` solves Hamilton's equations exactly if
+`q' = ∂H/∂p(t, q, ∂_q S)`. -/
+theorem isHamiltonSolutionOn_iff_velocity (h : IsHamiltonJacobiSolution H U S) {I : Set ℝ}
+    {q q' : ℝ → E} (hq : ∀ t ∈ I, (t, q t) ∈ U ∧ HasDerivAt q (q' t) t) :
+    IsHamiltonSolutionOn H I (fun t => (q t, fderiv ℝ (S t) (q t)))
+      ↔ ∀ t ∈ I, q' t = (evalDual E).symm (H.momentumDeriv t (q t) (fderiv ℝ (S t) (q t))) := by
+  constructor
+  · intro m t ht
+    obtain ⟨dom, d⟩ := m t ht
+    rw [H.vectorField_eq dom] at d
+    exact (hq t ht).2.unique d.fst
+  · intro e
+    exact h.isHamiltonSolutionOn fun t ht => ⟨(hq t ht).1, (hq t ht).2.congr_deriv (e t ht)⟩
+
 omit [FiniteDimensional ℝ E] in
 /-- **`S` grows by the action** along its paths: `dS/dt = p q' - H`. -/
 theorem hasDerivAt_along (h : IsHamiltonJacobiSolution H U S) {q : ℝ → E} {v : E} {t : ℝ}
@@ -253,6 +267,169 @@ theorem isHamiltonJacobiSolution (h : IsCompleteIntegral H U S) (α : A) :
   mem_domain t q hz := h.mem_domain t q α hz
   equation t q hz := h.equation t q α hz
 
+/-! ### The derivatives of a complete integral
+
+`S` as one function of `(t, q, α)`, and its partial derivatives in terms of the derivative of this
+function. -/
+
+private def joint (S : ℝ → E → A → ℝ) (w : ℝ × E × A) : ℝ := S w.1 w.2.1 w.2.2
+
+private noncomputable def positionIncl : E →L[ℝ] ℝ × E × A :=
+  (ContinuousLinearMap.inr ℝ ℝ (E × A)).comp (.inl ℝ E A)
+
+private noncomputable def parameterIncl : A →L[ℝ] ℝ × E × A :=
+  (ContinuousLinearMap.inr ℝ ℝ (E × A)).comp (.inr ℝ E A)
+
+omit [FiniteDimensional ℝ E] in
+private theorem hasFDerivAt_position (t : ℝ) (y : E) (a : A) :
+    HasFDerivAt (fun y : E => (t, y, a)) (positionIncl (E := E) (A := A)) y :=
+  (hasFDerivAt_prodMk_right t (y, a)).comp y (hasFDerivAt_prodMk_left y a)
+
+omit [FiniteDimensional ℝ E] in
+private theorem hasFDerivAt_parameter (t : ℝ) (y : E) (a : A) :
+    HasFDerivAt (fun a : A => (t, y, a)) (parameterIncl (E := E) (A := A)) a :=
+  (hasFDerivAt_prodMk_right t (y, a)).comp a (hasFDerivAt_prodMk_right y a)
+
+omit [FiniteDimensional ℝ E] in
+private theorem hasFDerivAt_joint (h : IsCompleteIntegral H U S) {z : ℝ × E × A} (hz : z ∈ U) :
+    HasFDerivAt (joint S) (fderiv ℝ (joint S) z) z :=
+  ((h.contDiffOn.contDiffAt (h.isOpen.mem_nhds hz)).differentiableAt two_ne_zero).hasFDerivAt
+
+omit [FiniteDimensional ℝ E] in
+private theorem fderiv_position (h : IsCompleteIntegral H U S) {t : ℝ} {y : E} {a : A}
+    (hz : (t, y, a) ∈ U) :
+    fderiv ℝ (fun y => S t y a) y = (fderiv ℝ (joint S) (t, y, a)).comp positionIncl :=
+  (HasFDerivAt.comp (g := joint S) (f := fun y => (t, y, a)) y (h.hasFDerivAt_joint hz)
+    (hasFDerivAt_position t y a)).fderiv
+
+omit [FiniteDimensional ℝ E] in
+private theorem fderiv_parameter (h : IsCompleteIntegral H U S) {t : ℝ} {y : E} {a : A}
+    (hz : (t, y, a) ∈ U) :
+    fderiv ℝ (fun a => S t y a) a = (fderiv ℝ (joint S) (t, y, a)).comp parameterIncl :=
+  (HasFDerivAt.comp (g := joint S) (f := fun a => (t, y, a)) a (h.hasFDerivAt_joint hz)
+    (hasFDerivAt_parameter t y a)).fderiv
+
+omit [FiniteDimensional ℝ E] in
+private theorem deriv_time (h : IsCompleteIntegral H U S) {t : ℝ} {y : E} {a : A}
+    (hz : (t, y, a) ∈ U) :
+    deriv (fun s => S s y a) t = fderiv ℝ (joint S) (t, y, a) (1, 0, 0) := by
+  have p : HasDerivAt (fun s : ℝ => (s, y, a)) (1, 0, 0) t :=
+    (hasDerivAt_id t).prodMk (hasDerivAt_const t (y, a))
+  exact (HasFDerivAt.comp_hasDerivAt (l := joint S) (f := fun s : ℝ => (s, y, a)) t
+    (h.hasFDerivAt_joint hz) p).deriv
+
+omit [FiniteDimensional ℝ E] in
+private theorem hasFDerivAt_fderiv_parameter (h : IsCompleteIntegral H U S) {t : ℝ} {y : E}
+    {a : A} (hz : (t, y, a) ∈ U) :
+    HasFDerivAt (fun a => fderiv ℝ (joint S) (t, y, a))
+      ((fderiv ℝ (fderiv ℝ (joint S)) (t, y, a)).comp parameterIncl) a :=
+  HasFDerivAt.comp (g := fderiv ℝ (joint S)) (f := fun a => (t, y, a)) a
+    (hasFDerivAt_fderiv h.isOpen h.contDiffOn hz) (hasFDerivAt_parameter t y a)
+
+omit [FiniteDimensional ℝ E] in
+/-- The mixed derivative `∂_α ∂_q S` in terms of the second derivative of `S`. -/
+private theorem hasFDerivAt_mixed (h : IsCompleteIntegral H U S) {t : ℝ} {y : E} {a : A}
+    (hz : (t, y, a) ∈ U) :
+    HasFDerivAt (fun a => fderiv ℝ (fun y => S t y a) y)
+      (((ContinuousLinearMap.compL ℝ E (ℝ × E × A) ℝ).flip positionIncl).comp
+        ((fderiv ℝ (fderiv ℝ (joint S)) (t, y, a)).comp parameterIncl)) a := by
+  have nearα : ∀ᶠ b in 𝓝 a, (t, y, b) ∈ U :=
+    (hasFDerivAt_parameter t y a).continuousAt.preimage_mem_nhds (h.isOpen.mem_nhds hz)
+  refine (HasFDerivAt.comp
+    (g := (ContinuousLinearMap.compL ℝ E (ℝ × E × A) ℝ).flip positionIncl)
+    (f := fun a => fderiv ℝ (joint S) (t, y, a)) a
+    (((ContinuousLinearMap.compL ℝ E (ℝ × E × A) ℝ).flip positionIncl).hasFDerivAt)
+    (h.hasFDerivAt_fderiv_parameter hz)).congr_of_eventuallyEq
+    (nearα.mono fun b hb => h.fderiv_position hb)
+
+/-- The equation differentiated with respect to the parameter: along a curve with velocity `w`,
+the rate of change of `∂_α S` is the mixed derivative applied to the difference of `w` from
+`∂H/∂p`. -/
+private theorem mixed_equation (h : IsCompleteIntegral H U S) {t : ℝ} {y w : E} {α : A}
+    (hz : (t, y, α) ∈ U) (a : A) :
+    fderiv ℝ (fderiv ℝ (joint S)) (t, y, α) (1, w, 0) (parameterIncl a)
+      = fderiv ℝ (fderiv ℝ (joint S)) (t, y, α) (parameterIncl a)
+        (positionIncl (w - (evalDual E).symm
+          (H.momentumDeriv t y (fderiv ℝ (fun y => S t y α) y)))) := by
+  set v := (evalDual E).symm
+    (H.momentumDeriv t y (fderiv ℝ (fun y => S t y α) y)) with hv
+  set D2 := fderiv ℝ (fderiv ℝ (joint S)) (t, y, α) with hD2
+  have D := h.hasFDerivAt_fderiv_parameter hz
+  rw [← hD2] at D
+  have P : HasFDerivAt (fun a => (fderiv ℝ (joint S) (t, y, a)).comp positionIncl)
+      (((ContinuousLinearMap.compL ℝ E (ℝ × E × A) ℝ).flip positionIncl).comp
+        (D2.comp parameterIncl)) α :=
+    HasFDerivAt.comp (g := (ContinuousLinearMap.compL ℝ E (ℝ × E × A) ℝ).flip positionIncl)
+      (f := fun a => fderiv ℝ (joint S) (t, y, a)) α
+      (((ContinuousLinearMap.compL ℝ E (ℝ × E × A) ℝ).flip positionIncl).hasFDerivAt) D
+  have nearα : ∀ᶠ a in 𝓝 α, (t, y, a) ∈ U :=
+    (hasFDerivAt_parameter t y α).continuousAt.preimage_mem_nhds (h.isOpen.mem_nhds hz)
+  have dom := h.mem_domain t y α hz
+  rw [h.fderiv_position hz] at dom
+  have hH := hasFDerivAt_comp_hamiltonian H (hasFDerivAt_const y α) P dom
+  have total := (D.clm_apply (hasFDerivAt_const ((1 : ℝ), (0 : E), (0 : A)) α)).add hH
+  have zero : (fun a => fderiv ℝ (joint S) (t, y, a) (1, 0, 0)
+      + H.toFun t y ((fderiv ℝ (joint S) (t, y, a)).comp positionIncl)) =ᶠ[𝓝 α] fun _ => 0 :=
+    nearα.mono fun a ha => by
+      simp only
+      rw [← h.deriv_time ha, ← h.fderiv_position ha]
+      exact h.equation t y a ha
+  have e := congrArg (fun L => L a)
+    (total.unique ((hasFDerivAt_const (0 : ℝ) α).congr_of_eventuallyEq zero))
+  simp only [ContinuousLinearMap.comp_zero, zero_add,
+    _root_.add_apply, ContinuousLinearMap.flip_apply,
+    ContinuousLinearMap.comp_apply, ContinuousLinearMap.compL_apply, zero_apply] at e
+  rw [← h.fderiv_position hz, momentumDeriv_eq_apply_velocity, ← hv] at e
+  simp only [ContinuousLinearMap.comp_apply] at e
+  have split : ((1 : ℝ), w, (0 : A))
+      = (1, 0, 0) + positionIncl v + positionIncl (w - v) := by
+    rw [add_assoc, ← map_add, add_sub_cancel]
+    simp [positionIncl]
+  have sym : D2 (1, w, 0) (parameterIncl a) = D2 (parameterIncl a) (1, w, 0) :=
+    snd_symm h.isOpen h.contDiffOn hz _ _
+  rw [sym, split, map_add, map_add]
+  linear_combination e
+
+/-- The derivative of `∂_α S` along a curve exists, and it vanishes exactly if the velocity of the
+curve is `∂H/∂p`. -/
+private theorem exists_hasDerivAt_fderiv_parameter (h : IsCompleteIntegral H U S) {t : ℝ}
+    {q : ℝ → E} {w : E} {α : A} (hz : (t, q t, α) ∈ U) (hd : HasDerivAt q w t) :
+    ∃ β' : StrongDual ℝ A,
+      HasDerivAt (fun s => fderiv ℝ (fun a => S s (q s) a) α) β' t ∧
+      (β' = 0 ↔ w = (evalDual E).symm
+        (H.momentumDeriv t (q t) (fderiv ℝ (fun y => S t y α) (q t)))) := by
+  set D2 := fderiv ℝ (fderiv ℝ (joint S)) (t, q t, α) with hD2
+  have d2 : HasFDerivAt (fderiv ℝ (joint S)) D2 (t, q t, α) :=
+    hasFDerivAt_fderiv h.isOpen h.contDiffOn hz
+  have path : HasDerivAt (fun s => (s, q s, α)) (1, w, 0) t :=
+    (hasDerivAt_id t).prodMk (hd.prodMk (hasDerivAt_const t α))
+  have near : ∀ᶠ s in 𝓝 t, (s, q s, α) ∈ U :=
+    path.continuousAt.preimage_mem_nhds (h.isOpen.mem_nhds hz)
+  have dβ : HasDerivAt (fun s => (fderiv ℝ (joint S) (s, q s, α)).comp parameterIncl)
+      ((D2 (1, w, 0)).comp parameterIncl) t := by
+    have c := (HasFDerivAt.comp_hasDerivAt (l := fderiv ℝ (joint S)) (f := fun s => (s, q s, α))
+      t d2 path).clm_comp (hasDerivAt_const t parameterIncl)
+    rwa [ContinuousLinearMap.comp_zero, add_zero] at c
+  refine ⟨_, dβ.congr_of_eventuallyEq (near.mono fun s hs => h.fderiv_parameter hs), ?_⟩
+  have val := h.mixed_equation (w := w) hz
+  rw [← hD2] at val
+  constructor
+  · intro zero
+    by_contra hne
+    obtain ⟨π, hπ⟩ := SeparatingDual.exists_ne_zero (R := ℝ) (sub_ne_zero.2 hne)
+    obtain ⟨a, ha⟩ := h.surjective_mixed t (q t) α hz π
+    rw [(h.hasFDerivAt_mixed hz).fderiv, ← hD2] at ha
+    have h0 := congrArg (fun L => L a) zero
+    simp only [ContinuousLinearMap.comp_apply, zero_apply] at h0
+    rw [val] at h0
+    apply hπ
+    rw [← ha]
+    simpa only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.flip_apply,
+      ContinuousLinearMap.compL_apply] using h0
+  · intro e
+    refine ContinuousLinearMap.ext fun a => ?_
+    rw [ContinuousLinearMap.comp_apply, val, e, sub_self, map_zero, map_zero, zero_apply]
+
 /-- **Jacobi's theorem**: along `p = ∂_q S(t, q, α)` a curve solves Hamilton's equations exactly
 if `∂_α S(t, q(t), α)` does not change. -/
 theorem isHamiltonSolutionOn_iff (h : IsCompleteIntegral H U S) {I : Set ℝ} (hI : IsOpen I)
@@ -260,124 +437,9 @@ theorem isHamiltonSolutionOn_iff (h : IsCompleteIntegral H U S) {I : Set ℝ} (h
     (hq : ∀ t ∈ I, (t, q t, α) ∈ U ∧ HasDerivAt q (q' t) t) :
     IsHamiltonSolutionOn H I (fun t => (q t, fderiv ℝ (fun y => S t y α) (q t)))
       ↔ ∃ β : StrongDual ℝ A, ∀ t ∈ I, fderiv ℝ (fun a => S t (q t) a) α = β := by
-  obtain ⟨F, hF⟩ : ∃ F : ℝ × E × A → ℝ, F = fun w => S w.1 w.2.1 w.2.2 := ⟨_, rfl⟩
-  have hc : ContDiffOn ℝ 2 F U := hF ▸ h.contDiffOn
-  have sl : ∀ t y a, S t y a = F (t, y, a) := fun t y a => by rw [hF]
-  set ιq : E →L[ℝ] ℝ × E × A := (ContinuousLinearMap.inr ℝ ℝ (E × A)).comp
-    (.inl ℝ E A) with hιq
-  set ια : A →L[ℝ] ℝ × E × A := (ContinuousLinearMap.inr ℝ ℝ (E × A)).comp
-    (.inr ℝ E A) with hια
-  have dF : ∀ z ∈ U, HasFDerivAt F (fderiv ℝ F z) z := fun z hz =>
-    ((hc.contDiffAt (h.isOpen.mem_nhds hz)).differentiableAt two_ne_zero).hasFDerivAt
-  have iq : ∀ (t : ℝ) (y : E) (a : A), HasFDerivAt (fun y => (t, y, a)) ιq y := fun t y a =>
-    (hasFDerivAt_prodMk_right t (y, a)).comp y (hasFDerivAt_prodMk_left y a)
-  have iα : ∀ (t : ℝ) (y : E) (a : A), HasFDerivAt (fun a => (t, y, a)) ια a := fun t y a =>
-    (hasFDerivAt_prodMk_right t (y, a)).comp a (hasFDerivAt_prodMk_right y a)
-  have pq : ∀ t y a, (t, y, a) ∈ U →
-      fderiv ℝ (fun y => S t y a) y = (fderiv ℝ F (t, y, a)).comp ιq := fun t y a hz => by
-    rw [show (fun y => S t y a) = fun y => F (t, y, a) from funext fun y => sl t y a]
-    exact (HasFDerivAt.comp (g := F) (f := fun y => (t, y, a)) y (dF _ hz) (iq t y a)).fderiv
-  have pα : ∀ t y a, (t, y, a) ∈ U →
-      fderiv ℝ (fun a => S t y a) a = (fderiv ℝ F (t, y, a)).comp ια := fun t y a hz => by
-    rw [show (fun a => S t y a) = fun a => F (t, y, a) from funext fun a => sl t y a]
-    exact (HasFDerivAt.comp (g := F) (f := fun a => (t, y, a)) a (dF _ hz) (iα t y a)).fderiv
-  have pt : ∀ t y a, (t, y, a) ∈ U →
-      deriv (fun s => S s y a) t = fderiv ℝ F (t, y, a) (1, 0, 0) := fun t y a hz => by
-    have p : HasDerivAt (fun s : ℝ => (s, y, a)) (1, 0, 0) t :=
-      (hasDerivAt_id t).prodMk (hasDerivAt_const t (y, a))
-    rw [show (fun s => S s y a) = fun s => F (s, y, a) from funext fun s => sl s y a]
-    exact (HasFDerivAt.comp_hasDerivAt (l := F) (f := fun s : ℝ => (s, y, a)) t (dF _ hz) p).deriv
-  -- the derivative of `∂_α S` along the curve
-  have key : ∀ t ∈ I, ∃ β' : StrongDual ℝ A,
-      HasDerivAt (fun s => fderiv ℝ (fun a => S s (q s) a) α) β' t ∧
-      (β' = 0 ↔ q' t = (evalDual E).symm
-        (H.momentumDeriv t (q t) (fderiv ℝ (fun y => S t y α) (q t)))) := by
-    intro t ht
-    obtain ⟨hz, hd⟩ := hq t ht
-    set v := (evalDual E).symm
-      (H.momentumDeriv t (q t) (fderiv ℝ (fun y => S t y α) (q t))) with hv
-    obtain ⟨D2, hD2⟩ : ∃ D2, D2 = fderiv ℝ (fderiv ℝ F) (t, q t, α) := ⟨_, rfl⟩
-    have d2 : HasFDerivAt (fderiv ℝ F) D2 (t, q t, α) :=
-      hD2 ▸ hasFDerivAt_fderiv h.isOpen hc hz
-    have path : HasDerivAt (fun s => (s, q s, α)) (1, q' t, 0) t :=
-      (hasDerivAt_id t).prodMk (hd.prodMk (hasDerivAt_const t α))
-    have near : ∀ᶠ s in 𝓝 t, (s, q s, α) ∈ U :=
-      path.continuousAt.preimage_mem_nhds (h.isOpen.mem_nhds hz)
-    have dβ : HasDerivAt (fun s => (fderiv ℝ F (s, q s, α)).comp ια)
-        ((D2 (1, q' t, 0)).comp ια) t := by
-      have c := (HasFDerivAt.comp_hasDerivAt (l := fderiv ℝ F) (f := fun s => (s, q s, α))
-        t d2 path).clm_comp (hasDerivAt_const t ια)
-      rwa [ContinuousLinearMap.comp_zero, add_zero] at c
-    refine ⟨_, dβ.congr_of_eventuallyEq (near.mono fun s hs => pα _ _ _ hs), ?_⟩
-    have D : HasFDerivAt (fun a => fderiv ℝ F (t, q t, a)) (D2.comp ια) α :=
-      HasFDerivAt.comp (g := fderiv ℝ F) (f := fun a => (t, q t, a)) α d2 (iα t (q t) α)
-    have P : HasFDerivAt (fun a => (fderiv ℝ F (t, q t, a)).comp ιq)
-        (((ContinuousLinearMap.compL ℝ E (ℝ × E × A) ℝ).flip ιq).comp (D2.comp ια)) α :=
-      HasFDerivAt.comp (g := (ContinuousLinearMap.compL ℝ E (ℝ × E × A) ℝ).flip ιq)
-        (f := fun a => fderiv ℝ F (t, q t, a)) α
-        (((ContinuousLinearMap.compL ℝ E (ℝ × E × A) ℝ).flip ιq).hasFDerivAt) D
-    have nearα : ∀ᶠ a in 𝓝 α, (t, q t, a) ∈ U :=
-      (iα t (q t) α).continuousAt.preimage_mem_nhds (h.isOpen.mem_nhds hz)
-    -- the value of the derivative
-    have val : ∀ a : A, (D2 (1, q' t, 0)) (ια a) = D2 (ια a) (ιq (q' t - v)) := by
-      intro a
-      have dom := h.mem_domain t (q t) α hz
-      rw [pq _ _ _ hz] at dom
-      have hH := hasFDerivAt_comp_hamiltonian H (hasFDerivAt_const (q t) α) P dom
-      have total := (D.clm_apply (hasFDerivAt_const ((1 : ℝ), (0 : E), (0 : A)) α)).add hH
-      have zero : (fun a => fderiv ℝ F (t, q t, a) (1, 0, 0)
-          + H.toFun t (q t) ((fderiv ℝ F (t, q t, a)).comp ιq)) =ᶠ[𝓝 α] fun _ => 0 :=
-        nearα.mono fun a ha => by
-          simp only
-          rw [← pt _ _ _ ha, ← pq _ _ _ ha]
-          exact h.equation t (q t) a ha
-      have e := congrArg (fun L => L a)
-        (total.unique ((hasFDerivAt_const (0 : ℝ) α).congr_of_eventuallyEq zero))
-      simp only [ContinuousLinearMap.comp_zero, zero_add,
-        _root_.add_apply, ContinuousLinearMap.flip_apply,
-        ContinuousLinearMap.comp_apply, ContinuousLinearMap.compL_apply, zero_apply] at e
-      rw [← pq _ _ _ hz, momentumDeriv_eq_apply_velocity, ← hv] at e
-      simp only [ContinuousLinearMap.comp_apply] at e
-      have split : ((1 : ℝ), q' t, (0 : A)) = (1, 0, 0) + ιq v + ιq (q' t - v) := by
-        rw [add_assoc, ← map_add, add_sub_cancel]
-        simp [hιq]
-      have sym : D2 (1, q' t, 0) (ια a) = D2 (ια a) (1, q' t, 0) := by
-        rw [hD2]
-        exact snd_symm h.isOpen hc hz _ _
-      rw [sym, split, map_add, map_add]
-      linear_combination e
-    constructor
-    · intro zero
-      by_contra hne
-      obtain ⟨π, hπ⟩ := SeparatingDual.exists_ne_zero (R := ℝ) (sub_ne_zero.2 hne)
-      obtain ⟨a, ha⟩ := h.surjective_mixed t (q t) α hz π
-      have M : HasFDerivAt (fun a => fderiv ℝ (fun y => S t y a) (q t))
-          ((((ContinuousLinearMap.compL ℝ E (ℝ × E × A) ℝ).flip ιq)).comp (D2.comp ια)) α :=
-        P.congr_of_eventuallyEq (nearα.mono fun a ha => pq _ _ _ ha)
-      rw [M.fderiv] at ha
-      have h0 := congrArg (fun L => L a) zero
-      simp only [ContinuousLinearMap.comp_apply, zero_apply] at h0
-      rw [val] at h0
-      apply hπ
-      rw [← ha]
-      simpa only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.flip_apply,
-        ContinuousLinearMap.compL_apply] using h0
-    · intro e
-      refine ContinuousLinearMap.ext fun a => ?_
-      rw [ContinuousLinearMap.comp_apply, val, e, sub_self, map_zero, map_zero, zero_apply]
-  -- the velocity of a motion
-  have motion : IsHamiltonSolutionOn H I (fun t => (q t, fderiv ℝ (fun y => S t y α) (q t)))
-      ↔ ∀ t ∈ I, q' t = (evalDual E).symm
-        (H.momentumDeriv t (q t) (fderiv ℝ (fun y => S t y α) (q t))) := by
-    constructor
-    · intro m t ht
-      obtain ⟨dom, d⟩ := m t ht
-      rw [H.vectorField_eq dom] at d
-      exact (hq t ht).2.unique d.fst
-    · intro e
-      exact (h.isHamiltonJacobiSolution α).isHamiltonSolutionOn fun t ht =>
-        ⟨(hq t ht).1, (hq t ht).2.congr_deriv (e t ht)⟩
-  rw [motion]
+  rw [(h.isHamiltonJacobiSolution α).isHamiltonSolutionOn_iff_velocity
+    fun t ht => ⟨(hq t ht).1, (hq t ht).2⟩]
+  have key := fun t ht => h.exists_hasDerivAt_fderiv_parameter (hq t ht).1 (hq t ht).2
   constructor
   · intro e
     refine hI.exists_is_const_of_deriv_eq_zero hI' (fun t ht => ?_) fun t ht => ?_
