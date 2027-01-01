@@ -72,7 +72,7 @@ private theorem differentiableAt_radius (hx : x ≠ 0) :
     DifferentiableAt ℝ (radius : (Fin 3 → ℝ) → ℝ) x :=
   (contDiff_radiusSq.differentiable (n := 1) one_ne_zero x).sqrt (radiusSq_pos hx).ne'
 
-private theorem differentiableAt_hedgehogField (hx : x ≠ 0)
+theorem differentiableAt_hedgehogField (hx : x ≠ 0)
     (hf : DifferentiableAt ℝ f (radius x)) : DifferentiableAt ℝ (hedgehogField f) x := by
   have hr := differentiableAt_radius hx
   have hfr : DifferentiableAt ℝ (fun y => f (radius y)) x := hf.comp x hr
