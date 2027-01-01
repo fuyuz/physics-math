@@ -248,6 +248,17 @@ public import PhysicsMath.ClassicalMechanics.ThreeBodies.LagrangePoints
 public import PhysicsMath.ClassicalMechanics.ThreeBodies.Restricted
 public import PhysicsMath.ClassicalMechanics.ThreeBodies.Stability
 public import PhysicsMath.ClassicalMechanics.ThreeBodies.Tides
+public import PhysicsMath.CondensedMatter.Altermagnets.EllipticBands
+public import PhysicsMath.CondensedMatter.Altermagnets.ExchangeOrder
+public import PhysicsMath.CondensedMatter.Altermagnets.HartreeFock
+public import PhysicsMath.CondensedMatter.Altermagnets.MagnonDispersion
+public import PhysicsMath.CondensedMatter.Altermagnets.Magnons
+public import PhysicsMath.CondensedMatter.Altermagnets.NoAnomalousHall
+public import PhysicsMath.CondensedMatter.Altermagnets.NodalLines
+public import PhysicsMath.CondensedMatter.Altermagnets.SpinSplitter
+public import PhysicsMath.CondensedMatter.Altermagnets.SpinSymmetry
+public import PhysicsMath.CondensedMatter.Altermagnets.SquareLattice
+public import PhysicsMath.CondensedMatter.Altermagnets.TwoSublattices
 public import PhysicsMath.CondensedMatter.AndersonLocalization.Basic
 public import PhysicsMath.CondensedMatter.AndersonLocalization.CubicLattice
 public import PhysicsMath.CondensedMatter.AndersonLocalization.Dynamics
@@ -1049,6 +1060,7 @@ public import PhysicsMath.Mathematics.AnticommutingQuadratic
 public import PhysicsMath.Mathematics.Antiderivative
 public import PhysicsMath.Mathematics.AntidiagonalSums
 public import PhysicsMath.Mathematics.AntiperiodicCharacters
+public import PhysicsMath.Mathematics.AntiperiodicZeros
 public import PhysicsMath.Mathematics.AntipodalPoints
 public import PhysicsMath.Mathematics.AntisymmetricSquare
 public import PhysicsMath.Mathematics.AntisymmetricSum
@@ -1239,6 +1251,7 @@ public import PhysicsMath.Mathematics.DysonSeries
 public import PhysicsMath.Mathematics.EccentricIntegrals
 public import PhysicsMath.Mathematics.EigenprojectionFamily
 public import PhysicsMath.Mathematics.EigenvalueAbsSum
+public import PhysicsMath.Mathematics.EigenvalueContinuity
 public import PhysicsMath.Mathematics.EigenvalueWindow
 public import PhysicsMath.Mathematics.ElementaryIntegrals
 public import PhysicsMath.Mathematics.EllipseAngleIntegral
@@ -1752,6 +1765,7 @@ public import PhysicsMath.Mathematics.RotationAverage
 public import PhysicsMath.Mathematics.RotationDiagonal
 public import PhysicsMath.Mathematics.RotationInvariantDensity
 public import PhysicsMath.Mathematics.RotationLaplacian
+public import PhysicsMath.Mathematics.RotationOddForms
 public import PhysicsMath.Mathematics.RotorSums
 public import PhysicsMath.Mathematics.RouthHurwitzCubic
 public import PhysicsMath.Mathematics.ScalarAutonomousODE

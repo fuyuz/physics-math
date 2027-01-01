@@ -815,6 +815,19 @@ The inequality proved in `DissipationCoherence.lean` was conjectured for all net
 | A. A. Thiele, *Steady-State Motion of Magnetic Domains*, [Phys. Rev. Lett. 30, 230 (1973)](https://doi.org/10.1103/PhysRevLett.30.230) | The equation for a moving texture | bibliographic data only |
 | W. F. Brown, *Thermal Fluctuations of a Single-Domain Particle*, [Phys. Rev. 130, 1677 (1963)](https://doi.org/10.1103/PhysRev.130.1677) | Thermal reversal | bibliographic data only |
 
+### Altermagnets
+
+| Source | Used for | Read |
+|---|---|---|
+| L. Šmejkal, J. Sinova, T. Jungwirth, *Beyond conventional ferromagnetism and antiferromagnetism: A phase with nonrelativistic spin and crystal rotation symmetry*, [Phys. Rev. X 12, 031042 (2022)](https://doi.org/10.1103/PhysRevX.12.031042); L. Šmejkal, J. Sinova, T. Jungwirth, *Emerging research landscape of altermagnetism*, [Phys. Rev. X 12, 040501 (2022)](https://doi.org/10.1103/PhysRevX.12.040501) | The class and its symmetries, d-, g- and i-waves; `CondensedMatter/Altermagnets/SpinSymmetry.lean`, `NodalLines.lean` | bibliographic data only |
+| D. B. Litvin, W. Opechowski, *Spin groups*, [Physica 76, 538 (1974)](https://doi.org/10.1016/0031-8914%2874%2990157-8); S. Hayami, Y. Yanagi, H. Kusunose, *Momentum-dependent spin splitting by collinear antiferromagnetic ordering*, [J. Phys. Soc. Jpn. 88, 123702 (2019)](https://doi.org/10.7566/JPSJ.88.123702) | Earlier work on the symmetries and on the splitting | bibliographic data only |
+| J. Krempaský et al., *Altermagnetic lifting of Kramers spin degeneracy*, [Nature 626, 517 (2024)](https://doi.org/10.1038/s41586-023-06907-7); M. Hiraishi et al., *Nonmagnetic ground state in RuO₂ revealed by muon spin rotation*, [Phys. Rev. Lett. 132, 166702 (2024)](https://doi.org/10.1103/PhysRevLett.132.166702); P. Keßler et al., *Absence of magnetic order in RuO₂: insights from μSR spectroscopy and neutron diffraction*, [npj Spintronics 2, 50 (2024)](https://doi.org/10.1038/s44306-024-00055-y) | Status of the experiments: the splitting is measured in MnTe, the order of RuO₂ is disputed | bibliographic data only |
+| M. Roig, A. Kreisel, Y. Yu, B. M. Andersen, D. F. Agterberg, *Minimal models for altermagnetism*, [Phys. Rev. B 110, 144412 (2024)](https://doi.org/10.1103/PhysRevB.110.144412) | The model with two sublattices; `CondensedMatter/Altermagnets/TwoSublattices.lean`, `SquareLattice.lean`, `ExchangeOrder.lean`, `HartreeFock.lean` | bibliographic data only |
+| R. González-Hernández et al., *Efficient electrical spin splitter based on nonrelativistic collinear antiferromagnetism*, [Phys. Rev. Lett. 126, 127701 (2021)](https://doi.org/10.1103/PhysRevLett.126.127701) | The spin current; `CondensedMatter/Altermagnets/SpinSplitter.lean`, `EllipticBands.lean` | bibliographic data only |
+| L. Šmejkal, R. González-Hernández, T. Jungwirth, J. Sinova, *Crystal time-reversal symmetry breaking and spontaneous Hall effect in collinear antiferromagnets*, [Sci. Adv. 6, eaaz8809 (2020)](https://doi.org/10.1126/sciadv.aaz8809) | The anomalous Hall effect needs spin-orbit coupling; `CondensedMatter/Altermagnets/NoAnomalousHall.lean` | bibliographic data only |
+| L. Šmejkal et al., *Chiral magnons in altermagnetic RuO₂*, [Phys. Rev. Lett. 131, 256703 (2023)](https://doi.org/10.1103/PhysRevLett.131.256703); Z. Liu et al., *Chiral split magnon in altermagnetic MnTe*, [Phys. Rev. Lett. 133, 156702 (2024)](https://doi.org/10.1103/PhysRevLett.133.156702) | The splitting of the magnons; `CondensedMatter/Altermagnets/Magnons.lean`, `MagnonDispersion.lean` | bibliographic data only |
+| H. Weyl, *Das asymptotische Verteilungsgesetz der Eigenwerte linearer partieller Differentialgleichungen*, [Math. Ann. 71, 441 (1912)](https://doi.org/10.1007/BF01456804) | The inequality for ordered eigenvalues; `Mathematics/EigenvalueContinuity.lean` | bibliographic data only |
+
 ### Quantum phase transitions
 
 | Source | Used for | Read |
