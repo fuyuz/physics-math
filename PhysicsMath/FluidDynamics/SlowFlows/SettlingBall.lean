@@ -28,6 +28,9 @@ sinks with the speed at which this balances its weight minus the buoyancy,
 ## References
 - G. G. Stokes, *On the Effect of the Internal Friction of Fluids on the Motion of Pendulums*,
   Trans. Camb. Phil. Soc. **9**, part II, 8 (1851)
+- A. Einstein, Ann. Phys. **322**, 549 (1905)
+- W. Sutherland, *A dynamical theory of diffusion for non-electrolytes and the molecular mass of
+  albumin*, Phil. Mag. **9**, 781 (1905)
 -/
 
 @[expose] public section

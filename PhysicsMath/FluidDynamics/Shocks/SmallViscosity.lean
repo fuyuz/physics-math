@@ -9,8 +9,7 @@ public import PhysicsMath.Mathematics.LaplacePrinciple
 
 The solution of `Burgers.lean` with the initial potential `h₀` is
 `h_ν(t, x) = -2ν log ∫ p_ν(t, x - y) e^{-h₀(y)/(2ν)} dy`. As `ν → 0` it tends to
-`min_y ((x - y)²/(2t) + h₀(y))`, the formula of Hopf (and Lax): the potential of the flow without
-viscosity, with its shocks, is given by a minimum.
+`min_y ((x - y)²/(2t) + h₀(y))`, the formula of Hopf (and Lax).
 
 ## Physical assumptions
 Burgers' equation (`Burgers.lean`); `h₀` is continuous and bounded from below.
