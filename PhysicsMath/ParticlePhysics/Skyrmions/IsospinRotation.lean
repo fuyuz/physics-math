@@ -23,7 +23,8 @@ part is the energy of Skyrme. The rigid rotation is an ansatz (Adkins, Nappi and
 - `angularVelocity a a'`
 
 ## Main results
-- `chiralAction_self_hedgehogField`: `A U₀(x) A† = U₀(R(A) x)`
+- `chiralAction_self_hedgehogField`: `A U₀(x) A† = U₀(R(A) x)`, and
+  `isoRotation_transpose_mul_self`, `det_isoRotation`: `R(A)` is a rotation
 - `conjTranspose_mul_sigmaMatrix_angularVelocity`: `A†Ȧ = (i/2) ω·τ`, and
   `angularVelocity_dotProduct_self`: `|ω|² = 4 |ȧ|²`
 - `skyrmeCurrent_rotated`, `skyrmeTimeCurrent_rotatingHedgehog`: the currents
@@ -82,6 +83,13 @@ theorem isoRotation_transpose_mul_self (hA : A ∈ specialUnitaryGroup (Fin 2) �
     zero_add, Matrix.one_apply, Fin.succ_inj] at h
   rw [Matrix.mul_apply, Matrix.one_apply]
   exact h
+
+/-- `R(A)` is a rotation: its determinant is `1`. -/
+theorem det_isoRotation (hA : A ∈ specialUnitaryGroup (Fin 2) ℂ) : (isoRotation A).det = 1 := by
+  obtain ⟨-, hrow⟩ := chiralRotation_self_zero hA
+  have h := det_chiralRotation hA hA
+  rw [det_succ_row_zero, Fin.sum_univ_succ] at h
+  simpa [hrow, Fin.succ_ne_zero, isoRotation] using h
 
 theorem isoRotation_dotProduct (hA : A ∈ specialUnitaryGroup (Fin 2) ℂ)
     (v w : Fin 3 → ℝ) : (isoRotation A *ᵥ v) ⬝ᵥ (isoRotation A *ᵥ w) = v ⬝ᵥ w := by

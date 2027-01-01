@@ -286,8 +286,9 @@ theorem isPionField_hedgehogField {n : ℤ} {δ : ℝ} (hf : ContDiff ℝ 1 f) (
     rw [hedgehogField, h0 _ hy, Real.sin_int_mul_pi, zero_div, zero_smul]
   refine ⟨contDiff_iff_contDiffAt.2 fun x => ?_, fun x => ?_⟩
   · by_cases hx : radius x < δ
-    · refine (contDiffAt_const (c := (Fin.cons (Real.cos (n * π)) 0 : Fin 4 → ℝ))).congr_of_eventuallyEq
-        ?_
+    · have hc : ContDiffAt ℝ 1 (fun _ : Fin 3 → ℝ =>
+          (Fin.cons (Real.cos (n * π)) 0 : Fin 4 → ℝ)) x := contDiffAt_const
+      refine hc.congr_of_eventuallyEq ?_
       filter_upwards [(isOpen_Iio.preimage continuous_radius).mem_nhds hx] with y hy
       exact hnear y hy
     · have hx0 : x ≠ 0 := by
