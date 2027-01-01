@@ -146,8 +146,7 @@ theorem isBirthDeathMotion_of_isStationaryPhotons {A C : ℝ} {q : ℕ → ℝ}
     exact sub_eq_zero.2 this
 
 /-- **From every initial distribution the mean number of quanta tends to `finalOccupation`.** -/
-theorem tendsto_mean_finalOccupation (hAp : 0 ≤ Ap) (hΓ : 0 ≤ Γ) (hnb : 0 ≤ nb)
-    (h : Ap < Am + Γ) {p : ℝ → ℕ → ℝ}
+theorem tendsto_mean_finalOccupation (h : Ap < Am + Γ) {p : ℝ → ℕ → ℝ}
     (hp : IsBirthDeathMotion (Ap + Γ * nb) (Am + Γ * (nb + 1)) p) (h1 : ∑' n, p 0 n = 1) :
     Tendsto (fun t => ∑' n : ℕ, (n : ℝ) * p t n) atTop (𝓝 (finalOccupation Am Ap Γ nb)) := by
   have e : finalOccupation Am Ap Γ nb
@@ -155,7 +154,7 @@ theorem tendsto_mean_finalOccupation (hAp : 0 ≤ Ap) (hΓ : 0 ≤ Γ) (hnb : 0 
     rw [finalOccupation]
     ring
   rw [e]
-  exact hp.tendsto_mean (add_nonneg hAp (mul_nonneg hΓ hnb)) (by linear_combination h) h1
+  exact hp.tendsto_mean (by linear_combination h) h1
 
 /-! ### The quantum limit of laser cooling -/
 

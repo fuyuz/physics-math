@@ -151,32 +151,32 @@ private theorem hasSum_birthDeathRHS {A C : ℝ} {q M : ℕ → ℝ} (hM : Summa
 
 /-- A summable bound of the terms of the right side and of its first moment. -/
 private def rhsBound (A C : ℝ) (M : ℕ → ℝ) : ℕ → ℝ
-  | 0 => (A + C) * (M 0 + M 1)
-  | n + 1 => (A + C) * (M n + M (n + 1) + M (n + 2))
+  | 0 => (|A| + |C|) * (M 0 + M 1)
+  | n + 1 => (|A| + |C|) * (M n + M (n + 1) + M (n + 2))
 
 private theorem summable_rhsBound {A C : ℝ} {M : ℕ → ℝ} (hM : Summable M) :
     Summable (rhsBound A C M) := by
   rw [← summable_nat_add_iff 1]
   exact ((hM.add ((summable_nat_add_iff 1).2 hM)).add
-    ((summable_nat_add_iff 2).2 hM)).mul_left (A + C)
+    ((summable_nat_add_iff 2).2 hM)).mul_left (|A| + |C|)
 
-private theorem abs_birthDeathRHS_le {A C : ℝ} (hA : 0 ≤ A) (hC : 0 ≤ C) {q M : ℕ → ℝ}
+private theorem abs_birthDeathRHS_le {A C : ℝ} {q M : ℕ → ℝ}
     (hq : ∀ n : ℕ, ((n : ℝ) + 1) ^ 2 * |q n| ≤ M n) (n : ℕ) :
     |birthDeathRHS A C q n| ≤ rhsBound A C M n
       ∧ (n : ℝ) * |birthDeathRHS A C q n| ≤ rhsBound A C M n := by
   have hM : ∀ n, 0 ≤ M n := fun n => (abs_nonneg _).trans (moments_le hq n).1
   -- a single term of a flux, with a weight below the square
-  have term : ∀ (c w : ℝ) (k : ℕ), 0 ≤ c → 0 ≤ w → w ≤ ((k : ℝ) + 1) ^ 2 →
-      w * |c * q k| ≤ c * M k := fun c w k hc _ hw => by
-    rw [abs_mul, abs_of_nonneg hc, mul_left_comm]
+  have term : ∀ (c w : ℝ) (k : ℕ), w ≤ ((k : ℝ) + 1) ^ 2 → w * |c * q k| ≤ |c| * M k :=
+    fun c w k hw => by
+    rw [abs_mul, mul_left_comm]
     exact mul_le_mul_of_nonneg_left
-      (le_trans (mul_le_mul_of_nonneg_right hw (abs_nonneg _)) (hq k)) hc
+      (le_trans (mul_le_mul_of_nonneg_right hw (abs_nonneg _)) (hq k)) (abs_nonneg c)
   have hflux : ∀ (w : ℝ) (k : ℕ), 0 ≤ w → w * (k + 1) ≤ ((k : ℝ) + 1) ^ 2 →
       w * (k + 1) ≤ (((k + 1 : ℕ) : ℝ) + 1) ^ 2 →
-      w * |flux A C q k| ≤ A * M k + C * M (k + 1) := fun w k hw h1 h2 => by
+      w * |flux A C q k| ≤ |A| * M k + |C| * M (k + 1) := fun w k hw h1 h2 => by
     have hk : (0 : ℝ) ≤ k + 1 := by positivity
-    have t1 := term A (w * (k + 1)) k hA (mul_nonneg hw hk) h1
-    have t2 := term C (w * (k + 1)) (k + 1) hC (mul_nonneg hw hk) h2
+    have t1 := term A (w * (k + 1)) k h1
+    have t2 := term C (w * (k + 1)) (k + 1) h2
     refine le_trans (mul_le_mul_of_nonneg_left (abs_sub _ _) hw) ?_
     have e1 : w * |A * (k + 1) * q k| = w * (k + 1) * |A * q k| := by
       rw [mul_right_comm A, abs_mul (A * q k), abs_of_nonneg hk]
@@ -191,9 +191,9 @@ private theorem abs_birthDeathRHS_le {A C : ℝ} (hA : 0 ≤ A) (hC : 0 ≤ C) {
     have h := hflux 1 0 zero_le_one (by norm_num) (by norm_num)
     rw [one_mul, zero_add] at h
     rw [birthDeathRHS_zero, abs_neg, Nat.cast_zero, zero_mul]
-    refine ⟨h.trans ?_, mul_nonneg (add_nonneg hA hC) (add_nonneg (hM 0) (hM 1))⟩
+    refine ⟨h.trans ?_, mul_nonneg (add_nonneg (abs_nonneg A) (abs_nonneg C)) (add_nonneg (hM 0) (hM 1))⟩
     simp only [rhsBound]
-    linear_combination mul_nonneg hC (hM 0) + mul_nonneg hA (hM 1)
+    linear_combination mul_nonneg (abs_nonneg C) (hM 0) + mul_nonneg (abs_nonneg A) (hM 1)
   | succ n =>
     have h0 : (0 : ℝ) ≤ n := Nat.cast_nonneg n
     have hw : (0 : ℝ) ≤ n + 1 := by positivity
@@ -212,14 +212,14 @@ private theorem abs_birthDeathRHS_le {A C : ℝ} (hA : 0 ≤ A) (hC : 0 ≤ C) {
       rw [mul_add]
       refine (add_le_add t1 t2).trans ?_
       simp only [rhsBound, add_assoc, Nat.reduceAdd]
-      linear_combination mul_nonneg hC (hM n) + mul_nonneg hA (hM (n + 2))
+      linear_combination mul_nonneg (abs_nonneg C) (hM n) + mul_nonneg (abs_nonneg A) (hM (n + 2))
     refine ⟨le_trans (le_mul_of_one_le_left (abs_nonneg _) ?_) hw1, hw1⟩
     rw [Nat.cast_succ]
     linarith
 
 /-- **The total probability is conserved and the mean number obeys a linear equation**,
 `m' = A (m + S) - C m`. -/
-theorem IsBirthDeathMotion.mean {A C : ℝ} (hA : 0 ≤ A) (hC : 0 ≤ C) {p : ℝ → ℕ → ℝ}
+theorem IsBirthDeathMotion.mean {A C : ℝ} {p : ℝ → ℕ → ℝ}
     (h : IsBirthDeathMotion A C p) :
     (∀ t ∈ Ici (0 : ℝ), ∑' n, p t n = ∑' n, p 0 n)
       ∧ ∀ t ∈ Ici (0 : ℝ), HasDerivWithinAt (fun t => ∑' n : ℕ, (n : ℝ) * p t n)
@@ -283,12 +283,12 @@ theorem IsBirthDeathMotion.mean {A C : ℝ} (hA : 0 ≤ A) (hC : 0 ≤ C) {p : �
     have h0T : (0 : ℝ) ∈ Icc 0 T := ⟨le_rfl, hT⟩
     constructor
     · have h1 := swap (fun _ => 1) (fun _ => 0) (fun _ => zero_le_one)
-        (fun s hs n => by rw [one_mul]; exact (abs_birthDeathRHS_le hA hC (hb s hs) n).1)
+        (fun s hs n => by rw [one_mul]; exact (abs_birthDeathRHS_le (hb s hs) n).1)
         (fun s hs => by simpa only [one_mul] using (hasSum_birthDeathRHS hM (hb s hs)).1)
       simp only [one_mul, intervalIntegral.integral_zero] at h1
       exact sub_eq_zero.1 ((((hmom t ht).1.hasSum.sub (hmom 0 h0T).1.hasSum)).unique h1)
     · have h1 := swap (fun n => (n : ℝ)) (fun s => A * (m s + S s) - C * m s)
-        (fun n => Nat.cast_nonneg n) (fun s hs n => (abs_birthDeathRHS_le hA hC (hb s hs) n).2)
+        (fun n => Nat.cast_nonneg n) (fun s hs n => (abs_birthDeathRHS_le (hb s hs) n).2)
         (fun s hs => (hasSum_birthDeathRHS hM (hb s hs)).2)
       simp only [mul_sub] at h1
       have := ((hmom t ht).2.hasSum.sub (hmom 0 h0T).2.hasSum).unique h1
@@ -327,11 +327,11 @@ theorem IsBirthDeathMotion.mean {A C : ℝ} (hA : 0 ≤ A) (hC : 0 ≤ C) {p : �
 
 /-- **From every initial distribution the mean number converges** to the stationary one,
 `A/(C - A)`, if the losses win. -/
-theorem IsBirthDeathMotion.tendsto_mean {A C : ℝ} (hA : 0 ≤ A) (hAC : A < C) {p : ℝ → ℕ → ℝ}
+theorem IsBirthDeathMotion.tendsto_mean {A C : ℝ} (hAC : A < C) {p : ℝ → ℕ → ℝ}
     (h : IsBirthDeathMotion A C p) (h1 : ∑' n, p 0 n = 1) :
     Tendsto (fun t => ∑' n : ℕ, (n : ℝ) * p t n) atTop (𝓝 (A / (C - A))) := by
   refine tendsto_of_hasDerivWithinAt_affine (sub_pos.2 hAC) fun t ht => ?_
-  refine ((h.mean hA (hA.trans hAC.le)).2 t ht).congr_deriv ?_
+  refine (h.mean.2 t ht).congr_deriv ?_
   rw [h1]
   ring
 
