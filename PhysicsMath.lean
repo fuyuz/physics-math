@@ -493,6 +493,16 @@ public import PhysicsMath.CondensedMatter.NeutronScattering.JumpDiffusion
 public import PhysicsMath.CondensedMatter.NeutronScattering.RecoilAverage
 public import PhysicsMath.CondensedMatter.NeutronScattering.ThermalOscillator
 public import PhysicsMath.CondensedMatter.NeutronScattering.VanHove
+public import PhysicsMath.CondensedMatter.NonHermitian.Amplification
+public import PhysicsMath.CondensedMatter.NonHermitian.ChiralDamping
+public import PhysicsMath.CondensedMatter.NonHermitian.DimerizedChain
+public import PhysicsMath.CondensedMatter.NonHermitian.ExceptionalPoints
+public import PhysicsMath.CondensedMatter.NonHermitian.HatanoNelson
+public import PhysicsMath.CondensedMatter.NonHermitian.Loss
+public import PhysicsMath.CondensedMatter.NonHermitian.Pseudospectrum
+public import PhysicsMath.CondensedMatter.NonHermitian.RealSpectrum
+public import PhysicsMath.CondensedMatter.NonHermitian.Ring
+public import PhysicsMath.CondensedMatter.NonHermitian.RingPotential
 public import PhysicsMath.CondensedMatter.OpticalLattices.MottBoundary
 public import PhysicsMath.CondensedMatter.OpticalLattices.MottLobes
 public import PhysicsMath.CondensedMatter.OrbitalMagnetism.ClassicalMagnetism
@@ -1125,6 +1135,7 @@ public import PhysicsMath.Mathematics.CentralBinomialLimit
 public import PhysicsMath.Mathematics.CentredAverage
 public import PhysicsMath.Mathematics.ChainedDominantMatrix
 public import PhysicsMath.Mathematics.CharacteristicFoot
+public import PhysicsMath.Mathematics.CharpolySquare
 public import PhysicsMath.Mathematics.ChernFrames
 public import PhysicsMath.Mathematics.ChernGauge
 public import PhysicsMath.Mathematics.ChernIntegral
@@ -1166,6 +1177,7 @@ public import PhysicsMath.Mathematics.ComplexificationRank
 public import PhysicsMath.Mathematics.ConcaveLines
 public import PhysicsMath.Mathematics.ConcavePositive
 public import PhysicsMath.Mathematics.ConeEnergy
+public import PhysicsMath.Mathematics.ConfocalEllipses
 public import PhysicsMath.Mathematics.ConicCaratheodory
 public import PhysicsMath.Mathematics.ConjugateLinearDeterminant
 public import PhysicsMath.Mathematics.ConjugationFlow
@@ -1532,6 +1544,7 @@ public import PhysicsMath.Mathematics.MacdonaldImaginary
 public import PhysicsMath.Mathematics.MacdonaldZeroOne
 public import PhysicsMath.Mathematics.MassShellMeasure
 public import PhysicsMath.Mathematics.MatrixCalculus
+public import PhysicsMath.Mathematics.MatrixDiagonalizable
 public import PhysicsMath.Mathematics.MatrixElements
 public import PhysicsMath.Mathematics.MatrixExp
 public import PhysicsMath.Mathematics.MatrixFieldCalculus
@@ -1562,6 +1575,7 @@ public import PhysicsMath.Mathematics.NewtonPotentialGradient
 public import PhysicsMath.Mathematics.NoiseChain
 public import PhysicsMath.Mathematics.NormDerivative
 public import PhysicsMath.Mathematics.NormSqDeriv
+public import PhysicsMath.Mathematics.NormalApproximateEigenvector
 public import PhysicsMath.Mathematics.OctetMaps
 public import PhysicsMath.Mathematics.OctetTensors
 public import PhysicsMath.Mathematics.OddZetaSums
@@ -1593,6 +1607,7 @@ public import PhysicsMath.Mathematics.ParametricHolomorphic
 public import PhysicsMath.Mathematics.ParametricIntervalContinuity
 public import PhysicsMath.Mathematics.ParametricPartialDeriv
 public import PhysicsMath.Mathematics.PartialDeriv
+public import PhysicsMath.Mathematics.PartialPermutationSum
 public import PhysicsMath.Mathematics.PathGraphModes
 public import PhysicsMath.Mathematics.PathSpeed
 public import PhysicsMath.Mathematics.PauliExchange
@@ -1692,6 +1707,7 @@ public import PhysicsMath.Mathematics.ProjectionTransport
 public import PhysicsMath.Mathematics.ProjectionValuedIntegral
 public import PhysicsMath.Mathematics.ProjectionValuedMeasure
 public import PhysicsMath.Mathematics.ProjectiveSpeed
+public import PhysicsMath.Mathematics.PropagatorResidual
 public import PhysicsMath.Mathematics.ProportionalVectors
 public import PhysicsMath.Mathematics.ProximityClusters
 public import PhysicsMath.Mathematics.PrueferAngle
@@ -1876,6 +1892,7 @@ public import PhysicsMath.Mathematics.SqrtOneSubBound
 public import PhysicsMath.Mathematics.SqrtResolventPositivity
 public import PhysicsMath.Mathematics.SqrtSqAdd
 public import PhysicsMath.Mathematics.SqrtTwoPow
+public import PhysicsMath.Mathematics.SquareGeometricSum
 public import PhysicsMath.Mathematics.SquareOfMin
 public import PhysicsMath.Mathematics.StationaryReversal
 public import PhysicsMath.Mathematics.StieltjesConvergence
