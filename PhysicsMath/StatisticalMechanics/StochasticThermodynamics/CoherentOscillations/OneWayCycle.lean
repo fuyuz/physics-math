@@ -24,7 +24,9 @@ all sequences of `N` irreversible steps with a given mean duration of a round th
 most slowly if all steps take the same mean time.
 
 The equation of the mode gives `∏ (1 + λ / a i) = 1`. All factors lie on one ray that starts at `1`,
-and an inequality for a single number on the ray is added up (`Mathematics/ProductOnRay.lean`).
+and an inequality for a single number on the ray is added up (`Mathematics/ProductOnRay.lean`). For
+rings with backward jumps the same bounds hold, with the factor `coth (A/4)`
+(`SharpFormEveryMode.lean`).
 
 ## Physical assumptions
 The system is a Markov jump process, described by the master equation of `Postulates.lean`. The

@@ -32,9 +32,10 @@ literature in a search in January 2027. Conditional forms are due to Kolchinsky 
 
 Not covered: the best bound of this kind for a given number `N ≥ 4` of states. The proof does not
 use the whole equation of the mode, and no ring with `N ≥ 4` and equality in the first bound is
-known. A numerical search suggests that the smallest `λ_R` of a mode with one turn for given `J`
-and `A` is that of a ring with `k ≤ N` states and uniform rates, `2k sin² (π/k) J coth (A / 2k)`;
-this is not proved.
+known. For strong driving `λ_R ≥ 2N sin² (π/N) J coth (A / 4)` is better, and in the limit of
+infinite driving it is the best bound (`SharpFormEveryMode.lean`). A numerical search suggests that
+the smallest `λ_R` of a mode with one turn for given `J` and `A` is that of a ring with `k ≤ N`
+states and uniform rates, `2k sin² (π/k) J coth (A / 2k)`; this is not proved.
 
 ## Physical assumptions
 The system is a Markov jump process on a single cycle with arbitrary positive rates, in its
