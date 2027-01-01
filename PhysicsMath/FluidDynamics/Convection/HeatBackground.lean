@@ -288,7 +288,7 @@ private theorem layers_sq_sub_le (hL₁ : 0 ≤ L₁) (hL₂ : 0 ≤ L₂) (hθ1
 `J(u₃θ)/δ ≤ ∫|∇θ|² + J(∂₃θ)/δ + (1/(2δ) − 1) L₁L₂ + ∫|∇u|²/(3 Ra)`, where `J` is the integral
 over the two layers. -/
 theorem layers_flux_le (H : IsBoussinesqFlow Pr Ra L₁ L₂ S u θ p) (ht : t ∈ S) {δ : ℝ}
-    (hδ : 0 < δ) (h2 : 2 * δ ≤ 1) (hRa : 0 < Ra) (hsq : δ ^ 2 * (3 * Ra) = 32) :
+    (hδ : 0 < δ) (h2 : 2 * δ ≤ 1) (hsq : δ ^ 2 * (3 * Ra) = 32) :
     ((∫ z in (0 : ℝ)..δ, planeIntegral L₁ L₂ (fun x => u x 2 * θ x) t z)
         + ∫ z in (1 - δ)..1, planeIntegral L₁ L₂ (fun x => u x 2 * θ x) t z) / δ
       ≤ layerIntegral L₁ L₂ 1 (fun x => ∑ j : Fin 3, partialDeriv j.succ θ x ^ 2) t
@@ -296,6 +296,9 @@ theorem layers_flux_le (H : IsBoussinesqFlow Pr Ra L₁ L₂ S u θ p) (ht : t �
           + ∫ z in (1 - δ)..1, planeIntegral L₁ L₂ (partialDeriv 3 θ) t z) / δ
         + (1 / (2 * δ) - 1) * (L₁ * L₂)
         + layerIntegral L₁ L₂ 1 (gradSq u) t / (3 * Ra) := by
+  have hRa : 0 < Ra := by
+    have := pos_of_mul_pos_right (hsq ▸ (by norm_num : (0 : ℝ) < 32)) (sq_nonneg δ)
+    linarith
   have hv1 : ContDiff ℝ 1 u := H.contDiff_velocity.of_le one_le_two
   have hu2 : ContDiff ℝ 1 fun y => u y 2 := contDiff_pi.1 hv1 2
   have hθ1 : ContDiff ℝ 1 θ := H.contDiff_temperature.of_le one_le_two
