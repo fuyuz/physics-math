@@ -13,11 +13,8 @@ uniform in the triangle `xᵢ ≤ 1`, and the rate to final states with `(x₁, 
 
 `Γ₀ (C_F α_s/2π) ∫_S (x₁² + x₂²)/((1-x₁)(1-x₂)) dx₁ dx₂`, `α_s = g²/4π`, `C_F = 4/3`.
 
-For `x₂ → 1`, the gluon parallel to the quark, the integrand becomes that of the branching
-`q → q g` (`Partons/Splitting.lean`) with a pole `1/(1-x₂)`; for a soft gluon it is a product of
-two poles. Its integral over the whole triangle diverges. For a gluon of spin zero, with the
-coupling `g'`, the distribution is `(C_F α'/4π) x₃²/((1-x₁)(1-x₂))`, which has no soft
-divergence.
+For a gluon of spin zero, with the
+coupling `g'`, the distribution is `(C_F α'/4π) x₃²/((1-x₁)(1-x₂))`.
 
 ## Physical assumptions
 The golden rule (`DecaysAndCollisions/Postulates.lean`), the free Dirac equation, and the
@@ -31,7 +28,8 @@ amplitudes of `ThreePartons.lean` (inputs).
 - `isDecayRate_threePartons_iff`: **the distribution of the energies**
 - `isDecayRate_scalarGluon_iff`: the same for spin zero
 - `isDecayRate_massiveGluon_iff`: the rate for a gluon with a mass, in closed form
-- `tendsto_collinear`, `tendsto_soft`, `tendsto_soft_scalar`, `not_integrableOn_vectorPoles`
+
+The limits of the distribution are in `ThreePartonLimits.lean`.
 
 ## Not covered
 Hadronization, higher orders, the running of `α_s`, polarized beams and the orientation of the
@@ -486,74 +484,5 @@ theorem isDecayRate_massiveGluon_iff (h : IsGammaFamily γ) (hcard : Fintype.car
     ring
   rw [e] at key
   exact key.iff_eq
-
-/-! ### The limits of the distribution -/
-
-/-- **The collinear limit**: for `x₂ → 1`, the gluon parallel to the quark, `(1-x₂)` times the
-distribution tends to `(α_s/2π) P(x₁)`, the rate of the branching `q → q g`. -/
-theorem tendsto_collinear (α : ℝ) {z : ℝ} (hz : z ≠ 1) :
-    Tendsto (fun x₂ => (1 - x₂) * (colourFactor * α / (2 * π) * vectorPoles (z, x₂)))
-      (𝓝[≠] 1) (𝓝 (α / (2 * π) * splittingKernel z)) := by
-  have hz' : 1 - z ≠ 0 := sub_ne_zero.2 hz.symm
-  have h : Tendsto (fun x₂ : ℝ => colourFactor * α / (2 * π) * ((z ^ 2 + x₂ ^ 2) / (1 - z)))
-      (𝓝[≠] 1) (𝓝 (colourFactor * α / (2 * π) * ((z ^ 2 + 1 ^ 2) / (1 - z)))) :=
-    (Continuous.tendsto (by fun_prop) 1).mono_left nhdsWithin_le_nhds
-  have e : colourFactor * α / (2 * π) * ((z ^ 2 + 1 ^ 2) / (1 - z))
-      = α / (2 * π) * splittingKernel z := by
-    rw [splittingKernel]
-    ring
-  rw [e] at h
-  refine h.congr' ?_
-  filter_upwards [self_mem_nhdsWithin] with x₂ (hx : x₂ ≠ 1)
-  have : 1 - x₂ ≠ 0 := sub_ne_zero.2 hx.symm
-  rw [vectorPoles]
-  field_simp
-
-private theorem tendsto_mul_poles (F : ℝ × ℝ → ℝ) (hF : Continuous F) :
-    Tendsto (fun x : ℝ × ℝ => (1 - x.1) * (1 - x.2) * (F x / ((1 - x.1) * (1 - x.2))))
-      (𝓝[{x | x.1 ≠ 1 ∧ x.2 ≠ 1}] (1, 1)) (𝓝 (F (1, 1))) := by
-  refine (hF.tendsto (1, 1) |>.mono_left nhdsWithin_le_nhds).congr' ?_
-  filter_upwards [self_mem_nhdsWithin] with x (hx : x.1 ≠ 1 ∧ x.2 ≠ 1)
-  rw [mul_div_cancel₀]
-  exact mul_ne_zero (sub_ne_zero.2 hx.1.symm) (sub_ne_zero.2 hx.2.symm)
-
-/-- **A soft gluon**, `x₁, x₂ → 1`: the distribution is a product of two poles. -/
-theorem tendsto_soft :
-    Tendsto (fun x : ℝ × ℝ => (1 - x.1) * (1 - x.2) * vectorPoles x)
-      (𝓝[{x | x.1 ≠ 1 ∧ x.2 ≠ 1}] (1, 1)) (𝓝 2) := by
-  have := tendsto_mul_poles (fun x => x.1 ^ 2 + x.2 ^ 2) (by fun_prop)
-  norm_num at this
-  exact this
-
-/-- For spin zero the coefficient of the two poles vanishes: no soft divergence. -/
-theorem tendsto_soft_scalar :
-    Tendsto (fun x : ℝ × ℝ => (1 - x.1) * (1 - x.2) * scalarPoles x)
-      (𝓝[{x | x.1 ≠ 1 ∧ x.2 ≠ 1}] (1, 1)) (𝓝 0) := by
-  have := tendsto_mul_poles (fun x => (2 - x.1 - x.2) ^ 2) (by fun_prop)
-  norm_num at this
-  exact this
-
-/-- The integral of the vector shape over the cut triangle grows without bound as the cut is
-removed. -/
-theorem tendsto_vectorCut_atTop : Tendsto vectorCut (𝓝[>] 0) atTop := by
-  have hl : Tendsto (fun y => -Real.log y) (𝓝[>] (0 : ℝ)) atTop :=
-    tendsto_neg_atBot_atTop.comp Real.tendsto_log_nhdsGT_zero
-  have h1 : Tendsto (fun y => -Real.log y * (2 * -Real.log y - 3)) (𝓝[>] (0 : ℝ)) atTop :=
-    hl.atTop_mul_atTop₀ (tendsto_atTop_add_const_right _ _ (hl.const_mul_atTop two_pos))
-  have h2 := (h1.atTop_add (tendsto_const_nhds (x := 5 / 2 - π ^ 2 / 3))).atTop_add
-    tendsto_vectorCut_sub_logs
-  refine h2.congr fun y => ?_
-  ring
-
-/-- **The distribution is not integrable**: without a cut the rate diverges. -/
-theorem not_integrableOn_vectorPoles : ¬IntegrableOn vectorPoles partonTriangle := by
-  intro h
-  have hbig := tendsto_vectorCut_atTop.eventually_gt_atTop (∫ x in partonTriangle, vectorPoles x)
-  obtain ⟨y, hy, hy'⟩ := (hbig.and (Ioo_mem_nhdsGT (show (0 : ℝ) < 1 / 3 by norm_num))).exists
-  rw [← integral_cutTriangle_vectorPoles hy'.1 hy'.2.le] at hy
-  refine hy.not_ge (setIntegral_mono_set h ?_
-    (ae_of_all _ (cutTriangle_subset_partonTriangle hy'.1.le)))
-  exact (ae_restrict_iff' (isClosed_regulatedTriangle 0).measurableSet).2
-    (ae_of_all _ fun x => vectorPoles_nonneg)
 
 end PhysicsMath.ParticlePhysics.Jets
