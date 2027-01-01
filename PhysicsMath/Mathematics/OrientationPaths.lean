@@ -11,14 +11,14 @@ The graph is given as in `Mathematics/EulerianOrientations.lean`: edge ends `D`,
 with `s x = true` if the edge points into `v x`.
 
 A directed path is a list of ends, each the outgoing end of its edge, the edge of each one leading
-to the vertex of the next. Reversing the edges of a directed path from `a` to `b` changes the excess
+to the vertex of the next. Reversing the edges of a directed path from `a` to `b` changes the net inflow
 (ingoing minus outgoing ends) by `+2` at `a` and by `-2` at `b`, whatever the length of the path.
-Two orientations have the same excess everywhere if and only if one is obtained from the other by
+Two orientations have the same net inflow everywhere if and only if one is obtained from the other by
 reversing directed closed paths one after the other.
 
 ## Main results
-- `excess_reversePath`: the excess after reversing a path
-- `excess_eq_iff_reflTransGen`: equal excess if and only if connected by reversing closed paths
+- `netInflow_reversePath`: the net inflow after reversing a path
+- `netInflow_eq_iff_reflTransGen`: equal net inflow if and only if connected by reversing closed paths
 -/
 
 @[expose] public section
@@ -117,12 +117,12 @@ section Excess
 
 variable [Fintype D] [DecidableEq V]
 
-/-- Reversing one edge which points away from `v x` raises the excess there by `2` and lowers it
+/-- Reversing one edge which points away from `v x` raises the net inflow there by `2` and lowers it
 by `2` at the other end. -/
-theorem excess_reverseEdge (hε : IsPairing ε) (hs : IsAlternating ε s) {x : D} (hx : s x = false)
+theorem netInflow_reverseEdge (hε : IsPairing ε) (hs : IsAlternating ε s) {x : D} (hx : s x = false)
     (a : V) :
-    excess v (reverseEdge ε s x) a
-      = excess v s a + 2 * ((if v x = a then 1 else 0) - if v (ε x) = a then 1 else 0) := by
+    netInflow v (reverseEdge ε s x) a
+      = netInflow v s a + 2 * ((if v x = a then 1 else 0) - if v (ε x) = a then 1 else 0) := by
   have h : ∀ y, (if reverseEdge ε s x y then (1 : ℤ) else -1) = (if s y then 1 else -1)
       + 2 * ((if y = x then 1 else 0) - if y = ε x then 1 else 0) := by
     intro y
@@ -132,15 +132,15 @@ theorem excess_reverseEdge (hε : IsPairing ε) (hs : IsAlternating ε s) {x : D
     rcases eq_or_ne y (ε x) with rfl | h2
     · simp [reverseEdge, hs x, hx, h1]
     simp [reverseEdge, h1, h2]
-  rw [excess, excess, sum_congr rfl fun y _ => h y, sum_add_distrib, ← mul_sum, sum_sub_distrib]
+  rw [netInflow, netInflow, sum_congr rfl fun y _ => h y, sum_add_distrib, ← mul_sum, sum_sub_distrib]
   simp only [sum_ite_eq', mem_filter, mem_univ, true_and]
 
-/-- **Reversing a directed path** from `a` to `b` raises the excess at `a` by `2` and lowers it at
+/-- **Reversing a directed path** from `a` to `b` raises the net inflow at `a` by `2` and lowers it at
 `b` by `2`: the change does not depend on the length or the course of the path. -/
-theorem excess_reversePath (hε : IsPairing ε) (hs : IsAlternating ε s) {p : List D}
+theorem netInflow_reversePath (hε : IsPairing ε) (hs : IsAlternating ε s) {p : List D}
     (hd : DistinctEdges ε p) {a b : V} (hp : IsDirectedPath ε v s a b p) (c : V) :
-    excess v (reversePath ε s p) c
-      = excess v s c + 2 * ((if a = c then 1 else 0) - if b = c then 1 else 0) := by
+    netInflow v (reversePath ε s p) c
+      = netInflow v s c + 2 * ((if a = c then 1 else 0) - if b = c then 1 else 0) := by
   induction p generalizing s a with
   | nil =>
     obtain rfl : a = b := hp
@@ -150,7 +150,7 @@ theorem excess_reversePath (hε : IsPairing ε) (hs : IsAlternating ε s) {p : L
     have hp' : IsDirectedPath ε v (reverseEdge ε s x) (v (ε x)) b p :=
       isDirectedPath_congr (fun y hy => (reverseEdge_of_distinct hε (hx y hy)).1.symm) hp.2.2
     rw [reversePath, ih (isAlternating_reverseEdge hε hs x) hd hp',
-      excess_reverseEdge hε hs hp.2.1, hp.1]
+      netInflow_reverseEdge hε hs hp.2.1, hp.1]
     ring
 
 /-- `t` is obtained from `s` by reversing a directed closed path without repeated edges. -/
@@ -170,10 +170,10 @@ private theorem isDirectedPath_range (g : ℕ → D) (n : ℕ)
     exact ih (fun i => g (i + 1)) (fun i => hv (i + 1)) fun i => hs (i + 1)
 
 omit [DecidableEq D] in
-/-- Two orientations with the same excess which differ anywhere: there is a directed loop of `s`
+/-- Two orientations with the same net inflow which differ anywhere: there is a directed loop of `s`
 inside the set of edges where they differ. -/
 private theorem exists_loop [Finite D] (hs : IsAlternating ε s)
-    (ht : IsAlternating ε t) (h : ∀ a, excess v s a = excess v t a) (hne : s ≠ t) :
+    (ht : IsAlternating ε t) (h : ∀ a, netInflow v s a = netInflow v t a) (hne : s ≠ t) :
     ∃ a p, p ≠ [] ∧ DistinctEdges ε p ∧ IsDirectedPath ε v s a a p ∧ ∀ y ∈ p, s y ≠ t y := by
   set G := {x : D // s x ≠ t x ∧ s x = false}
   have hflip : ∀ x, s x ≠ t x → s (ε x) ≠ t (ε x) := fun x hx h' =>
@@ -243,7 +243,7 @@ private theorem exists_loop [Finite D] (hs : IsAlternating ε s)
     exact (f^[i] x).2.1
 
 private theorem reflTransGen_of_excess_eq (hε : IsPairing ε) (ht : IsAlternating ε t)
-    (hs : IsAlternating ε s) (h : ∀ a, excess v s a = excess v t a) :
+    (hs : IsAlternating ε s) (h : ∀ a, netInflow v s a = netInflow v t a) :
     Relation.ReflTransGen (ReversesLoop ε v) s t := by
   induction hn : (univ.filter fun x => s x ≠ t x).card using Nat.strong_induction_on
     generalizing s with
@@ -273,22 +273,22 @@ private theorem reflTransGen_of_excess_eq (hε : IsPairing ε) (ht : IsAlternati
         · rw [reversePath_apply hε p hd, ite_eq_right hxp, hst]
       · have := hsub (mem_filter.2 ⟨mem_univ y, hdiff y hy⟩)
         exact (mem_filter.1 this).2 (heq y (Or.inl hy))
-    · rw [excess_reversePath hε hs hd hp, sub_self, mul_zero, add_zero, h c]
+    · rw [netInflow_reversePath hε hs hd hp, sub_self, mul_zero, add_zero, h c]
 
-/-- **Two orientations have the same excess at every vertex if and only if one is obtained from
+/-- **Two orientations have the same net inflow at every vertex if and only if one is obtained from
 the other by reversing directed closed paths one after the other.** -/
-theorem excess_eq_iff_reflTransGen (hε : IsPairing ε) (hs : IsAlternating ε s)
+theorem netInflow_eq_iff_reflTransGen (hε : IsPairing ε) (hs : IsAlternating ε s)
     (ht : IsAlternating ε t) :
-    (∀ a, excess v s a = excess v t a) ↔ Relation.ReflTransGen (ReversesLoop ε v) s t := by
+    (∀ a, netInflow v s a = netInflow v t a) ↔ Relation.ReflTransGen (ReversesLoop ε v) s t := by
   refine ⟨reflTransGen_of_excess_eq hε ht hs, fun h => ?_⟩
-  suffices IsAlternating ε t ∧ ∀ a, excess v s a = excess v t a from this.2
+  suffices IsAlternating ε t ∧ ∀ a, netInflow v s a = netInflow v t a from this.2
   clear ht
   induction h with
   | refl => exact ⟨hs, fun _ => rfl⟩
   | tail _ hstep ih =>
     obtain ⟨c, p, _, hd, hp, rfl⟩ := hstep
     refine ⟨isAlternating_reversePath hε ih.1 p, fun a => ?_⟩
-    rw [excess_reversePath hε ih.1 hd hp, sub_self, mul_zero, add_zero, ih.2 a]
+    rw [netInflow_reversePath hε ih.1 hd hp, sub_self, mul_zero, add_zero, ih.2 a]
 
 end Excess
 

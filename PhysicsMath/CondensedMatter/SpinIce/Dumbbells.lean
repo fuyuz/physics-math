@@ -61,7 +61,7 @@ section Lattice
 variable {V : Type*} [Fintype V] [DecidableEq V]
 
 /-- The interaction of two unit poles at the centres `R a` and `R b`; at the same centre it is the
-constant `v₀`. -/
+constant `v₀`. The centres of different tetrahedra are meant to be different points. -/
 noncomputable def poleKernel (v₀ : ℝ) (R : V → Space) (a b : V) : ℝ :=
   if a = b then v₀ else (4 * π * radius (R a - R b))⁻¹
 

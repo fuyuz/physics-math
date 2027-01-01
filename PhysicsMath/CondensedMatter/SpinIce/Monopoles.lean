@@ -65,15 +65,15 @@ variable [Fintype V]
 
 /-- **The charges add up to zero** in every state. -/
 theorem sum_charge_eq_zero (s : C.State) : ∑ a, charge s.1 a = 0 := by
-  have h : ∑ a, excess Prod.fst s.1 a = ∑ x, spinSign (s.1 x) := by
-    simp only [excess, spinSign]
+  have h : ∑ a, netInflow Prod.fst s.1 a = ∑ x, spinSign (s.1 x) := by
+    simp only [netInflow, spinSign]
     exact sum_fiberwise univ Prod.fst fun x => if s.1 x then (1 : ℤ) else -1
   have h0 : ∑ x, spinSign (s.1 x) = 0 := by
     have : ∑ x, spinSign (s.1 (C.bond x)) = ∑ x, spinSign (s.1 x) :=
       Equiv.sum_comp C.bond fun x => spinSign (s.1 x)
     simp only [s.2 _, spinSign_not, sum_neg_distrib] at this
     omega
-  simp only [excess_eq_two_mul_charge, ← mul_sum, h0] at h
+  simp only [netInflow_eq_two_mul_charge, ← mul_sum, h0] at h
   omega
 
 /-- The flux of spins into the set `A` of tetrahedra: the sum over the spins which leave `A`, seen
@@ -89,7 +89,7 @@ theorem flux_eq_two_mul_sum_charge (A : Finset V) (s : C.State) :
     rw [mul_sum, ← sum_fiberwise_of_maps_to (s := univ.filter fun x : V × Fin 4 => x.1 ∈ A)
       (t := A) (g := Prod.fst) fun x hx => (mem_filter.1 hx).2]
     refine sum_congr rfl fun a ha => ?_
-    rw [← excess_eq_two_mul_charge, excess, filter_filter]
+    rw [← netInflow_eq_two_mul_charge, netInflow, filter_filter]
     exact sum_congr (filter_congr fun x _ => ⟨fun h => h.2, fun h => ⟨h ▸ ha, h⟩⟩) fun _ _ => rfl
   -- the spins with both ends in `A` cancel
   have h0 : ∑ x with x.1 ∈ A ∧ (C.bond x).1 ∈ A, spinSign (s.1 x) = 0 := by
@@ -114,8 +114,8 @@ theorem charge_reverse [Fintype V] (s : C.State) {p : List (V × Fin 4)} {a b : 
     (hd : DistinctEdges C.bond p) (hp : IsDirectedPath C.bond Prod.fst s.1 a b p) (c : V) :
     charge (C.reverse s p).1 c
       = charge s.1 c + ((if a = c then 1 else 0) - if b = c then 1 else 0) := by
-  have h := excess_reversePath C.isPairing s.2 hd hp c
-  rw [excess_eq_two_mul_charge, excess_eq_two_mul_charge] at h
+  have h := netInflow_reversePath C.isPairing s.2 hd hp c
+  rw [netInflow_eq_two_mul_charge, netInflow_eq_two_mul_charge] at h
   simp only [Crystal.reverse]
   omega
 
@@ -153,9 +153,9 @@ spins of directed closed paths, one after the other. -/
 theorem charge_eq_iff_reflTransGen [Fintype V] (s t : C.State) :
     (∀ a, charge s.1 a = charge t.1 a)
       ↔ Relation.ReflTransGen (ReversesLoop C.bond Prod.fst) s.1 t.1 := by
-  rw [← excess_eq_iff_reflTransGen C.isPairing s.2 t.2]
+  rw [← netInflow_eq_iff_reflTransGen C.isPairing s.2 t.2]
   refine forall_congr' fun a => ?_
-  rw [excess_eq_two_mul_charge, excess_eq_two_mul_charge]
+  rw [netInflow_eq_two_mul_charge, netInflow_eq_two_mul_charge]
   omega
 
 /-- **Every ice state can be reached from every other one** by turning closed loops along which the

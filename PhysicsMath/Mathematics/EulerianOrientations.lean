@@ -1,10 +1,9 @@
 module
 
+public import PhysicsMath.Mathematics.Pairings
 public import Mathlib.Algebra.BigOperators.Ring.Finset
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
-public import Mathlib.Data.Fintype.Perm
 public import Mathlib.Data.Fintype.BigOperators
-public import Mathlib.GroupTheory.Perm.Centralizer
 
 /-!
 # Counting Eulerian orientations
@@ -17,12 +16,11 @@ vertex as many ends are ingoing as outgoing.
 
 A *pairing of the ends at the vertices* is a second involution `τ` without fixed points with
 `v ∘ τ = v`. For any two pairings `ε` and `τ` there is a map with `s ∘ ε = !s` and `s ∘ τ = !s`:
-the union of two perfect matchings is bipartite. Counting the pairs `(τ, s)` in two ways gives the
+the union of two perfect matchings is bipartite (`Mathematics/Pairings.lean`). Counting the pairs
+`(τ, s)` in two ways gives the
 lower bound on the number of Eulerian orientations.
 
 ## Main results
-- `exists_alternating`: two pairings have a common alternating colouring
-- `card_pairings`: a set of `2d` elements has `(2d)!/(d! 2^d)` pairings
 - `two_mul_prod_le_card_mul_prod`: if vertex `a` has `2 d a` ends and `D` is not empty, then
   `2 ∏ (2d)!/(d! 2^d) ≤ W ∏ d!`, where `W` is the number of Eulerian orientations
 - `card_eulerian_le_prod_choose`: for a bipartite graph, `W ≤ ∏_{a ∈ A} C(2 d a, d a)`, where `A`
@@ -45,168 +43,6 @@ namespace PhysicsMath.Mathematics
 
 variable {D V : Type*}
 
-/-- A permutation is a pairing if it is an involution without fixed points. -/
-structure IsPairing (τ : Perm D) : Prop where
-  apply_apply : ∀ x, τ (τ x) = x
-  apply_ne : ∀ x, τ x ≠ x
-
-/-- `s` takes different values at the two elements of every pair of `τ`. -/
-def IsAlternating (τ : Perm D) (s : D → Bool) : Prop :=
-  ∀ x, s (τ x) = !s x
-
-/-- **Two pairings have a common alternating map**: the union of two perfect matchings is
-bipartite. -/
-theorem exists_alternating [Finite D] {ε τ : Perm D} (hε : IsPairing ε) (hτ : IsPairing τ) :
-    ∃ s : D → Bool, IsAlternating ε s ∧ IsAlternating τ s := by
-  set g : Perm D := τ * ε with hg
-  -- conjugation by `ε` inverts `g`
-  have hconj : ∀ (n : ℤ) (x : D), ε ((g ^ n) x) = (g ^ (-n)) (ε x) := by
-    have h1 : SemiconjBy ε g g⁻¹ := by
-      refine Equiv.ext fun x => ?_
-      change ε (τ (ε x)) = g⁻¹ (ε x)
-      apply g.injective
-      change τ (ε (ε (τ (ε x)))) = g (g⁻¹ (ε x))
-      rw [Equiv.Perm.inv_def, Equiv.apply_symm_apply, hε.apply_apply, hτ.apply_apply]
-    intro n x
-    have h2 := congrArg (fun p : Perm D => p x) (h1.zpow_right n).eq
-    rw [inv_zpow'] at h2
-    exact h2
-  have hadd : ∀ (m n : ℤ) (x : D), (g ^ m) ((g ^ n) x) = (g ^ (m + n)) x := fun m n x => by
-    rw [zpow_add]; rfl
-  have hsep : ∀ x, ¬g.SameCycle x (ε x) := by
-    rintro x ⟨n, hn⟩
-    obtain ⟨m, rfl | rfl⟩ := Int.even_or_odd' n
-    · refine hε.apply_ne ((g ^ m) x) ?_
-      rw [hconj, ← hn, hadd]
-      congr 2
-      ring
-    · refine hτ.apply_ne (ε ((g ^ m) x)) ?_
-      change g ((g ^ m) x) = ε ((g ^ m) x)
-      rw [hconj, ← hn, hadd]
-      conv_lhs => rw [show g ((g ^ m) x) = (g ^ (1 + m)) x by rw [zpow_one_add]; rfl]
-      congr 2
-      ring
-  let c : D → Quotient (Perm.SameCycle.setoid g) := Quotient.mk _
-  have hc : ∀ x y, c x = c y ↔ g.SameCycle x y := fun x y => Quotient.eq
-  obtain ⟨n, ⟨f⟩⟩ := Finite.exists_equiv_fin (Quotient (Perm.SameCycle.setoid g))
-  have hne : ∀ x, f (c x) ≠ f (c (ε x)) := fun x h => hsep x ((hc _ _).1 (f.injective h))
-  have hτc : ∀ x, c (τ x) = c (ε x) := fun x => by
-    refine (hc _ _).2 (Perm.SameCycle.symm ⟨1, ?_⟩)
-    change τ (ε (ε x)) = τ x
-    rw [hε.apply_apply]
-  have hετc : ∀ x, c (ε (τ x)) = c x := fun x => by
-    refine (hc _ _).2 ⟨1, ?_⟩
-    change τ (ε (ε (τ x))) = x
-    rw [hε.apply_apply, hτ.apply_apply]
-  have hflip : ∀ a b : Fin n, a ≠ b → decide (b < a) = !decide (a < b) := fun a b h => by
-    rw [← decide_not, decide_eq_decide]
-    exact ⟨fun h' => h'.asymm, fun h' => lt_of_le_of_ne (not_lt.1 h') h.symm⟩
-  refine ⟨fun x => decide (f (c x) < f (c (ε x))), fun x => ?_, fun x => ?_⟩
-  · simp only [hε.apply_apply]
-    exact hflip _ _ (hne x)
-  · simp only [hτc, hετc]
-    exact hflip _ _ (hne x)
-
-/-! ### Counting pairings -/
-
-section Count
-
-variable {F : Type*} [Fintype F] [DecidableEq F]
-
-open scoped Classical in
-/-- The pairings of a finite set. -/
-noncomputable def pairings (F : Type*) [Fintype F] [DecidableEq F] : Finset (Perm F) :=
-  univ.filter IsPairing
-
-theorem mem_pairings {σ : Perm F} : σ ∈ pairings F ↔ IsPairing σ := by
-  classical simp [pairings]
-
-theorem isPairing_iff_cycleType {d : ℕ} (hF : Fintype.card F = 2 * d) (σ : Perm F) :
-    IsPairing σ ↔ σ.cycleType = Multiset.replicate d 2 := by
-  constructor
-  · intro h
-    have hsq : σ ^ 2 = 1 := Equiv.ext fun x => h.apply_apply x
-    have hc := Perm.cycleType_of_pow_prime_eq_one hsq
-    have hsupp : σ.supportFinset = univ :=
-      eq_univ_iff_forall.2 fun x => Perm.mem_supportFinset_iff.2 (h.apply_ne x)
-    have hsum := σ.sum_cycleType
-    rw [hsupp, card_univ, hF, hc, Multiset.sum_replicate, smul_eq_mul] at hsum
-    rw [hc, show σ.cycleType.card = d by omega]
-  · intro h
-    have hsupp : σ.supportFinset = univ := by
-      apply eq_univ_of_card
-      rw [← σ.sum_cycleType, h, Multiset.sum_replicate, smul_eq_mul, hF, mul_comm]
-    have hsq : σ ^ 2 = 1 := by
-      refine orderOf_dvd_iff_pow_eq_one.1 ?_
-      rw [← Perm.lcm_cycleType, h]
-      exact Multiset.lcm_dvd.2 fun a ha => (Multiset.eq_of_mem_replicate ha).symm ▸ dvd_rfl
-    refine ⟨fun x => ?_, fun x => ?_⟩
-    · exact congrArg (fun p : Perm F => p x) hsq
-    · exact Perm.mem_supportFinset_iff.1 (hsupp ▸ mem_univ x)
-
-/-- **A set of `2d` elements has `(2d)!/(d! 2^d) = (2d-1)!!` pairings.** -/
-theorem card_pairings {d : ℕ} (hF : Fintype.card F = 2 * d) :
-    (pairings F).card * (2 ^ d * d !) = (2 * d)! := by
-  have e : pairings F = univ.filter fun σ : Perm F => σ.cycleType = Multiset.replicate d 2 := by
-    ext σ
-    simp [mem_pairings, isPairing_iff_cycleType hF]
-  have h := Perm.card_of_cycleType_mul_eq F (Multiset.replicate d 2)
-  rw [ite_eq_left ⟨by rw [Multiset.sum_replicate, smul_eq_mul, hF, mul_comm], fun a ha =>
-    (Multiset.eq_of_mem_replicate ha).ge⟩] at h
-  have hprod : (∏ n ∈ (Multiset.replicate d 2).toFinset,
-      ((Multiset.replicate d 2).count n)!) = d ! := by
-    rcases eq_or_ne d 0 with rfl | hd
-    · simp
-    · rw [Multiset.toFinset_replicate, ite_eq_right hd, prod_singleton,
-        Multiset.count_replicate_self]
-  rw [hprod, Multiset.sum_replicate, Multiset.prod_replicate, smul_eq_mul, hF, mul_comm d 2,
-    Nat.sub_self, Nat.factorial_zero, one_mul] at h
-  rw [e, h]
-
-/-- The pairings which join elements where `s` is `true` to elements where it is `false` are as
-many as the bijections between these two sets. -/
-def alternatingPairingsEquiv (s : F → Bool) :
-    {σ : Perm F // IsPairing σ ∧ IsAlternating σ s}
-      ≃ ({x // s x = true} ≃ {x // ¬s x = true}) where
-  toFun σ :=
-    { toFun := fun x => ⟨σ.1 x.1, by rw [σ.2.2, x.2]; decide⟩
-      invFun := fun y => ⟨σ.1 y.1, by
-        rw [σ.2.2, Bool.eq_false_of_not_eq_true y.2]; rfl⟩
-      left_inv := fun x => Subtype.ext (σ.2.1.apply_apply x.1)
-      right_inv := fun y => Subtype.ext (σ.2.1.apply_apply y.1) }
-  invFun e :=
-    let f : F → F := fun x =>
-      if h : s x = true then (e ⟨x, h⟩).1 else (e.symm ⟨x, h⟩).1
-    have hf1 : ∀ x (h : s x = true), f x = (e ⟨x, h⟩).1 := fun _ h => dite_eq_left h
-    have hf2 : ∀ x (h : ¬s x = true), f x = (e.symm ⟨x, h⟩).1 := fun _ h => dite_eq_right h
-    have halt : ∀ x, s (f x) = !s x := fun x => by
-      by_cases h : s x = true
-      · rw [hf1 x h, h]
-        exact Bool.eq_false_of_not_eq_true (e ⟨x, h⟩).2
-      · rw [hf2 x h, Bool.eq_false_of_not_eq_true h]
-        exact (e.symm ⟨x, h⟩).2
-    have hinv : Function.Involutive f := fun x => by
-      by_cases h : s x = true
-      · rw [hf1 x h, hf2 _ (e ⟨x, h⟩).2]
-        simp only [Subtype.coe_eta, Equiv.symm_apply_apply]
-      · rw [hf2 x h, hf1 _ (e.symm ⟨x, h⟩).2]
-        simp only [Subtype.coe_eta, Equiv.apply_symm_apply]
-    ⟨hinv.toPerm f, ⟨hinv, fun x hx => by
-      have h1 : s (f x) = !s x := halt x
-      have h2 : f x = x := hx
-      rw [h2] at h1
-      exact (Bool.not_eq_self _).mp h1.symm⟩, halt⟩
-  left_inv σ := by
-    refine Subtype.ext (Equiv.ext fun x => ?_)
-    by_cases h : s x = true
-    · exact dite_eq_left h
-    · exact dite_eq_right h
-  right_inv e := by
-    refine Equiv.ext fun x => Subtype.ext ?_
-    exact dite_eq_left x.2
-
-end Count
-
 /-! ### Orientations of a graph -/
 
 section Graph
@@ -214,7 +50,7 @@ section Graph
 variable [Fintype D] [DecidableEq D] [DecidableEq V]
 
 /-- The number of ingoing minus the number of outgoing ends at the vertex `a`. -/
-def excess (v : D → V) (s : D → Bool) (a : V) : ℤ :=
+def netInflow (v : D → V) (s : D → Bool) (a : V) : ℤ :=
   ∑ x with v x = a, if s x then 1 else -1
 
 open scoped Classical in
@@ -225,23 +61,23 @@ noncomputable def orientations (ε : Perm D) : Finset (D → Bool) :=
 open scoped Classical in
 /-- The Eulerian orientations: those with as many ingoing as outgoing ends at every vertex. -/
 noncomputable def eulerianOrientations (ε : Perm D) (v : D → V) : Finset (D → Bool) :=
-  univ.filter fun s => IsAlternating ε s ∧ ∀ a, excess v s a = 0
+  univ.filter fun s => IsAlternating ε s ∧ ∀ a, netInflow v s a = 0
 
 theorem mem_orientations {ε : Perm D} {s : D → Bool} :
     s ∈ orientations ε ↔ IsAlternating ε s := by
   classical simp [orientations]
 
 theorem mem_eulerianOrientations {ε : Perm D} {v : D → V} {s : D → Bool} :
-    s ∈ eulerianOrientations ε v ↔ IsAlternating ε s ∧ ∀ a, excess v s a = 0 := by
+    s ∈ eulerianOrientations ε v ↔ IsAlternating ε s ∧ ∀ a, netInflow v s a = 0 := by
   classical simp [eulerianOrientations]
 
 omit [DecidableEq D] in
-/-- The excess is the number of ingoing ends minus the number of outgoing ends. -/
-theorem excess_eq_card_sub (v : D → V) (s : D → Bool) (a : V) :
-    excess v s a = 2 * (Fintype.card {x : {x // v x = a} // s x.1 = true} : ℤ)
+/-- The net inflow is the number of ingoing ends minus the number of outgoing ends. -/
+theorem netInflow_eq_card_sub (v : D → V) (s : D → Bool) (a : V) :
+    netInflow v s a = 2 * (Fintype.card {x : {x // v x = a} // s x.1 = true} : ℤ)
       - Fintype.card {x // v x = a} := by
-  have h1 : excess v s a = ∑ x : {x // v x = a}, if s x.1 then (1 : ℤ) else -1 := by
-    rw [excess]
+  have h1 : netInflow v s a = ∑ x : {x // v x = a}, if s x.1 then (1 : ℤ) else -1 := by
+    rw [netInflow]
     exact sum_subtype _ (by simp) _
   have h2 : ∀ b : Bool, (if b then (1 : ℤ) else -1) = 2 * (if b = true then 1 else 0) - 1 := by
     decide
@@ -249,32 +85,68 @@ theorem excess_eq_card_sub (v : D → V) (s : D → Bool) (a : V) :
     ← Fintype.card_subtype]
   simp
 
-/-- The pairings of the ends at the vertices, vertex by vertex, with a colouring. -/
-def localEquiv (v : D → V) (s : D → Bool) :
-    {τ : Perm D // IsPairing τ ∧ (∀ x, v (τ x) = v x) ∧ IsAlternating τ s}
-      ≃ ∀ a : V, {σ : Perm {x // v x = a} //
-          IsPairing σ ∧ IsAlternating σ (fun x => s x.1)} where
-  toFun τ a := ⟨τ.1.subtypePerm fun x => by rw [τ.2.2.1],
-    ⟨fun x => Subtype.ext (τ.2.1.apply_apply x.1),
-      fun x h => τ.2.1.apply_ne x.1 (congrArg Subtype.val h)⟩,
-    fun x => τ.2.2.2 x.1⟩
-  invFun σ :=
-    let f : D → D := fun x => ((σ (v x)).1 ⟨x, rfl⟩).1
-    have hf : ∀ a (x : D) (h : v x = a), f x = ((σ a).1 ⟨x, h⟩).1 := by
-      rintro a x rfl; rfl
-    have hv : ∀ x, v (f x) = v x := fun x => ((σ (v x)).1 ⟨x, rfl⟩).2
-    have hinv : Function.Involutive f := fun x => by
-      rw [hf (v x) (f x) (hv x)]
-      exact congrArg Subtype.val ((σ (v x)).2.1.apply_apply ⟨x, rfl⟩)
-    ⟨hinv.toPerm f, ⟨hinv, fun x h =>
-      (σ (v x)).2.1.apply_ne ⟨x, rfl⟩ (Subtype.ext h)⟩, hv,
-      fun x => (σ (v x)).2.2 ⟨x, rfl⟩⟩
+/-- The map of all ends put together from permutations of the ends at the single vertices. -/
+def glueFibres (v : D → V) (σ : ∀ a : V, Perm {x // v x = a}) (x : D) : D :=
+  (σ (v x) ⟨x, rfl⟩).1
+
+omit [Fintype D] [DecidableEq D] [DecidableEq V] in
+theorem glueFibres_apply {v : D → V} (σ : ∀ a : V, Perm {x // v x = a}) {a : V} {x : D}
+    (h : v x = a) : glueFibres v σ x = (σ a ⟨x, h⟩).1 := by
+  subst h
+  rfl
+
+omit [Fintype D] [DecidableEq D] [DecidableEq V] in
+theorem glueFibres_symm {v : D → V} (σ : ∀ a : V, Perm {x // v x = a}) (x : D) :
+    glueFibres v (fun a => (σ a).symm) (glueFibres v σ x) = x := by
+  rw [glueFibres_apply (v := v) _ (a := v x) (x := glueFibres v σ x) (σ (v x) ⟨x, rfl⟩).2]
+  exact congrArg Subtype.val ((σ (v x)).symm_apply_apply ⟨x, rfl⟩)
+
+/-- The permutations which keep the vertex of every end are the families of permutations of the
+ends at the single vertices. -/
+def fibrePermsEquiv (v : D → V) :
+    {τ : Perm D // ∀ x, v (τ x) = v x} ≃ ∀ a : V, Perm {x // v x = a} where
+  toFun τ a := τ.1.subtypePerm fun x => by rw [τ.2]
+  invFun σ := ⟨⟨glueFibres v σ, glueFibres v fun a => (σ a).symm, glueFibres_symm σ,
+    glueFibres_symm fun a => (σ a).symm⟩, fun x => (σ (v x) ⟨x, rfl⟩).2⟩
   left_inv _ := Subtype.ext (Equiv.ext fun _ => rfl)
   right_inv σ := by
     funext a
-    refine Subtype.ext (Equiv.ext fun ⟨x, h⟩ => Subtype.ext ?_)
-    subst h
-    rfl
+    exact Equiv.ext fun x => Subtype.ext (glueFibres_apply σ x.2)
+
+omit [Fintype D] [DecidableEq D] [DecidableEq V] in
+private theorem isPairing_iff_fibre {v : D → V} (τ : {τ : Perm D // ∀ x, v (τ x) = v x}) :
+    IsPairing τ.1 ↔ ∀ a, IsPairing (fibrePermsEquiv v τ a) := by
+  refine ⟨fun h a => ⟨fun x => Subtype.ext (h.apply_apply x.1),
+    fun x hx => h.apply_ne x.1 (congrArg Subtype.val hx)⟩, fun h => ⟨fun x => ?_, fun x hx => ?_⟩⟩
+  · exact congrArg Subtype.val ((h (v x)).apply_apply ⟨x, rfl⟩)
+  · exact (h (v x)).apply_ne ⟨x, rfl⟩ (Subtype.ext hx)
+
+/-- The pairings of the ends at the vertices with a given alternating map, vertex by vertex. -/
+private def alternatingPairingsByVertex (v : D → V) (s : D → Bool) :
+    {τ : Perm D // IsPairing τ ∧ (∀ x, v (τ x) = v x) ∧ IsAlternating τ s}
+      ≃ ∀ a : V, {σ : Perm {x // v x = a} //
+          IsPairing σ ∧ IsAlternating σ (fun x => s x.1)} :=
+  ((Equiv.subtypeEquivRight fun _ => by rw [and_left_comm, ← and_assoc, and_comm]).trans
+    (Equiv.subtypeSubtypeEquivSubtypeInter (fun τ : Perm D => ∀ x, v (τ x) = v x)
+      fun τ => IsPairing τ ∧ IsAlternating τ s).symm).trans
+    ((Equiv.subtypeEquiv (fibrePermsEquiv v)
+      (q := fun σ => ∀ a, IsPairing (σ a) ∧ IsAlternating (σ a) (fun x => s x.1))
+      fun τ => by
+        rw [forall_and, isPairing_iff_fibre]
+        exact and_congr_right fun _ => ⟨fun h a x => h x.1, fun h x => h (v x) ⟨x, rfl⟩⟩).trans
+      (Equiv.subtypePiEquivPi (p := fun (a : V) (σ : Perm {x // v x = a}) =>
+        IsPairing σ ∧ IsAlternating σ fun x => s x.1)))
+
+/-- The pairings of the ends at the vertices, vertex by vertex. -/
+private def pairingsByVertex (v : D → V) :
+    {τ : Perm D // IsPairing τ ∧ ∀ x, v (τ x) = v x}
+      ≃ ∀ a : V, {σ : Perm {x // v x = a} // IsPairing σ} :=
+  ((Equiv.subtypeEquivRight fun _ => and_comm).trans
+    (Equiv.subtypeSubtypeEquivSubtypeInter (fun τ : Perm D => ∀ x, v (τ x) = v x)
+      IsPairing).symm).trans
+    ((Equiv.subtypeEquiv (fibrePermsEquiv v) (q := fun σ => ∀ a, IsPairing (σ a))
+      isPairing_iff_fibre).trans
+      (Equiv.subtypePiEquivPi (p := fun (a : V) (σ : Perm {x // v x = a}) => IsPairing σ)))
 
 variable [Fintype V] (v : D → V) (d : V → ℕ)
 
@@ -289,7 +161,7 @@ open scoped Classical in
 private theorem card_alternating_localPairings (s : D → Bool)
     (hd : ∀ a, Fintype.card {x // v x = a} = 2 * d a) :
     ((localPairings v).filter fun τ => IsAlternating τ s).card
-      = if ∀ a, excess v s a = 0 then ∏ a, (d a)! else 0 := by
+      = if ∀ a, netInflow v s a = 0 then ∏ a, (d a)! else 0 := by
   have h1 : ((localPairings v).filter fun τ => IsAlternating τ s).card
       = ∏ a : V, Fintype.card ({x : {x // v x = a} // s x.1 = true}
           ≃ {x : {x // v x = a} // ¬s x.1 = true}) := by
@@ -297,12 +169,12 @@ private theorem card_alternating_localPairings (s : D → Bool)
       IsPairing τ ∧ (∀ x, v (τ x) = v x) ∧ IsAlternating τ s)
       ((localPairings v).filter fun τ => IsAlternating τ s)
       (fun τ => by simp [localPairings, and_assoc]),
-      Fintype.card_congr (localEquiv v s), Fintype.card_pi]
+      Fintype.card_congr (alternatingPairingsByVertex v s), Fintype.card_pi]
     exact prod_congr rfl fun a _ =>
       Fintype.card_congr (alternatingPairingsEquiv fun x : {x // v x = a} => s x.1)
-  have h2 : ∀ a, excess v s a = 0 ↔
+  have h2 : ∀ a, netInflow v s a = 0 ↔
       Fintype.card {x : {x // v x = a} // s x.1 = true} = d a := fun a => by
-    rw [excess_eq_card_sub, hd a]
+    rw [netInflow_eq_card_sub, hd a]
     omega
   have h3 : ∀ a, Fintype.card {x : {x // v x = a} // ¬s x.1 = true}
       = 2 * d a - Fintype.card {x : {x // v x = a} // s x.1 = true} := fun a => by
@@ -332,27 +204,7 @@ private theorem card_localPairings (hd : ∀ a, Fintype.card {x // v x = a} = 2 
     rw [prod_congr rfl fun a _ => h1 a, ← Fintype.card_pi,
       ← Fintype.card_of_subtype (p := fun τ : Perm D => IsPairing τ ∧ ∀ x, v (τ x) = v x)
         (localPairings v) (fun τ => by simp [localPairings])]
-    -- the equivalence with the constant colouring forgotten
-    exact Fintype.card_congr
-      { toFun := fun τ a => ⟨τ.1.subtypePerm fun x => by rw [τ.2.2],
-          fun x => Subtype.ext (τ.2.1.apply_apply x.1),
-          fun x h => τ.2.1.apply_ne x.1 (congrArg Subtype.val h)⟩
-        invFun := fun σ =>
-          let f : D → D := fun x => ((σ (v x)).1 ⟨x, rfl⟩).1
-          have hf : ∀ a (x : D) (h : v x = a), f x = ((σ a).1 ⟨x, h⟩).1 := by
-            rintro a x rfl; rfl
-          have hv : ∀ x, v (f x) = v x := fun x => ((σ (v x)).1 ⟨x, rfl⟩).2
-          have hinv : Function.Involutive f := fun x => by
-            rw [hf (v x) (f x) (hv x)]
-            exact congrArg Subtype.val ((σ (v x)).2.apply_apply ⟨x, rfl⟩)
-          ⟨hinv.toPerm f, ⟨hinv, fun x h =>
-            (σ (v x)).2.apply_ne ⟨x, rfl⟩ (Subtype.ext h)⟩, hv⟩
-        left_inv := fun _ => Subtype.ext (Equiv.ext fun _ => rfl)
-        right_inv := fun σ => by
-          funext a
-          refine Subtype.ext (Equiv.ext fun ⟨x, h⟩ => Subtype.ext ?_)
-          subst h
-          rfl }
+    exact Fintype.card_congr (pairingsByVertex v)
   rw [e, ← prod_mul_distrib]
   exact prod_congr rfl fun a _ => card_pairings (hd a)
 
@@ -412,7 +264,7 @@ theorem card_eulerian_le_prod_choose {ε : Perm D} (A : Finset V)
     (fun s a _ => univ.filter fun x : {x // v x = a} => s x.1 = true) (fun s hs => ?_) ?_
   · refine mem_pi.2 fun a _ => mem_powersetCard.2 ⟨subset_univ _, ?_⟩
     have h := (mem_eulerianOrientations.1 hs).2 a
-    rw [excess_eq_card_sub, hd a] at h
+    rw [netInflow_eq_card_sub, hd a] at h
     rw [← Fintype.card_subtype]
     omega
   · intro s hs t ht hst

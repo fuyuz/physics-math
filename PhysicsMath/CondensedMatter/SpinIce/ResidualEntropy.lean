@@ -32,7 +32,7 @@ the limit of a large crystal.
 - `log_card_iceStates_mem_Icc`: the bounds on the entropy per spin
 - `groundStates_energy_eq`: for `K > 0` the ground states are the ice states
 - `tendsto_entropy_atTop`: as `T → 0` the entropy tends to `log W`
-- `entropy_zero`, `released_entropy_le`: the entropy released between zero and infinite
+- `tendsto_entropy_zero`, `released_entropy_le`: the entropy released between zero and infinite
   temperature is `2N log 2 - log W ≤ 2N log 2 - N log (3/2) - log 2`, less than `log 2` per spin
 
 ## Not covered
@@ -99,11 +99,11 @@ variable [Fintype V] [DecidableEq V]
 noncomputable instance : Fintype C.State :=
   @Subtype.fintype _ _ (Classical.decPred _) _
 
-/-- The excess of ingoing ends at a vertex is twice its charge. -/
-theorem excess_eq_two_mul_charge (s : V × Fin 4 → Bool) (a : V) :
-    excess Prod.fst s a = 2 * charge s a := by
-  have h : excess Prod.fst s a = ∑ i, spinSign (spinsAt s a i) := by
-    rw [excess, sum_filter, Fintype.sum_prod_type,
+/-- The net inflow of ingoing ends at a vertex is twice its charge. -/
+theorem netInflow_eq_two_mul_charge (s : V × Fin 4 → Bool) (a : V) :
+    netInflow Prod.fst s a = 2 * charge s a := by
+  have h : netInflow Prod.fst s a = ∑ i, spinSign (spinsAt s a i) := by
+    rw [netInflow, sum_filter, Fintype.sum_prod_type,
       Fintype.sum_eq_single a fun b hb => sum_eq_zero fun i _ => ite_eq_right hb]
     exact sum_congr rfl fun i _ => ite_eq_left rfl
   rw [h, sum_spinSign, charge]
@@ -130,11 +130,11 @@ theorem card_iceStates :
   refine card_bij (fun s _ => s.1) (fun s hs => ?_) (fun _ _ _ _ h => Subtype.ext h)
     (fun s hs => ?_)
   · refine mem_eulerianOrientations.2 ⟨s.2, fun a => ?_⟩
-    rw [excess_eq_two_mul_charge, (mem_iceStates C).1 hs a, mul_zero]
+    rw [netInflow_eq_two_mul_charge, (mem_iceStates C).1 hs a, mul_zero]
   · obtain ⟨h1, h2⟩ := mem_eulerianOrientations.1 hs
     refine ⟨⟨s, h1⟩, (mem_iceStates C).2 fun a => ?_, rfl⟩
     have := h2 a
-    rw [excess_eq_two_mul_charge] at this
+    rw [netInflow_eq_two_mul_charge] at this
     exact (mul_eq_zero.1 this).resolve_left two_ne_zero
 
 /-- A crystal of `N` tetrahedra has `2^(2N)` states: it contains `2N` spins. -/
@@ -172,6 +172,17 @@ theorem iceStates_nonempty [Nonempty V] : (iceStates C).Nonempty := by
 one tetrahedron of each class. -/
 def Crystal.IsBipartite (C : Crystal V) : Prop :=
   ∃ A : Finset V, ∀ x, x.1 ∈ A ↔ (C.bond x).1 ∉ A
+
+/-- The smallest periodic crystal: two tetrahedra which share all four spins. -/
+def Crystal.double : Crystal (Fin 2) where
+  bond := Equiv.prodCongr (Equiv.swap 0 1) (Equiv.refl _)
+  isPairing :=
+    ⟨fun x => Prod.ext (Equiv.swap_apply_self _ _ _) rfl,
+      fun x h => (by decide : ∀ a : Fin 2, Equiv.swap 0 1 a ≠ a) x.1 (congrArg Prod.fst h)⟩
+
+theorem Crystal.isBipartite_double : Crystal.double.IsBipartite :=
+  ⟨{0}, fun x => (by decide : ∀ a : Fin 2, a ∈ ({0} : Finset (Fin 2))
+    ↔ Equiv.swap 0 1 a ∉ ({0} : Finset (Fin 2))) x.1⟩
 
 /-- **Upper bound for a bipartite crystal**: the tetrahedra of one class contain every spin once,
 hence `W ≤ 6^(N/2)`. -/
