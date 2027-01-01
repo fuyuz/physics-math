@@ -1,0 +1,295 @@
+module
+
+public import PhysicsMath.Mathematics.EulerianOrientations
+public import Mathlib.Dynamics.PeriodicPts.Defs
+
+/-!
+# Reversing paths in an oriented graph
+
+The graph is given as in `Mathematics/EulerianOrientations.lean`: edge ends `D`, the involution
+`ε` which exchanges the two ends of an edge, the vertex `v x` of an end, and an orientation `s`,
+with `s x = true` if the edge points into `v x`.
+
+A directed path is a list of ends, each the outgoing end of its edge, the edge of each one leading
+to the vertex of the next. Reversing the edges of a directed path from `a` to `b` changes the excess
+(ingoing minus outgoing ends) by `+2` at `a` and by `-2` at `b`, whatever the length of the path.
+Two orientations have the same excess everywhere if and only if one is obtained from the other by
+reversing directed closed paths one after the other.
+
+## Main results
+- `excess_reversePath`: the excess after reversing a path
+- `excess_eq_iff_reflTransGen`: equal excess if and only if connected by reversing closed paths
+-/
+
+@[expose] public section
+
+open Finset Equiv
+
+namespace PhysicsMath.Mathematics
+
+variable {D V : Type*} [DecidableEq D] {ε : Perm D} {v : D → V} {s t : D → Bool}
+
+/-- Reverse the edge with the end `x`. -/
+def reverseEdge (ε : Perm D) (s : D → Bool) (x : D) : D → Bool :=
+  fun y => if y = x ∨ y = ε x then !s y else s y
+
+/-- Reverse the edges of the list, one after the other. -/
+def reversePath (ε : Perm D) : (D → Bool) → List D → (D → Bool)
+  | s, [] => s
+  | s, x :: p => reversePath ε (reverseEdge ε s x) p
+
+/-- `p` is a directed path from `a` to `b`: its elements are outgoing ends, the first at `a`, and
+every edge leads to the vertex of the next end, the last one to `b`. -/
+def IsDirectedPath (ε : Perm D) (v : D → V) (s : D → Bool) : V → V → List D → Prop
+  | a, b, [] => a = b
+  | a, b, x :: p => v x = a ∧ s x = false ∧ IsDirectedPath ε v s (v (ε x)) b p
+
+/-- No edge occurs twice in the list. -/
+def DistinctEdges (ε : Perm D) (p : List D) : Prop :=
+  p.Pairwise fun x y => y ≠ x ∧ y ≠ ε x
+
+theorem isAlternating_reverseEdge (hε : IsPairing ε) (hs : IsAlternating ε s) (x : D) :
+    IsAlternating ε (reverseEdge ε s x) := fun y => by
+  have h : (ε y = x ∨ ε y = ε x) ↔ (y = x ∨ y = ε x) := by
+    rw [ε.injective.eq_iff, or_comm]
+    exact or_congr_right ⟨fun h => by rw [← h, hε.apply_apply],
+      fun h => by rw [h, hε.apply_apply]⟩
+  simp only [reverseEdge, h, hs y]
+  split_ifs <;> rfl
+
+theorem isAlternating_reversePath (hε : IsPairing ε) (hs : IsAlternating ε s) (p : List D) :
+    IsAlternating ε (reversePath ε s p) := by
+  induction p generalizing s with
+  | nil => exact hs
+  | cons x p ih => exact ih (isAlternating_reverseEdge hε hs x)
+
+private theorem reverseEdge_of_distinct (hε : IsPairing ε) {x y : D} (h : y ≠ x ∧ y ≠ ε x) :
+    reverseEdge ε s x y = s y ∧ reverseEdge ε s x (ε y) = s (ε y) := by
+  have h1 : ¬(ε y = x ∨ ε y = ε x) := by
+    rintro (h' | h')
+    · exact h.2 (by rw [← h', hε.apply_apply])
+    · exact h.1 (ε.injective h')
+  exact ⟨ite_eq_right (not_or.2 h), ite_eq_right h1⟩
+
+omit [DecidableEq D] in
+private theorem isDirectedPath_congr {p : List D} {a b : V}
+    (h : ∀ y ∈ p, s y = t y) (hp : IsDirectedPath ε v s a b p) :
+    IsDirectedPath ε v t a b p := by
+  induction p generalizing a with
+  | nil => exact hp
+  | cons x p ih =>
+    exact ⟨hp.1, (h x List.mem_cons_self) ▸ hp.2.1,
+      ih (fun y hy => h y (List.mem_cons_of_mem _ hy)) hp.2.2⟩
+
+/-- The effect of reversing a path with distinct edges. -/
+theorem reversePath_apply (hε : IsPairing ε) (p : List D) (hd : DistinctEdges ε p) (y : D) :
+    reversePath ε s p y = if y ∈ p ∨ ε y ∈ p then !s y else s y := by
+  induction p generalizing s with
+  | nil => simp [reversePath]
+  | cons x p ih =>
+    obtain ⟨hx, hd⟩ := List.pairwise_cons.1 hd
+    rw [reversePath, ih hd]
+    have hεy : ε y = x ↔ y = ε x :=
+      ⟨fun h => by rw [← h, hε.apply_apply], fun h => by rw [h, hε.apply_apply]⟩
+    by_cases hy : y = x ∨ y = ε x
+    · have h1 : ¬(y ∈ p ∨ ε y ∈ p) := by
+        rintro (h | h)
+        · exact hy.elim (hx y h).1 (hx y h).2
+        · rcases hy with rfl | rfl
+          · exact (hx _ h).2 rfl
+          · exact (hx _ h).1 (hε.apply_apply x)
+      have h2 : y ∈ x :: p ∨ ε y ∈ x :: p := by
+        rcases hy with h | h
+        · exact Or.inl (h ▸ List.mem_cons_self)
+        · exact Or.inr (hεy.2 h ▸ List.mem_cons_self)
+      rw [ite_eq_right h1, ite_eq_left h2]
+      exact ite_eq_left hy
+    · have h2 : (y ∈ x :: p ∨ ε y ∈ x :: p) ↔ (y ∈ p ∨ ε y ∈ p) := by
+        have h3 : ¬ε y = x := fun h => hy (Or.inr (hεy.1 h))
+        rw [List.mem_cons, List.mem_cons]
+        constructor
+        · rintro ((h | h) | (h | h))
+          exacts [absurd (Or.inl h) hy, Or.inl h, absurd h h3, Or.inr h]
+        · exact fun h => h.imp Or.inr Or.inr
+      simp only [reverseEdge, ite_eq_right hy, h2]
+
+section Excess
+
+variable [Fintype D] [DecidableEq V]
+
+/-- Reversing one edge which points away from `v x` raises the excess there by `2` and lowers it
+by `2` at the other end. -/
+theorem excess_reverseEdge (hε : IsPairing ε) (hs : IsAlternating ε s) {x : D} (hx : s x = false)
+    (a : V) :
+    excess v (reverseEdge ε s x) a
+      = excess v s a + 2 * ((if v x = a then 1 else 0) - if v (ε x) = a then 1 else 0) := by
+  have h : ∀ y, (if reverseEdge ε s x y then (1 : ℤ) else -1) = (if s y then 1 else -1)
+      + 2 * ((if y = x then 1 else 0) - if y = ε x then 1 else 0) := by
+    intro y
+    have hxx : x ≠ ε x := (hε.apply_ne x).symm
+    rcases eq_or_ne y x with rfl | h1
+    · simp [reverseEdge, hx, hxx]
+    rcases eq_or_ne y (ε x) with rfl | h2
+    · simp [reverseEdge, hs x, hx, h1]
+    simp [reverseEdge, h1, h2]
+  rw [excess, excess, sum_congr rfl fun y _ => h y, sum_add_distrib, ← mul_sum, sum_sub_distrib]
+  simp only [sum_ite_eq', mem_filter, mem_univ, true_and]
+
+/-- **Reversing a directed path** from `a` to `b` raises the excess at `a` by `2` and lowers it at
+`b` by `2`: the change does not depend on the length or the course of the path. -/
+theorem excess_reversePath (hε : IsPairing ε) (hs : IsAlternating ε s) {p : List D}
+    (hd : DistinctEdges ε p) {a b : V} (hp : IsDirectedPath ε v s a b p) (c : V) :
+    excess v (reversePath ε s p) c
+      = excess v s c + 2 * ((if a = c then 1 else 0) - if b = c then 1 else 0) := by
+  induction p generalizing s a with
+  | nil =>
+    obtain rfl : a = b := hp
+    simp [reversePath]
+  | cons x p ih =>
+    obtain ⟨hx, hd⟩ := List.pairwise_cons.1 hd
+    have hp' : IsDirectedPath ε v (reverseEdge ε s x) (v (ε x)) b p :=
+      isDirectedPath_congr (fun y hy => (reverseEdge_of_distinct hε (hx y hy)).1.symm) hp.2.2
+    rw [reversePath, ih (isAlternating_reverseEdge hε hs x) hd hp',
+      excess_reverseEdge hε hs hp.2.1, hp.1]
+    ring
+
+/-- `t` is obtained from `s` by reversing a directed closed path without repeated edges. -/
+def ReversesLoop (ε : Perm D) (v : D → V) (s t : D → Bool) : Prop :=
+  ∃ a p, p ≠ [] ∧ DistinctEdges ε p ∧ IsDirectedPath ε v s a a p ∧ t = reversePath ε s p
+
+omit [DecidableEq D] [Fintype D] [DecidableEq V] in
+private theorem isDirectedPath_range (g : ℕ → D) (n : ℕ)
+    (hv : ∀ i, v (ε (g i)) = v (g (i + 1))) (hs : ∀ i, s (g i) = false) :
+    IsDirectedPath ε v s (v (g 0)) (v (g n)) ((List.range n).map g) := by
+  induction n generalizing g with
+  | zero => rfl
+  | succ n ih =>
+    rw [List.range_succ_eq_map, List.map_cons, List.map_map]
+    refine ⟨rfl, hs 0, ?_⟩
+    rw [hv 0]
+    exact ih (fun i => g (i + 1)) (fun i => hv (i + 1)) fun i => hs (i + 1)
+
+omit [DecidableEq D] in
+/-- Two orientations with the same excess which differ anywhere: there is a directed loop of `s`
+inside the set of edges where they differ. -/
+private theorem exists_loop [Finite D] (hs : IsAlternating ε s)
+    (ht : IsAlternating ε t) (h : ∀ a, excess v s a = excess v t a) (hne : s ≠ t) :
+    ∃ a p, p ≠ [] ∧ DistinctEdges ε p ∧ IsDirectedPath ε v s a a p ∧ ∀ y ∈ p, s y ≠ t y := by
+  set G := {x : D // s x ≠ t x ∧ s x = false}
+  have hflip : ∀ x, s x ≠ t x → s (ε x) ≠ t (ε x) := fun x hx h' =>
+    hx (Bool.not_inj (by rw [← hs x, ← ht x]; exact h'))
+  -- at every vertex which an edge of `G` reaches, another edge of `G` leaves
+  have hnext : ∀ x : G, ∃ y : G, v y.1 = v (ε x.1) := by
+    intro x
+    by_contra hcon
+    have hsx : s (ε x.1) = true := by rw [hs, x.2.2]; rfl
+    have htx : t (ε x.1) = false := by
+      have := hflip _ x.2.1
+      rw [hsx] at this
+      exact Bool.eq_false_of_not_eq_true (Ne.symm this)
+    refine (sum_lt_sum (s := univ.filter fun y => v y = v (ε x.1))
+      (f := fun y => if t y then (1 : ℤ) else -1) (g := fun y => if s y then (1 : ℤ) else -1)
+      (fun y hy => ?_) ⟨ε x.1, by simp, by simp [hsx, htx]⟩).ne' (h (v (ε x.1)))
+    have hy' : v y = v (ε x.1) := (mem_filter.1 hy).2
+    have hsy : s y = false → t y = false := fun h0 => by
+      by_contra h1
+      rw [Bool.not_eq_false] at h1
+      exact hcon ⟨⟨y, by rw [h0, h1]; decide, h0⟩, hy'⟩
+    cases h1 : s y
+    · simp [hsy h1]
+    · cases t y <;> decide
+  choose f hf using hnext
+  have hG : Nonempty G := by
+    obtain ⟨x, hx⟩ := Function.ne_iff.1 hne
+    cases h1 : s x
+    · exact ⟨⟨x, hx, h1⟩⟩
+    · refine ⟨⟨ε x, hflip x hx, ?_⟩⟩
+      rw [hs, h1]
+      rfl
+  obtain ⟨x0⟩ := hG
+  -- a periodic point of `f`
+  obtain ⟨x, hx⟩ : ∃ x, x ∈ Function.periodicPts f := by
+    obtain ⟨m, n, he, hmn⟩ : ∃ m n : ℕ, f^[m] x0 = f^[n] x0 ∧ m ≠ n := by
+      simpa only [Function.Injective, not_forall, exists_prop] using
+        not_injective_infinite_finite fun n => f^[n] x0
+    wlog hlt : m < n generalizing m n
+    · exact this n m he.symm hmn.symm (by omega)
+    refine ⟨f^[m] x0, n - m, by omega, ?_⟩
+    change f^[n - m] (f^[m] x0) = f^[m] x0
+    rw [← Function.iterate_add_apply, Nat.sub_add_cancel hlt.le]
+    exact he.symm
+  set n := Function.minimalPeriod f x with hn
+  have hn0 : 0 < n := Function.minimalPeriod_pos_of_mem_periodicPts hx
+  set g : ℕ → D := fun i => (f^[i] x).1 with hg
+  have hv : ∀ i, v (ε (g i)) = v (g (i + 1)) := fun i => by
+    simp only [hg, Function.iterate_succ_apply']
+    exact (hf _).symm
+  have hpath := isDirectedPath_range (ε := ε) (v := v) (s := s) g n hv fun i => (f^[i] x).2.2
+  have hgn : g n = g 0 := by
+    simp only [hg, hn, Function.iterate_minimalPeriod, Function.iterate_zero_apply]
+  rw [hgn] at hpath
+  refine ⟨v (g 0), (List.range n).map g, by simpa using hn0.ne', ?_, hpath, ?_⟩
+  · rw [DistinctEdges, List.pairwise_map]
+    refine List.Pairwise.imp_of_mem (fun {i j} hi hj (hij : i ≠ j) => ⟨fun he => hij ?_, ?_⟩)
+      List.nodup_range
+    · refine Function.iterate_injOn_Iio_minimalPeriod (f := f) (x := x)
+        (List.mem_range.1 hi) (List.mem_range.1 hj) (Subtype.ext he.symm)
+    · intro he
+      have h1 : s (g j) = false := (f^[j] x).2.2
+      rw [he, hs, show s (g i) = false from (f^[i] x).2.2] at h1
+      exact absurd h1 (by decide)
+  · intro y hy
+    obtain ⟨i, _, rfl⟩ := List.mem_map.1 hy
+    exact (f^[i] x).2.1
+
+private theorem reflTransGen_of_excess_eq (hε : IsPairing ε) (ht : IsAlternating ε t)
+    (hs : IsAlternating ε s) (h : ∀ a, excess v s a = excess v t a) :
+    Relation.ReflTransGen (ReversesLoop ε v) s t := by
+  induction hn : (univ.filter fun x => s x ≠ t x).card using Nat.strong_induction_on
+    generalizing s with
+  | _ n ih =>
+    rcases eq_or_ne s t with rfl | hne
+    · exact .refl
+    obtain ⟨a, p, hp0, hd, hp, hdiff⟩ := exists_loop hs ht h hne
+    refine .head ⟨a, p, hp0, hd, hp, rfl⟩ (ih _ ?_ (isAlternating_reversePath hε hs p)
+      (fun c => ?_) rfl)
+    · have hflip : ∀ x, s x ≠ t x → s (ε x) ≠ t (ε x) := fun x hx h' =>
+        hx (Bool.not_inj (by rw [← hs x, ← ht x]; exact h'))
+      have hnew : ∀ x, (x ∈ p ∨ ε x ∈ p) → s x ≠ t x := by
+        rintro x (hx | hx)
+        · exact hdiff x hx
+        · have := hflip _ (hdiff _ hx)
+          rwa [hε.apply_apply] at this
+      have heq : ∀ x, (x ∈ p ∨ ε x ∈ p) → reversePath ε s p x = t x := fun x hx => by
+        rw [reversePath_apply hε p hd, ite_eq_left hx]
+        exact (Bool.eq_not_of_ne (hnew x hx).symm).symm
+      obtain ⟨y, hy⟩ := List.exists_mem_of_ne_nil p hp0
+      rw [← hn]
+      refine card_lt_card ⟨fun x hx => ?_, fun hsub => ?_⟩
+      · rw [mem_filter] at hx ⊢
+        refine ⟨mem_univ x, fun hst => hx.2 ?_⟩
+        by_cases hxp : x ∈ p ∨ ε x ∈ p
+        · exact heq x hxp
+        · rw [reversePath_apply hε p hd, ite_eq_right hxp, hst]
+      · have := hsub (mem_filter.2 ⟨mem_univ y, hdiff y hy⟩)
+        exact (mem_filter.1 this).2 (heq y (Or.inl hy))
+    · rw [excess_reversePath hε hs hd hp, sub_self, mul_zero, add_zero, h c]
+
+/-- **Two orientations have the same excess at every vertex if and only if one is obtained from
+the other by reversing directed closed paths one after the other.** -/
+theorem excess_eq_iff_reflTransGen (hε : IsPairing ε) (hs : IsAlternating ε s)
+    (ht : IsAlternating ε t) :
+    (∀ a, excess v s a = excess v t a) ↔ Relation.ReflTransGen (ReversesLoop ε v) s t := by
+  refine ⟨reflTransGen_of_excess_eq hε ht hs, fun h => ?_⟩
+  suffices IsAlternating ε t ∧ ∀ a, excess v s a = excess v t a from this.2
+  clear ht
+  induction h with
+  | refl => exact ⟨hs, fun _ => rfl⟩
+  | tail _ hstep ih =>
+    obtain ⟨c, p, _, hd, hp, rfl⟩ := hstep
+    refine ⟨isAlternating_reversePath hε ih.1 p, fun a => ?_⟩
+    rw [excess_reversePath hε ih.1 hd hp, sub_self, mul_zero, add_zero, ih.2 a]
+
+end Excess
+
+end PhysicsMath.Mathematics
