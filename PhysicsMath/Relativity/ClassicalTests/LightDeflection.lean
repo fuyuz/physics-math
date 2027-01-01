@@ -49,6 +49,105 @@ namespace PhysicsMath.Relativity.ClassicalTests
 
 variable {rs l₀ : ℝ} {hrs : 0 ≤ rs} {x : ℝ → Fin 4 → ℝ}
 
+/-- A geodesic whose radius tends to infinity does not stay at one radius. -/
+private theorem not_forall_radius_eq (hinf : Tendsto (fun l => x l 1) atBot atTop) (r : ℝ) :
+    ¬ ∀ l, x l 1 = r := fun hc =>
+  not_tendsto_nhds_of_tendsto_atTop hinf r (by
+    rw [show (fun l => x l 1) = fun _ => r from funext hc]
+    exact tendsto_const_nhds)
+
+private theorem energy_ne_zero_of_tendsto (h : IsEquatorialGeodesic rs hrs 0 x univ)
+    (hinf : Tendsto (fun l => x l 1) atBot atTop) (l₀ : ℝ) : energy rs x l₀ ≠ 0 := by
+  intro hE0
+  refine not_forall_radius_eq hinf (x l₀ 1) fun l => ?_
+  have hzero : ∀ a, deriv x a 1 = 0 := fun a => by
+    by_contra hc
+    exact h.energy_ne_zero (mem_univ l₀) (Or.inr ⟨a, mem_univ a, hc⟩) hE0
+  exact is_const_of_deriv_eq_zero
+    (fun a => (h.hasDerivAt_radius (mem_univ a)).differentiableAt)
+    (fun a => by rw [(h.hasDerivAt_radius (mem_univ a)).deriv, hzero]) l l₀
+
+/-- A ray that comes from infinity has its smallest radius outside the photon sphere. -/
+private theorem photonSphere_lt_of_isMin (h : IsEquatorialGeodesic rs hrs 0 x univ)
+    (hinf : Tendsto (fun l => x l 1) atBot atTop) (hmin : ∀ l, x l₀ 1 ≤ x l 1)
+    (hp : deriv x l₀ 1 = 0) (hL : angularMomentum x l₀ ≠ 0) : 3 * rs / 2 < x l₀ 1 := by
+  have hr₀ : 0 < x l₀ 1 := h.radius_pos (mem_univ l₀)
+  rcases lt_trichotomy (x l₀ 1) (3 * rs / 2) with hc | hc | hc
+  · -- below the photon sphere the radius has a maximum where `r' = 0`
+    exfalso
+    have hacc : radialAcceleration rs 0 (angularMomentum x l₀) (x l₀ 1) < 0 := by
+      have e : radialAcceleration rs 0 (angularMomentum x l₀) (x l₀ 1)
+          = angularMomentum x l₀ ^ 2 * (x l₀ 1 - 3 * rs / 2) / x l₀ 1 ^ 4 := by
+        rw [radialAcceleration]
+        field_simp
+        ring
+      rw [e]
+      exact div_neg_of_neg_of_pos (mul_neg_of_pos_of_neg (by positivity) (sub_neg.2 hc))
+        (by positivity)
+    have hd := h.hasDerivAt_radialVelocity (mem_univ l₀) (mem_univ l₀)
+    have hslope := (hasDerivAt_iff_tendsto_slope.1 hd).eventually_lt_const hacc
+    have hright : ∀ᶠ a in 𝓝[>] l₀, deriv x a 1 < 0 := by
+      filter_upwards [nhdsGT_le_nhdsNE l₀ hslope,
+        self_mem_nhdsWithin] with a ha (ha' : l₀ < a)
+      rw [slope_def_field, hp, sub_zero, div_neg_iff] at ha
+      rcases ha with ha | ha
+      · exact absurd ha.2 (not_lt.2 (sub_nonneg.2 ha'.le))
+      · exact ha.1
+    obtain ⟨u, hu, hsub⟩ := mem_nhdsGT_iff_exists_Ioc_subset.1 hright
+    have hanti : StrictAntiOn (fun a => x a 1) (Icc l₀ u) := by
+      refine strictAntiOn_of_deriv_neg (convex_Icc _ _)
+        (fun a _ => (h.hasDerivAt_radius (mem_univ a)).continuousAt.continuousWithinAt)
+        fun a ha => ?_
+      rw [interior_Icc] at ha
+      rw [(h.hasDerivAt_radius (mem_univ a)).deriv]
+      exact hsub ⟨ha.1, ha.2.le⟩
+    have hu' : l₀ < u := hu
+    exact absurd (hmin u) (not_le.2 (hanti ⟨le_rfl, hu'.le⟩ ⟨hu'.le, le_rfl⟩ hu'))
+  · exfalso
+    have hacc : radialAcceleration rs 0 (angularMomentum x l₀) (x l₀ 1) = 0 := by
+      have hrs0 : rs ≠ 0 := by
+        intro h0
+        rw [h0] at hc
+        linarith
+      rw [radialAcceleration, hc]
+      field_simp
+      ring
+    exact not_forall_radius_eq hinf (x l₀ 1) fun l =>
+      h.radius_const_of_equilibrium (mem_univ l₀) hp hacc l (mem_univ l)
+  · exact hc
+
+/-- The limits along a curve that is run through with the affine parameter `E λ + c`, in either
+direction. -/
+private theorem tendsto_comp_affine {r φ : ℝ → ℝ} {Φ E c φ₀ σ : ℝ} (hE : E ≠ 0)
+    (hrbot : Tendsto r atBot atTop) (hrtop : Tendsto r atTop atTop)
+    (htop : Tendsto φ atTop (𝓝 Φ)) (hbot : Tendsto φ atBot (𝓝 (-Φ))) (hσ : |σ| = 1)
+    (hΦ : 0 ≤ Φ) :
+    Tendsto (fun l => r (E * l + c)) atTop atTop
+      ∧ ∃ φm φp : ℝ, Tendsto (fun l => φ₀ + σ * φ (E * l + c)) atBot (𝓝 φm)
+        ∧ Tendsto (fun l => φ₀ + σ * φ (E * l + c)) atTop (𝓝 φp) ∧ |φp - φm| = 2 * Φ := by
+  have hdiff : ∀ a : ℝ, |a| = 2 * Φ → |σ * a| = 2 * Φ := fun a ha => by
+    rw [abs_mul, hσ, one_mul, ha]
+  have h2Φ : |2 * Φ| = 2 * Φ := abs_of_nonneg (by linarith)
+  rcases lt_or_gt_of_ne hE with hEneg | hEpos
+  · have h1 : Tendsto (fun l => E * l + c) atTop atBot :=
+      tendsto_atBot_add_const_right _ c (tendsto_id.const_mul_atTop_of_neg hEneg)
+    have h2 : Tendsto (fun l => E * l + c) atBot atTop :=
+      tendsto_atTop_add_const_right _ c (tendsto_id.const_mul_atBot_of_neg hEneg)
+    refine ⟨hrbot.comp h1, _, _, ((htop.comp h2).const_mul σ).const_add φ₀,
+      ((hbot.comp h1).const_mul σ).const_add φ₀, ?_⟩
+    have e : φ₀ + σ * -Φ - (φ₀ + σ * Φ) = σ * -(2 * Φ) := by ring
+    rw [e]
+    exact hdiff _ (by rw [abs_neg, h2Φ])
+  · have h1 : Tendsto (fun l => E * l + c) atTop atTop :=
+      tendsto_atTop_add_const_right _ c (tendsto_id.const_mul_atTop hEpos)
+    have h2 : Tendsto (fun l => E * l + c) atBot atBot :=
+      tendsto_atBot_add_const_right _ c (tendsto_id.const_mul_atBot hEpos)
+    refine ⟨hrtop.comp h1, _, _, ((hbot.comp h2).const_mul σ).const_add φ₀,
+      ((htop.comp h1).const_mul σ).const_add φ₀, ?_⟩
+    have e : φ₀ + σ * Φ - (φ₀ + σ * -Φ) = σ * (2 * Φ) := by ring
+    rw [e]
+    exact hdiff _ h2Φ
+
 /-- **The deflection of light.** A null geodesic in the equatorial plane, defined for all parameter
 values, that comes from infinity and has a smallest radius `r₀ = r(λ₀)`, has `r₀ > 3 r_s/2`, goes
 back to infinity, and its angle tends to limits `φ₋`, `φ₊` with
@@ -68,19 +167,7 @@ theorem deflection (h : IsEquatorialGeodesic rs hrs 0 x univ)
   have hp : deriv x l₀ 1 = 0 :=
     IsLocalMin.hasDerivAt_eq_zero (Eventually.of_forall hmin)
       (h.hasDerivAt_radius (mem_univ l₀))
-  have hnc : ¬ ∀ l, x l 1 = r₀ := fun hc =>
-    not_tendsto_nhds_of_tendsto_atTop hinf r₀ (by
-      rw [show (fun l => x l 1) = fun _ => r₀ from funext hc]
-      exact tendsto_const_nhds)
-  have hE : E ≠ 0 := by
-    intro hE0
-    refine hnc fun l => ?_
-    have hzero : ∀ a, deriv x a 1 = 0 := fun a => by
-      by_contra hc
-      exact h.energy_ne_zero (mem_univ l₀) (Or.inr ⟨a, mem_univ a, hc⟩) hE0
-    exact is_const_of_deriv_eq_zero
-      (fun a => (h.hasDerivAt_radius (mem_univ a)).differentiableAt)
-      (fun a => by rw [(h.hasDerivAt_radius (mem_univ a)).deriv, hzero]) l l₀
+  have hE : E ≠ 0 := energy_ne_zero_of_tendsto h hinf l₀
   have hf0 : 0 < 1 - rs / r₀ := h.lapse_pos (mem_univ l₀)
   have hEL : E ^ 2 = L ^ 2 * ((1 - rs / r₀) / r₀ ^ 2) := by
     have h1 := h.radial_light (mem_univ l₀) (mem_univ l₀)
@@ -90,50 +177,7 @@ theorem deflection (h : IsEquatorialGeodesic rs hrs 0 x univ)
     intro hL0
     rw [hL0] at hEL
     exact hE (pow_eq_zero_iff two_ne_zero |>.1 (by rw [hEL]; ring))
-  have h₀ : 3 * rs / 2 < r₀ := by
-    rcases lt_trichotomy r₀ (3 * rs / 2) with hc | hc | hc
-    · -- below the photon sphere the radius has a maximum where `r' = 0`
-      exfalso
-      have hacc : radialAcceleration rs 0 L r₀ < 0 := by
-        have e : radialAcceleration rs 0 L r₀ = L ^ 2 * (r₀ - 3 * rs / 2) / r₀ ^ 4 := by
-          rw [radialAcceleration]
-          field_simp
-          ring
-        rw [e]
-        exact div_neg_of_neg_of_pos (mul_neg_of_pos_of_neg (by positivity) (sub_neg.2 hc))
-          (by positivity)
-      have hd := h.hasDerivAt_radialVelocity (mem_univ l₀) (mem_univ l₀)
-      rw [← hLdef, ← hr₀def] at hd
-      have hslope := (hasDerivAt_iff_tendsto_slope.1 hd).eventually_lt_const hacc
-      have hright : ∀ᶠ a in 𝓝[>] l₀, deriv x a 1 < 0 := by
-        filter_upwards [nhdsGT_le_nhdsNE l₀ hslope,
-          self_mem_nhdsWithin] with a ha (ha' : l₀ < a)
-        rw [slope_def_field, hp, sub_zero, div_neg_iff] at ha
-        rcases ha with ha | ha
-        · exact absurd ha.2 (not_lt.2 (sub_nonneg.2 ha'.le))
-        · exact ha.1
-      obtain ⟨u, hu, hsub⟩ := mem_nhdsGT_iff_exists_Ioc_subset.1 hright
-      have hanti : StrictAntiOn (fun a => x a 1) (Icc l₀ u) := by
-        refine strictAntiOn_of_deriv_neg (convex_Icc _ _)
-          (fun a _ => (h.hasDerivAt_radius (mem_univ a)).continuousAt.continuousWithinAt)
-          fun a ha => ?_
-        rw [interior_Icc] at ha
-        rw [(h.hasDerivAt_radius (mem_univ a)).deriv]
-        exact hsub ⟨ha.1, ha.2.le⟩
-      have hu' : l₀ < u := hu
-      exact absurd (hmin u) (not_le.2 (hanti ⟨le_rfl, hu'.le⟩ ⟨hu'.le, le_rfl⟩ hu'))
-    · exfalso
-      have hacc : radialAcceleration rs 0 L r₀ = 0 := by
-        have hrs0 : rs ≠ 0 := by
-          intro h0
-          rw [h0] at hc
-          linarith
-        rw [radialAcceleration, hc]
-        field_simp
-        ring
-      exact hnc fun l =>
-        h.radius_const_of_equilibrium (mem_univ l₀) hp hacc l (mem_univ l)
-    · exact hc
+  have h₀ : 3 * rs / 2 < r₀ := photonSphere_lt_of_isMin h hinf hmin hp hL
   have hb : |L| = impactParameter rs r₀ * |E| := by
     refine (sq_eq_sq₀ (abs_nonneg _) (mul_nonneg (impactParameter_pos hrs h₀).le
       (abs_nonneg _))).1 ?_
@@ -162,33 +206,11 @@ theorem deflection (h : IsEquatorialGeodesic rs hrs 0 x univ)
   obtain ⟨htop, hbot⟩ := hy.tendsto_angle hx'
   have hσ1 : |σ| = 1 := by
     rw [← sq_eq_sq₀ (abs_nonneg _) zero_le_one, sq_abs, hσ, one_pow]
-  have hdiff : ∀ a : ℝ, |a| = 2 * Φ → |σ * a| = π + deflectionAngle (rs / r₀) := fun a ha => by
-    rw [abs_mul, hσ1, one_mul, ha, hΦ]
-    ring
-  have h2Φ : |2 * Φ| = 2 * Φ := abs_of_nonneg (by linarith)
-  have affine_top : ∀ k : ℝ, 0 < k → Tendsto (fun l => k * l + c) atTop atTop := fun k hk =>
-    tendsto_atTop_add_const_right _ c (tendsto_id.const_mul_atTop hk)
-  have affine_bot : ∀ k : ℝ, 0 < k → Tendsto (fun l => k * l + c) atBot atBot := fun k hk =>
-    tendsto_atBot_add_const_right _ c (tendsto_id.const_mul_atBot hk)
-  rcases lt_or_gt_of_ne hE with hEneg | hEpos
-  · have h1 : Tendsto (fun l => E * l + c) atTop atBot :=
-      tendsto_atBot_add_const_right _ c (tendsto_id.const_mul_atTop_of_neg hEneg)
-    have h2 : Tendsto (fun l => E * l + c) atBot atTop :=
-      tendsto_atTop_add_const_right _ c (tendsto_id.const_mul_atBot_of_neg hEneg)
-    refine ⟨h₀, ?_, hE, hb, _, _, hr3 ▸ ((htop.comp h2).const_mul σ).const_add φ₀,
-      hr3 ▸ ((hbot.comp h1).const_mul σ).const_add φ₀, ?_⟩
-    · rw [hr1]
-      exact (hy.tendsto_radius_atBot).comp h1
-    · have e : φ₀ + σ * -Φ - (φ₀ + σ * Φ) = σ * -(2 * Φ) := by ring
-      rw [e]
-      exact hdiff _ (by rw [abs_neg, h2Φ])
-  · refine ⟨h₀, ?_, hE, hb, _, _, hr3 ▸ ((hbot.comp (affine_bot E hEpos)).const_mul σ).const_add φ₀,
-      hr3 ▸ ((htop.comp (affine_top E hEpos)).const_mul σ).const_add φ₀, ?_⟩
-    · rw [hr1]
-      exact (hy.tendsto_radius_atTop).comp (affine_top E hEpos)
-    · have e : φ₀ + σ * Φ - (φ₀ + σ * -Φ) = σ * (2 * Φ) := by ring
-      rw [e]
-      exact hdiff _ h2Φ
+  obtain ⟨hr, φm, φp, hm, hp', hd⟩ := tendsto_comp_affine (c := c) (φ₀ := φ₀) hE
+    hy.tendsto_radius_atBot hy.tendsto_radius_atTop htop hbot hσ1 hΦ0
+  refine ⟨h₀, hr1 ▸ hr, hE, hb, φm, φp, hr3 ▸ hm, hr3 ▸ hp', ?_⟩
+  rw [hd]
+  ring
 
 /-- **The rays of the theorem exist**: for every `r₀ > 3 r_s/2` there is a null geodesic for all
 parameter values that comes from infinity and has the smallest radius `r₀`, at `λ = 0`. -/
