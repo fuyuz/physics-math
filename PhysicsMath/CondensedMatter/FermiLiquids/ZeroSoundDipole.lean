@@ -168,8 +168,9 @@ private theorem relation_unique (hg : g < 3) {p q : ℝ} (hp : 1 < p) (hq : 1 < 
         (div_nonneg (mul_nonneg (sq_nonneg x) (hnum x hx')) (den hp x hx').le) (den hq x hx').le)
     · have h1 : (1 : ℝ) ∈ Icc (0 : ℝ) 1 := right_mem_Icc.2 zero_le_one
       rw [Pi.sub_apply, hd 1 h1, he, one_pow, one_mul, mul_one]
-      exact mul_pos (sub_pos.2 hlt) (div_pos (div_pos hA (den hp 1 h1 |>.trans_eq (by rw [one_pow])))
-        (den hq 1 h1 |>.trans_eq (by rw [one_pow])))
+      have hp1 := (den hp 1 h1).trans_eq (by rw [one_pow])
+      have hq1 := (den hq 1 h1).trans_eq (by rw [one_pow])
+      exact mul_pos (sub_pos.2 hlt) (div_pos (div_pos hA hp1) hq1)
   · -- the integrand changes sign once, and the weight `1/(q - x²)` increases
     have hg0 : 0 < g := by linarith
     set x₀ := √(-F₀ / g) with hx₀

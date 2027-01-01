@@ -162,7 +162,8 @@ theorem integral_legendreKernel_mul {c : ℕ → ℝ} (hc : Summable fun l => |c
     refine intervalIntegral.hasSum_integral_of_dominated_convergence
       (F := fun m x => c m * (legendrePoly m).eval x * (legendrePoly l).eval x)
       (f := fun x => legendreKernel c x * (legendrePoly l).eval x) (fun m _ => |c m|)
-      (fun m => (hcont m).aestronglyMeasurable) (fun m => ae_of_all _ (hb m)) (ae_of_all _ fun _ _ => hc) intervalIntegrable_const
+      (fun m => (hcont m).aestronglyMeasurable) (fun m => ae_of_all _ (hb m))
+      (ae_of_all _ fun _ _ => hc) intervalIntegrable_const
       (ae_of_all _ fun x hx => ?_)
     rw [uIoc_of_le (by norm_num : (-1 : ℝ) ≤ 1)] at hx
     have hs : Summable fun m => c m * (legendrePoly m).eval x := by

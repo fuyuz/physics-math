@@ -226,12 +226,14 @@ private theorem integral_fermi_mul_bose (b : ℝ) :
   refine ⟨(hi.div_const _).congr hae.symm, ?_⟩
   have total : ∫ u, h u = (b ^ 2 + π ^ 2) / 2 := by
     rw [← intervalIntegral.integral_Iic_add_Ioi hIic hpos]
-    have e : ∫ u in Iic (0 : ℝ), h u = ∫ v in Ioi (0 : ℝ), (v * fermi (v + b) + v / (exp v - 1)) := by
+    have e : ∫ u in Iic (0 : ℝ), h u
+        = ∫ v in Ioi (0 : ℝ), (v * fermi (v + b) + v / (exp v - 1)) := by
       have h1 := integral_comp_neg_Ioi (0 : ℝ) h
       rw [neg_zero] at h1
       rw [← h1]
       exact setIntegral_congr_fun measurableSet_Ioi fun v (hv : 0 < v) => refl v hv.ne'
-    have e' : ∫ u in Ioi (0 : ℝ), h u = ∫ v in Ioi (0 : ℝ), (v * fermi (v - b) + v / (exp v - 1)) :=
+    have e' : ∫ u in Ioi (0 : ℝ), h u
+        = ∫ v in Ioi (0 : ℝ), (v * fermi (v - b) + v / (exp v - 1)) :=
       rfl
     rw [e, e', integral_add hm hB.1, integral_add (integrableOn_mul_fermi_sub_shift b) hB.1]
     have hs := integral_id_mul_fermi_shifts b

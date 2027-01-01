@@ -92,7 +92,8 @@ private theorem exists_continuous_modeFactor (hs : ∀ x ∈ Icc (-1 : ℝ) 1, s
 /-- The average and the first moments of `g(n·a) (A + B·n)`, with `g = x/(s - x)`. -/
 private theorem moments_mode (hs : ∀ x ∈ Icc (-1 : ℝ) 1, s ≠ x) (ha : a ⬝ᵥ a = 1)
     (hg : Continuous g) (hgx : ∀ x ∈ Icc (-1 : ℝ) 1, g x = x / (s - x)) (A : ℂ) (B : Fin 3 → ℂ)
-    {u : Space3 → ℂ} (hu : ∀ n : Space3, n ⬝ᵥ n = 1 → u n = g (n ⬝ᵥ a) * (A + ∑ i, (n i : ℂ) * B i)) :
+    {u : Space3 → ℂ}
+    (hu : ∀ n : Space3, n ⬝ᵥ n = 1 → u n = g (n ⬝ᵥ a) * (A + ∑ i, (n i : ℂ) * B i)) :
     sphereAverage u = resonanceIntegral 1 (s ^ 2) * (A + s * ∑ i, (a i : ℂ) * B i) ∧
       ∀ j, sphereAverage (fun n => u n * (n j : ℂ))
         = a j * (A * s * resonanceIntegral 1 (s ^ 2)

@@ -86,7 +86,8 @@ theorem exists_integral_sphere_eq_axis {a : Space3} (ha : a ⬝ᵥ a = 1) :
 
 private theorem ae_sphere_eq_IccExtend {E : Type*} {a : Space3} (ha : a ⬝ᵥ a = 1) (g : ℝ → E) :
     ∀ᵐ n ∂sphereMeasure 3,
-      g (n ⬝ᵥ a) = IccExtend (by norm_num : (-1 : ℝ) ≤ 1) ((Icc (-1) 1).domRestrict g) (n ⬝ᵥ a) := by
+      g (n ⬝ᵥ a)
+        = IccExtend (by norm_num : (-1 : ℝ) ≤ 1) ((Icc (-1) 1).domRestrict g) (n ⬝ᵥ a) := by
   filter_upwards [ae_dotProduct_self_eq_one (d := 3)] with n hn
   rw [IccExtend_of_mem _ _ (show n ⬝ᵥ a ∈ Icc (-1 : ℝ) 1 from dotProduct_mem_Icc_of_unit hn ha)]
   rfl
@@ -385,7 +386,8 @@ theorem funk_hecke {l : ℕ} {p : MvPolynomial (Fin 3) ℂ} (hp : IsSolidHarmoni
         (∑ j ∈ Finset.range (l + 1), Polynomial.monomial j (c j)).natDegree ≤ l := fun c =>
       Polynomial.natDegree_sum_le_of_forall_le _ _ fun j hj =>
         (Polynomial.natDegree_monomial_le _).trans (Nat.lt_succ_iff.1 (Finset.mem_range.1 hj))
-    have heval : ∀ x : ℝ, A.eval (x : ℂ) = ((Ar.eval x : ℝ) : ℂ) + Complex.I * ((Ai.eval x : ℝ) : ℂ) := by
+    have heval : ∀ x : ℝ,
+        A.eval (x : ℂ) = ((Ar.eval x : ℝ) : ℂ) + Complex.I * ((Ai.eval x : ℝ) : ℂ) := by
       intro x
       conv_lhs => rw [hsplit]
       rw [Polynomial.eval_add, Polynomial.eval_mul, Polynomial.eval_C,
