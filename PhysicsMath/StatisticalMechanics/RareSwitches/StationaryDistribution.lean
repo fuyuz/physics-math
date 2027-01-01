@@ -2,6 +2,7 @@ module
 
 public import PhysicsMath.Mathematics.UniformFloorSums
 public import PhysicsMath.StatisticalMechanics.EscapeRates.Chain
+public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.DetailedBalance
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.Stationary
 
 /-!
@@ -303,17 +304,6 @@ private theorem isIrreducible_volumeRates (h : AdmissibleRates wUp wDown b) (hV 
 private theorem cast_fin_le {N : ℕ} (hN : (N : ℝ) ≤ b * V) (i : Fin (N + 1)) :
     ((i : ℕ) : ℝ) ≤ b * V :=
   le_trans (by exact_mod_cast Nat.lt_succ_iff.1 i.isLt) hN
-
-/-- Weights in detailed balance, divided by their sum, are a stationary distribution. -/
-theorem isStationaryDistribution_of_detailedBalance {ι : Type*} [Fintype ι] [DecidableEq ι]
-    {r : ι → ι → ℝ} {w : ι → ℝ} (h : ∀ i j, w i * r i j = w j * r j i) (Z : ℝ) :
-    IsStationaryDistribution r fun i => w i / Z := by
-  refine fun i => Finset.sum_eq_zero fun j _ => ?_
-  unfold flux
-  rcases eq_or_ne j i with rfl | hji
-  · simp
-  rw [ite_eq_right hji, ite_eq_right hji.symm, div_mul_eq_mul_div, div_mul_eq_mul_div, h,
-    sub_self]
 
 /-- **The normalized weights are the stationary distribution** of the chain. -/
 theorem volumeDistribution_eq_stationaryDistribution (h : AdmissibleRates wUp wDown b)

@@ -20,9 +20,9 @@ The law of mass action (`SelfOrganization/ReactionNetworks/Postulates.lean`).
 
 open Set
 
-namespace PhysicsMath.StatisticalMechanics.EnzymeKinetics
+namespace PhysicsMath.StatisticalMechanics.SelfOrganization
 
-open SelfOrganization Mathematics
+open Mathematics
 
 variable {σ ρ : Type*} [Fintype σ] [Fintype ρ]
 
@@ -72,4 +72,4 @@ theorem exists_obeysMassAction_of_conservationLaw (N : Network σ ρ) {w : σ �
   refine ⟨y, hy0, fun t ht => (hy' t ht).congr_deriv ?_⟩
   simp only [hF, boxClip_eq_self (hnn t ht) (hle t ht)]
 
-end PhysicsMath.StatisticalMechanics.EnzymeKinetics
+end PhysicsMath.StatisticalMechanics.SelfOrganization
