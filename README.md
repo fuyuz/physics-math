@@ -2,6 +2,8 @@
 
 A formalization of physics in Lean 4, built from scratch on [Mathlib](https://github.com/leanprover-community/mathlib4). It does not use any other physics library.
 
+The Lean code and the documentation were written by AI models (Anthropic's Claude), directed by fuyuz. Lean checks the proofs. The definitions, the postulates and the descriptions in words have not been reviewed by independent experts, so read them before you rely on a result.
+
 ## Getting started
 
 Install [elan](https://github.com/leanprover/elan), which picks the right Lean version from `lean-toolchain`. Then:
@@ -701,3 +703,7 @@ Planned fields are included. A directory is created when its first file is writt
 | `CondensedMatter/` | Condensed matter |
 | `SoftMatter/` | `LiquidCrystals/`, `Polymers/`, `PolymerDynamics/`, `Colloids/`, `Electrolytes/`, `IonTransport/`, `LiquidSurfaces/`, `Jamming/`, `Granular/` |
 | `PlasmaPhysics/` | `Screening/`, `ColdPlasma/`, `LandauDamping/`, `Magnetohydrodynamics/`, `Dynamos/` |
+
+## License
+
+[MIT](LICENSE). Mathlib and the other packages that are downloaded for the build have their own licenses (Apache 2.0 or MIT).
