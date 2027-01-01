@@ -235,7 +235,8 @@ private theorem ampere_iff_monochromatic (M : Medium) {z : FourVector}
     congrFun (fieldCurl_const_smul (M.μ : ℂ) hH) i
   have e1 : M.μ⁻¹ • spatialCurl (monochromatic ω B) z i
       = fieldCurl H (spatial z) i * exp (-(I * ω * z 0)) := by
-    rw [spatialCurl_monochromatic hB, hc, real_smul, ofReal_inv, mul_assoc, inv_mul_cancel_left₀ hμ]
+    rw [spatialCurl_monochromatic hB, hc, real_smul, ofReal_inv, mul_assoc,
+        inv_mul_cancel_left₀ hμ]
   rw [e1, (dE i).2, ← mul_left_inj' he]
   refine Eq.congr_right ?_
   simp only [monochromatic, Pi.neg_apply, Pi.smul_apply, smul_eq_mul, real_smul]
@@ -259,8 +260,8 @@ theorem materialAt_iff_maxwellAt (M : Medium) {z : FourVector}
     rw [spatialDiv_monochromatic hB, mul_eq_zero, or_iff_left he]
   have gE : fieldDiv (fun y => (M.ε : ℂ) • E y) (spatial z) = 0
       ↔ M.ε • spatialDiv (monochromatic ω E) z = 0 := by
-    rw [dvD, spatialDiv_monochromatic hE, smul_eq_zero_iff_right M.ε_pos.ne', mul_eq_zero, mul_eq_zero,
-      or_iff_left he, or_iff_right (ofReal_ne_zero.2 M.ε_pos.ne')]
+    rw [dvD, spatialDiv_monochromatic hE, smul_eq_zero_iff_right M.ε_pos.ne', mul_eq_zero,
+      mul_eq_zero,      or_iff_left he, or_iff_right (ofReal_ne_zero.2 M.ε_pos.ne')]
   have far := faraday_iff_monochromatic (ω := ω) hE hB
   have amp := ampere_iff_monochromatic (ω := ω) M hE hH
   constructor

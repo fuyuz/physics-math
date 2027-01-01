@@ -225,7 +225,8 @@ private theorem periodWinding_amplitude : periodWinding (4 * Real.pi) amplitude 
   exact_mod_cast (mul_right_cancel₀ two_pi_I_ne_zero h2).symm
 
 /-- The ratchet with the temperature `1/μ` and the force built from `w`. -/
-private theorem isRatchetLandscape_of_solution {w : ℝ → ℝ} (hper : Periodic w (4 * Real.pi)) (hw0 : ∀ x, 0 < w x)
+private theorem isRatchetLandscape_of_solution {w : ℝ → ℝ}
+    (hper : Periodic w (4 * Real.pi)) (hw0 : ∀ x, 0 < w x)
     (hw : ∀ x, HasDerivAt w ((2 * rate x ^ 2 - 1) * w x - 1) x) :
     IsRatchetLandscape (fun x => (2 * rate x ^ 2 - 1 - 2 / w x) / weight x)
       (fun x => (weight x)⁻¹) (4 * Real.pi) := by
@@ -242,7 +243,8 @@ private theorem isRatchetLandscape_of_solution {w : ℝ → ℝ} (hper : Periodi
       temperature_pos := fun x => inv_pos.2 (weight_pos x) }
 
 /-- Its stationary density is `w μ / Z`, with the current `-1/Z`. -/
-private theorem isStationaryRatchet_of_solution {w : ℝ → ℝ} (hper : Periodic w (4 * Real.pi)) (hw0 : ∀ x, 0 < w x)
+private theorem isStationaryRatchet_of_solution {w : ℝ → ℝ}
+    (hper : Periodic w (4 * Real.pi)) (hw0 : ∀ x, 0 < w x)
     (hw : ∀ x, HasDerivAt w ((2 * rate x ^ 2 - 1) * w x - 1) x) (Z : ℝ) :
     IsStationaryRatchet (fun x => (2 * rate x ^ 2 - 1 - 2 / w x) / weight x)
       (fun x => (weight x)⁻¹) (4 * Real.pi)
@@ -258,7 +260,8 @@ private theorem isStationaryRatchet_of_solution {w : ℝ → ℝ} (hper : Period
         ring }
 
 /-- The mode with the eigenvalue `-1 + i`. -/
-private theorem isDiffusionMode_of_solution {w : ℝ → ℝ} (hper : Periodic w (4 * Real.pi)) (hw0 : ∀ x, 0 < w x)
+private theorem isDiffusionMode_of_solution {w : ℝ → ℝ}
+    (hper : Periodic w (4 * Real.pi)) (hw0 : ∀ x, 0 < w x)
     (hw : ∀ x, HasDerivAt w ((2 * rate x ^ 2 - 1) * w x - 1) x) {Z : ℝ}
     (hZ : 0 < Z) :
     IsDiffusionMode (fun x => (2 * rate x ^ 2 - 1 - 2 / w x) / weight x)
