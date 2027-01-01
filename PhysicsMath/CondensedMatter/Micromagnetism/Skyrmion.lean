@@ -82,7 +82,7 @@ theorem exchangeDensity_eq_square_add (hm : ContDiff ℝ 1 m) (h1 : ∀ x, m x �
       = (partialDeriv 0 m x + s • (m x ⨯₃ partialDeriv 1 m x))
           ⬝ᵥ (partialDeriv 0 m x + s • (m x ⨯₃ partialDeriv 1 m x))
         + 2 * s * chargeDensity m x := by
-  rw [dotProduct_self_add_smul_cross (h1 x) (dotProduct_partialDeriv_eq_zero
+  rw [dotProduct_self_add_smul_cross (h1 x) (dotProduct_partialDeriv_eq_zero_of_const
     (hm.differentiable one_ne_zero x) h1 1) hs, exchangeDensity, chargeDensity, areaDensity]
   ring
 
@@ -349,7 +349,7 @@ theorem stereographic_holomorphic {w : ℂ → ℂ} {w' : ℂ} {x : Fin 2 → �
     have h2 : HasDerivAt (fun t : ℝ => z + t * w') w' 0 := by
       simpa using ((Complex.ofRealCLM.hasDerivAt (x := (0 : ℝ))).mul_const w').const_add z
     have h3 := hasDerivAt_stereographic h2
-    have h4 := dotProduct_eq_zero_of_hasDerivAt_unit h3
+    have h4 := dotProduct_deriv_eq_zero h3
       fun t => stereographic_dotProduct_self _
     simpa using h4
   have hmm := cross_cross_of_orthogonal (stereographic_dotProduct_self z) horth
