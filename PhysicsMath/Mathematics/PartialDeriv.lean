@@ -1,11 +1,15 @@
 module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Comp
+public import Mathlib.Analysis.Calculus.Deriv.Mul
+public import Mathlib.Analysis.Calculus.Deriv.Prod
 public import Mathlib.Analysis.Calculus.ContDiff.Operations
 public import Mathlib.Analysis.Calculus.FDeriv.Add
 public import Mathlib.Analysis.Calculus.FDeriv.Mul
 public import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 public import Mathlib.Analysis.Calculus.LineDeriv.Basic
+public import Mathlib.Analysis.Normed.Module.FiniteDimension
+public import Mathlib.LinearAlgebra.Matrix.ToLin
 
 /-!
 # Partial derivatives
@@ -22,7 +26,10 @@ theories use. Pure analysis; no physical assumption is used.
 - `fderiv_apply_eq_sum`: a derivative in terms of the partial derivatives
 - `partialDeriv_comp_smul`: the derivative of a rescaled function
 - `partialDeriv_clm_comp`: partial derivatives commute with continuous linear maps
-- `partialDeriv_comp_cons`: partial derivatives of a slice
+- `partialDeriv_matrix_mulVec`: partial derivatives commute with constant real matrices
+- `partialDeriv_comp_cons`, `hasDerivAt_comp_cons_zero`: derivatives of slices
+- `dotProduct_partialDeriv_eq_zero_of_const`, `dotProduct_deriv_eq_zero`: the derivative of a field
+  of vectors of constant length is orthogonal to it
 - `partialDeriv_eq_of_eq_on_hyperplane`: derivatives along a hyperplane only need the values on it
 -/
 
@@ -88,6 +95,34 @@ theorem partialDeriv_clm_comp {F : Type*} [NormedAddCommGroup F] [NormedSpace �
   have h : fderiv ℝ (fun y => L (f y)) x = L.comp (fderiv ℝ f x) :=
     (L.hasFDerivAt.comp x hf.hasFDerivAt).fderiv
   simp only [partialDeriv, h, ContinuousLinearMap.comp_apply]
+
+/-- `∂_i (M f) = M ∂_i f` for a constant real matrix `M`. -/
+theorem partialDeriv_matrix_mulVec {m k : Type*} [Fintype m] [Fintype k] (M : Matrix m k ℝ)
+    {f : (Fin d → ℝ) → k → ℝ} (hf : DifferentiableAt ℝ f x) (i : Fin d) :
+    partialDeriv i (fun y => M.mulVec (f y)) x = M.mulVec (partialDeriv i f x) := by
+  classical
+  exact partialDeriv_clm_comp (LinearMap.toContinuousLinearMap M.mulVecLin) hf i
+
+/-- The derivative of a curve of vectors with constant `v · v` is orthogonal to the vector. -/
+theorem dotProduct_deriv_eq_zero {k : Type*} [Fintype k] {v : ℝ → k → ℝ} {v' : k → ℝ} {t c : ℝ}
+    (hv : HasDerivAt v v' t) (hc : ∀ s, v s ⬝ᵥ v s = c) : v t ⬝ᵥ v' = 0 := by
+  have h := HasDerivAt.fun_sum (u := Finset.univ) fun j _ =>
+    (hasDerivAt_pi.1 hv j).fun_mul (hasDerivAt_pi.1 hv j)
+  have e : (fun s => ∑ j, v s j * v s j) = fun _ => c := funext hc
+  rw [e] at h
+  have h2 := h.unique (hasDerivAt_const t c)
+  simp only [mul_comm (v' _), Finset.sum_add_distrib] at h2
+  rw [dotProduct]
+  linarith
+
+/-- The partial derivatives of a field with constant `f · f` are orthogonal to the field. -/
+theorem dotProduct_partialDeriv_eq_zero_of_const {k : Type*} [Fintype k]
+    {f : (Fin d → ℝ) → k → ℝ} {c : ℝ}
+    (hf : DifferentiableAt ℝ f x) (hc : ∀ y, f y ⬝ᵥ f y = c) (i : Fin d) :
+    f x ⬝ᵥ partialDeriv i f x = 0 := by
+  have hd : HasDerivAt (fun s : ℝ => f (x + s • Pi.single i 1)) (partialDeriv i f x) 0 :=
+    hf.hasFDerivAt.hasLineDerivAt (Pi.single i 1)
+  simpa using dotProduct_deriv_eq_zero hd fun _ => hc _
 
 theorem partialDeriv_neg :
     partialDeriv i (fun y => -f y) x = -partialDeriv i f x := by
@@ -198,5 +233,15 @@ theorem partialDeriv_comp_cons {F : (Fin (d + 1) → ℝ) → E} {t : ℝ} {z : 
   refine Fin.cases ?_ (fun i => ?_) μ
   · simp [hL, (Fin.succ_ne_zero j).symm]
   · simp [hL, Pi.single_apply]
+
+/-- The derivative of `s ↦ F (s, y)` in the first coordinate is `∂_0 F`. -/
+theorem hasDerivAt_comp_cons_zero {F : (Fin (d + 1) → ℝ) → E} {t : ℝ} {z : Fin d → ℝ}
+    (hF : DifferentiableAt ℝ F (Fin.cons t z)) :
+    HasDerivAt (fun s : ℝ => F (Fin.cons s z)) (partialDeriv 0 F (Fin.cons t z)) t := by
+  have h : HasDerivAt (fun s : ℝ => (Fin.cons s z : Fin (d + 1) → ℝ)) (Pi.single 0 1) t := by
+    refine hasDerivAt_pi.2 fun μ => Fin.cases ?_ (fun i => ?_) μ
+    · simpa using hasDerivAt_id' t
+    · simpa [Fin.succ_ne_zero] using hasDerivAt_const t (z i)
+  exact hF.hasFDerivAt.comp_hasDerivAt t h
 
 end PhysicsMath.Mathematics

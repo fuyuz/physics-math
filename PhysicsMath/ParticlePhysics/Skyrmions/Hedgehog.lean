@@ -3,6 +3,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 public import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 public import PhysicsMath.Mathematics.AxialMatrix
+public import PhysicsMath.Mathematics.RadialDirection
 public import PhysicsMath.Mathematics.RadialIntegralThree
 public import PhysicsMath.ParticlePhysics.Skyrmions.EnergyBound
 
@@ -53,13 +54,6 @@ variable {f : ℝ → ℝ} {x : Fin 3 → ℝ}
 /-- **The hedgehog** `σ = cos f(r)`, `π = sin f(r) x/r`. -/
 noncomputable def hedgehogField (f : ℝ → ℝ) (x : Fin 3 → ℝ) : Fin 4 → ℝ :=
   Fin.cons (Real.cos (f (radius x))) ((Real.sin (f (radius x)) / radius x) • x)
-
-private theorem dotProduct_unit (hx : x ≠ 0) :
-    ((radius x)⁻¹ • x) ⬝ᵥ ((radius x)⁻¹ • x) = 1 := by
-  rw [smul_dotProduct, dotProduct_smul, smul_eq_mul, smul_eq_mul, ← radiusSq_eq_dotProduct,
-    ← radius_sq]
-  have := (radius_pos hx).ne'
-  field_simp
 
 private theorem hasDerivAt_radius_line (hx : x ≠ 0) (i : Fin 3) :
     HasDerivAt (fun s : ℝ => radius (x + s • Pi.single i 1)) (x i / radius x) 0 := by
@@ -147,14 +141,10 @@ theorem densities_hedgehogField (hx : x ≠ 0) (hf : DifferentiableAt ℝ f (rad
       ∧ quarticDensity (hedgehogField f) x = 2 * d ^ 2 * b ^ 2 + b ^ 4
       ∧ (skyrmeCurrent (hedgehogField f) x).det = d * b ^ 2 := by
   intro d b
-  have hu := dotProduct_unit hx
-  have hr := (radius_pos hx).ne'
+  have hu := dotProduct_self_inv_radius_smul hx
   have hb : (Real.cos (f (radius x)) * Real.sin (f (radius x)) / radius x) ^ 2
-      + (Real.sin (f (radius x)) ^ 2 / radius x) ^ 2 = b ^ 2 := by
-    have h := Real.cos_sq_add_sin_sq (f (radius x))
-    simp only [b]
-    field_simp
-    linear_combination Real.sin (f (radius x)) ^ 2 * h
+      + (Real.sin (f (radius x)) ^ 2 / radius x) ^ 2 = b ^ 2 :=
+    sq_add_sq_polar_coefficients (Real.cos_sq_add_sin_sq _) _
   rw [quadraticDensity, quarticDensity, skyrmeCurrent_hedgehogField hx hf,
     matrixSqSum_axialMatrix hu, matrixSqSum_cofactorMatrix_axialMatrix hu, det_axialMatrix hu, hb]
   exact ⟨rfl, by ring, rfl⟩
@@ -302,9 +292,9 @@ theorem isPionField_hedgehogField {n : ℤ} {δ : ℝ} (hf : ContDiff ℝ 1 f) (
       · exact hfr.cos
       · exact (hfr.sin.div hr (radius_pos hx0).ne').mul (contDiffAt_pi.1 contDiffAt_id _)
   · have h : ∀ (c : ℝ) (v : Fin 3 → ℝ),
-        (Fin.cons c v : Fin 4 → ℝ) ⬝ᵥ Fin.cons c v = c ^ 2 + v ⬝ᵥ v := by
-      intro c v
-      simp [dotProduct, Fin.sum_univ_succ (n := 3), sq]
+        (Fin.cons c v : Fin 4 → ℝ) ⬝ᵥ Fin.cons c v = c ^ 2 + v ⬝ᵥ v := fun c v => by
+      rw [sq]
+      exact cons_dotProduct_cons c v c v
     by_cases hx : x = 0
     · rw [hnear x (by rw [hx, radius_zero]; exact hδ), h, dotProduct_zero, add_zero,
         Real.cos_int_mul_pi, ← zpow_natCast, ← _root_.zpow_mul, mul_comm, _root_.zpow_mul]
@@ -313,7 +303,7 @@ theorem isPionField_hedgehogField {n : ℤ} {δ : ℝ} (hf : ContDiff ℝ 1 f) (
       have e : (Real.sin (f (radius x)) / radius x) • x
           = Real.sin (f (radius x)) • (radius x)⁻¹ • x := by
         rw [smul_smul, div_eq_mul_inv]
-      rw [hedgehogField, h, e, smul_dotProduct, dotProduct_smul, dotProduct_unit hx,
+      rw [hedgehogField, h, e, smul_dotProduct, dotProduct_smul, dotProduct_self_inv_radius_smul hx,
         smul_eq_mul, smul_eq_mul, mul_one, ← sq, Real.cos_sq_add_sin_sq]
 
 /-! ### The bound by completing squares -/

@@ -18,6 +18,7 @@ Pure mathematics; no physical assumption is used.
 - `det_axialMatrix`, `axialMatrix_mul_transpose`, `axialMatrix_transpose_mul`
 - `matrixSqSum_axialMatrix`, `matrixSqSum_cofactorMatrix_axialMatrix`
 - `sum_cross_axialMatrix_sq`: the sum `∑ᵢ |k × Jᵢ|²` over the rows, for `k` across the axis
+- `sq_add_sq_polar_coefficients`: `β² + γ²` for the coefficients of `frameCoefficients_polar`
 - `frameCoefficients_polar`: the derivatives of `(cos f, sin f u)` in the quaternionic frame
 -/
 
@@ -134,6 +135,13 @@ theorem sum_cross_axialMatrix_sq (hu : u ⬝ᵥ u = 1) {k : Fin 3 → ℝ} (hk :
     rw [e, hJ, axialMatrix_transpose_mul hu, hk', dotProduct_smul, smul_eq_mul]
   simp only [h1, Finset.sum_sub_distrib, ← Finset.mul_sum, h2, h3]
   ring
+
+/-- For `β = c s/r`, `γ = s²/r` with `c² + s² = 1`: `β² + γ² = (s/r)²`. -/
+theorem sq_add_sq_polar_coefficients {c s : ℝ} (h : c ^ 2 + s ^ 2 = 1) (r : ℝ) :
+    (c * s / r) ^ 2 + (s ^ 2 / r) ^ 2 = (s / r) ^ 2 := by
+  rw [div_pow, div_pow, div_pow, ← add_div]
+  congr 1
+  linear_combination s ^ 2 * h
 
 /-- **The field `(cos f, sin f u)`**: if the derivative of the unit vector `u` in the direction `i`
 is `(eᵢ - uᵢ u)/r` and that of `f` is `d uᵢ`, then the coefficients of the derivatives in the

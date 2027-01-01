@@ -122,25 +122,29 @@ private theorem sigma_unique {c c' : ℝ} {y y' : Fin 3 → ℝ}
   · exact hre
   · exact h00
 
+/-- `A (c 1 + i y·τ) A† = c 1 + i (R(A) y)·τ`. -/
+private theorem conj_sigma (hA : A ∈ specialUnitaryGroup (Fin 2) ℂ) (c : ℝ) (y : Fin 3 → ℝ) :
+    A * ((c : ℂ) • 1 + I • sigmaDot y) * Aᴴ = (c : ℂ) • 1 + I • sigmaDot (isoRotation A *ᵥ y) := by
+  have hs : ∀ (c : ℝ) (y : Fin 3 → ℝ),
+      sigmaMatrix (Fin.cons c y) = (c : ℂ) • 1 + I • sigmaDot y := fun _ _ => rfl
+  rw [← hs, ← hs, ← chiralAction_self_cons hA, sigmaMatrix_chiralAction hA hA]
+
+/-- The same for the part without `1`. -/
+private theorem conj_I_smul_sigmaDot (hA : A ∈ specialUnitaryGroup (Fin 2) ℂ) (y : Fin 3 → ℝ) :
+    A * (I • sigmaDot y) * Aᴴ = I • sigmaDot (isoRotation A *ᵥ y) := by
+  simpa only [ofReal_zero, zero_smul, zero_add] using conj_sigma hA 0 y
+
 /-- The rotation acts on the coefficients in the frame by `R(A)`. -/
 private theorem frame_chiralAction (hA : A ∈ specialUnitaryGroup (Fin 2) ℂ) (v w : Fin 4 → ℝ) :
     (fun a => quaternionFrame (chiralAction A A v) a ⬝ᵥ chiralAction A A w)
       = isoRotation A *ᵥ fun a => quaternionFrame v a ⬝ᵥ w := by
   have hA1 : Aᴴ * A = 1 := mem_unitaryGroup_iff'.1 (mem_specialUnitaryGroup_iff.1 hA).1
-  have hA2 : A * Aᴴ = 1 := mem_unitaryGroup_iff.1 (mem_specialUnitaryGroup_iff.1 hA).1
-  have hconj : ∀ (c : ℝ) (y : Fin 3 → ℝ),
-      A * ((c : ℂ) • 1 + I • sigmaDot y) * Aᴴ
-        = (c : ℂ) • 1 + I • sigmaDot (isoRotation A *ᵥ y) := by
-    intro c y
-    have hs : ∀ (c : ℝ) (y : Fin 3 → ℝ),
-        sigmaMatrix (Fin.cons c y) = (c : ℂ) • 1 + I • sigmaDot y := fun _ _ => rfl
-    rw [← hs, ← hs, ← chiralAction_self_cons hA, sigmaMatrix_chiralAction hA hA]
   have h : (sigmaMatrix (chiralAction A A v))ᴴ * sigmaMatrix (chiralAction A A w)
       = A * ((sigmaMatrix v)ᴴ * sigmaMatrix w) * Aᴴ := by
     rw [sigmaMatrix_chiralAction hA hA, sigmaMatrix_chiralAction hA hA]
     simp only [conjTranspose_mul, conjTranspose_conjTranspose, Matrix.mul_assoc]
     rw [← Matrix.mul_assoc Aᴴ A, hA1, Matrix.one_mul]
-  rw [conjTranspose_sigmaMatrix_mul, conjTranspose_sigmaMatrix_mul, hconj] at h
+  rw [conjTranspose_sigmaMatrix_mul, conjTranspose_sigmaMatrix_mul, conj_sigma hA] at h
   exact sigma_unique h
 
 /-- The spatial current of `A U A†` is that of `U`, rotated. -/
@@ -151,7 +155,7 @@ theorem skyrmeCurrent_rotated (hA : A ∈ specialUnitaryGroup (Fin 2) ℂ)
   have hd : partialDeriv i (fun y => chiralAction A A (φ y)) x
       = chiralAction A A (partialDeriv i φ x) := by
     simp only [← chiralRotation_mulVec]
-    exact partialDeriv_mulVec hφ i
+    exact partialDeriv_matrix_mulVec _ hφ i
   have h := frame_chiralAction hA (φ x) (partialDeriv i φ x)
   rw [← hd] at h
   exact h
@@ -183,16 +187,6 @@ private theorem dotProduct_frame_self (v : Fin 4 → ℝ) :
     (fun a => quaternionFrame v a ⬝ᵥ v) = 0 := by
   funext a
   fin_cases a <;> simp [quaternionFrame, dotProduct, Fin.sum_univ_four] <;> ring
-
-theorem sigmaMatrix_mem_specialUnitaryGroup {a : Fin 4 → ℝ} (ha : a ⬝ᵥ a = 1) :
-    sigmaMatrix a ∈ specialUnitaryGroup (Fin 2) ℂ := by
-  refine mem_specialUnitaryGroup_iff.2 ⟨mem_unitaryGroup_iff'.2 ?_, ?_⟩
-  · have h0 : sigmaDot 0 = 0 := by simp [sigmaDot]
-    rw [star_eq_conjTranspose, conjTranspose_sigmaMatrix_mul, dotProduct_frame_self, ha, h0,
-      smul_zero, add_zero, ofReal_one, one_smul]
-  · have h : fieldSq a = 1 := by
-      simpa only [fieldSq, dotProduct, ← sq] using ha
-    rw [det_sigmaMatrix, h, ofReal_one]
 
 /-- **The angular velocity**: `A†Ȧ = (i/2) ω·τ` for a unit `a` with `a·ȧ = 0`. -/
 theorem conjTranspose_mul_sigmaMatrix_angularVelocity {a a' : Fin 4 → ℝ} (h : a ⬝ᵥ a' = 0) :
@@ -235,70 +229,44 @@ private theorem conj_sub_sigmaDot (c s : ℝ) (u w : Fin 3 → ℝ) (hcs : c ^ 2
       Fin.sum_univ_three, vecHead, vecTail] <;>
     ring_nf <;> simp only [I_sq, I_pow_three, I_pow_four, h5, h6, hc, hu'] <;> ring
 
-/-- The time current of the rotating hedgehog. -/
-theorem skyrmeTimeCurrent_rotatingHedgehog {f : ℝ → ℝ} {a : ℝ → Fin 4 → ℝ} {t : ℝ}
-    {a' : Fin 4 → ℝ} (ha : ∀ s, a s ⬝ᵥ a s = 1) (hd : HasDerivAt a a' t)
-    (haa : a t ⬝ᵥ a' = 0) {x : Fin 3 → ℝ} (hx : x ≠ 0) :
-    let c := Real.cos (f (radius x))
-    let s := Real.sin (f (radius x))
-    let u := (radius x)⁻¹ • x
-    let w := fun i => quaternionFrame (a t) i ⬝ᵥ a'
-    skyrmeTimeCurrent (rotatingHedgehog f a) t x = isoRotation (sigmaMatrix (a t))
-      *ᵥ ((2 : ℝ) • (-(s ^ 2) • (w - (u ⬝ᵥ w) • u) - (c * s) • (w ⨯₃ u))) := by
-  intro c s u w
-  set A := sigmaMatrix (a t) with hAdef
-  set A' := sigmaMatrix a' with hA'def
-  set ψ := hedgehogField f x with hψ
-  set U := sigmaMatrix ψ with hUdef
-  have hA : ∀ s, sigmaMatrix (a s) ∈ specialUnitaryGroup (Fin 2) ℂ := fun s =>
-    sigmaMatrix_mem_specialUnitaryGroup (ha s)
-  have hu : u ⬝ᵥ u = 1 := by
-    have := (radius_pos hx).ne'
-    simp only [u]
-    rw [smul_dotProduct, dotProduct_smul, smul_eq_mul, smul_eq_mul, ← radiusSq_eq_dotProduct,
-      ← radius_sq]
-    field_simp
-  have hψc : ψ = Fin.cons c (s • u) := by
-    rw [hψ, hedgehogField, smul_smul, ← div_eq_mul_inv]
-  have hψ1 : ψ ⬝ᵥ ψ = 1 := by
-    rw [hψc]
-    have h : (Fin.cons c (s • u) : Fin 4 → ℝ) ⬝ᵥ Fin.cons c (s • u) = c ^ 2 + s ^ 2 * (u ⬝ᵥ u) := by
-      simp [dotProduct, Fin.sum_univ_succ (n := 3), sq, Finset.mul_sum, mul_mul_mul_comm]
-    rw [h, hu, mul_one, Real.cos_sq_add_sin_sq]
-  -- the field and its time derivative
+/-- The derivative of the elements of `σ + i π·τ`. -/
+private theorem hasDerivAt_sigmaMatrix_apply {v : ℝ → Fin 4 → ℝ} {v' : Fin 4 → ℝ} {t : ℝ}
+    (hv : HasDerivAt v v' t) (i j : Fin 2) :
+    HasDerivAt (fun s => sigmaMatrix (v s) i j) (sigmaMatrix v' i j) t :=
+  (sigmaMatrixEntry i j).hasFDerivAt.comp_hasDerivAt t hv
+
+/-- The time derivative of `A(t) U A(t)†` is `Ȧ U A† + A U Ȧ†`, in the four fields. -/
+private theorem sigmaMatrix_deriv_chiralAction {a : ℝ → Fin 4 → ℝ} {a' : Fin 4 → ℝ} {t : ℝ}
+    (ha : ∀ s, sigmaMatrix (a s) ∈ specialUnitaryGroup (Fin 2) ℂ) (hd : HasDerivAt a a' t)
+    (ψ : Fin 4 → ℝ) :
+    sigmaMatrix (deriv (fun s => chiralAction (sigmaMatrix (a s)) (sigmaMatrix (a s)) ψ) t)
+      = sigmaMatrix a' * sigmaMatrix ψ * (sigmaMatrix (a t))ᴴ
+        + sigmaMatrix (a t) * sigmaMatrix ψ * (sigmaMatrix a')ᴴ := by
   set Φ : ℝ → Fin 4 → ℝ := fun s => chiralAction (sigmaMatrix (a s)) (sigmaMatrix (a s)) ψ
     with hΦ
-  have hent : ∀ (v : ℝ → Fin 4 → ℝ) (v' : Fin 4 → ℝ), HasDerivAt v v' t → ∀ i j,
-      HasDerivAt (fun s => sigmaMatrix (v s) i j) (sigmaMatrix v' i j) t := by
-    intro v v' hv i j
-    let L : (Fin 4 → ℝ) →ₗ[ℝ] ℂ :=
-      { toFun := fun v => sigmaMatrix v i j
-        map_add' := fun v w => by simp [sigmaMatrix_add]
-        map_smul' := fun c v => by simp [sigmaMatrix_smul] }
-    exact (LinearMap.toContinuousLinearMap L).hasFDerivAt.comp_hasDerivAt t hv
-  have hΦm : ∀ s, sigmaMatrix (Φ s) = sigmaMatrix (a s) * U * (sigmaMatrix (a s))ᴴ :=
-    fun s => sigmaMatrix_chiralAction (hA s) (hA s) ψ
   have hprod : ∀ i j, HasDerivAt (fun s => sigmaMatrix (Φ s) i j)
-      ((A' * U * Aᴴ + A * U * A'ᴴ) i j) t := by
+      ((sigmaMatrix a' * sigmaMatrix ψ * (sigmaMatrix (a t))ᴴ
+        + sigmaMatrix (a t) * sigmaMatrix ψ * (sigmaMatrix a')ᴴ) i j) t := by
     intro i j
     have h := HasDerivAt.fun_sum (u := Finset.univ) fun k (_ : k ∈ Finset.univ) =>
       (HasDerivAt.fun_sum (u := Finset.univ) fun l (_ : l ∈ Finset.univ) =>
-        (hent a a' hd i l).mul_const (U l k)).fun_mul (hent a a' hd j k).star
+        (hasDerivAt_sigmaMatrix_apply hd i l).mul_const (sigmaMatrix ψ l k)).fun_mul
+          (hasDerivAt_sigmaMatrix_apply hd j k).star
     have e : (fun s => sigmaMatrix (Φ s) i j) = fun s =>
-        ∑ k, (∑ l, sigmaMatrix (a s) i l * U l k) * star (sigmaMatrix (a s) j k) := by
+        ∑ k, (∑ l, sigmaMatrix (a s) i l * sigmaMatrix ψ l k)
+          * star (sigmaMatrix (a s) j k) := by
       funext s
-      rw [hΦm]
+      rw [hΦ, sigmaMatrix_chiralAction (ha s) (ha s)]
       simp only [Matrix.mul_apply, conjTranspose_apply]
     rw [e]
     refine h.congr_deriv ?_
-    simp only [Matrix.add_apply, Matrix.mul_apply, conjTranspose_apply, Finset.sum_add_distrib,
-      ← hAdef, ← hA'def]
+    simp only [Matrix.add_apply, Matrix.mul_apply, conjTranspose_apply, Finset.sum_add_distrib]
   have hΦd : DifferentiableAt ℝ Φ t := by
-    refine differentiableAt_pi.2 fun k => ?_
     have hre : ∀ i j, DifferentiableAt ℝ (fun s => (sigmaMatrix (Φ s) i j).re) t := fun i j =>
       (reCLM.hasFDerivAt.comp_hasDerivAt t (hprod i j)).differentiableAt
     have him : ∀ i j, DifferentiableAt ℝ (fun s => (sigmaMatrix (Φ s) i j).im) t := fun i j =>
       (imCLM.hasFDerivAt.comp_hasDerivAt t (hprod i j)).differentiableAt
+    refine differentiableAt_pi.2 fun k => ?_
     have e : (fun s => Φ s k) = fun s => fieldOfMatrix (sigmaMatrix (Φ s)) k := by
       funext s
       rw [fieldOfMatrix_sigmaMatrix]
@@ -308,49 +276,79 @@ theorem skyrmeTimeCurrent_rotatingHedgehog {f : ℝ → ℝ} {a : ℝ → Fin 4 
     · exact him 0 1
     · exact hre 0 1
     · exact him 0 0
-  have hD : sigmaMatrix (deriv Φ t) = A' * U * Aᴴ + A * U * A'ᴴ :=
-    Matrix.ext fun i j => (hent Φ _ hΦd.hasDerivAt i j).unique (hprod i j)
+  exact Matrix.ext fun i j =>
+    (hasDerivAt_sigmaMatrix_apply hΦd.hasDerivAt i j).unique (hprod i j)
+
+/-- For unitary `A`, `U`: `(A U A†)† (A' U A† + A U A'†) = A (U† (A†A') U + A'†A) A†`. -/
+private theorem conjTranspose_conj_mul_deriv {A A' U : Matrix (Fin 2) (Fin 2) ℂ}
+    (hA1 : Aᴴ * A = 1) (hA2 : A * Aᴴ = 1) (hU1 : Uᴴ * U = 1) :
+    (A * U * Aᴴ)ᴴ * (A' * U * Aᴴ + A * U * A'ᴴ)
+      = A * (Uᴴ * (Aᴴ * A') * U + A'ᴴ * A) * Aᴴ := by
+  have h1 : A * Uᴴ * Aᴴ * (A' * U * Aᴴ) = A * (Uᴴ * (Aᴴ * A') * U) * Aᴴ := by
+    simp only [Matrix.mul_assoc]
+  have h2 : A * Uᴴ * Aᴴ * (A * U * A'ᴴ) = A * (A'ᴴ * A) * Aᴴ := by
+    have : A * Uᴴ * Aᴴ * (A * U * A'ᴴ) = A * (Uᴴ * ((Aᴴ * A) * (U * A'ᴴ))) := by
+      simp only [Matrix.mul_assoc]
+    rw [this, hA1, Matrix.one_mul, ← Matrix.mul_assoc Uᴴ, hU1, Matrix.one_mul,
+      Matrix.mul_assoc, Matrix.mul_assoc, hA2, Matrix.mul_one]
+  have e : (A * U * Aᴴ)ᴴ = A * Uᴴ * Aᴴ := by
+    simp only [conjTranspose_mul, conjTranspose_conjTranspose, Matrix.mul_assoc]
+  rw [e, Matrix.mul_add, h1, h2, Matrix.mul_add, Matrix.add_mul]
+
+/-- The time current of the rotating hedgehog. -/
+theorem skyrmeTimeCurrent_rotatingHedgehog {f : ℝ → ℝ} {a : ℝ → Fin 4 → ℝ} {t : ℝ}
+    {a' : Fin 4 → ℝ} (ha : ∀ s, a s ⬝ᵥ a s = 1) (hd : HasDerivAt a a' t)
+    {x : Fin 3 → ℝ} (hx : x ≠ 0) :
+    let c := Real.cos (f (radius x))
+    let s := Real.sin (f (radius x))
+    let u := (radius x)⁻¹ • x
+    let w := fun i => quaternionFrame (a t) i ⬝ᵥ a'
+    skyrmeTimeCurrent (rotatingHedgehog f a) t x = isoRotation (sigmaMatrix (a t))
+      *ᵥ ((2 : ℝ) • (-(s ^ 2) • (w - (u ⬝ᵥ w) • u) - (c * s) • (w ⨯₃ u))) := by
+  intro c s u w
+  have haa : a t ⬝ᵥ a' = 0 := dotProduct_deriv_eq_zero hd ha
+  have hA : ∀ s, sigmaMatrix (a s) ∈ specialUnitaryGroup (Fin 2) ℂ := fun s =>
+    sigmaMatrix_mem_specialUnitaryGroup (ha s)
+  have hu : u ⬝ᵥ u = 1 := dotProduct_self_inv_radius_smul hx
+  set ψ := hedgehogField f x with hψ
+  have hψc : ψ = Fin.cons c (s • u) := by
+    rw [hψ, hedgehogField, smul_smul, ← div_eq_mul_inv]
+  have hψ1 : ψ ⬝ᵥ ψ = 1 := by
+    have h : (Fin.cons c (s • u) : Fin 4 → ℝ) ⬝ᵥ Fin.cons c (s • u)
+        = c * c + (s • u) ⬝ᵥ (s • u) := cons_dotProduct_cons _ _ _ _
+    rw [hψc, h, smul_dotProduct, dotProduct_smul, hu, smul_eq_mul, smul_eq_mul, mul_one, ← sq,
+      ← sq, Real.cos_sq_add_sin_sq]
   -- the product `U†U̇`
-  have hA1 : Aᴴ * A = 1 :=
+  have hA1 : (sigmaMatrix (a t))ᴴ * sigmaMatrix (a t) = 1 :=
     mem_unitaryGroup_iff'.1 (mem_specialUnitaryGroup_iff.1 (hA t)).1
-  have hU1 : Uᴴ * U = 1 :=
+  have hA2 : sigmaMatrix (a t) * (sigmaMatrix (a t))ᴴ = 1 :=
+    mem_unitaryGroup_iff.1 (mem_specialUnitaryGroup_iff.1 (hA t)).1
+  have hU1 : (sigmaMatrix ψ)ᴴ * sigmaMatrix ψ = 1 :=
     mem_unitaryGroup_iff'.1 (mem_specialUnitaryGroup_iff.1
       (sigmaMatrix_mem_specialUnitaryGroup hψ1)).1
-  have hX : Aᴴ * A' = I • sigmaDot w := by
+  have hX : (sigmaMatrix (a t))ᴴ * sigmaMatrix a' = I • sigmaDot w := by
     rw [conjTranspose_sigmaMatrix_mul, haa, ofReal_zero, zero_smul, zero_add]
-  have hX' : A'ᴴ * A = -(I • sigmaDot w) := by
+  have hX' : (sigmaMatrix a')ᴴ * sigmaMatrix (a t) = -(I • sigmaDot w) := by
     have h := congrArg conjTranspose hX
     rw [conjTranspose_mul, conjTranspose_conjTranspose, conjTranspose_smul,
       conjTranspose_sigmaDot] at h
     rw [h, Complex.star_def, conj_I, neg_smul]
-  have hkey : (sigmaMatrix (Φ t))ᴴ * sigmaMatrix (deriv Φ t)
-      = A * (Uᴴ * (I • sigmaDot w) * U - I • sigmaDot w) * Aᴴ := by
-    have hA2 : A * Aᴴ = 1 :=
-      mem_unitaryGroup_iff.1 (mem_specialUnitaryGroup_iff.1 (hA t)).1
-    have h1 : A * Uᴴ * Aᴴ * (A' * U * Aᴴ) = A * (Uᴴ * (Aᴴ * A') * U) * Aᴴ := by
-      simp only [Matrix.mul_assoc]
-    have h2 : A * Uᴴ * Aᴴ * (A * U * A'ᴴ) = A * (A'ᴴ * A) * Aᴴ := by
-      have : A * Uᴴ * Aᴴ * (A * U * A'ᴴ) = A * (Uᴴ * ((Aᴴ * A) * (U * A'ᴴ))) := by
-        simp only [Matrix.mul_assoc]
-      rw [this, hA1, Matrix.one_mul, ← Matrix.mul_assoc Uᴴ, hU1, Matrix.one_mul,
-        Matrix.mul_assoc, Matrix.mul_assoc, hA2, Matrix.mul_one]
-    have e : (A * U * Aᴴ)ᴴ = A * Uᴴ * Aᴴ := by
-      simp only [conjTranspose_mul, conjTranspose_conjTranspose, Matrix.mul_assoc]
-    rw [hΦm, ← hAdef, e, hD, Matrix.mul_add, h1, h2, hX, hX', sub_eq_add_neg, Matrix.mul_add,
-      Matrix.add_mul]
   set k := (2 : ℝ) • (-(s ^ 2) • (w - (u ⬝ᵥ w) • u) - (c * s) • (w ⨯₃ u)) with hk
-  have hconj : A * (I • sigmaDot k) * Aᴴ = I • sigmaDot (isoRotation A *ᵥ k) := by
-    have hs : ∀ y : Fin 3 → ℝ, sigmaMatrix (Fin.cons 0 y) = I • sigmaDot y := by
-      intro y
-      change ((0 : ℝ) : ℂ) • (1 : Matrix (Fin 2) (Fin 2) ℂ) + I • sigmaDot y = _
-      rw [ofReal_zero, zero_smul, zero_add]
-    rw [← hs, ← hs, ← chiralAction_self_cons (hA t), sigmaMatrix_chiralAction (hA t) (hA t)]
-  rw [show Uᴴ * (I • sigmaDot w) * U - I • sigmaDot w = I • sigmaDot k by
-      rw [hUdef, hψc]
-      exact conj_sub_sigmaDot c s u w (Real.cos_sq_add_sin_sq _) hu,
-    hconj, conjTranspose_sigmaMatrix_mul] at hkey
-  have h0 : ((0 : ℝ) : ℂ) • (1 : Matrix (Fin 2) (Fin 2) ℂ) + I • sigmaDot (isoRotation A *ᵥ k)
-      = I • sigmaDot (isoRotation A *ᵥ k) := by
+  have hrot : (sigmaMatrix ψ)ᴴ * (I • sigmaDot w) * sigmaMatrix ψ - I • sigmaDot w
+      = I • sigmaDot k := by
+    rw [hψc]
+    exact conj_sub_sigmaDot c s u w (Real.cos_sq_add_sin_sq _) hu
+  set Φ : ℝ → Fin 4 → ℝ := fun s => chiralAction (sigmaMatrix (a s)) (sigmaMatrix (a s)) ψ
+    with hΦ
+  have hkey : (sigmaMatrix (Φ t))ᴴ * sigmaMatrix (deriv Φ t)
+      = I • sigmaDot (isoRotation (sigmaMatrix (a t)) *ᵥ k) := by
+    rw [hΦ, sigmaMatrix_deriv_chiralAction hA hd, sigmaMatrix_chiralAction (hA t) (hA t),
+      conjTranspose_conj_mul_deriv hA1 hA2 hU1, hX, hX', ← sub_eq_add_neg, hrot,
+      conj_I_smul_sigmaDot (hA t)]
+  rw [conjTranspose_sigmaMatrix_mul] at hkey
+  have h0 : ((0 : ℝ) : ℂ) • (1 : Matrix (Fin 2) (Fin 2) ℂ)
+      + I • sigmaDot (isoRotation (sigmaMatrix (a t)) *ᵥ k)
+      = I • sigmaDot (isoRotation (sigmaMatrix (a t)) *ᵥ k) := by
     rw [ofReal_zero, zero_smul, zero_add]
   exact sigma_unique (hkey.trans h0.symm)
 

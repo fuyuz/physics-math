@@ -68,6 +68,7 @@ private theorem hasDerivAt_self_div_pow (ha : 0 < a) (n : ℕ) (r : ℝ) :
   field_simp
   ring
 
+/-- `∫₀^∞ r² / (r² + a²)^2 dr = π/(4a)` for `a > 0`. -/
 theorem integral_sq_div_sq_add_sq_pow_two (ha : 0 < a) :
     IntegrableOn (fun r => r ^ 2 / (r ^ 2 + a ^ 2) ^ 2) (Ioi 0)
       ∧ ∫ r in Ioi (0 : ℝ), r ^ 2 / (r ^ 2 + a ^ 2) ^ 2 = π / (4 * a) := by
@@ -86,6 +87,7 @@ theorem integral_sq_div_sq_add_sq_pow_two (ha : 0 < a) :
     rw [show π / (4 * a) = -(1 / 2) * 0 + 1 / (2 * a) * (π / 2) by ring]
     simpa only [zero_add, pow_one] using h
 
+/-- `∫₀^∞ r² / (r² + a²)^3 dr = π/(16a³)` for `a > 0`. -/
 theorem integral_sq_div_sq_add_sq_pow_three (ha : 0 < a) :
     IntegrableOn (fun r => r ^ 2 / (r ^ 2 + a ^ 2) ^ 3) (Ioi 0)
       ∧ ∫ r in Ioi (0 : ℝ), r ^ 2 / (r ^ 2 + a ^ 2) ^ 3 = π / (16 * a ^ 3) := by
@@ -113,6 +115,7 @@ theorem integral_sq_div_sq_add_sq_pow_three (ha : 0 < a) :
       ring]
     simpa only [zero_add, pow_one] using h
 
+/-- `∫₀^∞ r² / (r² + a²)^4 dr = π/(32a⁵)` for `a > 0`. -/
 theorem integral_sq_div_sq_add_sq_pow_four (ha : 0 < a) :
     IntegrableOn (fun r => r ^ 2 / (r ^ 2 + a ^ 2) ^ 4) (Ioi 0)
       ∧ ∫ r in Ioi (0 : ℝ), r ^ 2 / (r ^ 2 + a ^ 2) ^ 4 = π / (32 * a ^ 5) := by
