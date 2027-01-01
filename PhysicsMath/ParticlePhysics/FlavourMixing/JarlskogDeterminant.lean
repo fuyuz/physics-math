@@ -54,98 +54,35 @@ theorem im_mul_mul_eq_jarlskog (hU : U ∈ unitaryGroup (Fin 3) ℂ) (E : Fin 3 
     simp only [H, Matrix.mul_apply (M := U * diagonal _), mul_diagonal, conjTranspose_apply,
       star_def, Fin.sum_univ_three, ofReal_sub]
     linear_combination (E 2 : ℂ) * h
-  have norm : ∀ z w : ℂ, z = ((normSq w : ℝ) : ℂ) → z.im = 0 := fun z w h => by
-    rw [h, ofReal_im]
-  -- The pure terms are real.
-  have pure : ∀ k, (U 0 k * conj (U 1 k) * (U 1 k * conj (U 2 k))
-      * (U 2 k * conj (U 0 k))).im = 0 := fun k => by
-    refine norm _ (U 0 k * U 1 k * U 2 k) ?_
-    rw [← mul_conj]
-    simp only [map_mul]
-    ring
-  -- The mixed terms are quartets times a squared modulus.
-  have mixed : ∀ (z q : ℂ) (w : ℂ), z = (normSq w : ℝ) * q → z.im = normSq w * q.im :=
-    fun z q w h => by rw [h, im_ofReal_mul]
-  have J := fun α i => jarlskog_three hU α i
-  have q₁ : (U 0 1 * U 1 0 * conj (U 0 0) * conj (U 1 1)).im = -jarlskog U 0 1 0 1 := by
-    rw [← jarlskog_swap_mass]
-    rfl
-  have q₂ : (U 1 1 * U 2 0 * conj (U 1 0) * conj (U 2 1)).im = -jarlskog U 0 1 0 1 := by
-    rw [← J 1 0, ← jarlskog_swap_mass]
-    rfl
-  have q₃ : (U 2 1 * U 0 0 * conj (U 2 0) * conj (U 0 1)).im = -jarlskog U 0 1 0 1 := by
-    rw [← J 2 0, ← jarlskog_swap_mass]
-    rfl
-  have p₁ : (U 0 0 * U 1 1 * conj (U 0 1) * conj (U 1 0)).im = jarlskog U 0 1 0 1 := rfl
-  have p₂ : (U 1 0 * U 2 1 * conj (U 1 1) * conj (U 2 0)).im = jarlskog U 0 1 0 1 := J 1 0
-  have p₃ : (U 2 0 * U 0 1 * conj (U 2 1) * conj (U 0 0)).im = jarlskog U 0 1 0 1 := J 2 0
-  have col : normSq (U 0 0) + normSq (U 1 0) + normSq (U 2 0) = 1 := by
-    have h := sum_col_conj_mul hU 0 0
-    simp only [Fin.sum_univ_three, ← normSq_eq_conj_mul_self, ite_true] at h
-    exact_mod_cast h
-  have col' : normSq (U 0 1) + normSq (U 1 1) + normSq (U 2 1) = 1 := by
-    have h := sum_col_conj_mul hU 1 1
+  -- The quartets of the three cyclic pairs of rows have the same imaginary part.
+  set q : Fin 3 → ℂ := fun α => U α 0 * conj (U (α + 1) 0) * (U (α + 1) 1 * conj (U α 1)) with hq
+  have J : ∀ α, (q α).im = jarlskog U 0 1 0 1 := fun α => by
+    rw [← jarlskog_three hU α 0, jarlskog, zero_add]
+    exact congrArg im (by simp only [hq]; ring)
+  have col : ∀ k, normSq (U 0 k) + normSq (U 1 k) + normSq (U 2 k) = 1 := fun k => by
+    have h := sum_col_conj_mul hU k k
     simp only [Fin.sum_univ_three, ← normSq_eq_conj_mul_self, ite_true] at h
     exact_mod_cast h
   set a := E 0 - E 2 with ha
   set b := E 1 - E 2 with hb
-  set x : Fin 3 → Fin 3 → Fin 3 → ℂ :=
-    fun α β k => U α k * conj (U β k) with hx
   have expand : H 0 1 * H 1 2 * H 2 0
-      = ((a ^ 3 : ℝ) : ℂ) * (x 0 1 0 * x 1 2 0 * x 2 0 0)
-        + ((b ^ 3 : ℝ) : ℂ) * (x 0 1 1 * x 1 2 1 * x 2 0 1)
-        + ((a ^ 2 * b : ℝ) : ℂ) * (x 0 1 1 * x 1 2 0 * x 2 0 0 + x 0 1 0 * x 1 2 1 * x 2 0 0
-          + x 0 1 0 * x 1 2 0 * x 2 0 1)
-        + ((a * b ^ 2 : ℝ) : ℂ) * (x 0 1 0 * x 1 2 1 * x 2 0 1 + x 0 1 1 * x 1 2 0 * x 2 0 1
-          + x 0 1 1 * x 1 2 1 * x 2 0 0) := by
+      = ((a ^ 3 * normSq (U 0 0 * U 1 0 * U 2 0)
+          + b ^ 3 * normSq (U 0 1 * U 1 1 * U 2 1) : ℝ) : ℂ)
+        + ∑ α, (((a ^ 2 * b * normSq (U (α + 2) 0) : ℝ) : ℂ) * conj (q α)
+          + ((a * b ^ 2 * normSq (U (α + 2) 1) : ℝ) : ℂ) * q α) := by
     rw [entry 0 1 (by decide), entry 1 2 (by decide), entry 2 0 (by decide)]
-    simp only [hx]
+    simp only [hq, Fin.sum_univ_three, Fin.reduceAdd]
     push_cast
-    ring
-  have m₁ : (x 0 1 1 * x 1 2 0 * x 2 0 0).im = normSq (U 2 0) * -jarlskog U 0 1 0 1 := by
-    rw [← q₁]
-    refine mixed _ _ _ ?_
-    rw [← mul_conj]
-    simp only [hx]
-    ring
-  have m₂ : (x 0 1 0 * x 1 2 1 * x 2 0 0).im = normSq (U 0 0) * -jarlskog U 0 1 0 1 := by
-    rw [← q₂]
-    refine mixed _ _ _ ?_
-    rw [← mul_conj]
-    simp only [hx]
-    ring
-  have m₃ : (x 0 1 0 * x 1 2 0 * x 2 0 1).im = normSq (U 1 0) * -jarlskog U 0 1 0 1 := by
-    rw [← q₃]
-    refine mixed _ _ _ ?_
-    rw [← mul_conj]
-    simp only [hx]
-    ring
-  have n₁ : (x 0 1 0 * x 1 2 1 * x 2 0 1).im = normSq (U 2 1) * jarlskog U 0 1 0 1 := by
-    rw [← p₁]
-    refine mixed _ _ _ ?_
-    rw [← mul_conj]
-    simp only [hx]
-    ring
-  have n₂ : (x 0 1 1 * x 1 2 0 * x 2 0 1).im = normSq (U 0 1) * jarlskog U 0 1 0 1 := by
-    rw [← p₂]
-    refine mixed _ _ _ ?_
-    rw [← mul_conj]
-    simp only [hx]
-    ring
-  have n₃ : (x 0 1 1 * x 1 2 1 * x 2 0 0).im = normSq (U 1 1) * jarlskog U 0 1 0 1 := by
-    rw [← p₃]
-    refine mixed _ _ _ ?_
-    rw [← mul_conj]
-    simp only [hx]
+    simp only [ofReal_mul, normSq_eq_conj_mul_self, map_mul, conj_conj]
     ring
   have e : (E 0 - E 1) * (E 1 - E 2) * (E 2 - E 0) = -(a * b * (a - b)) := by
     rw [ha, hb]
     ring
   rw [expand, e]
-  simp only [add_im, im_ofReal_mul]
-  rw [pure 0, pure 1, m₁, m₂, m₃, n₁, n₂, n₃]
-  linear_combination (-(a ^ 2 * b * jarlskog U 0 1 0 1)) * col
-    + (a * b ^ 2 * jarlskog U 0 1 0 1) * col'
+  simp only [add_im, ofReal_im, im_ofReal_mul, conj_im, J, Fin.sum_univ_three,
+    Fin.reduceAdd]
+  linear_combination (-(a ^ 2 * b * jarlskog U 0 1 0 1)) * col 0
+    + (a * b ^ 2 * jarlskog U 0 1 0 1) * col 1
 
 /-- **Jarlskog's determinant** for two Hermitian matrices with the eigenvalues `x` and `y`:
 `det [A, B] = 2 i J Δ(x) Δ(y)`, with `J` for the matrix between their eigenvectors. -/
@@ -218,39 +155,34 @@ theorem cpConserved_iff_jarlskog_eq_zero (Du : MassDiagonalization Mu)
   rw [cpConserved_iff_canBeMadeReal Du Dd hu hd,
     jarlskog_eq_zero_iff_canBeMadeReal (mixingMatrix_mem_unitaryGroup Du Dd)]
 
-/-- If two up quarks have the same mass, the states of definite mass can be chosen so that
-`J = 0`. -/
-private theorem exists_jarlskog_eq_zero_of_mass_eq (Du : MassDiagonalization Mu)
-    (Dd : MassDiagonalization Md) {a b : Fin 3} (hab : a ≠ b) (hm : Du.mass a = Du.mass b) :
-    ∃ Du' : MassDiagonalization Mu, jarlskog (mixingMatrix Du' Dd) 0 1 0 1 = 0 := by
-  set V := mixingMatrix Du Dd with hV
-  have third : ∀ a b : Fin 3, a ≠ b → ∃ c, c ≠ a ∧ c ≠ b ∧ ∀ k, k = a ∨ k = b ∨ k = c := by
-    decide
-  obtain ⟨c, hca, hcb, hall⟩ := third a b hab
-  -- A unit vector in the plane of `a` and `b` that is orthogonal to the first column of `V`.
+/-- A unitary matrix that mixes only the states `a` and `b` and makes the component `a` of a
+vector with the components `x`, `y` vanish. -/
+private theorem exists_pair_rotation {a b c : Fin 3} (hab : a ≠ b) (hca : c ≠ a) (hcb : c ≠ b)
+    (hall : ∀ k, k = a ∨ k = b ∨ k = c) (x y : ℂ) :
+    ∃ G ∈ unitaryGroup (Fin 3) ℂ,
+      (∀ d : Fin 3 → ℂ, d a = d b → G * diagonal d = diagonal d * G) ∧
+      conj (G a a) * x + conj (G b a) * y = 0 ∧ G c a = 0 := by
+  -- The column `a`: a unit vector in the plane of `a` and `b` orthogonal to `(x, y)`.
   obtain ⟨p, q, hpq, horth⟩ : ∃ p q : ℂ, conj p * p + conj q * q = 1 ∧
-      conj p * V a 0 + conj q * V b 0 = 0 := by
-    set r := √(normSq (V a 0) + normSq (V b 0)) with hr
+      conj p * x + conj q * y = 0 := by
+    set r := √(normSq x + normSq y) with hr
+    have hr0' : 0 ≤ normSq x + normSq y := add_nonneg (normSq_nonneg _) (normSq_nonneg _)
     by_cases h0 : r = 0
-    · have h : normSq (V a 0) + normSq (V b 0) = 0 :=
-        (Real.sqrt_eq_zero (add_nonneg (normSq_nonneg _) (normSq_nonneg _))).1 h0
-      have ha : V a 0 = 0 := normSq_eq_zero.1
-        (by linarith [normSq_nonneg (V a 0), normSq_nonneg (V b 0)])
-      have hb : V b 0 = 0 := normSq_eq_zero.1
-        (by linarith [normSq_nonneg (V a 0), normSq_nonneg (V b 0)])
-      exact ⟨1, 0, by simp, by simp [ha, hb]⟩
-    have hr2 : (r : ℂ) * r = conj (V a 0) * V a 0 + conj (V b 0) * V b 0 := by
-      rw [← ofReal_mul, hr, Real.mul_self_sqrt (add_nonneg (normSq_nonneg _) (normSq_nonneg _)),
-        ofReal_add, normSq_eq_conj_mul_self, normSq_eq_conj_mul_self]
-    have hr0 : (r : ℂ) ≠ 0 := ofReal_ne_zero.2 h0
-    refine ⟨conj (V b 0) / r, -conj (V a 0) / r, ?_, ?_⟩
+    · have h : normSq x + normSq y = 0 := (Real.sqrt_eq_zero hr0').1 h0
+      have hx : x = 0 := normSq_eq_zero.1 (by linarith [normSq_nonneg x, normSq_nonneg y])
+      have hy : y = 0 := normSq_eq_zero.1 (by linarith [normSq_nonneg x, normSq_nonneg y])
+      exact ⟨1, 0, by simp, by simp [hx, hy]⟩
+    have hr2 : (r : ℂ) * r = conj x * x + conj y * y := by
+      rw [← ofReal_mul, hr, Real.mul_self_sqrt hr0', ofReal_add, normSq_eq_conj_mul_self,
+        normSq_eq_conj_mul_self]
+    have hrC : (r : ℂ) ≠ 0 := ofReal_ne_zero.2 h0
+    refine ⟨conj y / r, -conj x / r, ?_, ?_⟩
     · simp only [map_div₀, map_neg, conj_conj, conj_ofReal]
       field_simp
       linear_combination -hr2
     · simp only [map_div₀, map_neg, conj_conj, conj_ofReal]
       field_simp
       ring
-  -- The unitary matrix with this vector in the column `a`, which mixes only `a` and `b`.
   set G : Matrix (Fin 3) (Fin 3) ℂ := Matrix.of fun k l =>
     if l = a then (if k = a then p else if k = b then q else 0)
     else if l = b then (if k = a then -conj q else if k = b then conj p else 0)
@@ -261,20 +193,31 @@ private theorem exists_jarlskog_eq_zero_of_mass_eq (Du : MassDiagonalization Mu)
   have hsum : ∀ f : Fin 3 → ℂ, ∑ k, f k = f a + f b + f c := fun f => by
     rw [huniv, Finset.sum_insert, Finset.sum_pair hcb.symm, add_assoc]
     simp [hab, hca.symm]
-  have hGmem : G ∈ unitaryGroup (Fin 3) ℂ := by
-    rw [mem_unitaryGroup_iff', star_eq_conjTranspose]
+  have hGa : G a a = p ∧ G b a = q ∧ G c a = 0 := by simp [hG, hab.symm, hca, hcb]
+  refine ⟨G, ?_, fun d hd => ?_, by rwa [hGa.1, hGa.2.1], hGa.2.2⟩
+  · rw [mem_unitaryGroup_iff', star_eq_conjTranspose]
     ext i j
     rw [Matrix.mul_apply, hsum]
     simp only [conjTranspose_apply, star_def]
     rcases hall i with rfl | rfl | rfl <;> rcases hall j with rfl | rfl | rfl <;>
       simp [hG, hab, hab.symm, hca, hcb, hca.symm, hcb.symm] <;>
       first | linear_combination hpq | ring
-  have hcomm : G * diagonal (fun i => (Du.mass i : ℂ))
-      = diagonal (fun i => (Du.mass i : ℂ)) * G := by
-    ext i j
+  · ext i j
     rw [mul_diagonal, diagonal_mul]
     rcases hall i with rfl | rfl | rfl <;> rcases hall j with rfl | rfl | rfl <;>
-      simp [hG, hab.symm, hca, hcb, hca.symm, hcb.symm, hm, mul_comm]
+      simp [hG, hab.symm, hca, hcb, hca.symm, hcb.symm, hd, mul_comm]
+
+/-- If two up quarks have the same mass, the states of definite mass can be chosen so that
+`J = 0`. -/
+private theorem exists_jarlskog_eq_zero_of_mass_eq (Du : MassDiagonalization Mu)
+    (Dd : MassDiagonalization Md) {a b : Fin 3} (hab : a ≠ b) (hm : Du.mass a = Du.mass b) :
+    ∃ Du' : MassDiagonalization Mu, jarlskog (mixingMatrix Du' Dd) 0 1 0 1 = 0 := by
+  set V := mixingMatrix Du Dd with hV
+  have third : ∀ a b : Fin 3, a ≠ b → ∃ c, c ≠ a ∧ c ≠ b ∧ ∀ k, k = a ∨ k = b ∨ k = c := by
+    decide
+  obtain ⟨c, hca, hcb, hall⟩ := third a b hab
+  obtain ⟨G, hGmem, hcomm, horth, hGc⟩ :=
+    exists_pair_rotation hab hca hcb hall (V a 0) (V b 0)
   have hGG : G * Gᴴ = 1 := by
     rw [← star_eq_conjTranspose]
     exact mem_unitaryGroup_iff.1 hGmem
@@ -289,18 +232,19 @@ private theorem exists_jarlskog_eq_zero_of_mass_eq (Du : MassDiagonalization Mu)
         refine Du.eq.trans ?_
         rw [conjTranspose_mul]
         simp only [Matrix.mul_assoc]
-        rw [← Matrix.mul_assoc G, hcomm, Matrix.mul_assoc, ← Matrix.mul_assoc G, hGG,
-          Matrix.one_mul] }
+        rw [← Matrix.mul_assoc G, hcomm _ (by rw [hm]), Matrix.mul_assoc, ← Matrix.mul_assoc G,
+          hGG, Matrix.one_mul] }
   refine ⟨Du', ?_⟩
   have hV' : mixingMatrix Du' Dd = Gᴴ * V := by
     rw [hV, mixingMatrix, mixingMatrix]
     simp only [Du', conjTranspose_mul, Matrix.mul_assoc]
   have hzero : mixingMatrix Du' Dd a 0 = 0 := by
-    have hGa : G a a = p ∧ G b a = q ∧ G c a = 0 := by
-      simp [hG, hab.symm, hca, hcb]
-    rw [hV', Matrix.mul_apply, hsum]
-    simp only [conjTranspose_apply, star_def, hGa.1, hGa.2.1, hGa.2.2, map_zero, zero_mul,
-      add_zero]
+    have huniv : (Finset.univ : Finset (Fin 3)) = {a, b, c} := by
+      ext k
+      simpa using hall k
+    rw [hV', Matrix.mul_apply, huniv, Finset.sum_insert (by simp [hab, hca.symm]),
+      Finset.sum_pair hcb.symm]
+    simp only [conjTranspose_apply, star_def, hGc, map_zero, zero_mul, add_zero]
     exact horth
   have h01 : jarlskog (mixingMatrix Du' Dd) a (a + 1) 0 1 = 0 := by
     rw [jarlskog, hzero, zero_mul, zero_mul, zero_mul, zero_im]
