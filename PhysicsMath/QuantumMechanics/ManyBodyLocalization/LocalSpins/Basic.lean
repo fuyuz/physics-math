@@ -191,6 +191,14 @@ noncomputable def localSpins (J : Finset (Site N) → ℝ) : Interaction (Spins 
 /-- The energy `E(σ) = ∑_Z J_Z σ_Z` of the configuration `σ`. -/
 def energy (J : Finset (Site N) → ℝ) (σ : Config (Spins N)) : ℝ := ∑ Z, J Z * zValue Z σ
 
+/-- The energy depends only on the values on the sets that have a coupling. -/
+theorem energy_congr {J : Finset (Site N) → ℝ} {σ τ : Config (Spins N)}
+    (h : ∀ Z, J Z ≠ 0 → ∀ i ∈ Z, σ i = τ i) : energy J σ = energy J τ := by
+  refine sum_congr rfl fun Z _ => ?_
+  by_cases hZ : J Z = 0
+  · rw [hZ, zero_mul, zero_mul]
+  · rw [zValue_congr (h Z hZ)]
+
 /-- The Hamiltonian is diagonal in the basis of configurations. -/
 theorem coe_hamiltonian_localSpins (J : Finset (Site N) → ℝ) :
     ((localSpins J).hamiltonian : Op (Spins N)) = diagonal fun σ => (energy J σ : ℂ) := by
