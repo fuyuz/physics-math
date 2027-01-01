@@ -15,9 +15,9 @@ sites `≥ y > j`. With `q = 2 C / λ^s < 1` (`momentConstant`)
 
 with a constant `K` that does not depend on the length of the chain, on `j` or on `y`: the
 **zero-velocity bound** of Hamza, Sims and Stolz. In contrast to the bound of Lieb and Robinson,
-the time does not appear: on average, a distant signal stays exponentially small for ever. The proof reduces it to the dynamical
-localization of one particle (`lintegral_iSup_amplitude_le`), because the chain is a system of
-free fermions.
+the time does not appear: on average, a distant signal stays exponentially small for ever. The
+proof reduces it to the dynamical localization of one particle (`lintegral_iSup_amplitude_le`),
+because the chain is a system of free fermions.
 
 ## Physical assumptions
 As in `Chain.lean`.
