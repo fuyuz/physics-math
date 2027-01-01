@@ -81,7 +81,8 @@ private theorem partialDeriv_hubbleFlow (ha : HasDerivAt a (a' (x 0)) (x 0))
   exact partialDeriv_coord_mul (F := fun t => a' t / a t) (G := fun r => r) (i := 0)
     (j := i.succ) hH (hasDerivAt_id' _) c
 
-/-- **The continuity equation** holds for every twice differentiable `a > 0`. -/
+/-- **The continuity equation** holds at every event where `a` is twice differentiable and not
+zero. -/
 theorem cosmic_continuity (ha : HasDerivAt a (a' (x 0)) (x 0))
     (ha' : HasDerivAt a' (a'' (x 0)) (x 0)) (h0 : a (x 0) ≠ 0) :
     partialDeriv 0 (cosmicDensity ρ₀ a) x
