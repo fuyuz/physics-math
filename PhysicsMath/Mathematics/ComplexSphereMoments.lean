@@ -171,6 +171,137 @@ theorem integral_sq_norm_coord (b : OrthonormalBasis ι ℂ K) (i : ι) :
   simp only [heq, Finset.sum_const, Finset.card_univ, nsmul_eq_mul] at hsum
   exact eq_inv_of_mul_eq_one_right hsum
 
+omit [MeasurableSpace K] [BorelSpace K] hμ in
+private theorem exists_basis_of_orthonormal (b : OrthonormalBasis ι ℂ K) (v : ι → K)
+    (hv : Orthonormal ℂ v) : ∃ b' : OrthonormalBasis ι ℂ K, ⇑b' = v := by
+  have hcard : Fintype.card ι = Module.finrank ℂ K :=
+    (Module.finrank_eq_card_basis b.toBasis).symm
+  rcases isEmpty_or_nonempty ι with h | h
+  · exact ⟨b, funext fun i => (h.false i).elim⟩
+  exact ⟨OrthonormalBasis.mk hv
+    (hv.linearIndependent.span_eq_top_of_card_eq_finrank' hcard).ge, OrthonormalBasis.coe_mk _ _⟩
+
+omit [MeasurableSpace K] [BorelSpace K] hμ in
+/-- The basis in which `b k`, `b l` are rotated by an angle of 45 degrees. -/
+private theorem exists_basis_rotate [DecidableEq ι] (b : OrthonormalBasis ι ℂ K) {k l : ι}
+    (hkl : k ≠ l) {c : ℂ} (hcc : c * c = 1 / 2) (hcs : conj c = c) :
+    ∃ b' : OrthonormalBasis ι ℂ K, (∀ ψ, ⟪b' k, ψ⟫_ℂ = c * (⟪b k, ψ⟫_ℂ + ⟪b l, ψ⟫_ℂ))
+      ∧ ∀ ψ, ⟪b' l, ψ⟫_ℂ = c * (⟪b k, ψ⟫_ℂ - ⟪b l, ψ⟫_ℂ) := by
+  obtain ⟨b', hb'⟩ := exists_basis_of_orthonormal b (fun n => if n = k then c • (b k + b l)
+      else if n = l then c • (b k - b l) else b n) (by
+    rw [orthonormal_iff_ite]
+    intro n n'
+    have h3 : ∀ x y : K, ⟪c • x, y⟫_ℂ = c * ⟪x, y⟫_ℂ := fun x y => by
+      rw [inner_smul_left, hcs]
+    have h4 : ∀ x y : K, ⟪x, c • y⟫_ℂ = c * ⟪x, y⟫_ℂ := fun x y => inner_smul_right _ _ _
+    have e : ∀ n, n = k ∨ n = l ∨ n ≠ k ∧ n ≠ l := fun n => by tauto
+    have hlk := hkl.symm
+    rcases e n with h | h | ⟨hk, hl⟩ <;> rcases e n' with h' | h' | ⟨hk', hl'⟩
+    all_goals simp only [*, ite_true, ite_false, inner_add_left, inner_add_right,
+      inner_sub_left, inner_sub_right, b.inner_eq_ite]
+    all_goals norm_num [← mul_assoc, ← mul_add, ← mul_sub, hcc, *, Ne.symm])
+  refine ⟨b', fun ψ => ?_, fun ψ => ?_⟩
+  · rw [hb']
+    simp only [ite_true]
+    rw [inner_smul_left, inner_add_left, hcs]
+  · rw [hb']
+    simp only [ite_eq_right hkl.symm, ite_true]
+    rw [inner_smul_left, inner_sub_left, hcs]
+
+omit [MeasurableSpace K] [BorelSpace K] hμ in
+/-- The basis in which `b l` is multiplied by `i`. -/
+private theorem exists_basis_phase [DecidableEq ι] (b : OrthonormalBasis ι ℂ K) {k l : ι}
+    (hkl : k ≠ l) :
+    ∃ b'' : OrthonormalBasis ι ℂ K, (∀ ψ, ⟪b'' k, ψ⟫_ℂ = ⟪b k, ψ⟫_ℂ)
+      ∧ ∀ ψ, ⟪b'' l, ψ⟫_ℂ = -Complex.I * ⟪b l, ψ⟫_ℂ := by
+  obtain ⟨b'', hb''⟩ := exists_basis_of_orthonormal b (fun n => if n = l then Complex.I • b l else b n) (by
+    rw [orthonormal_iff_ite]
+    intro n n'
+    have h0 : ∀ x y, x ≠ y → ⟪b x, b y⟫_ℂ = 0 := fun x y h => by
+      rw [b.inner_eq_ite, ite_eq_right h]
+    have h1 : ∀ x, ⟪b x, b x⟫_ℂ = 1 := fun x => by rw [b.inner_eq_ite, ite_eq_left rfl]
+    by_cases h : n = l <;> by_cases h' : n' = l
+    · simp only [h, h', ite_true, inner_smul_left, inner_smul_right, h1, Complex.conj_I]
+      simp
+    · simp only [h, h', ite_true, ite_false, inner_smul_left, h0 l n' (Ne.symm h'),
+        mul_zero, ite_eq_right (Ne.symm h')]
+    · simp only [h, h', ite_true, ite_false, inner_smul_right, h0 n l h, mul_zero]
+    · simp only [h, h', ite_false, b.inner_eq_ite])
+  refine ⟨b'', fun ψ => ?_, fun ψ => ?_⟩
+  · rw [hb'']
+    simp only [ite_eq_right hkl]
+  · rw [hb'']
+    simp only [ite_true]
+    rw [inner_smul_left, Complex.conj_I]
+
+/-- A rotation of two basis vectors and a change of phase: `E |ψ_k|⁴ = 2 E |ψ_k|² |ψ_l|²`. -/
+private theorem integral_coord_self_eq_two_mul [DecidableEq ι] (b : OrthonormalBasis ι ℂ K)
+    {k l : ι} (hkl : k ≠ l) :
+    ∫ ψ, ‖⟪b k, ψ⟫_ℂ‖ ^ 2 * ‖⟪b k, ψ⟫_ℂ‖ ^ 2 ∂μ
+      = 2 * ∫ ψ, ‖⟪b k, ψ⟫_ℂ‖ ^ 2 * ‖⟪b l, ψ⟫_ℂ‖ ^ 2 ∂μ := by
+  set m : ι → ι → ℝ := fun k l => ∫ ψ, ‖⟪b k, ψ⟫_ℂ‖ ^ 2 * ‖⟪b l, ψ⟫_ℂ‖ ^ 2 ∂μ with hm
+  change m k k = 2 * m k l
+  set c : ℂ := (((Real.sqrt 2)⁻¹ : ℝ) : ℂ) with hc
+  have hcc : c * c = 1 / 2 := by
+    rw [hc, ← Complex.ofReal_mul, ← mul_inv, Real.mul_self_sqrt zero_le_two]
+    norm_num
+  have hcs : conj c = c := Complex.conj_ofReal _
+  obtain ⟨b', hk', hl'⟩ := exists_basis_rotate b hkl hcc hcs
+  obtain ⟨b'', hk'', hl''⟩ := exists_basis_phase b hkl
+  have h4 : ∀ n, ∫ ψ, ‖⟪b' n, ψ⟫_ℂ‖ ^ 2 * ‖⟪b' n, ψ⟫_ℂ‖ ^ 2 ∂μ = m n n := fun n =>
+    hμ.integral_comp_basis b b' fun z => ‖z n‖ ^ 2 * ‖z n‖ ^ 2
+  set R : ℝ := ∫ ψ, (⟪b k, ψ⟫_ℂ * conj ⟪b l, ψ⟫_ℂ).re ^ 2 ∂μ with hR
+  have hRe : Integrable (fun ψ => (⟪b k, ψ⟫_ℂ * conj ⟪b l, ψ⟫_ℂ).re ^ 2) μ :=
+    hμ.integrable (by fun_prop)
+  have hIm : Integrable (fun ψ => (⟪b k, ψ⟫_ℂ * conj ⟪b l, ψ⟫_ℂ).im ^ 2) μ :=
+    hμ.integrable (by fun_prop)
+  have hphase : ∫ ψ, (⟪b k, ψ⟫_ℂ * conj ⟪b l, ψ⟫_ℂ).im ^ 2 ∂μ = R := by
+    have h := hμ.integral_comp_basis b b'' fun z => (z k * conj (z l)).re ^ 2
+    rw [← hR] at h
+    rw [← h]
+    refine integral_congr_ae (Filter.Eventually.of_forall fun ψ => ?_)
+    simp only [hk'', hl'', map_mul, map_neg, Complex.conj_I, neg_neg]
+    rw [mul_left_comm, Complex.I_mul_re, neg_sq]
+  have hRm : R + R = m k l := by
+    conv_lhs => arg 2; rw [← hphase]
+    rw [hR, ← integral_add hRe hIm]
+    refine integral_congr_ae (Filter.Eventually.of_forall fun ψ => ?_)
+    simp only
+    rw [sq, sq, ← Complex.normSq_apply, Complex.normSq_mul, Complex.normSq_conj,
+      Complex.normSq_eq_norm_sq, Complex.normSq_eq_norm_sq]
+  have hpt : ∀ ψ, ‖⟪b' k, ψ⟫_ℂ‖ ^ 2 * ‖⟪b' k, ψ⟫_ℂ‖ ^ 2
+        + ‖⟪b' l, ψ⟫_ℂ‖ ^ 2 * ‖⟪b' l, ψ⟫_ℂ‖ ^ 2
+      = (‖⟪b k, ψ⟫_ℂ‖ ^ 2 * ‖⟪b k, ψ⟫_ℂ‖ ^ 2) / 2
+        + (‖⟪b l, ψ⟫_ℂ‖ ^ 2 * ‖⟪b l, ψ⟫_ℂ‖ ^ 2) / 2
+        + ‖⟪b k, ψ⟫_ℂ‖ ^ 2 * ‖⟪b l, ψ⟫_ℂ‖ ^ 2
+        + 2 * (⟪b k, ψ⟫_ℂ * conj ⟪b l, ψ⟫_ℂ).re ^ 2 := by
+    intro ψ
+    have hn : ‖c‖ ^ 2 = 1 / 2 := by
+      rw [hc, Complex.norm_real, Real.norm_eq_abs, sq_abs, inv_pow,
+        Real.sq_sqrt zero_le_two, one_div]
+    rw [hk', hl', norm_mul, norm_mul, mul_pow, mul_pow, hn]
+    set x := ⟪b k, ψ⟫_ℂ
+    set y := ⟪b l, ψ⟫_ℂ
+    simp only [← Complex.normSq_eq_norm_sq, Complex.normSq_add, Complex.normSq_sub]
+    ring
+  have h := integral_congr_ae (μ := μ) (Filter.Eventually.of_forall hpt)
+  have i1 := hμ.integrable_coord b k k
+  have i2 := hμ.integrable_coord b l l
+  have i3 := hμ.integrable_coord b k l
+  have J : ∫ ψ, ((‖⟪b k, ψ⟫_ℂ‖ ^ 2 * ‖⟪b k, ψ⟫_ℂ‖ ^ 2) / 2
+        + (‖⟪b l, ψ⟫_ℂ‖ ^ 2 * ‖⟪b l, ψ⟫_ℂ‖ ^ 2) / 2
+        + ‖⟪b k, ψ⟫_ℂ‖ ^ 2 * ‖⟪b l, ψ⟫_ℂ‖ ^ 2
+        + 2 * (⟪b k, ψ⟫_ℂ * conj ⟪b l, ψ⟫_ℂ).re ^ 2) ∂μ
+      = m k k / 2 + m l l / 2 + m k l + 2 * R := by
+    rw [integral_add, integral_add, integral_add, integral_div, integral_div,
+      integral_const_mul]
+    all_goals exact hμ.integrable (by fun_prop)
+  rw [integral_add (hμ.integrable (by fun_prop)) (hμ.integrable (by fun_prop)), h4, h4, J] at h
+  have hll : m l l = m k k := by
+    have h := hμ.integral_comp_basis b (b.reindex (Equiv.swap k l)) fun z => ‖z k‖ ^ 2 * ‖z k‖ ^ 2
+    simpa only [OrthonormalBasis.reindex_apply, Equiv.symm_swap, Equiv.swap_apply_left] using h
+  linarith
+
 /-- `E |⟪b i, ψ⟫|² |⟪b j, ψ⟫|² = (1 + δ_ij) / (d (d + 1))`. -/
 theorem integral_sq_norm_coord_mul [DecidableEq ι] (b : OrthonormalBasis ι ℂ K) (i j : ι) :
     ∫ ψ, ‖⟪b i, ψ⟫_ℂ‖ ^ 2 * ‖⟪b j, ψ⟫_ℂ‖ ^ 2 ∂μ
@@ -184,120 +315,9 @@ theorem integral_sq_norm_coord_mul [DecidableEq ι] (b : OrthonormalBasis ι ℂ
   have hdiag : ∀ k, m k k = m i i := fun k => by
     have h := hperm (Equiv.swap i k) i i
     rwa [Equiv.swap_apply_left] at h
-  -- a rotation of two basis vectors and a change of phase
-  have hrot : ∀ k l, k ≠ l → m k k = 2 * m k l := by
-    intro k l hkl
-    set c : ℂ := (((Real.sqrt 2)⁻¹ : ℝ) : ℂ) with hc
-    have hcc : c * c = 1 / 2 := by
-      rw [hc, ← Complex.ofReal_mul, ← mul_inv, Real.mul_self_sqrt zero_le_two]
-      norm_num
-    have hcs : conj c = c := Complex.conj_ofReal _
-    have hcard : Fintype.card ι = Module.finrank ℂ K :=
-      (Module.finrank_eq_card_basis b.toBasis).symm
-    have hmk : ∀ v : ι → K, Orthonormal ℂ v → ∃ b' : OrthonormalBasis ι ℂ K, ⇑b' = v := by
-      intro v hv
-      have : Nonempty ι := ⟨k⟩
-      exact ⟨OrthonormalBasis.mk hv
-        (hv.linearIndependent.span_eq_top_of_card_eq_finrank' hcard).ge,
-        OrthonormalBasis.coe_mk _ _⟩
-    obtain ⟨b', hb'⟩ := hmk (fun n => if n = k then c • (b k + b l)
-        else if n = l then c • (b k - b l) else b n) (by
-      rw [orthonormal_iff_ite]
-      intro n n'
-      have h3 : ∀ x y : K, ⟪c • x, y⟫_ℂ = c * ⟪x, y⟫_ℂ := fun x y => by
-        rw [inner_smul_left, hcs]
-      have h4 : ∀ x y : K, ⟪x, c • y⟫_ℂ = c * ⟪x, y⟫_ℂ := fun x y => inner_smul_right _ _ _
-      have e : ∀ n, n = k ∨ n = l ∨ n ≠ k ∧ n ≠ l := fun n => by tauto
-      have hlk := hkl.symm
-      clear hc hm
-      rcases e n with h | h | ⟨hk, hl⟩ <;> rcases e n' with h' | h' | ⟨hk', hl'⟩
-      all_goals simp only [*, ite_true, ite_false, inner_add_left, inner_add_right,
-        inner_sub_left, inner_sub_right, b.inner_eq_ite]
-      all_goals norm_num [← mul_assoc, ← mul_add, ← mul_sub, hcc, *, Ne.symm])
-    obtain ⟨b'', hb''⟩ := hmk (fun n => if n = l then Complex.I • b l else b n) (by
-      rw [orthonormal_iff_ite]
-      intro n n'
-      have h0 : ∀ x y, x ≠ y → ⟪b x, b y⟫_ℂ = 0 := fun x y h => by
-        rw [b.inner_eq_ite, ite_eq_right h]
-      have h1 : ∀ x, ⟪b x, b x⟫_ℂ = 1 := fun x => by rw [b.inner_eq_ite, ite_eq_left rfl]
-      by_cases h : n = l <;> by_cases h' : n' = l
-      · simp only [h, h', ite_true, inner_smul_left, inner_smul_right, h1, Complex.conj_I]
-        simp
-      · simp only [h, h', ite_true, ite_false, inner_smul_left, h0 l n' (Ne.symm h'),
-          mul_zero, ite_eq_right (Ne.symm h')]
-      · simp only [h, h', ite_true, ite_false, inner_smul_right, h0 n l h, mul_zero]
-      · simp only [h, h', ite_false, b.inner_eq_ite])
-    have hk' : ∀ ψ, ⟪b' k, ψ⟫_ℂ = c * (⟪b k, ψ⟫_ℂ + ⟪b l, ψ⟫_ℂ) := fun ψ => by
-      rw [hb']
-      simp only [ite_true]
-      rw [inner_smul_left, inner_add_left, hcs]
-    have hl' : ∀ ψ, ⟪b' l, ψ⟫_ℂ = c * (⟪b k, ψ⟫_ℂ - ⟪b l, ψ⟫_ℂ) := fun ψ => by
-      rw [hb']
-      simp only [ite_eq_right hkl.symm, ite_true]
-      rw [inner_smul_left, inner_sub_left, hcs]
-    have hk'' : ∀ ψ, ⟪b'' k, ψ⟫_ℂ = ⟪b k, ψ⟫_ℂ := fun ψ => by
-      rw [hb'']
-      simp only [ite_eq_right hkl]
-    have hl'' : ∀ ψ, ⟪b'' l, ψ⟫_ℂ = -Complex.I * ⟪b l, ψ⟫_ℂ := fun ψ => by
-      rw [hb'']
-      simp only [ite_true]
-      rw [inner_smul_left, Complex.conj_I]
-    have h4 : ∀ n, ∫ ψ, ‖⟪b' n, ψ⟫_ℂ‖ ^ 2 * ‖⟪b' n, ψ⟫_ℂ‖ ^ 2 ∂μ = m n n := fun n =>
-      hμ.integral_comp_basis b b' fun z => ‖z n‖ ^ 2 * ‖z n‖ ^ 2
-    set R : ℝ := ∫ ψ, (⟪b k, ψ⟫_ℂ * conj ⟪b l, ψ⟫_ℂ).re ^ 2 ∂μ with hR
-    have hRe : Integrable (fun ψ => (⟪b k, ψ⟫_ℂ * conj ⟪b l, ψ⟫_ℂ).re ^ 2) μ :=
-      hμ.integrable (by fun_prop)
-    have hIm : Integrable (fun ψ => (⟪b k, ψ⟫_ℂ * conj ⟪b l, ψ⟫_ℂ).im ^ 2) μ :=
-      hμ.integrable (by fun_prop)
-    have hphase : ∫ ψ, (⟪b k, ψ⟫_ℂ * conj ⟪b l, ψ⟫_ℂ).im ^ 2 ∂μ = R := by
-      have h := hμ.integral_comp_basis b b'' fun z => (z k * conj (z l)).re ^ 2
-      rw [← hR] at h
-      rw [← h]
-      refine integral_congr_ae (Filter.Eventually.of_forall fun ψ => ?_)
-      simp only [hk'', hl'', map_mul, map_neg, Complex.conj_I, neg_neg]
-      rw [mul_left_comm, Complex.I_mul_re, neg_sq]
-    have hRm : R + R = m k l := by
-      conv_lhs => arg 2; rw [← hphase]
-      rw [hR, ← integral_add hRe hIm]
-      refine integral_congr_ae (Filter.Eventually.of_forall fun ψ => ?_)
-      simp only
-      rw [sq, sq, ← Complex.normSq_apply, Complex.normSq_mul, Complex.normSq_conj,
-        Complex.normSq_eq_norm_sq, Complex.normSq_eq_norm_sq]
-    have hpt : ∀ ψ, ‖⟪b' k, ψ⟫_ℂ‖ ^ 2 * ‖⟪b' k, ψ⟫_ℂ‖ ^ 2
-          + ‖⟪b' l, ψ⟫_ℂ‖ ^ 2 * ‖⟪b' l, ψ⟫_ℂ‖ ^ 2
-        = (‖⟪b k, ψ⟫_ℂ‖ ^ 2 * ‖⟪b k, ψ⟫_ℂ‖ ^ 2) / 2
-          + (‖⟪b l, ψ⟫_ℂ‖ ^ 2 * ‖⟪b l, ψ⟫_ℂ‖ ^ 2) / 2
-          + ‖⟪b k, ψ⟫_ℂ‖ ^ 2 * ‖⟪b l, ψ⟫_ℂ‖ ^ 2
-          + 2 * (⟪b k, ψ⟫_ℂ * conj ⟪b l, ψ⟫_ℂ).re ^ 2 := by
-      intro ψ
-      have hn : ‖c‖ ^ 2 = 1 / 2 := by
-        rw [hc, Complex.norm_real, Real.norm_eq_abs, sq_abs, inv_pow,
-          Real.sq_sqrt zero_le_two, one_div]
-      rw [hk', hl', norm_mul, norm_mul, mul_pow, mul_pow, hn]
-      set x := ⟪b k, ψ⟫_ℂ
-      set y := ⟪b l, ψ⟫_ℂ
-      simp only [← Complex.normSq_eq_norm_sq, Complex.normSq_add, Complex.normSq_sub]
-      ring
-    have h := integral_congr_ae (μ := μ) (Filter.Eventually.of_forall hpt)
-    have i1 := hμ.integrable_coord b k k
-    have i2 := hμ.integrable_coord b l l
-    have i3 := hμ.integrable_coord b k l
-    have J : ∫ ψ, ((‖⟪b k, ψ⟫_ℂ‖ ^ 2 * ‖⟪b k, ψ⟫_ℂ‖ ^ 2) / 2
-          + (‖⟪b l, ψ⟫_ℂ‖ ^ 2 * ‖⟪b l, ψ⟫_ℂ‖ ^ 2) / 2
-          + ‖⟪b k, ψ⟫_ℂ‖ ^ 2 * ‖⟪b l, ψ⟫_ℂ‖ ^ 2
-          + 2 * (⟪b k, ψ⟫_ℂ * conj ⟪b l, ψ⟫_ℂ).re ^ 2) ∂μ
-        = m k k / 2 + m l l / 2 + m k l + 2 * R := by
-      rw [integral_add, integral_add, integral_add, integral_div, integral_div,
-        integral_const_mul]
-      all_goals exact hμ.integrable (by fun_prop)
-    rw [integral_add (hμ.integrable (by fun_prop)) (hμ.integrable (by fun_prop)), h4, h4, J] at h
-    have hll : m l l = m k k := by
-      have h := hperm (Equiv.swap k l) k k
-      rwa [Equiv.swap_apply_left] at h
-    linarith
   -- all pairs of different indices are alike
   have hoff : ∀ k l, k ≠ l → m k l = m i i / 2 := fun k l hkl => by
-    rw [← hdiag k, hrot k l hkl]
+    rw [← hdiag k, show m k k = 2 * m k l from hμ.integral_coord_self_eq_two_mul b hkl]
     ring
   have hsum : ∑ k, ∑ l, m k l = 1 := by
     have h : ∀ᵐ ψ ∂μ, ∑ k, ∑ l, ‖⟪b k, ψ⟫_ℂ‖ ^ 2 * ‖⟪b l, ψ⟫_ℂ‖ ^ 2 = 1 := by
