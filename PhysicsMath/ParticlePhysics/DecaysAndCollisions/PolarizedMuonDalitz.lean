@@ -121,7 +121,8 @@ private theorem setLIntegral_spinWeight_antineutrino {k σ T a : ℝ} (hk : 0 �
   field_simp
   ring
 
-/-- Dalitz's integral of the two weights, for electron energies `b` in `[0, s T]`. -/
+/-- Dalitz's integral of the two weights for electron energies in `S`, where
+`[0, s T] = [0, T/2] ∩ S`. -/
 theorem dalitz_spinWeight {k σ : ℝ} (hk : 0 ≤ k) (hσ : σ = 1 ∨ σ = -1) {S : Set ℝ}
     (hS : MeasurableSet S) {s : ℝ → ℝ} (hs : Continuous s) (hs0 : ∀ T, 0 ≤ T → 0 ≤ s T)
     (hsT : ∀ T, 0 ≤ T → s T ≤ T / 2)

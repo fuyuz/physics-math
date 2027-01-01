@@ -52,6 +52,7 @@ noncomputable def hadronSquare (γ : Fin 4 → Matrix n n ℂ) (e s : ℝ) (Q : 
     photonSquare γ (if i = j then Q f * (e ^ 2 / s) else 0) vb ua uc vd p q
 
 omit [DecidableEq n] in
+/-- The square of the amplitude of one photon is quadratic in the coupling. -/
 theorem photonSquare_mul (c g : ℝ) (vb ua : Fin 2 → n → ℂ) (uc vd : Momentum → Fin 2 → n → ℂ)
     (p q : Momentum) :
     photonSquare γ (c * g) vb ua uc vd p q = c ^ 2 * photonSquare γ g vb ua uc vd p q := by

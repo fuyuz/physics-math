@@ -38,8 +38,7 @@ private theorem integral_closedBall_pole_window {c c₀ R C : ℝ} (hc0 : 0 ≤ 
     (hFm : Measurable (Function.uncurry fun r z : ℝ =>
       if r ≤ R ∧ z ∈ Icc 0 c then c₀ / (4 * R ^ 2 * (1 - z) ^ 2) else 0))
     (hFb : ∀ r z : ℝ, 0 < r → z ∈ Icc (-1 : ℝ) 1 →
-      r ^ 2 * |if r ≤ R ∧ z ∈ Icc 0 c then c₀ / (4 * R ^ 2 * (1 - z) ^ 2) else 0| ≤ C)
-    (hc₀ : 0 < c₀) :
+      r ^ 2 * |if r ≤ R ∧ z ∈ Icc 0 c then c₀ / (4 * R ^ 2 * (1 - z) ^ 2) else 0| ≤ C) :
     ∫ p in closedBall (0 : Momentum) R,
         (if ‖p‖ ≤ R ∧ ⟪u, p⟫ / ‖p‖ ∈ Icc 0 c then c₀ / (4 * R ^ 2 * (1 - ⟪u, p⟫ / ‖p‖) ^ 2)
           else 0)
@@ -164,7 +163,7 @@ theorem not_isCrossSection_of_forward_pole {s c₀ σ : ℝ} (hs : 0 < s) (hc₀
       exact div_le_div₀ (h0 p hp.1 hp.2) h2 (by positivity) h4
     have hval : ∫ p in closedBall (0 : Momentum) R, F ‖p‖ (⟪u, p⟫ / ‖p‖)
         = π * c₀ * R / 6 * (c / (1 - c)) :=
-      integral_closedBall_pole_window hc0 hc1 hR0 hu hFm hFb hc₀
+      integral_closedBall_pole_window hc0 hc1 hR0 hu hFm hFb
     exact hval ▸ hmono
   -- which exceeds every number
   set K : ℝ := π * c₀ * R / 6 with hK
