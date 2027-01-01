@@ -59,23 +59,6 @@ theorem continuous_energy (F : ℝ) : Continuous (S.energy F) := by
   unfold energy
   fun_prop
 
-/-- The force of the springs does work equal to the decrease of their energy. -/
-private theorem sum_coupling_mul_sub (y v : ι → ℝ) :
-    ∑ i, ∑ j, S.coupling i j * ((y i - y j) * (v i - v j)) = -(2 * ∑ i, S.pull y i * v i) := by
-  have h1 : ∑ i, ∑ j, S.coupling i j * ((y i - y j) * v i) = -∑ i, S.pull y i * v i := by
-    rw [← sum_neg_distrib]
-    refine sum_congr rfl fun i _ => ?_
-    rw [pull, sum_mul, ← sum_neg_distrib]
-    exact sum_congr rfl fun j _ => by ring
-  have h2 : ∑ i, ∑ j, S.coupling i j * ((y i - y j) * v j)
-      = -∑ i, ∑ j, S.coupling i j * ((y i - y j) * v i) := by
-    rw [sum_comm, ← sum_neg_distrib]
-    refine sum_congr rfl fun i _ => ?_
-    rw [← sum_neg_distrib]
-    exact sum_congr rfl fun j _ => by rw [S.coupling_symm]; ring
-  simp only [mul_sub, sum_sub_distrib] at h2 h1 ⊢
-  linarith
-
 /-- **The motion is a gradient flow**: the energy decreases at the rate `∑ (x i')²`. -/
 theorem IsMotion.hasDerivAt_energy {S : PinnedPhases ι} {x : ℝ → ι → ℝ} (hx : S.IsMotion F x)
     (t : ℝ) :
@@ -116,11 +99,20 @@ theorem IsRest.isMotion {y : ι → ℝ} (hy : S.IsRest F y) : S.IsMotion F fun 
 variable (S) [Nonempty ι]
 
 /-- A state at rest exists only if the velocity vanishes. -/
-theorem velocity_eq_zero_of_isRest (hS : S.IsConnected) {y : ι → ℝ} (hy : S.IsRest F y) :
-    S.velocity F = 0 := by
+theorem velocity_eq_zero_of_isRest {y : ι → ℝ} (hy : S.IsRest F y) : S.velocity F = 0 := by
+  -- the motion from zero stays within a bounded distance of the state at rest
+  obtain ⟨C, hC⟩ := S.exists_abs_sub_motionFromZero_le hy.isMotion
   obtain ⟨i⟩ := ‹Nonempty ι›
-  exact tendsto_nhds_unique (hy.isMotion.tendsto_velocity hS i)
-    (tendsto_const_nhds.div_atTop tendsto_id)
+  have h0 (c : ℝ) : Tendsto (fun t : ℝ => c / t) atTop (𝓝 0) :=
+    tendsto_const_nhds.div_atTop tendsto_id
+  refine tendsto_nhds_unique (S.tendsto_top_div F) (tendsto_of_tendsto_of_tendsto_of_le_of_le'
+    (h0 (y i - C)) (h0 (univ.sup' univ_nonempty y + C)) ?_ ?_)
+  · filter_upwards [eventually_gt_atTop 0] with t ht
+    refine div_le_div_of_nonneg_right ?_ ht.le
+    linarith [(abs_le.1 (hC t ht.le i)).2, S.le_top F t i]
+  · filter_upwards [eventually_gt_atTop 0] with t ht
+    refine div_le_div_of_nonneg_right (sup'_le _ _ fun j _ => ?_) ht.le
+    linarith [(abs_le.1 (hC t ht.le j)).1, le_sup' y (mem_univ j)]
 
 /-- At vanishing velocity the motion from zero stays bounded. -/
 theorem exists_abs_motionFromZero_le (hS : S.IsConnected) (hv : S.velocity F = 0) :
@@ -190,7 +182,7 @@ theorem exists_isRest_of_velocity_eq_zero (hS : S.IsConnected) (hv : S.velocity 
 
 /-- **The velocity vanishes exactly if a state at rest exists.** -/
 theorem velocity_eq_zero_iff (hS : S.IsConnected) : S.velocity F = 0 ↔ ∃ y, S.IsRest F y :=
-  ⟨S.exists_isRest_of_velocity_eq_zero hS, fun ⟨_, hy⟩ => S.velocity_eq_zero_of_isRest hS hy⟩
+  ⟨S.exists_isRest_of_velocity_eq_zero hS, fun ⟨_, hy⟩ => S.velocity_eq_zero_of_isRest hy⟩
 
 /-- The **upper threshold** `F₊`: the largest drive with a state at rest. -/
 noncomputable def thresholdUp : ℝ := sSup {F | ∃ y, S.IsRest F y}
@@ -205,14 +197,14 @@ private theorem isCompact_nonempty_setOf_isRest (hS : S.IsConnected) :
     ext F
     exact (S.velocity_eq_zero_iff hS).symm
   have hsub : S.velocity ⁻¹' {0} ⊆ Icc (-B) B := fun F (hF : S.velocity F = 0) => by
-    have h := S.velocity_mem_Icc hS hB F
+    have h := S.velocity_mem_Icc hB F
     rw [hF] at h
     exact ⟨by linarith [h.2], by linarith [h.1]⟩
   rw [heq]
   refine ⟨isCompact_Icc.of_isClosed_subset
     (isClosed_singleton.preimage (S.continuous_velocity hS)) hsub, ?_⟩
-  have h1 := (S.velocity_mem_Icc hS hB (-B)).2
-  have h2 := (S.velocity_mem_Icc hS hB B).1
+  have h1 := (S.velocity_mem_Icc hB (-B)).2
+  have h2 := (S.velocity_mem_Icc hB B).1
   rw [neg_add_cancel] at h1
   rw [sub_self] at h2
   obtain ⟨F, -, hF⟩ := intermediate_value_Icc (neg_le_self hB0)
@@ -227,8 +219,8 @@ theorem setOf_exists_isRest_eq_Icc (hS : S.IsConnected) :
     (fun F hF => ⟨csInf_le hc.bddBelow hF, le_csSup hc.bddAbove hF⟩) fun F hF => ?_
   have h1 : S.velocity S.thresholdDown = 0 := (S.velocity_eq_zero_iff hS).mpr (hc.sInf_mem hne)
   have h2 : S.velocity S.thresholdUp = 0 := (S.velocity_eq_zero_iff hS).mpr (hc.sSup_mem hne)
-  have h3 := S.monotone_velocity hS hF.1
-  have h4 := S.monotone_velocity hS hF.2
+  have h3 := S.monotone_velocity hF.1
+  have h4 := S.monotone_velocity hF.2
   rw [h1] at h3
   rw [h2] at h4
   exact (S.velocity_eq_zero_iff hS).mp (le_antisymm h4 h3)
@@ -245,7 +237,7 @@ theorem velocity_pos_of_thresholdUp_lt (hS : S.IsConnected) (hF : S.thresholdUp 
     (S.velocity_eq_zero_iff hS).mpr
       ((S.isCompact_nonempty_setOf_isRest hS).1.sSup_mem
         (S.isCompact_nonempty_setOf_isRest hS).2)
-  refine (h0 ▸ S.monotone_velocity hS hF.le).lt_of_ne fun h => ?_
+  refine (h0 ▸ S.monotone_velocity hF.le).lt_of_ne fun h => ?_
   exact not_le.mpr hF (le_csSup (S.isCompact_nonempty_setOf_isRest hS).1.bddAbove
     ((S.velocity_eq_zero_iff hS).mp h.symm))
 
@@ -256,7 +248,7 @@ theorem velocity_neg_of_lt_thresholdDown (hS : S.IsConnected) (hF : F < S.thresh
     (S.velocity_eq_zero_iff hS).mpr
       ((S.isCompact_nonempty_setOf_isRest hS).1.sInf_mem
         (S.isCompact_nonempty_setOf_isRest hS).2)
-  refine (h0 ▸ S.monotone_velocity hS hF.le).lt_of_ne fun h => ?_
+  refine (h0 ▸ S.monotone_velocity hF.le).lt_of_ne fun h => ?_
   exact not_le.mpr hF (csInf_le (S.isCompact_nonempty_setOf_isRest hS).1.bddBelow
     ((S.velocity_eq_zero_iff hS).mp h))
 

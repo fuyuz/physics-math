@@ -10,7 +10,8 @@ public import Mathlib.Tactic.LinearCombination
 A ferroelectric layer of the thickness `d` lies between two metal plates at the same voltage, with
 insulating layers of the total thickness `d₁` and permittivity `ε₁` in the rest of the gap. The
 field in the crystal is then opposite to its polarization, and `α` is replaced by
-`α + d₁/(ε₁ d + d₁)`: below a certain thickness there is no polarization.
+`α + d₁/(ε₁ d + d₁)`: for `-1 < α < 0` and `d₁ > 0` there is no polarization below a certain
+thickness (for `α ≤ -1` there is one at every thickness).
 
 ## Physical assumptions
 - Uniform fields normal to the plates (a layer wide compared with its thickness), one domain.

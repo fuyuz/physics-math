@@ -13,7 +13,8 @@ own wave function. In one dimension, for a coupling of zero range, it is
 
 `E(φ) = ½ ∫ φ'² - (g/2) ∫ φ⁴`, `∫ φ² = 1`.
 
-For all `C¹` functions with square integrable derivative that tend to zero, and `g > 0`:
+For all normalized `C¹` functions with square integrable derivative (they then tend to zero at
+infinity), and `g > 0`:
 `E(φ) ≥ -g²/24`, with equality exactly for the translates of `±(√g/2)/cosh(g x/2)`.
 
 The proof: with `F(x) = ∫_{-∞}^x φ²`, `0 ≤ ∫ (φ' + (g/2)(2F - 1) φ)²`.
@@ -48,8 +49,7 @@ open scoped Topology
 
 namespace PhysicsMath.CondensedMatter.ElectronPhonon
 
-/-- A normalized `C¹` function on the line with square integrable derivative that vanishes at
-infinity. -/
+/-- A normalized `C¹` function on the line with square integrable derivative. -/
 structure IsLineState (φ : ℝ → ℝ) : Prop where
   /-- `φ` is continuously differentiable. -/
   contDiff : ContDiff ℝ 1 φ
@@ -59,10 +59,6 @@ structure IsLineState (φ : ℝ → ℝ) : Prop where
   normalized : ∫ x, φ x ^ 2 = 1
   /-- `φ'²` is integrable. -/
   integrable_deriv_sq : Integrable fun x => deriv φ x ^ 2
-  /-- `φ → 0` at `-∞`. -/
-  tendsto_atBot : Tendsto φ atBot (𝓝 0)
-  /-- `φ → 0` at `+∞`. -/
-  tendsto_atTop : Tendsto φ atTop (𝓝 0)
 
 /-- The energy `½ ∫ φ'² - (g/2) ∫ φ⁴`. -/
 noncomputable def lineEnergy (g : ℝ) (φ : ℝ → ℝ) : ℝ :=
@@ -86,6 +82,37 @@ private theorem hasDerivAt (x : ℝ) : HasDerivAt φ (deriv φ x) x :=
   (h.contDiff.differentiable one_ne_zero x).hasDerivAt
 
 private theorem continuous_deriv : Continuous (deriv φ) := h.contDiff.continuous_deriv le_rfl
+
+private theorem integrable_deriv_of_sq : Integrable fun x => 2 * φ x * deriv φ x := by
+  refine (h.integrable_sq.add h.integrable_deriv_sq).mono'
+    ((continuous_const.mul h.continuous).mul h.continuous_deriv).aestronglyMeasurable
+    (ae_of_all _ fun x => ?_)
+  rw [Real.norm_eq_abs, abs_mul, abs_mul, abs_two]
+  have h1 := two_mul_le_add_sq |φ x| |deriv φ x|
+  rwa [sq_abs, sq_abs] at h1
+
+private theorem hasDerivAt_sq (x : ℝ) : HasDerivAt (fun y => φ y ^ 2) (2 * φ x * deriv φ x) x := by
+  have h2 := (h.hasDerivAt x).pow 2
+  rw [Nat.cast_ofNat, show 2 - 1 = 1 from rfl, pow_one] at h2
+  exact h2
+
+omit h in
+private theorem tendsto_of_tendsto_sq {l : Filter ℝ} (hl : Tendsto (fun x => φ x ^ 2) l (𝓝 0)) :
+    Tendsto φ l (𝓝 0) := by
+  rw [tendsto_zero_iff_abs_tendsto_zero]
+  simpa [Function.comp_def, sqrt_sq_eq_abs] using hl.sqrt
+
+/-- A state vanishes at `-∞`. -/
+theorem tendsto_atBot : Tendsto φ atBot (𝓝 0) :=
+  tendsto_of_tendsto_sq <| tendsto_zero_of_hasDerivAt_of_integrableOn_Iic (a := 0)
+    (fun x _ => h.hasDerivAt_sq x) h.integrable_deriv_of_sq.integrableOn
+    h.integrable_sq.integrableOn
+
+/-- A state vanishes at `+∞`. -/
+theorem tendsto_atTop : Tendsto φ atTop (𝓝 0) :=
+  tendsto_of_tendsto_sq <| tendsto_zero_of_hasDerivAt_of_integrableOn_Ioi (a := 0)
+    (fun x _ => h.hasDerivAt_sq x) h.integrable_deriv_of_sq.integrableOn
+    h.integrable_sq.integrableOn
 
 private theorem exists_bound : ∃ B, ∀ x, |φ x| ≤ B := by
   have h0 : Tendsto φ (cocompact ℝ) (𝓝 0) := by
@@ -161,15 +188,8 @@ private theorem continuous_two_mul_cumulative_sub_one :
   (continuous_const.mul h.continuous_cumulative).sub continuous_const
 
 private theorem integrable_cumulative_mul_deriv :
-    Integrable fun x => (2 * cumulative φ x - 1) * (2 * φ x * deriv φ x) := by
-  have h0 : Integrable fun x => 2 * φ x * deriv φ x := by
-    refine (h.integrable_sq.add h.integrable_deriv_sq).mono'
-      ((continuous_const.mul h.continuous).mul h.continuous_deriv).aestronglyMeasurable
-      (ae_of_all _ fun x => ?_)
-    rw [Real.norm_eq_abs, abs_mul, abs_mul, abs_two]
-    have h1 := two_mul_le_add_sq |φ x| |deriv φ x|
-    rwa [sq_abs, sq_abs] at h1
-  exact h0.bdd_mul h.continuous_two_mul_cumulative_sub_one.aestronglyMeasurable
+    Integrable fun x => (2 * cumulative φ x - 1) * (2 * φ x * deriv φ x) :=
+  h.integrable_deriv_of_sq.bdd_mul h.continuous_two_mul_cumulative_sub_one.aestronglyMeasurable
     (ae_of_all _ h.abs_two_mul_cumulative_sub_one_le)
 
 private theorem integrable_sq_cumulative_mul_sq :
@@ -298,14 +318,7 @@ theorem isLineState_lineSoliton {g : ℝ} (hg : 0 < g) : IsLineState (lineSolito
   have hderiv : deriv (lineSoliton g)
       = fun x => -(g / 2 * tanh (g * x / 2) * lineSoliton g x) :=
     funext fun x => (hasDerivAt_lineSoliton g x).deriv
-  have ht : ∀ l : Filter ℝ, Tendsto (fun x => cosh (g * x / 2)) l atTop →
-      Tendsto (lineSoliton g) l (𝓝 0) := fun l hl =>
-    tendsto_const_nhds.div_atTop hl
-  have hcosh : Tendsto cosh atTop atTop := by
-    refine tendsto_atTop_mono (fun x => ?_) (tendsto_exp_atTop.atTop_div_const two_pos)
-    rw [cosh_eq]
-    linarith [(exp_pos (-x))]
-  refine ⟨hd, hsq, ?_, ?_, ht _ ?_, ht _ ?_⟩
+  refine ⟨hd, hsq, ?_, ?_⟩
   · simp only [lineSoliton_sq hg.le]
     rw [integral_const_mul, integral_inv_cosh_sq (div_pos two_pos hg)]
     have := hg.ne'
@@ -320,10 +333,6 @@ theorem isLineState_lineSoliton {g : ℝ} (hg : 0 < g) : IsLineState (lineSolito
     have h2 := mul_le_mul_of_nonneg_left h1
       (mul_nonneg (sq_nonneg (g / 2)) (sq_nonneg (lineSoliton g x)))
     refine le_of_eq_of_le (by ring) (h2.trans_eq (by ring))
-  · have h1 : Tendsto (fun x : ℝ => -(g * x / 2)) atBot atTop :=
-      tendsto_neg_atBot_atTop.comp (((tendsto_id.const_mul_atBot hg).atBot_div_const two_pos))
-    exact (hcosh.comp h1).congr fun x => cosh_neg _
-  · exact hcosh.comp ((tendsto_id.const_mul_atTop hg).atTop_div_const two_pos)
 
 private theorem cumulative_lineSoliton {g : ℝ} (hg : 0 < g) (x : ℝ) :
     cumulative (lineSoliton g) x = (1 + tanh (g * x / 2)) / 2 := by

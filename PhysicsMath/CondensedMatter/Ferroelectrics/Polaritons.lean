@@ -5,7 +5,7 @@ public import PhysicsMath.CondensedMatter.Ferroelectrics.CrystalWaves
 /-!
 # Polaritons
 
-Transverse waves in an ionic crystal obey `K² = ω² ε(ω)`. For each wave number `K` there are two
+Transverse waves in an ionic crystal obey `K² = ω² ε(ω)`. For each wave number `K ≠ 0` there are two
 frequencies, the lower and the upper **polariton branch**. Both increase with `K`. The lower one
 starts as light in a medium of permittivity `ε_s` and ends at `ω_T`; the upper one starts at
 `ω_L` and ends as light in a medium of permittivity `ε_∞`. Between `ω_T` and `ω_L` no wave

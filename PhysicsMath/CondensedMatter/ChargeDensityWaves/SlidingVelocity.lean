@@ -169,10 +169,58 @@ theorem le_bot_add (F : ℝ) {s t : ℝ} (ht : 0 ≤ t) :
   · rw [add_zero, S.motionFromZero_zero, Pi.zero_apply, zero_add]
     exact h1.trans (S.bot_le F s j)
 
+omit [Nonempty ι] in
+/-- **The springs beat the impurities at large spread**: let the springs satisfy the Poincaré
+inequality with the constant `lam` and let `B` bound the pinning forces. If the squared deviations
+of the phases from their mean `m` add up to at least `N (2B/lam)²`, the forces do not increase
+this sum. -/
+private theorem sum_sub_mul_force_nonpos {lam B m : ℝ} {x : ι → ℝ} (hlam : 0 < lam)
+    (hP : ∀ y : ι → ℝ, ∑ i, y i = 0 →
+      lam * ∑ i, y i ^ 2 ≤ ∑ i, ∑ j, S.coupling i j * (y i - y j) ^ 2)
+    (hB : ∀ i z, |S.pin i z| ≤ B) (hm : ∑ i, (x i - m) = 0)
+    (hc : (Fintype.card ι : ℝ) * (2 * B / lam) ^ 2 ≤ ∑ i, (x i - m) ^ 2) :
+    ∑ i, (x i - m) * S.force F x i ≤ 0 := by
+  set N : ℝ := (Fintype.card ι : ℝ) with hN
+  set y : ι → ℝ := fun i => x i - m with hy
+  change ∑ i, y i * S.force F x i ≤ 0
+  have hsplit : ∑ i, y i * S.force F x i
+      = ∑ i, y i * S.pull y i + ∑ i, y i * S.pin i (x i) := by
+    have hpull : ∀ i, S.pull x i = S.pull y i := fun i => by
+      simp only [pull, hy, sub_sub_sub_cancel_right]
+    have hy0 : ∑ i, y i = 0 := hm
+    simp only [force, hpull, mul_add, sum_add_distrib, ← sum_mul, hy0, zero_mul, add_zero]
+  have hsym : ∑ i, ∑ j, S.coupling i j * (y i - y j) ^ 2 = -(2 * ∑ i, y i * S.pull y i) := by
+    simp only [sq, S.sum_coupling_mul_sub, mul_comm (S.pull y _)]
+  have hpin : ∑ i, y i * S.pin i (x i) ≤ B * ∑ i, |y i| := by
+    rw [mul_sum]
+    refine sum_le_sum fun i _ => (le_abs_self _).trans ?_
+    rw [abs_mul, mul_comm]
+    exact mul_le_mul_of_nonneg_right (hB _ _) (abs_nonneg _)
+  set V : ℝ := ∑ i, y i ^ 2 with hV
+  have hcs : (∑ i, |y i|) ^ 2 ≤ N * V := by
+    have h := sq_sum_le_card_mul_sum_sq (s := univ) (f := fun i => |y i|)
+    simpa only [sq_abs, card_univ, ← hN] using h
+  have hV0 : 0 ≤ V := sum_nonneg fun _ _ => sq_nonneg _
+  have hB' : B * ∑ i, |y i| ≤ lam / 2 * V := by
+    refine le_of_sq_le_sq ?_ (mul_nonneg (by positivity) hV0)
+    have h1 : (2 * B) ^ 2 * N ≤ lam ^ 2 * V := by
+      have h2 := mul_le_mul_of_nonneg_left hc (sq_nonneg lam)
+      have e : lam ^ 2 * (N * (2 * B / lam) ^ 2) = (2 * B) ^ 2 * N := by field_simp
+      rwa [e] at h2
+    calc (B * ∑ i, |y i|) ^ 2 = B ^ 2 * (∑ i, |y i|) ^ 2 := mul_pow _ _ _
+      _ ≤ B ^ 2 * (N * V) := mul_le_mul_of_nonneg_left hcs (sq_nonneg _)
+      _ = (2 * B) ^ 2 * N * V / 4 := by ring
+      _ ≤ lam ^ 2 * V * V / 4 :=
+        div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_right h1 hV0) (by norm_num)
+      _ = (lam / 2 * V) ^ 2 := by ring
+  have hPy : lam * V ≤ ∑ i, ∑ j, S.coupling i j * (y i - y j) ^ 2 := hP _ hm
+  rw [hsplit]
+  linarith
+
 /-- With connected springs the phases stay within a bounded distance of each other. -/
 theorem exists_top_sub_bot_le (hS : S.IsConnected) :
     ∃ R, ∀ F t, 0 ≤ t → S.top F t - S.bot F t ≤ R := by
-  obtain ⟨B, hB0, hB⟩ := S.exists_pin_bound
+  obtain ⟨B, -, hB⟩ := S.exists_pin_bound
   obtain ⟨lam, hlam, hP⟩ := exists_pos_mul_sum_sq_le_dirichlet S.coupling_nonneg hS
   set N : ℝ := (Fintype.card ι : ℝ) with hN
   have hN0 : 0 < N := Nat.cast_pos.mpr Fintype.card_pos
@@ -198,55 +246,8 @@ theorem exists_top_sub_bot_le (hS : S.IsConnected) :
     simp only [mul_sub, sum_sub_distrib, ← sum_mul, ← mul_sum, hy0, mul_zero, zero_mul, sub_zero,
       mul_assoc]
   -- the springs reduce the spread, the impurities act with a bounded force
-  have hdecay : ∀ t, c ≤ V t → ∑ i, y t i * S.force F (x t) i ≤ 0 := fun t hct => by
-    have hsplit : ∑ i, y t i * S.force F (x t) i
-        = ∑ i, y t i * S.pull (y t) i + ∑ i, y t i * S.pin i (x t i) := by
-      have hpull : ∀ i, S.pull (x t) i = S.pull (y t) i := fun i => by
-        simp only [pull, hy, sub_sub_sub_cancel_right]
-      simp only [force, hpull, mul_add, sum_add_distrib, ← sum_mul, hy0, zero_mul, add_zero]
-    have hsym : 2 * ∑ i, y t i * S.pull (y t) i
-        = -∑ i, ∑ j, S.coupling i j * (y t i - y t j) ^ 2 := by
-      have h1 : ∑ i, y t i * S.pull (y t) i
-          = ∑ i, ∑ j, S.coupling i j * (y t i * (y t j - y t i)) := by
-        refine sum_congr rfl fun i _ => ?_
-        rw [pull, mul_sum]
-        exact sum_congr rfl fun j _ => by ring
-      have h2 : ∑ i, y t i * S.pull (y t) i
-          = ∑ i, ∑ j, S.coupling i j * (y t j * (y t i - y t j)) := by
-        rw [h1, sum_comm]
-        exact sum_congr rfl fun i _ => sum_congr rfl fun j _ => by rw [S.coupling_symm]
-      rw [two_mul]
-      nth_rewrite 1 [h1]
-      rw [h2, ← sum_add_distrib, ← sum_neg_distrib]
-      refine sum_congr rfl fun i _ => ?_
-      rw [← sum_add_distrib, ← sum_neg_distrib]
-      exact sum_congr rfl fun j _ => by ring
-    have hpin : ∑ i, y t i * S.pin i (x t i) ≤ B * ∑ i, |y t i| := by
-      rw [mul_sum]
-      refine sum_le_sum fun i _ => (le_abs_self _).trans ?_
-      rw [abs_mul, mul_comm]
-      exact mul_le_mul_of_nonneg_right (hB _ _) (abs_nonneg _)
-    have hcs : (∑ i, |y t i|) ^ 2 ≤ N * V t := by
-      have h := sq_sum_le_card_mul_sum_sq (s := univ) (f := fun i => |y t i|)
-      simpa only [sq_abs, card_univ, ← hN] using h
-    have hVt : 0 ≤ V t := sum_nonneg fun _ _ => sq_nonneg _
-    have hB' : B * ∑ i, |y t i| ≤ lam / 2 * V t := by
-      refine le_of_sq_le_sq ?_ (mul_nonneg (by positivity) hVt)
-      have h1 : (2 * B) ^ 2 * N ≤ lam ^ 2 * V t := by
-        have h2 := mul_le_mul_of_nonneg_left hct (sq_nonneg lam)
-        have e : lam ^ 2 * c = (2 * B) ^ 2 * N := by
-          rw [hc]
-          field_simp
-        rwa [e] at h2
-      calc (B * ∑ i, |y t i|) ^ 2 = B ^ 2 * (∑ i, |y t i|) ^ 2 := mul_pow _ _ _
-        _ ≤ B ^ 2 * (N * V t) := mul_le_mul_of_nonneg_left hcs (sq_nonneg _)
-        _ = (2 * B) ^ 2 * N * V t / 4 := by ring
-        _ ≤ lam ^ 2 * V t * V t / 4 :=
-          div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_right h1 hVt) (by norm_num)
-        _ = (lam / 2 * V t) ^ 2 := by ring
-    have hPt : lam * V t ≤ ∑ i, ∑ j, S.coupling i j * (y t i - y t j) ^ 2 := hP _ (hy0 t)
-    rw [hsplit]
-    linarith
+  have hdecay : ∀ t, c ≤ V t → ∑ i, y t i * S.force F (x t) i ≤ 0 := fun t hct =>
+    S.sum_sub_mul_force_nonpos hlam hP hB (hy0 t) hct
   -- hence the spread never exceeds `c`
   have hV0 : V 0 = 0 := by
     simp [hV, hy, hm, hx, S.motionFromZero_zero]
@@ -299,7 +300,9 @@ private theorem tendsto_top_quotient (F : ℝ) :
 private theorem tendsto_const_div (c : ℝ) : Tendsto (fun t : ℝ => c / t) atTop (𝓝 0) :=
   tendsto_const_nhds.div_atTop tendsto_id
 
-private theorem tendsto_top_div (F : ℝ) :
+/-- The velocity is the mean velocity of the largest phase, whether the springs are connected or
+not. -/
+theorem tendsto_top_div (F : ℝ) :
     Tendsto (fun t => S.top F t / t) atTop (𝓝 (S.velocity F)) := by
   have h := (S.tendsto_top_quotient F).sub (tendsto_const_div (2 * π))
   rw [sub_zero] at h
@@ -377,15 +380,13 @@ theorem IsMotion.tendsto_velocity (hS : S.IsConnected) {x : ℝ → ι → ℝ} 
 variable (S)
 
 /-- **The velocity does not decrease with the drive.** -/
-theorem monotone_velocity (hS : S.IsConnected) : Monotone S.velocity := by
+theorem monotone_velocity : Monotone S.velocity := by
   intro F G hFG
-  obtain ⟨i⟩ := ‹Nonempty ι›
-  refine le_of_tendsto_of_tendsto ((S.isMotion_motionFromZero F).tendsto_velocity hS i)
-    ((S.isMotion_motionFromZero G).tendsto_velocity hS i) ?_
+  refine le_of_tendsto_of_tendsto (S.tendsto_top_div F) (S.tendsto_top_div G) ?_
   filter_upwards [eventually_gt_atTop 0] with t ht
-  refine div_le_div_of_nonneg_right ?_ ht.le
-  exact (S.isMotion_motionFromZero F).le_of_le (S.isMotion_motionFromZero G) hFG
-    (fun j => by rw [S.motionFromZero_zero, S.motionFromZero_zero]) ht.le i
+  refine div_le_div_of_nonneg_right (sup'_le _ _ fun i _ => ?_) ht.le
+  exact ((S.isMotion_motionFromZero F).le_of_le (S.isMotion_motionFromZero G) hFG
+    (fun j => by rw [S.motionFromZero_zero, S.motionFromZero_zero]) ht.le i).trans (S.le_top G t i)
 
 /-- **The velocity depends continuously on the drive.** -/
 theorem continuous_velocity (hS : S.IsConnected) : Continuous S.velocity := by
@@ -411,10 +412,10 @@ theorem continuous_velocity (hS : S.IsConnected) : Continuous S.velocity := by
     exact (S.velocity_le_of_top G ht).trans_lt hG
 
 /-- The velocity differs from the drive by at most the largest pinning force. -/
-theorem velocity_mem_Icc (hS : S.IsConnected) {B : ℝ} (hB : ∀ i z, |S.pin i z| ≤ B) (F : ℝ) :
+theorem velocity_mem_Icc {B : ℝ} (hB : ∀ i z, |S.pin i z| ≤ B) (F : ℝ) :
     S.velocity F ∈ Icc (F - B) (F + B) := by
   obtain ⟨i⟩ := ‹Nonempty ι›
-  have h := (S.isMotion_motionFromZero F).tendsto_velocity hS i
+  have h := S.tendsto_top_div F
   have h0 : ∀ j, S.motionFromZero F 0 j = 0 := fun j => by
     rw [S.motionFromZero_zero, Pi.zero_apply]
   constructor
@@ -422,12 +423,14 @@ theorem velocity_mem_Icc (hS : S.IsConnected) {B : ℝ} (hB : ∀ i z, |S.pin i 
     filter_upwards [eventually_gt_atTop 0] with t ht
     have h1 := (S.isMotion_motionFromZero F).add_mul_le hB (fun j => (h0 j).ge) ht.le i
     rw [zero_add] at h1
-    rwa [le_div_iff₀ ht]
+    rw [le_div_iff₀ ht]
+    exact h1.trans (S.le_top F t i)
   · refine le_of_tendsto h ?_
     filter_upwards [eventually_gt_atTop 0] with t ht
-    have h1 := (S.isMotion_motionFromZero F).le_add_mul hB (fun j => (h0 j).le) ht.le i
-    rw [zero_add] at h1
-    rwa [div_le_iff₀ ht]
+    rw [div_le_iff₀ ht]
+    refine sup'_le _ _ fun j _ => ?_
+    have h1 := (S.isMotion_motionFromZero F).le_add_mul hB (fun j => (h0 j).le) ht.le j
+    rwa [zero_add] at h1
 
 end PinnedPhases
 

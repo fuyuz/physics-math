@@ -30,6 +30,22 @@ namespace PhysicsMath.CondensedMatter.OpticalLattices
 
 variable {U μ t : ℝ} {N n : ℕ}
 
+/-- A sum over the occupations of a function that vanishes outside `n - 1`, `n` and `n + 1`. -/
+private theorem sum_range_eq_three {g : ℕ → ℝ} (hN : n < N)
+    (h : ∀ m, m + 1 < n ∨ n + 1 < m → g m = 0) :
+    ∑ m ∈ range (N + 1), g m = (if n = 0 then 0 else g (n - 1)) + g n + g (n + 1) := by
+  rcases n with - | k
+  · rw [← sum_subset (range_subset_range.2 (by omega : 2 ≤ N + 1))
+      fun m _ hm => h m (Or.inr (by rw [mem_range] at hm; omega))]
+    simp [sum_range_succ]
+  · have hsub : Ico k (k + 3) ⊆ range (N + 1) := fun m hm => by
+      rw [mem_Ico] at hm
+      rw [mem_range]
+      omega
+    rw [← sum_subset hsub fun m _ hm => h m (by rw [mem_Ico] at hm; omega),
+      sum_Ico_eq_sum_range]
+    simp [sum_range_succ, add_assoc]
+
 /-- **A state with the occupations `n - 1`, `n` and `n + 1`** and real amplitudes `v`, `y`, `u`,
 where `v = 0` if there are no atoms (`n = 0`). -/
 private theorem exists_threeLevel_state {y u v : ℝ} (hN : n < N) (hv : n = 0 → v = 0)
@@ -41,43 +57,21 @@ private theorem exists_threeLevel_state {y u v : ℝ} (hN : n < N) (hv : n = 0 �
     if m = n then y else if m = n + 1 then u else if m + 1 = n then v else 0 with hF
   have Fn : F n = y := by simp [hF]
   have Fu : F (n + 1) = u := by simp [hF]
-  -- the sums over the occupations have three terms
+  have Fd (h0 : n ≠ 0) : F (n - 1) = v := by
+    simp only [hF]
+    rw [ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_left (by omega)]
+  have F0 (m : ℕ) (hm : m + 1 < n ∨ n + 1 < m) : F m = 0 := by
+    simp only [hF]
+    rw [ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega)]
   have Fsum : ∀ w : ℕ → ℝ, ∑ m ∈ range (N + 1), F m ^ 2 * w m
       = y ^ 2 * w n + u ^ 2 * w (n + 1) + v ^ 2 * w (n - 1) := by
     intro w
-    have e : ∀ m, F m ^ 2 * w m = (if m = n then y ^ 2 * w n else 0)
-        + (if m = n + 1 then u ^ 2 * w (n + 1) else 0)
-        + (if m = n - 1 then v ^ 2 * w (n - 1) else 0) := by
-      intro m
-      rcases Nat.eq_zero_or_pos n with h0 | h0
-      · have v0 := hv h0
-        by_cases h1 : m = n
-        · rw [h1, Fn, v0]
-          simp
-        by_cases h2 : m = n + 1
-        · rw [h2, Fu, v0]
-          simp
-        simp [hF, h1, h2, v0]
-      · by_cases h1 : m = n
-        · rw [h1, Fn, ite_eq_left rfl, ite_eq_right (by omega), ite_eq_right (by omega)]
-          ring
-        by_cases h2 : m = n + 1
-        · rw [h2, Fu, ite_eq_right (by omega : ¬n + 1 = n), ite_eq_left rfl,
-            ite_eq_right (by omega)]
-          ring
-        by_cases h3 : m + 1 = n
-        · have h4 : m = n - 1 := by omega
-          have e : F m = v := by
-            simp only [hF, ite_eq_right h1, ite_eq_right h2, ite_eq_left h3]
-          rw [e, ite_eq_right h1, ite_eq_right h2, ite_eq_left h4, h4]
-          ring
-        · have h4 : ¬m = n - 1 := by omega
-          have e : F m = 0 := by simp only [hF, ite_eq_right h1, ite_eq_right h2, ite_eq_right h3]
-          rw [e, ite_eq_right h1, ite_eq_right h2, ite_eq_right h4]
-          ring
-    simp only [e, sum_add_distrib, sum_ite_eq', mem_range]
-    rw [ite_eq_left (by omega : n < N + 1), ite_eq_left (by omega : n + 1 < N + 1),
-      ite_eq_left (by omega : n - 1 < N + 1)]
+    rw [sum_range_eq_three hN fun m hm => by rw [F0 m hm]; ring, Fn, Fu]
+    rcases eq_or_ne n 0 with h0 | h0
+    · rw [ite_eq_left h0, hv h0]
+      ring
+    · rw [ite_eq_right h0, Fd h0]
+      ring
   have normF : ∀ m, ‖(F m : ℂ)‖ ^ 2 = F m ^ 2 := fun m => by
     rw [Complex.norm_real, Real.norm_eq_abs, sq_abs]
   have state : IsSiteState N fun m => (F m : ℂ) := by
@@ -90,38 +84,21 @@ private theorem exists_threeLevel_state {y u v : ℝ} (hN : n < N) (hv : n = 0 �
       (mem_range.2 (by omega : n < N + 1))
     rw [state, ← fluctuation, normF, Fn] at e
     linear_combination e - hsum
+  have total : ∑ m ∈ range N, √(m + 1) * F m * F (m + 1)
+      = y * (√(n + 1) * u + √n * v) := by
+    have e := sum_range_succ (fun m : ℕ => √(m + 1) * F m * F (m + 1)) N
+    rw [F0 (N + 1) (by omega), mul_zero, add_zero] at e
+    rw [← e, sum_range_eq_three hN fun m hm => by rw [F0 m hm, mul_zero, zero_mul],
+      F0 (n + 1 + 1) (by omega), Fn, Fu, mul_zero, add_zero]
+    rcases eq_or_ne n 0 with h0 | h0
+    · rw [ite_eq_left h0, hv h0]
+      ring
+    · have hn : n - 1 + 1 = n := by omega
+      have r : √(((n - 1 : ℕ) : ℝ) + 1) = √n := by rw [← Nat.cast_add_one, hn]
+      rw [ite_eq_right h0, Fd h0, r, hn, Fn]
+      ring
   have alpha : orderParameter N (fun m => (F m : ℂ))
       = ((y * (√(n + 1) * u + √n * v) : ℝ) : ℂ) := by
-    have e : ∀ m : ℕ, √(m + 1) * F m * F (m + 1)
-        = (if m = n then √(n + 1) * y * u else 0)
-          + (if m + 1 = n then √n * v * y else 0) := by
-      intro m
-      by_cases h1 : m = n
-      · rw [h1, Fn, Fu, ite_eq_left rfl, ite_eq_right (by omega), add_zero]
-      by_cases h2 : m + 1 = n
-      · have e : F m = v := by
-          simp only [hF, ite_eq_right h1, ite_eq_right (by omega : ¬m = n + 1), ite_eq_left h2]
-        have r : √((m : ℝ) + 1) = √n := by
-          rw [← h2, Nat.cast_add_one]
-        rw [e, r, h2, Fn, ite_eq_right h1, ite_eq_left rfl, zero_add]
-      rw [ite_eq_right h1, ite_eq_right h2, add_zero]
-      by_cases h3 : m = n + 1
-      · have e : F (m + 1) = 0 := by
-          simp only [hF, ite_eq_right (by omega : ¬m + 1 = n),
-            ite_eq_right (by omega : ¬m + 1 = n + 1), ite_eq_right (by omega : ¬m + 1 + 1 = n)]
-        rw [e, mul_zero]
-      · have e : F m = 0 := by simp only [hF, ite_eq_right h1, ite_eq_right h3, ite_eq_right h2]
-        rw [e, mul_zero, zero_mul]
-    have s2 : ∑ m ∈ range N, (if m + 1 = n then √n * v * y else 0) = √n * v * y := by
-      rcases Nat.eq_zero_or_pos n with h0 | h0
-      · simp [h0]
-      · have r : ∀ m, (m + 1 = n) = (m = n - 1) := fun m => propext (by omega)
-        simp only [r, sum_ite_eq', mem_range]
-        rw [ite_eq_left (by omega : n - 1 < N)]
-    have total : ∑ m ∈ range N, √(m + 1) * F m * F (m + 1)
-        = y * (√(n + 1) * u + √n * v) := by
-      simp only [e, sum_add_distrib, s2, sum_ite_eq', mem_range, ite_eq_left hN]
-      ring
     rw [← total, orderParameter]
     push_cast
     exact sum_congr rfl fun m _ => by rw [conj_ofReal]

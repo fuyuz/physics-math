@@ -10,7 +10,7 @@ Electrons with two orbitals per cell and the hopping matrices `t_R` between cell
 lattice vector `R ∈ ℤ³` have the Bloch Hamiltonian `H(k) = ∑_R t_R e^{i k·R}`. It is Hermitian if
 `t_{-R} = t_R†`, and it is `d₀ + d·σ` with `d` of class `C²` and period `2π` if
 `∑ (1 + |R|)² ‖t_R‖ < ∞`, in particular for hoppings of finite range. So the theorem of Nielsen
-and Ninomiya holds for all these models.
+and Ninomiya holds for all these models whose band touchings are Weyl points.
 
 ## Physical assumptions
 Non-interacting electrons in a perfect crystal with two orbitals per cell. The hoppings are inputs

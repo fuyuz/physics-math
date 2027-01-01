@@ -104,6 +104,23 @@ def force (F : ℝ) (y : ι → ℝ) (i : ι) : ℝ := S.pull y i + F + S.pin i 
 /-- `x` is a **motion** with the drive `F`: each phase moves with the force on it. -/
 def IsMotion (F : ℝ) (x : ℝ → ι → ℝ) : Prop := ∀ t, HasDerivAt x (S.force F (x t)) t
 
+/-- The force of the springs does work equal to the decrease of their energy. -/
+theorem sum_coupling_mul_sub (y v : ι → ℝ) :
+    ∑ i, ∑ j, S.coupling i j * ((y i - y j) * (v i - v j)) = -(2 * ∑ i, S.pull y i * v i) := by
+  have h1 : ∑ i, ∑ j, S.coupling i j * ((y i - y j) * v i) = -∑ i, S.pull y i * v i := by
+    rw [← sum_neg_distrib]
+    refine sum_congr rfl fun i _ => ?_
+    rw [pull, sum_mul, ← sum_neg_distrib]
+    exact sum_congr rfl fun j _ => by ring
+  have h2 : ∑ i, ∑ j, S.coupling i j * ((y i - y j) * v j)
+      = -∑ i, ∑ j, S.coupling i j * ((y i - y j) * v i) := by
+    rw [sum_comm, ← sum_neg_distrib]
+    refine sum_congr rfl fun i _ => ?_
+    rw [← sum_neg_distrib]
+    exact sum_congr rfl fun j _ => by rw [S.coupling_symm]; ring
+  simp only [mul_sub, sum_sub_distrib] at h2 h1 ⊢
+  linarith
+
 variable {S} {F G : ℝ} {x y : ℝ → ι → ℝ}
 
 theorem IsMotion.hasDerivAt_apply (hx : S.IsMotion F x) (t : ℝ) (i : ι) :

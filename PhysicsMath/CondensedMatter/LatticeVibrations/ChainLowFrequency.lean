@@ -2,16 +2,17 @@ module
 
 public import PhysicsMath.CondensedMatter.LatticeVibrations.Chain
 public import PhysicsMath.CondensedMatter.LatticeVibrations.ModeCounting
-public import PhysicsMath.Mathematics.UniformAverage
+public import PhysicsMath.Mathematics.UniformAverageBounded
 
 /-!
 # Low frequencies of a chain that is not periodic
 
 A chain with masses `m j` and springs `K j` (between the masses `j` and `j+1`), and its periodic
-approximants: the ring of the first `N` masses and springs. Suppose that `m` and `K` are bounded and
-bounded away from zero, and that the averages of `m` and of `1/K` over `ℓ` consecutive sites tend to
-`⟨m⟩` and `⟨1/K⟩` as `ℓ → ∞`, **uniformly in where the block starts** (`HasUniformAverage`). Then at
-low frequency the chain cannot be told from a uniform one with sound speed
+approximants: the ring of the first `N` masses and springs. Suppose that `m` is bounded away from
+zero and `K` is bounded and bounded away from zero, and that the averages of `m` and of `1/K` over
+`ℓ` consecutive sites tend to `⟨m⟩` and `⟨1/K⟩` as `ℓ → ∞`, **uniformly in where the block
+starts** (`HasUniformAverage`; then `m` is bounded too). Then at low frequency the chain cannot
+be told from a uniform one with sound speed
 `c = 1/√(⟨m⟩⟨1/K⟩)`: the fraction `n_N(ω)` of modes with frequency at most `ω` satisfies
 
 `n_N(ω)/ω → √(⟨m⟩⟨1/K⟩)/π`,
@@ -51,7 +52,7 @@ open scoped Topology
 
 namespace PhysicsMath.CondensedMatter.LatticeVibrations
 
-/-- The average of the first `N` terms of `f` against `q²`, on the ring. -/
+/-- A sum over the ring is the sum over the first `N` integers. -/
 private theorem sum_zmod_eq {N : ℕ} [NeZero N] (g : ZMod N → ℝ) :
     ∑ j, g j = ∑ j ∈ Finset.range N, g (j : ZMod N) := by
   obtain ⟨n, rfl⟩ : ∃ n, N = n + 1 := ⟨N - 1, by have := NeZero.ne N; omega⟩
@@ -105,18 +106,17 @@ private theorem exists_abs_ringMass_sub_le {m : ℕ → ℝ} {a M : ℝ} (hm : H
 /-- **Homogenization of the masses**: at low frequency, the masses `m j` can be replaced by their
 uniform average `a`, whatever the springs, as long as they are bounded below. The frequencies change
 by a factor close to one. -/
-theorem eventually_chainCount_average {m : ℕ → ℝ} {a m₁ m₂ κ : ℝ} (hm : HasUniformAverage m a)
-    (hm₁ : 0 < m₁) (hlo : ∀ j, m₁ ≤ m j) (hhi : ∀ j, m j ≤ m₂) (ha : 0 < a) (hκ : 0 < κ)
-    {ε : ℝ} (hε : 0 < ε) :
+theorem eventually_chainCount_average {m : ℕ → ℝ} {a m₁ κ : ℝ} (hm : HasUniformAverage m a)
+    (hm₁ : 0 < m₁) (hlo : ∀ j, m₁ ≤ m j) (hκ : 0 < κ) {ε : ℝ} (hε : 0 < ε) :
     ∃ t₀ > 0, ∃ N₀ : ℕ, ∀ (N : ℕ) [NeZero N], N₀ ≤ N → ∀ k : ZMod N → ℝ, (∀ j, κ ≤ k j) →
       ∀ t, 0 ≤ t → t ≤ t₀ →
         chainCount (fun j => m j.val) k t ≤ chainCount (fun _ => a) k ((1 + ε) * t) ∧
           chainCount (fun _ => a) k t ≤ chainCount (fun j => m j.val) k ((1 + ε) * t) := by
+  have ha : 0 < a := hm₁.trans_le (hm.le_of_forall_le hlo)
+  obtain ⟨M, hM⟩ := hm.exists_abs_sub_le
+  set m₂ := a + M with hm₂def
+  have hhi : ∀ j, m j ≤ m₂ := fun j => by linarith [(abs_le.1 (hM j)).2]
   have hm₂ : 0 < m₂ := hm₁.trans_le ((hlo 0).trans (hhi 0))
-  set M := m₂ + a with hMdef
-  have hM : ∀ j, |m j - a| ≤ M := fun j => by
-    rw [abs_le]
-    constructor <;> linarith [hlo j, hhi j]
   -- the size of the error that is allowed
   set e := min (ε * a / (2 * (1 + ε))) (a / 4) with he
   have he0 : 0 < e := lt_min (by positivity) (by positivity)
@@ -284,43 +284,34 @@ private theorem chainCount_between_uniform {M : ℕ} [NeZero M] {mN KN : ZMod M 
   have hlo3 : (1 + e) * lo ^ 2 ≤ (1 + e) * w ^ 2 :=
     mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hlo0 hlow 2) h1e.le
   constructor
-  · refine (chainCount_le_chainCount_dual (fun _ => ha) (fun _ => inv_pos.2 hκ)
-      (sq_nonneg _)).trans ?_
+  · refine (chainCount_le_chainCount_dual (fun _ => ha) (fun _ => inv_pos.2 hκ) _).trans ?_
     simp only [inv_inv]
     refine ((h₂ (lo ^ 2) (sq_nonneg _) hlo2).2).trans ?_
-    refine (chainCount_le_chainCount_dual (fun j => inv_pos.2 (hKN j)) hainv
-      (by positivity)).trans ?_
+    refine (chainCount_le_chainCount_dual (fun j => inv_pos.2 (hKN j)) hainv _).trans ?_
     simp only [inv_inv]
     refine (chainCount_shift_le a KN _).trans ?_
     rw [← hsq_lo]
     exact (h₁ ((1 + e) * lo ^ 2) (by positivity) hlo3).2
   · refine ((h₁ (w ^ 2) (sq_nonneg _) hw2e).1).trans ?_
-    refine (chainCount_le_chainCount_dual (fun _ => ha) hKN (by positivity)).trans ?_
+    refine (chainCount_le_chainCount_dual (fun _ => ha) hKN _).trans ?_
     refine ((h₂ ((1 + e) * w ^ 2) (by positivity) le_rfl).1).trans ?_
     rw [hsq_up]
-    refine (chainCount_le_chainCount_dual (fun _ => hκ) hainv (sq_nonneg _)).trans_eq ?_
+    refine (chainCount_le_chainCount_dual (fun _ => hκ) hainv _).trans_eq ?_
     simp only [inv_inv]
 
-/-- **A chain at low frequency is a uniform chain** with the average mass and the average
-compliance: `n_N(ω)/ω → √(⟨m⟩⟨1/K⟩)/π`, first `N → ∞`, then `ω → 0`. Here `N + 1` is the number of
-sites of the ring and `chainCount` counts its modes with `ω² ≤ t`. -/
-theorem eventually_chain_low_frequency {m K : ℕ → ℝ} {a κ m₁ m₂ K₁ K₂ : ℝ}
-    (hm : HasUniformAverage m a) (hK : HasUniformAverage (fun j => (K j)⁻¹) κ)
-    (hm₁ : 0 < m₁) (hmlo : ∀ j, m₁ ≤ m j) (hmhi : ∀ j, m j ≤ m₂)
-    (hK₁ : 0 < K₁) (hKlo : ∀ j, K₁ ≤ K j) (hKhi : ∀ j, K j ≤ K₂) {ε : ℝ} (hε : 0 < ε) :
-    ∃ w₀ > 0, ∀ w, 0 < w → w < w₀ → ∀ᶠ N : ℕ in atTop,
-      |(chainCount (fun j : ZMod (N + 1) => m j.val) (fun j => K j.val) (w ^ 2) : ℝ)
-          / ((N : ℝ) + 1) / w - √(a * κ) / π| < ε := by
-  have hK₂ : 0 < K₂ := hK₁.trans_le ((hKlo 0).trans (hKhi 0))
-  have hKpos : ∀ j, 0 < K j := fun j => hK₁.trans_le (hKlo j)
-  have ha : 0 < a := hm₁.trans_le (hm.le_of_forall_le hmlo)
-  have hκ : 0 < κ := (inv_pos.2 hK₂).trans_le
-    (hK.le_of_forall_le fun j => inv_anti₀ (hKpos j) (hKhi j))
-  have hπ := pi_pos
+/-- **The uniform chain in a narrow window of frequencies**: there is a factor `1 + e` close to one
+such that the counts at the frequencies `w/(1+e)` and `(1+e)w`, divided by `w`, are within `ε` of
+`√(aκ)/π`. -/
+private theorem exists_uniform_chain_window {a κ ε : ℝ} (ha : 0 < a) (hκ : 0 < κ) (hε : 0 < ε) :
+    ∃ e > 0, ∃ w₁ > 0, ∀ w, 0 < w → w < w₁ → ∀ᶠ N : ℕ in atTop,
+      √(a * κ) / π - ε < (chainCount (fun _ : ZMod (N + 1) => a) (fun _ => κ⁻¹)
+          ((w / (1 + e)) ^ 2) : ℝ) / ((N : ℝ) + 1) / w ∧
+        (chainCount (fun _ : ZMod (N + 1) => a) (fun _ => κ⁻¹) (((1 + e) * w) ^ 2) : ℝ)
+          / ((N : ℝ) + 1) / w < √(a * κ) / π + ε := by
   set c := √(κ⁻¹ / a) with hc
   have hc0 : 0 < c := Real.sqrt_pos.2 (div_pos (inv_pos.2 hκ) ha)
   set L := √(a * κ) / π with hL
-  have hL0 : 0 < L := div_pos (Real.sqrt_pos.2 (mul_pos ha hκ)) hπ
+  have hL0 : 0 < L := div_pos (Real.sqrt_pos.2 (mul_pos ha hκ)) pi_pos
   have hdens : Tendsto (fun x => integratedDensity 1 c x / x) (𝓝[>] 0) (𝓝 L) :=
     tendsto_integratedDensity_chain ha hκ
   -- the factor by which the frequencies may change
@@ -328,13 +319,6 @@ theorem eventually_chain_low_frequency {m K : ℕ → ℝ} {a κ m₁ m₂ K₁ 
   have he0 : 0 < e := lt_min one_pos (by positivity)
   have he1 : e * (4 * (L + ε)) ≤ ε := (le_div_iff₀ (by positivity)).1 (min_le_right _ _)
   have h1e : 0 < 1 + e := by linarith
-  obtain ⟨t₁, ht₁, N₁, h₁⟩ := eventually_chainCount_average (κ := min K₁ a⁻¹) hm hm₁ hmlo hmhi ha
-    (lt_min hK₁ (inv_pos.2 ha)) he0
-  obtain ⟨t₂, ht₂, N₂, h₂⟩ := eventually_chainCount_average (κ := a⁻¹) (m₁ := K₂⁻¹) (m₂ := K₁⁻¹)
-    (a := κ) hK (inv_pos.2 hK₂) (fun j => inv_anti₀ (hKpos j) (hKhi j))
-    (fun j => inv_anti₀ hK₁ (hKlo j)) hκ (inv_pos.2 ha) he0
-  set T := min t₁ t₂ / (1 + e) with hT
-  have hT0 : 0 < T := div_pos (lt_min ht₁ ht₂) h1e
   -- the density of the uniform chain near zero
   obtain ⟨x₀, hx₀, hx⟩ : ∃ x₀ > 0, ∀ x, 0 < x → x < x₀ →
       |integratedDensity 1 c x / x - L| < ε / 4 := by
@@ -343,14 +327,7 @@ theorem eventually_chain_low_frequency {m K : ℕ → ℝ} {a κ m₁ m₂ K₁ 
     refine ⟨δ, hδ, fun x hx0 hxδ => ?_⟩
     have := h (Set.mem_Ioi.2 hx0) (by rwa [Real.dist_eq, sub_zero, abs_of_pos hx0])
     rwa [Real.dist_eq] at this
-  refine ⟨min (x₀ / (1 + e)) (min √T 1), lt_min (div_pos hx₀ h1e)
-    (lt_min (Real.sqrt_pos.2 hT0) one_pos), fun w hw hww => ?_⟩
-  have hw1 : w < x₀ / (1 + e) := hww.trans_le (min_le_left _ _)
-  have hw2 : w ^ 2 < T :=
-    (Real.lt_sqrt hw.le).1 (hww.trans_le ((min_le_right _ _).trans (min_le_left _ _)))
-  have hwT : (1 + e) * w ^ 2 ≤ min t₁ t₂ := by
-    rw [mul_comm]
-    exact (le_div_iff₀ h1e).1 hw2.le
+  refine ⟨e, he0, x₀ / (1 + e), div_pos hx₀ h1e, fun w hw hw1 => ?_⟩
   set up := (1 + e) * w with hup
   set lo := w / (1 + e) with hlo
   have hup0 : 0 < up := mul_pos h1e hw
@@ -385,37 +362,61 @@ theorem eventually_chain_low_frequency {m K : ℕ → ℝ} {a κ m₁ m₂ K₁ 
     nlinarith
   have hfu := (tendsto_modeFraction (d := 1) hc0 up).div_const w
   have hfl := (tendsto_modeFraction (d := 1) hc0 lo).div_const w
-  filter_upwards [hfu.eventually_lt_const hupper, hfl.eventually_const_lt hlower,
-    eventually_ge_atTop N₁, eventually_ge_atTop N₂] with N hNu hNl hN1 hN2
-  set mN : ZMod (N + 1) → ℝ := fun j => m j.val with hmN
-  set KN : ZMod (N + 1) → ℝ := fun j => K j.val with hKN
-  -- the count of the uniform chain
-  have huni : ∀ v, 0 ≤ v →
+  filter_upwards [hfu.eventually_lt_const hupper, hfl.eventually_const_lt hlower]
+    with N hNu hNl
+  have huni (v : ℝ) (hv : 0 ≤ v) :
       chainCount (fun _ : ZMod (N + 1) => a) (fun _ => κ⁻¹) (v ^ 2)
-        = Nat.card {k : Site 1 (N + 1) // dispersion c (latticePoint k) ≤ v} := fun v hv =>
+        = Nat.card {k : Site 1 (N + 1) // dispersion c (latticePoint k) ≤ v} :=
     chainCount_const ha (inv_nonneg.2 hκ.le) hv
+  rw [pow_one] at hNu hNl
+  rw [huni up hup0.le, huni lo hlo0.le]
+  exact ⟨hNl, hNu⟩
+
+/-- **A chain at low frequency is a uniform chain** with the average mass and the average
+compliance: `n_N(ω)/ω → √(⟨m⟩⟨1/K⟩)/π`, first `N → ∞`, then `ω → 0`. Here `N + 1` is the number of
+sites of the ring and `chainCount` counts its modes with `ω² ≤ t`. -/
+theorem eventually_chain_low_frequency {m K : ℕ → ℝ} {a κ m₁ K₁ K₂ : ℝ}
+    (hm : HasUniformAverage m a) (hK : HasUniformAverage (fun j => (K j)⁻¹) κ)
+    (hm₁ : 0 < m₁) (hmlo : ∀ j, m₁ ≤ m j)
+    (hK₁ : 0 < K₁) (hKlo : ∀ j, K₁ ≤ K j) (hKhi : ∀ j, K j ≤ K₂) {ε : ℝ} (hε : 0 < ε) :
+    ∃ w₀ > 0, ∀ w, 0 < w → w < w₀ → ∀ᶠ N : ℕ in atTop,
+      |(chainCount (fun j : ZMod (N + 1) => m j.val) (fun j => K j.val) (w ^ 2) : ℝ)
+          / ((N : ℝ) + 1) / w - √(a * κ) / π| < ε := by
+  have hK₂ : 0 < K₂ := hK₁.trans_le ((hKlo 0).trans (hKhi 0))
+  have hKpos : ∀ j, 0 < K j := fun j => hK₁.trans_le (hKlo j)
+  have ha : 0 < a := hm₁.trans_le (hm.le_of_forall_le hmlo)
+  have hκ : 0 < κ := (inv_pos.2 hK₂).trans_le
+    (hK.le_of_forall_le fun j => inv_anti₀ (hKpos j) (hKhi j))
+  obtain ⟨e, he0, w₁, hw₁, huni⟩ := exists_uniform_chain_window ha hκ hε
+  have h1e : 0 < 1 + e := by linarith
+  obtain ⟨t₁, ht₁, N₁, h₁⟩ := eventually_chainCount_average (κ := min K₁ a⁻¹) hm hm₁ hmlo
+    (lt_min hK₁ (inv_pos.2 ha)) he0
+  obtain ⟨t₂, ht₂, N₂, h₂⟩ := eventually_chainCount_average (κ := a⁻¹) (m₁ := K₂⁻¹) (a := κ) hK
+    (inv_pos.2 hK₂) (fun j => inv_anti₀ (hKpos j) (hKhi j)) (inv_pos.2 ha) he0
+  set T := min t₁ t₂ / (1 + e) with hT
+  have hT0 : 0 < T := div_pos (lt_min ht₁ ht₂) h1e
+  refine ⟨min w₁ √T, lt_min hw₁ (Real.sqrt_pos.2 hT0), fun w hw hww => ?_⟩
+  have hw2 : w ^ 2 < T := (Real.lt_sqrt hw.le).1 (hww.trans_le (min_le_right _ _))
+  have hwT : (1 + e) * w ^ 2 ≤ min t₁ t₂ := by
+    rw [mul_comm]
+    exact (le_div_iff₀ h1e).1 hw2.le
+  filter_upwards [huni w hw (hww.trans_le (min_le_left _ _)), eventually_ge_atTop N₁,
+    eventually_ge_atTop N₂] with N hN hN1 hN2
   have hN1' : N₁ ≤ N + 1 := by omega
   have hN2' : N₂ ≤ N + 1 := by omega
-  obtain ⟨lower, upper⟩ := chainCount_between_uniform (mN := mN) (KN := KN) ha hκ
-    (fun j => hKpos _) he0.le hw.le
-    (fun t ht htw => h₁ (N + 1) hN1' KN (fun j => (min_le_left _ _).trans (hKlo _)) t ht
+  obtain ⟨lower, upper⟩ := chainCount_between_uniform (mN := fun j : ZMod (N + 1) => m j.val)
+    (KN := fun j => K j.val) ha hκ (fun j => hKpos _) he0.le hw.le
+    (fun t ht htw => h₁ (N + 1) hN1' _ (fun j => (min_le_left _ _).trans (hKlo _)) t ht
       (htw.trans (hwT.trans (min_le_left _ _))))
     (fun t ht htw => h₂ (N + 1) hN2' (fun _ => a⁻¹) (fun _ => le_rfl) t ht
       (htw.trans (hwT.trans (min_le_right _ _))))
-  rw [huni up hup0.le] at upper
-  rw [huni lo hlo0.le] at lower
-  rw [pow_one] at hNu hNl
   have hNpos : (0 : ℝ) < (N : ℝ) + 1 := by positivity
+  have mono {p q : ℕ} (h : p ≤ q) : (p : ℝ) / ((N : ℝ) + 1) / w ≤ q / ((N : ℝ) + 1) / w :=
+    div_le_div_of_nonneg_right (div_le_div_of_nonneg_right (Nat.cast_le.2 h) hNpos.le) hw.le
   rw [abs_sub_lt_iff]
   constructor
-  · have h : (chainCount mN KN (w ^ 2) : ℝ) / ((N : ℝ) + 1) / w < L + ε :=
-      lt_of_le_of_lt (div_le_div_of_nonneg_right (div_le_div_of_nonneg_right
-        (by exact_mod_cast upper) hNpos.le) hw.le) hNu
-    linarith
-  · have h : L - ε < (chainCount mN KN (w ^ 2) : ℝ) / ((N : ℝ) + 1) / w :=
-      lt_of_lt_of_le hNl (div_le_div_of_nonneg_right (div_le_div_of_nonneg_right
-        (by exact_mod_cast lower) hNpos.le) hw.le)
-    linarith
+  · linarith [(mono upper).trans_lt hN.2]
+  · linarith [hN.1.trans_le (mono lower)]
 
 /-! ### Chains built on a mechanical word -/
 
@@ -459,7 +460,7 @@ theorem eventually_mechanical_chain_low_frequency {α mA mB KA KB : ℝ} (h0 : 0
       show (1 - α) / KA + α / KB = KA⁻¹ + (KB⁻¹ - KA⁻¹) * α by ring]
     exact (hasUniformAverage_mechanical α).affine _ _
   exact eventually_chain_low_frequency hm hK (lt_min hmA hmB) (le_twoLetter α mA mB)
-    (twoLetter_le α mA mB) (lt_min hKA hKB) (le_twoLetter α KA KB) (twoLetter_le α KA KB) hε
+    (lt_min hKA hKB) (le_twoLetter α KA KB) (twoLetter_le α KA KB) hε
 
 /-- The fraction `1/φ² = (3 - √5)/2` of the rarer letter in the Fibonacci word, `φ` the golden
 ratio. -/

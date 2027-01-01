@@ -299,13 +299,22 @@ end BoundedLattice
 site lies between two multiples of `T^d`. For every `ε > 0`, for `T` small enough and then `N` large
 enough. -/
 theorem eventually_disorderedHeatCapacity_low [NeZero d] {m₁ m₂ K₁ K₂ ħ : ℝ} (hħ : 0 < ħ)
-    (hm₁ : 0 < m₁) (hm₂ : 0 < m₂) (hK₁ : 0 < K₁) (hK₂ : 0 < K₂) {ε : ℝ} (hε : 0 < ε) :
+    {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ T in 𝓝[>] 0, ∀ᶠ M : ℕ in atTop, ∀ (L : BoundedLattice d (M + 1) m₁ m₂ K₁ K₂)
       (n : NormalModes L.system (Site d (M + 1))),
       (lowTemperatureCoefficient d (ħ * √(K₂ / m₁)) - ε) * T ^ d
           ≤ L.disorderedHeatCapacity n ħ T ∧
         L.disorderedHeatCapacity n ħ T
           ≤ (lowTemperatureCoefficient d (ħ * √(K₁ / m₂)) + ε) * T ^ d := by
+  -- otherwise there is no lattice with these bounds
+  by_cases h : 0 < m₁ ∧ m₁ ≤ m₂ ∧ 0 < K₁ ∧ K₁ ≤ K₂
+  swap
+  · refine .of_forall fun T => .of_forall fun M L n => absurd ?_ h
+    have i : Fin d := ⟨0, Nat.pos_of_neZero d⟩
+    exact ⟨L.pos_m₁, (L.le_m 0).trans (L.m_le 0), L.pos_K₁, (L.le_K 0 i).trans (L.K_le 0 i)⟩
+  obtain ⟨hm₁, hm, hK₁, hK⟩ := h
+  have hm₂ := hm₁.trans_le hm
+  have hK₂ := hK₁.trans_le hK
   have h1 := tendsto_heatCapacity_div_pow (d := d)
     (mul_pos hħ (Real.sqrt_pos.2 (div_pos hK₂ hm₁)))
   have h2 := tendsto_heatCapacity_div_pow (d := d)

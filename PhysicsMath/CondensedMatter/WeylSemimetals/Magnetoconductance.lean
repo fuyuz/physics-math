@@ -19,8 +19,8 @@ chemical potentials differ, and the chiral magnetic effect gives a current along
 
 `J = σ E`, `σ = q⁴ B² v³ τ/(4π²ħμ²)`.
 
-The resistance decreases with `B²`: the **negative longitudinal magnetoresistance** of Weyl
-semimetals.
+The conductivity of this mechanism grows as `B²`: the **negative longitudinal magnetoresistance** of
+Weyl semimetals.
 
 ## Physical assumptions
 The inputs of `ChiralAnomaly.lean` and `ChiralMagneticEffect.lean`; scattering between the two
