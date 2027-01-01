@@ -158,7 +158,7 @@ theorem IsCycloidMotion.arc_eq (h : IsCycloidMotion r g φ) (hr : 0 < r) (hg : 0
     (fun t => (h.arc_hasDerivAt hr.ne' t).1) (fun t => (h.arc_hasDerivAt hr.ne' t).2) t
   rwa [cosMode_of_pos hμ, sinMode_of_pos hμ] at this
 
-/-- Released at rest, the bead returns after `4π√(r/g)`, the same time for every amplitude. -/
+/-- The arc length of every motion has the period `4π√(r/g)`, the same for every amplitude. -/
 theorem IsCycloidMotion.periodic_arc (h : IsCycloidMotion r g φ) (hr : 0 < r) (hg : 0 < g) :
     Function.Periodic (fun t => cycloidArc r (φ t)) (4 * π * √(r / g)) := fun t => by
   have hω : √(g / (4 * r)) * (4 * π * √(r / g)) = 2 * π := by
