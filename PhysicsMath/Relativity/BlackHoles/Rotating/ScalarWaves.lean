@@ -104,6 +104,96 @@ private theorem partialDeriv_phase_mul (H : ℝ → ℝ → ℂ) {z : Fin 4 → 
     simp only [e]
     exact ((hasDerivAt_exp_line _ _).mul_const _).congr_deriv (by ring)
 
+private theorem sqrt_abs_det_kerrMetric {y : Fin 4 → ℝ} (hy : y ∈ (kerrMetric M a).domain) :
+    √|((kerrMetric M a).toFun y).det| = kerrSigma a (y 1) (y 2) := by
+  have h : (kerrMetric M a).toFun y = kerrMatrix M a (y 1) (y 2) := rfl
+  rw [h, det_kerrMatrix hy.1.ne' (sub_pos.2 hy.2).ne', abs_neg, abs_of_nonneg (sq_nonneg _),
+    Real.sqrt_sq hy.1.le]
+
+/-- The radial functions of the flux `√|g| g^{ab} ∂_b Φ` of a separated field. -/
+private noncomputable def kerrFlux (M a m ω : ℝ) (R R' S S' : ℝ → ℂ) : Fin 4 → ℝ → ℝ → ℂ := ![
+  fun r u => R r * S u * (I * ω * a ^ 2 * (1 - u ^ 2 : ℝ) - I * m * a)
+    - (r ^ 2 + a ^ 2 : ℝ) * R' r * S u,
+  fun r u => R r * S u * (I * ω * (r ^ 2 + a ^ 2 : ℝ) - I * m * a)
+    - (kerrDelta M a r : ℂ) * R' r * S u,
+  fun r u => -((1 - u ^ 2 : ℝ) * R r * S' u),
+  fun r u => R r * S u * (I * ω * a - I * m / (1 - u ^ 2 : ℝ)) - a * R' r * S u]
+
+private theorem flux_kerrScalarMode {R R' S S' : ℝ → ℂ} {z : Fin 4 → ℝ}
+    (hz : z ∈ (kerrMetric M a).domain) (hR : HasDerivAt R (R' (z 1)) (z 1))
+    (hS : HasDerivAt S (S' (z 2)) (z 2)) (i : Fin 4) :
+    √|((kerrMetric M a).toFun z).det|
+        • ∑ b, (kerrMetric M a).inverse z i b • partialDeriv b (kerrScalarMode m ω R S) z
+      = phase m ω z * kerrFlux M a m ω R R' S S' i (z 1) (z 2) := by
+  have hd : ∀ b, partialDeriv b (kerrScalarMode m ω R S) z
+      = phase m ω z * ![-(I * ω) * (R (z 1) * S (z 2)), R' (z 1) * S (z 2),
+        R (z 1) * S' (z 2), I * m * (R (z 1) * S (z 2))] b := fun b => by
+    have hH : DifferentiableAt ℝ (fun p : ℝ × ℝ => R p.1 * S p.2) (z 1, z 2) :=
+      (hR.differentiableAt.comp (z 1, z 2) differentiableAt_fst).mul
+        (hS.differentiableAt.comp (z 1, z 2) differentiableAt_snd)
+    exact partialDeriv_phase_mul (fun r u => R r * S u) hH (hR.mul_const _) (hS.const_mul _) b
+  have hsC : (1 - (z 2 : ℂ) ^ 2) ≠ 0 := by exact_mod_cast (sub_pos.2 hz.2).ne'
+  have hSigC : (kerrSigma a (z 1) (z 2) : ℂ) ≠ 0 := by exact_mod_cast hz.1.ne'
+  rw [sqrt_abs_det_kerrMetric hz, kerrMetric_inverse hz]
+  simp only [hd, Fin.sum_univ_four, real_smul]
+  fin_cases i <;>
+    simp only [kerrFlux, kerrInverse, Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero,
+      Matrix.cons_val_one, Matrix.cons_val, Matrix.empty_val', Matrix.cons_val_fin_one,
+      Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Fin.isValue] <;>
+    push_cast <;> field_simp <;> ring
+
+private theorem differentiableAt_kerrFlux {R R' S S' : ℝ → ℂ} {r u : ℝ}
+    (hR : DifferentiableAt ℝ R r) (hR' : DifferentiableAt ℝ R' r) (hS : DifferentiableAt ℝ S u)
+    (hS' : DifferentiableAt ℝ S' u) (hu : 1 - u ^ 2 ≠ 0) (i : Fin 4) :
+    DifferentiableAt ℝ (fun p : ℝ × ℝ => kerrFlux M a m ω R R' S S' i p.1 p.2) (r, u) := by
+  have d1 : DifferentiableAt ℝ (fun p : ℝ × ℝ => R p.1) (r, u) :=
+    hR.comp (r, u) differentiableAt_fst
+  have d2 : DifferentiableAt ℝ (fun p : ℝ × ℝ => R' p.1) (r, u) :=
+    hR'.comp (r, u) differentiableAt_fst
+  have d3 : DifferentiableAt ℝ (fun p : ℝ × ℝ => S p.2) (r, u) :=
+    hS.comp (r, u) differentiableAt_snd
+  have d4 : DifferentiableAt ℝ (fun p : ℝ × ℝ => S' p.2) (r, u) :=
+    hS'.comp (r, u) differentiableAt_snd
+  have cast : ∀ {f : ℝ × ℝ → ℝ}, DifferentiableAt ℝ f (r, u)
+      → DifferentiableAt ℝ (fun p => (f p : ℂ)) (r, u) := fun hf =>
+    ofRealCLM.differentiableAt.comp (r, u) hf
+  have c1 := cast (f := fun p => 1 - p.2 ^ 2) (by fun_prop)
+  have c2 := cast (f := fun p => p.1 ^ 2 + a ^ 2) (by fun_prop)
+  have c3 := cast (f := fun p => kerrDelta M a p.1) (by unfold kerrDelta; fun_prop)
+  have hs0 : ((1 - u ^ 2 : ℝ) : ℂ) ≠ 0 := by exact_mod_cast hu
+  fin_cases i <;> simp only [kerrFlux, div_eq_mul_inv, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk,
+    Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
+  · exact ((d1.mul d3).mul ((c1.const_mul _).sub_const _)).sub ((c2.mul d2).mul d3)
+  · exact ((d1.mul d3).mul ((c2.const_mul _).sub_const _)).sub ((c3.mul d2).mul d3)
+  · exact ((c1.mul d1).mul d4).neg
+  · exact ((d1.mul d3).mul ((differentiableAt_const _).sub
+      ((differentiableAt_const _).mul (c1.fun_inv hs0)))).sub
+        (((differentiableAt_const _).mul d2).mul d3)
+
+private theorem deriv_kerrFlux_radial {R R' S S' : ℝ → ℂ} {R'' : ℂ} {r u : ℝ}
+    (hR : HasDerivAt R (R' r) r) (hR' : HasDerivAt R' R'' r) :
+    deriv (fun r => kerrFlux M a m ω R R' S S' 1 r u) r
+      = R' r * S u * (I * ω * (r ^ 2 + a ^ 2 : ℝ) - I * m * a) + R r * S u * (I * ω * (2 * r))
+        - ((2 * r - 2 * M) * R' r + kerrDelta M a r * R'') * S u := by
+  have hsq : HasDerivAt (fun r : ℝ => ((r ^ 2 + a ^ 2 : ℝ) : ℂ)) (2 * r) r := by
+    simpa using ((hasDerivAt_pow 2 r).add_const (a ^ 2)).ofReal_comp
+  have hΔ : HasDerivAt (fun r : ℝ => (kerrDelta M a r : ℂ)) (2 * r - 2 * M) r := by
+    have h : HasDerivAt (kerrDelta M a) (2 * r - 2 * M) r := by
+      unfold kerrDelta
+      simpa using (((hasDerivAt_pow 2 r).fun_sub
+        ((hasDerivAt_id' r).const_mul (2 * M))).add_const (a ^ 2))
+    simpa using h.ofReal_comp
+  exact (((hR.mul_const (S u)).mul ((hsq.const_mul (I * ω)).sub_const (I * m * a))).fun_sub
+    ((hΔ.mul hR').mul_const (S u))).deriv
+
+private theorem deriv_kerrFlux_polar {R R' S S' : ℝ → ℂ} {S'' : ℂ} {r u : ℝ}
+    (hS' : HasDerivAt S' S'' u) :
+    deriv (fun u => kerrFlux M a m ω R R' S S' 2 r u) u
+      = -(-(2 * u) * R r * S' u + (1 - u ^ 2 : ℝ) * R r * S'') := by
+  have hs : HasDerivAt (fun u : ℝ => ((1 - u ^ 2 : ℝ) : ℂ)) (-(2 * u)) u := by
+    simpa using ((hasDerivAt_pow 2 u).const_sub 1).ofReal_comp
+  exact (((hs.mul_const (R r)).mul hS').fun_neg).deriv
+
 /-- **The wave operator of a separated field**, `□Φ = e^{i(mφ - ωv)} (S · (radial operator)
 + R · (angular operator))/Σ`. -/
 theorem dAlembertian_kerrScalarMode {R R' S S' : ℝ → ℂ} {R'' S'' : ℂ} {y : Fin 4 → ℝ}
@@ -117,24 +207,10 @@ theorem dAlembertian_kerrScalarMode {R R' S S' : ℝ → ℂ} {R'' S'' : ℂ} {y
               + 2 * I * ω * y 1 * R (y 1))
           + R (y 1) * (-((1 - y 2 ^ 2 : ℝ) * S'' - 2 * y 2 * S' (y 2))
               + ((a * ω * (1 - y 2 ^ 2) - m) ^ 2 / (1 - y 2 ^ 2) : ℝ) * S (y 2))) := by
-  set H : Fin 4 → ℝ → ℝ → ℂ := ![
-    fun r u => R r * S u * (I * ω * a ^ 2 * (1 - u ^ 2 : ℝ) - I * m * a)
-      - (r ^ 2 + a ^ 2 : ℝ) * R' r * S u,
-    fun r u => R r * S u * (I * ω * (r ^ 2 + a ^ 2 : ℝ) - I * m * a)
-      - (kerrDelta M a r : ℂ) * R' r * S u,
-    fun r u => -((1 - u ^ 2 : ℝ) * R r * S' u),
-    fun r u => R r * S u * (I * ω * a - I * m / (1 - u ^ 2 : ℝ)) - a * R' r * S u] with hH
-  have hΦ : kerrScalarMode m ω R S = fun z => phase m ω z * (fun r u => R r * S u) (z 1) (z 2) :=
-    rfl
   have hR0 := hR.self_of_nhds
   have hS0 := hS.self_of_nhds
-  have diffR : ∀ {z : ℝ × ℝ} {f : ℝ → ℂ} {f' : ℂ}, HasDerivAt f f' z.1
-      → DifferentiableAt ℝ (fun p : ℝ × ℝ => f p.1) z := fun hf =>
-    hf.differentiableAt.comp _ differentiableAt_fst
-  have diffS : ∀ {z : ℝ × ℝ} {f : ℝ → ℂ} {f' : ℂ}, HasDerivAt f f' z.2
-      → DifferentiableAt ℝ (fun p : ℝ × ℝ => f p.2) z := fun hf =>
-    hf.differentiableAt.comp _ differentiableAt_snd
-  -- the flux `√|g| g^{ab} ∂_b Φ` near `y`
+  set H := kerrFlux M a m ω R R' S S' with hH
+  -- the flux near `y`
   have hflux : ∀ i : Fin 4, (fun z => √|((kerrMetric M a).toFun z).det|
         • ∑ b, (kerrMetric M a).inverse z i b • partialDeriv b (kerrScalarMode m ω R S) z)
       =ᶠ[𝓝 y] fun z => phase m ω z * H i (z 1) (z 2) := fun i => by
@@ -143,59 +219,11 @@ theorem dAlembertian_kerrScalarMode {R R' S S' : ℝ → ℂ} {R'' S'' : ℂ} {y
     have h2 : ∀ᶠ z : Fin 4 → ℝ in 𝓝 y, HasDerivAt S (S' (z 2)) (z 2) :=
       (continuous_apply 2).continuousAt.eventually hS
     filter_upwards [(kerrMetric M a).isOpen_domain.mem_nhds hy, h1, h2] with z hz hRz hSz
-    have hSig : 0 < kerrSigma a (z 1) (z 2) := hz.1
-    have hs0 : 0 < 1 - z 2 ^ 2 := sub_pos.2 hz.2
-    have hdet : √|((kerrMetric M a).toFun z).det| = kerrSigma a (z 1) (z 2) := by
-      change √|(kerrMatrix M a (z 1) (z 2)).det| = _
-      rw [det_kerrMatrix hSig.ne' hs0.ne', abs_neg, abs_of_nonneg (sq_nonneg _),
-        Real.sqrt_sq hSig.le]
-    have hd : ∀ b, partialDeriv b (kerrScalarMode m ω R S) z
-        = phase m ω z * ![-(I * ω) * (R (z 1) * S (z 2)), R' (z 1) * S (z 2),
-          R (z 1) * S' (z 2), I * m * (R (z 1) * S (z 2))] b := fun b => by
-      rw [hΦ]
-      exact partialDeriv_phase_mul (fun r u => R r * S u) ((diffR (z := (z 1, z 2)) hRz).mul
-        (diffS (z := (z 1, z 2)) hSz)) (hRz.mul_const _) (hSz.const_mul _) b
-    have hsC : (1 - (z 2 : ℂ) ^ 2) ≠ 0 := by exact_mod_cast hs0.ne'
-    have hSigC : (kerrSigma a (z 1) (z 2) : ℂ) ≠ 0 := by exact_mod_cast hSig.ne'
-    rw [hdet, kerrMetric_inverse hz]
-    simp only [hd, Fin.sum_univ_four, real_smul]
-    fin_cases i <;>
-      simp only [hH, kerrInverse, Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero,
-        Matrix.cons_val_one, Matrix.cons_val, Matrix.empty_val', Matrix.cons_val_fin_one,
-        Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Fin.isValue] <;>
-      push_cast <;> field_simp <;> ring
+    exact flux_kerrScalarMode hz hRz hSz i
   -- the divergence of the flux
-  have hR1 := hR'
-  have hdiff : ∀ i : Fin 4, DifferentiableAt ℝ (fun p : ℝ × ℝ => H i p.1 p.2) (y 1, y 2) := by
-    intro i
-    have d1 := diffR (z := (y 1, y 2)) hR0
-    have d2 := diffR (z := (y 1, y 2)) hR'
-    have d3 := diffS (z := (y 1, y 2)) hS0
-    have d4 := diffS (z := (y 1, y 2)) hS'
-    have c1 : DifferentiableAt ℝ (fun p : ℝ × ℝ => ((1 - p.2 ^ 2 : ℝ) : ℂ)) (y 1, y 2) := by
-      have h := ofRealCLM.differentiableAt.comp (y 1, y 2) (f := fun p : ℝ × ℝ => 1 - p.2 ^ 2)
-        (by fun_prop)
-      simp only [Function.comp_def, ofRealCLM_apply] at h
-      exact h
-    have c2 : DifferentiableAt ℝ (fun p : ℝ × ℝ => ((p.1 ^ 2 + a ^ 2 : ℝ) : ℂ)) (y 1, y 2) := by
-      have h := ofRealCLM.differentiableAt.comp (y 1, y 2) (f := fun p : ℝ × ℝ => p.1 ^ 2 + a ^ 2)
-        (by fun_prop)
-      simp only [Function.comp_def, ofRealCLM_apply] at h
-      exact h
-    have c3 : DifferentiableAt ℝ (fun p : ℝ × ℝ => (kerrDelta M a p.1 : ℂ)) (y 1, y 2) := by
-      have h := ofRealCLM.differentiableAt.comp (y 1, y 2) (f := fun p : ℝ × ℝ => kerrDelta M a p.1)
-        (by unfold kerrDelta; fun_prop)
-      simp only [Function.comp_def, ofRealCLM_apply] at h
-      exact h
-    have hs0 : ((1 - y 2 ^ 2 : ℝ) : ℂ) ≠ 0 := by exact_mod_cast (sub_pos.2 hy.2).ne'
-    fin_cases i <;> simp only [hH, div_eq_mul_inv, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk,
-      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
-    · exact ((d1.mul d3).mul ((c1.const_mul _).sub_const _)).sub ((c2.mul d2).mul d3)
-    · exact ((d1.mul d3).mul ((c2.const_mul _).sub_const _)).sub ((c3.mul d2).mul d3)
-    · exact ((c1.mul d1).mul d4).neg
-    · exact ((d1.mul d3).mul ((differentiableAt_const _).sub
-        ((differentiableAt_const _).mul (c1.fun_inv hs0)))).sub
-          (((differentiableAt_const _).mul d2).mul d3)
+  have hdiff : ∀ i : Fin 4, DifferentiableAt ℝ (fun p : ℝ × ℝ => H i p.1 p.2) (y 1, y 2) :=
+    differentiableAt_kerrFlux hR0.differentiableAt hR'.differentiableAt hS0.differentiableAt
+      hS'.differentiableAt (sub_pos.2 hy.2).ne'
   have hr1 : ∀ i : Fin 4, DifferentiableAt ℝ (fun r => H i r (y 2)) (y 1) := fun i =>
     (hdiff i).comp (y 1) (f := fun r => (r, y 2)) (by fun_prop)
   have hu1 : ∀ i : Fin 4, DifferentiableAt ℝ (fun u => H i (y 1) u) (y 2) := fun i =>
@@ -206,38 +234,13 @@ theorem dAlembertian_kerrScalarMode {R R' S S' : ℝ → ℂ} {R'' S'' : ℂ} {y
           deriv (fun u => H i (y 1) u) (y 2), I * m * H i (y 1) (y 2)] i := fun i => by
     rw [partialDeriv, (hflux i).fderiv_eq]
     exact partialDeriv_phase_mul (H i) (hdiff i) (hr1 i).hasDerivAt (hu1 i).hasDerivAt i
-  -- the two derivatives that are needed
-  have hsq : HasDerivAt (fun r : ℝ => ((r ^ 2 + a ^ 2 : ℝ) : ℂ)) (2 * y 1) (y 1) := by
-    simpa using ((hasDerivAt_pow 2 (y 1)).add_const (a ^ 2)).ofReal_comp
-  have hΔ : HasDerivAt (fun r : ℝ => (kerrDelta M a r : ℂ)) (2 * y 1 - 2 * M) (y 1) := by
-    have h : HasDerivAt (kerrDelta M a) (2 * y 1 - 2 * M) (y 1) := by
-      unfold kerrDelta
-      simpa using (((hasDerivAt_pow 2 (y 1)).fun_sub
-        ((hasDerivAt_id' (y 1)).const_mul (2 * M))).add_const (a ^ 2))
-    simpa using h.ofReal_comp
-  have hs : HasDerivAt (fun u : ℝ => ((1 - u ^ 2 : ℝ) : ℂ)) (-(2 * y 2)) (y 2) := by
-    simpa using ((hasDerivAt_pow 2 (y 2)).const_sub 1).ofReal_comp
-  have h1 := (((hR0.mul_const (S (y 2))).mul
-      ((hsq.const_mul (I * ω)).sub_const (I * m * a))).fun_sub
-    ((hΔ.mul hR').mul_const (S (y 2)))).deriv
-  have h2 := (((hs.mul_const (R (y 1))).mul hS').fun_neg).deriv
-  have e1 : deriv (fun r => H 1 r (y 2)) (y 1)
-      = R' (y 1) * S (y 2) * (I * ω * (y 1 ^ 2 + a ^ 2 : ℝ) - I * m * a)
-        + R (y 1) * S (y 2) * (I * ω * (2 * y 1))
-        - ((2 * y 1 - 2 * M) * R' (y 1) + kerrDelta M a (y 1) * R'') * S (y 2) := h1
-  have e2 : deriv (fun u => H 2 (y 1) u) (y 2)
-      = -(-(2 * y 2) * R (y 1) * S' (y 2) + (1 - y 2 ^ 2 : ℝ) * R (y 1) * S'') := h2
-  have hdet : √|((kerrMetric M a).toFun y).det| = kerrSigma a (y 1) (y 2) := by
-    change √|(kerrMatrix M a (y 1) (y 2)).det| = _
-    rw [det_kerrMatrix hy.1.ne' (sub_pos.2 hy.2).ne', abs_neg, abs_of_nonneg (sq_nonneg _),
-      Real.sqrt_sq hy.1.le]
   have hsC : (1 - (y 2 : ℂ) ^ 2) ≠ 0 := by exact_mod_cast (sub_pos.2 hy.2).ne'
   have hSigC : (kerrSigma a (y 1) (y 2) : ℂ) ≠ 0 := by exact_mod_cast hy.1.ne'
   unfold dAlembertian
-  rw [hdet, Fin.sum_univ_four, hdiv, hdiv, hdiv, hdiv, real_smul]
+  rw [sqrt_abs_det_kerrMetric hy, Fin.sum_univ_four, hdiv, hdiv, hdiv, hdiv, real_smul]
   simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
-  rw [e1, e2]
-  simp only [hH, Matrix.cons_val_zero, Matrix.cons_val, phase]
+  rw [hH, deriv_kerrFlux_radial hR0 hR', deriv_kerrFlux_polar hS']
+  simp only [kerrFlux, Matrix.cons_val_zero, Matrix.cons_val, phase]
   push_cast
   field_simp
   ring_nf
