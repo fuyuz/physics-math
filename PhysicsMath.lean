@@ -1412,6 +1412,7 @@ public import PhysicsMath.Mathematics.FlatPowers
 public import PhysicsMath.Mathematics.FlowDerivative
 public import PhysicsMath.Mathematics.FlowVariation
 public import PhysicsMath.Mathematics.FluxSolutionSmooth
+public import PhysicsMath.Mathematics.ForcedDecay
 public import PhysicsMath.Mathematics.ForcedLinearDecay
 public import PhysicsMath.Mathematics.FormCounting
 public import PhysicsMath.Mathematics.FourArctan
@@ -1527,6 +1528,7 @@ public import PhysicsMath.Mathematics.InverseSine
 public import PhysicsMath.Mathematics.InverseSqrtExpansion
 public import PhysicsMath.Mathematics.InverseSqrtIntegrals
 public import PhysicsMath.Mathematics.InverseSquareForm
+public import PhysicsMath.Mathematics.InverseSquareKernel
 public import PhysicsMath.Mathematics.InverseSquareSums
 public import PhysicsMath.Mathematics.InvolutionProjection
 public import PhysicsMath.Mathematics.IsometryRecurrence
@@ -1557,7 +1559,9 @@ public import PhysicsMath.Mathematics.Langevin
 public import PhysicsMath.Mathematics.LaplaceBarrier
 public import PhysicsMath.Mathematics.LaplaceMethod
 public import PhysicsMath.Mathematics.LaplacePrinciple
+public import PhysicsMath.Mathematics.LatticeCellSums
 public import PhysicsMath.Mathematics.LatticeFourierSmooth
+public import PhysicsMath.Mathematics.LatticeGaussianIntegral
 public import PhysicsMath.Mathematics.LatticeGreen
 public import PhysicsMath.Mathematics.LatticeHeatDisplacement
 public import PhysicsMath.Mathematics.LatticeRecurrence
@@ -1602,6 +1606,7 @@ public import PhysicsMath.Mathematics.LiouvilleGreen
 public import PhysicsMath.Mathematics.LipschitzRiemannSum
 public import PhysicsMath.Mathematics.LipschitzSubsequence
 public import PhysicsMath.Mathematics.LocalExtension
+public import PhysicsMath.Mathematics.LogAverage
 public import PhysicsMath.Mathematics.LogConvexGrowth
 public import PhysicsMath.Mathematics.LogConvexLaplace
 public import PhysicsMath.Mathematics.LogCosIntegral
@@ -3392,6 +3397,12 @@ public import PhysicsMath.StatisticalMechanics.Flocking.CuckerSmale
 public import PhysicsMath.StatisticalMechanics.Flocking.CuckerSmaleExistence
 public import PhysicsMath.StatisticalMechanics.Flocking.TwoBirds
 public import PhysicsMath.StatisticalMechanics.Flocking.VicsekMeanField
+public import PhysicsMath.StatisticalMechanics.FluctuatingHydrodynamics.Diffusivity
+public import PhysicsMath.StatisticalMechanics.FluctuatingHydrodynamics.FiniteTorus
+public import PhysicsMath.StatisticalMechanics.FluctuatingHydrodynamics.LongRangeCorrelations
+public import PhysicsMath.StatisticalMechanics.FluctuatingHydrodynamics.LongTimeTail
+public import PhysicsMath.StatisticalMechanics.FluctuatingHydrodynamics.ModeEquations
+public import PhysicsMath.StatisticalMechanics.FluctuatingHydrodynamics.TemperatureGradient
 public import PhysicsMath.StatisticalMechanics.FluctuationTheorems.Basic
 public import PhysicsMath.StatisticalMechanics.FluctuationTheorems.Crooks
 public import PhysicsMath.StatisticalMechanics.FluctuationTheorems.Examples.Cycle

@@ -1638,6 +1638,15 @@ The inequality proved in `DissipationCoherence.lean` was conjectured for all net
 | S. F. Edwards, D. R. Wilkinson, *The surface statistics of a granular aggregate*, [Proc. R. Soc. Lond. A 381, 17 (1982)](https://doi.org/10.1098/rspa.1982.0056) | The linear equation | bibliographic data only |
 | F. Family, T. Vicsek, *Scaling of the active zone in the Eden process on percolation networks and the ballistic deposition model*, [J. Phys. A 18, L75 (1985)](https://doi.org/10.1088/0305-4470/18/2/005) | The scaling form of the width | bibliographic data only |
 
+### Fluctuating hydrodynamics
+
+| Source | Used for | Read |
+|---|---|---|
+| B. J. Alder, T. E. Wainwright, *Velocity Autocorrelations for Hard Spheres*, [Phys. Rev. Lett. 18, 988 (1967)](https://doi.org/10.1103/PhysRevLett.18.988); *Decay of the Velocity Autocorrelation Function*, [Phys. Rev. A 1, 18 (1970)](https://doi.org/10.1103/PhysRevA.1.18) | The long-time tail: `StatisticalMechanics/FluctuatingHydrodynamics/` | bibliographic data only |
+| M. H. Ernst, E. H. Hauge, J. M. J. van Leeuwen, *Asymptotic Time Behavior of Correlation Functions*, [Phys. Rev. Lett. 25, 1254 (1970)](https://doi.org/10.1103/PhysRevLett.25.1254) | Its derivation from hydrodynamics | bibliographic data only |
+| T. R. Kirkpatrick, E. G. D. Cohen, J. R. Dorfman, *Light scattering by a fluid in a nonequilibrium steady state. I. Small gradients*, [Phys. Rev. A 26, 972 (1982)](https://doi.org/10.1103/PhysRevA.26.972); D. Ronis, I. Procaccia, I. Oppenheim, *Statistical mechanics of stationary states. III. Fluctuations in dense fluids with applications to light scattering*, [Phys. Rev. A 19, 1324 (1979)](https://doi.org/10.1103/PhysRevA.19.1324) | The fluctuations in a temperature gradient | bibliographic data only |
+| P. L. Garrido, J. L. Lebowitz, C. Maes, H. Spohn, *Long-range correlations for conservative dynamics*, [Phys. Rev. A 42, 1954 (1990)](https://doi.org/10.1103/PhysRevA.42.1954) | The power law of the correlations out of equilibrium | bibliographic data only |
+
 ### Stability of flows, turbulence and water waves
 
 | Source | Used for | Read |
