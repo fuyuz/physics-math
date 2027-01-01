@@ -12,6 +12,7 @@ assumption is used.
 
 ## Main results
 - `sum_succ_sq_mul_pow_le`, `abs_sin_nat_mul_le`
+- `sum_Ico_pow_mul_sin_sq_le`: the tail of `∑ qⁱ sin² (iθ)`
 -/
 
 @[expose] public section
@@ -49,5 +50,29 @@ theorem abs_sin_nat_mul_le (i : ℕ) (θ : ℝ) : |sin (i * θ)| ≤ i * |sin θ
       exact (mul_le_of_le_one_right (abs_nonneg _) (abs_cos_le_one _)).trans ih
     · rw [abs_mul]
       exact mul_le_of_le_one_left (abs_nonneg _) (abs_cos_le_one _)
+
+/-- **The tail of `∑ qⁱ sin² (iθ)`** beyond `i = m` is at most a multiple of `(m+1)² qᵐ` times its
+first term, for every length. -/
+theorem sum_Ico_pow_mul_sin_sq_le {q : ℝ} (hq0 : 0 ≤ q) (hq1 : q < 1) (θ : ℝ) (m n : ℕ) :
+    ∑ i ∈ Ico (m + 1) n, q ^ i * sin (i * θ) ^ 2
+      ≤ (1 + q) / (1 - q) ^ 3 * ((m + 1) ^ 2 * q ^ m) * (q * sin θ ^ 2) := by
+  have hterm : ∀ s : ℕ, q ^ (m + 1 + s) * sin ((m + 1 + s : ℕ) * θ) ^ 2
+      ≤ q * sin θ ^ 2 * ((m + 1) ^ 2 * q ^ m) * (((s : ℝ) + 1) ^ 2 * q ^ s) := by
+    intro s
+    have h1 : sin ((m + 1 + s : ℕ) * θ) ^ 2
+        ≤ (((m : ℝ) + 1) * ((s : ℝ) + 1)) ^ 2 * sin θ ^ 2 := by
+      rw [← sq_abs, ← sq_abs (sin θ), ← mul_pow]
+      refine pow_le_pow_left₀ (abs_nonneg _) ((abs_sin_nat_mul_le _ _).trans ?_) 2
+      gcongr
+      push_cast
+      nlinarith [mul_nonneg (Nat.cast_nonneg (α := ℝ) m) (Nat.cast_nonneg (α := ℝ) s)]
+    refine (mul_le_mul_of_nonneg_left h1 (pow_nonneg hq0 _)).trans_eq ?_
+    rw [pow_add, pow_add, pow_one]
+    ring
+  rw [sum_Ico_eq_sum_range]
+  refine (sum_le_sum fun s _ => hterm s).trans ?_
+  rw [← mul_sum]
+  refine (mul_le_mul_of_nonneg_left (sum_succ_sq_mul_pow_le hq0 hq1 _) (by positivity)).trans_eq ?_
+  ring
 
 end PhysicsMath.Mathematics

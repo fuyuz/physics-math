@@ -297,8 +297,7 @@ theorem skin_effect (hL : 0 < tL) (hlt : tL < tR) {E : ℂ} {ψ : Fin n → ℂ}
   set q := tL / tR with hq
   have hq0 : 0 < q := div_pos hL hR
   have hq1 : q < 1 := (div_lt_one hR).mpr hlt
-  set C := (1 + q) / (1 - q) ^ 3 with hC
-  have hC0 : 0 ≤ C := by
+  have hC0 : 0 ≤ (1 + q) / (1 - q) ^ 3 := by
     have : 0 < 1 - q := sub_pos.mpr hq1
     positivity
   rcases eq_or_ne ψ 0 with rfl | hψ0
@@ -307,60 +306,36 @@ theorem skin_effect (hL : 0 < tL) (hlt : tL < tR) {E : ℂ} {ψ : Fin n → ℂ}
   set θ : ℝ := (k + 1) * Real.pi / (n + 1) with hθ
   set w : ℕ → ℝ := fun i => q ^ i * Real.sin (i * θ) ^ 2 with hw
   have hw0 : ∀ i, 0 ≤ w i := fun i => by positivity
+  -- in terms of the distance `n - j` from the right end
   have hkey : ∑ j ∈ univ.filter (fun j : Fin n => (j : ℕ) + m < n), w (n - j)
-      ≤ C * ((m + 1) ^ 2 * q ^ m) * ∑ j : Fin n, w (n - j) := by
+      ≤ (1 + q) / (1 - q) ^ 3 * ((m + 1) ^ 2 * q ^ m) * ∑ j : Fin n, w (n - j) := by
     have hn : 0 < n := by omega
     have hden : q * Real.sin θ ^ 2 ≤ ∑ j : Fin n, w (n - j) := by
       refine le_trans (le_of_eq ?_) (single_le_sum (fun j _ => hw0 _)
         (mem_univ (⟨n - 1, by omega⟩ : Fin n)))
       simp [hw, show n - (n - 1) = 1 by omega]
     have hnum : ∑ j ∈ univ.filter (fun j : Fin n => (j : ℕ) + m < n), w (n - j)
-        = ∑ s ∈ range (n - m), w (m + 1 + s) := by
-      refine sum_bij' (fun j _ => n - j - (m + 1))
-        (fun s hs => (⟨n - (m + 1 + s), by omega⟩ : Fin n)) (fun j hj => ?_) (fun s hs => ?_)
-        (fun j hj => ?_) (fun s hs => ?_) fun j hj => ?_
-      · simp only [mem_filter, mem_univ, true_and] at hj
-        rw [mem_range]
+        = ∑ i ∈ Ico (m + 1) (n + 1), w i := by
+      refine sum_bij' (fun j _ => n - j)
+        (fun i hi => (⟨n - i, by rw [mem_Ico] at hi; omega⟩ : Fin n)) (fun j hj => ?_)
+        (fun i hi => ?_) (fun j _ => Fin.ext (Nat.sub_sub_self j.isLt.le))
+        (fun i hi => ?_) fun _ _ => rfl
+      · rw [mem_filter] at hj
+        rw [mem_Ico]
         omega
-      · rw [mem_range] at hs
-        simp only [mem_filter, mem_univ, true_and]
-        omega
-      · simp only [mem_filter, mem_univ, true_and] at hj
-        exact Fin.ext (by change n - (m + 1 + (n - j - (m + 1))) = j; omega)
-      · rw [mem_range] at hs
-        change n - (n - (m + 1 + s)) - (m + 1) = s
-        omega
-      · simp only [mem_filter, mem_univ, true_and] at hj
-        rw [show m + 1 + (n - j - (m + 1)) = n - j by omega]
-    have hterm : ∀ s, w (m + 1 + s)
-        ≤ q * Real.sin θ ^ 2 * ((m + 1) ^ 2 * q ^ m) * (((s : ℝ) + 1) ^ 2 * q ^ s) := by
-      intro s
-      have h1 : Real.sin ((m + 1 + s : ℕ) * θ) ^ 2
-          ≤ (((m : ℝ) + 1) * ((s : ℝ) + 1)) ^ 2 * Real.sin θ ^ 2 := by
-        rw [← sq_abs, ← sq_abs (Real.sin θ), ← mul_pow]
-        refine pow_le_pow_left₀ (abs_nonneg _) ((abs_sin_nat_mul_le _ _).trans ?_) 2
-        gcongr
-        push_cast
-        nlinarith [mul_nonneg (Nat.cast_nonneg (α := ℝ) m) (Nat.cast_nonneg (α := ℝ) s)]
-      refine (mul_le_mul_of_nonneg_left h1 (pow_nonneg hq0.le _)).trans_eq ?_
-      rw [pow_add, pow_add, pow_one]
-      ring
-    calc ∑ j ∈ univ.filter (fun j : Fin n => (j : ℕ) + m < n), w (n - j)
-        = ∑ s ∈ range (n - m), w (m + 1 + s) := hnum
-      _ ≤ ∑ s ∈ range (n - m),
-            q * Real.sin θ ^ 2 * ((m + 1) ^ 2 * q ^ m) * (((s : ℝ) + 1) ^ 2 * q ^ s) :=
-          sum_le_sum fun s _ => hterm s
-      _ ≤ q * Real.sin θ ^ 2 * ((m + 1) ^ 2 * q ^ m) * C := by
-          rw [← mul_sum]
-          exact mul_le_mul_of_nonneg_left (sum_succ_sq_mul_pow_le hq0.le hq1 _) (by positivity)
-      _ = C * ((m + 1) ^ 2 * q ^ m) * (q * Real.sin θ ^ 2) := by ring
-      _ ≤ C * ((m + 1) ^ 2 * q ^ m) * ∑ j : Fin n, w (n - j) :=
-          mul_le_mul_of_nonneg_left hden (by positivity)
+      · rw [mem_Ico] at hi
+        rw [mem_filter]
+        exact ⟨mem_univ _, by change n - i + m < n; omega⟩
+      · rw [mem_Ico] at hi
+        exact Nat.sub_sub_self (by omega)
+    rw [hnum]
+    exact (sum_Ico_pow_mul_sin_sq_le hq0.le hq1 θ m (n + 1)).trans
+      (mul_le_mul_of_nonneg_left hden (by positivity))
   have hnorm : ∀ j : Fin n, ‖(c • skinMode n tR tL k) j‖ ^ 2
       = (‖c‖ ^ 2 * (q ^ n)⁻¹) * w (n - j) := fun j => by
     rw [Pi.smul_apply, norm_smul, mul_pow, norm_sq_skinMode hR hL, mul_assoc]
   simp only [hnorm, ← mul_sum]
-  rw [mul_left_comm (C * _)]
+  rw [mul_left_comm ((1 + q) / (1 - q) ^ 3 * _)]
   exact mul_le_mul_of_nonneg_left hkey (by positivity)
 
 /-- The reflection of the chain exchanges the two hopping amplitudes: for `tR < tL` all
