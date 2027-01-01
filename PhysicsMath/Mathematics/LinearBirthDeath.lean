@@ -54,7 +54,8 @@ theorem isBirthDeathMotion_const {A C : ℝ} {q : ℕ → ℝ} (h : ∀ n, birth
 private def flux (A C : ℝ) (q : ℕ → ℝ) (n : ℕ) : ℝ :=
   A * (n + 1) * q n - C * (n + 1) * q (n + 1)
 
-private theorem birthDeathRHS_zero (A C : ℝ) (q : ℕ → ℝ) : birthDeathRHS A C q 0 = -flux A C q 0 := by
+private theorem birthDeathRHS_zero (A C : ℝ) (q : ℕ → ℝ) :
+    birthDeathRHS A C q 0 = -flux A C q 0 := by
   simp only [birthDeathRHS, flux, Nat.cast_zero]
   ring
 
@@ -161,7 +162,8 @@ private theorem summable_rhsBound {A C : ℝ} {M : ℕ → ℝ} (hM : Summable M
 
 private theorem abs_birthDeathRHS_le {A C : ℝ} (hA : 0 ≤ A) (hC : 0 ≤ C) {q M : ℕ → ℝ}
     (hq : ∀ n : ℕ, ((n : ℝ) + 1) ^ 2 * |q n| ≤ M n) (n : ℕ) :
-    |birthDeathRHS A C q n| ≤ rhsBound A C M n ∧ (n : ℝ) * |birthDeathRHS A C q n| ≤ rhsBound A C M n := by
+    |birthDeathRHS A C q n| ≤ rhsBound A C M n
+      ∧ (n : ℝ) * |birthDeathRHS A C q n| ≤ rhsBound A C M n := by
   have hM : ∀ n, 0 ≤ M n := fun n => (abs_nonneg _).trans (moments_le hq n).1
   -- a single term of a flux, with a weight below the square
   have term : ∀ (c w : ℝ) (k : ℕ), 0 ≤ c → 0 ≤ w → w ≤ ((k : ℝ) + 1) ^ 2 →

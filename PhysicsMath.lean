@@ -1412,6 +1412,7 @@ public import PhysicsMath.Mathematics.FlatPowers
 public import PhysicsMath.Mathematics.FlowDerivative
 public import PhysicsMath.Mathematics.FlowVariation
 public import PhysicsMath.Mathematics.FluxSolutionSmooth
+public import PhysicsMath.Mathematics.ForcedLinearDecay
 public import PhysicsMath.Mathematics.FormCounting
 public import PhysicsMath.Mathematics.FourArctan
 public import PhysicsMath.Mathematics.FourPointInequality
@@ -1585,6 +1586,7 @@ public import PhysicsMath.Mathematics.LightConeFarField
 public import PhysicsMath.Mathematics.LineGraphMatrix
 public import PhysicsMath.Mathematics.LineModes
 public import PhysicsMath.Mathematics.LineScattering
+public import PhysicsMath.Mathematics.LinearBirthDeath
 public import PhysicsMath.Mathematics.LinearComparison
 public import PhysicsMath.Mathematics.LinearDifferentialInequality
 public import PhysicsMath.Mathematics.LinearDiffusionCutoff
@@ -1835,6 +1837,7 @@ public import PhysicsMath.Mathematics.QuadraticMeasures
 public import PhysicsMath.Mathematics.QuadraticRoots
 public import PhysicsMath.Mathematics.QuarticRoot
 public import PhysicsMath.Mathematics.QuarticRootIntegral
+public import PhysicsMath.Mathematics.QuarticRouthHurwitz
 public import PhysicsMath.Mathematics.QuasiPeriodicEntire
 public import PhysicsMath.Mathematics.QuasimonotoneComparison
 public import PhysicsMath.Mathematics.QuaternionicStructure
@@ -2218,6 +2221,15 @@ public import PhysicsMath.Optics.NonlinearOptics.PhaseMatching
 public import PhysicsMath.Optics.NonlinearOptics.Schrodinger
 public import PhysicsMath.Optics.NonlinearOptics.SecondHarmonic
 public import PhysicsMath.Optics.NonlinearOptics.ThreeWaves
+public import PhysicsMath.Optics.Optomechanics.Bistability
+public import PhysicsMath.Optics.Optomechanics.DynamicalBackaction
+public import PhysicsMath.Optics.Optomechanics.Linearization
+public import PhysicsMath.Optics.Optomechanics.NormalModes
+public import PhysicsMath.Optics.Optomechanics.OpticalSpring
+public import PhysicsMath.Optics.Optomechanics.QuantumLimit
+public import PhysicsMath.Optics.Optomechanics.RadiationPressure
+public import PhysicsMath.Optics.Optomechanics.SidebandCooling
+public import PhysicsMath.Optics.Optomechanics.Stability
 public import PhysicsMath.Optics.Polarization.Pancharatnam
 public import PhysicsMath.Optics.Polarization.Partial
 public import PhysicsMath.Optics.Polarization.Stokes
