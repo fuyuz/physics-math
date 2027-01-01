@@ -21,9 +21,9 @@ The system is a Markov jump process on a single cycle with arbitrary positive ra
 ## Main results
 - `SingleCycle.mode_eq`: the equation for the modes of a ring
 - `SingleCycle.current_ne_zero`: without a current no mode oscillates
+- `SingleCycle.mode_turns`: an oscillating mode is a wave that runs with the current
 - `SingleCycle.exists_slopeCycle`: **an oscillating mode as a closed polygon**, described by the
-  slopes of `Mathematics/SlopeCycle.lean`; its phase turns by `2πW` with an integer `W ≥ 1`,
-  against the direction of the current, so that the wave runs with the current
+  slopes of `Mathematics/SlopeCycle.lean`; its phase turns by `2πW` with an integer `W ≥ 1`
 - `SingleCycle.two_pi_mul_winding_le`: `2πW λ_I ≤ λ_R |A|`
 - `SingleCycle.coherentPeriods_le_affinity`: **`4π² 𝒩 ≤ |A|`**
 
@@ -174,6 +174,33 @@ private theorem arg_div_stationary (i : ZMod N) :
   push_cast
   field_simp
 
+/-- An oscillating mode has no zero, and **its phase decreases in the direction of the current on
+every bond**: the wave `e^{λt} v` with `Im λ > 0` runs with the current. -/
+theorem mode_turns (h : IsRelaxationMode S.rates lam v) (him : 0 < lam.im) :
+    (∀ i, v i ≠ 0) ∧ ∀ i, S.current * (v (i + 1) / v i).im < 0 := by
+  have hratio : ∀ i, v (i + 1) / S.stationary (i + 1) / (v i / S.stationary i)
+      = (S.stationary i / S.stationary (i + 1) : ℝ) * (v (i + 1) / v i) := fun i => by
+    have h3 := ofReal_ne_zero.2 (S.stationary_pos i).ne'
+    have h4 := ofReal_ne_zero.2 (S.stationary_pos (i + 1)).ne'
+    push_cast
+    field_simp
+  have hpos : ∀ i, 0 < S.stationary i / S.stationary (i + 1) := fun i =>
+    div_pos (S.stationary_pos i) (S.stationary_pos _)
+  rcases lt_or_gt_of_ne (S.current_ne_zero h him.ne') with hJ | hJ
+  · have hw := S.isCyclicWave_of_neg h him hJ
+    refine ⟨fun i h0 => hw.ne_zero_apply i (by rw [h0, zero_div]), fun i => ?_⟩
+    have h1 := hw.bondRatio_im_pos i
+    rw [bondRatio, hratio, im_ofReal_mul] at h1
+    exact mul_neg_of_neg_of_pos hJ ((pos_iff_pos_of_mul_pos h1).1 (hpos i))
+  · have hw := S.isCyclicWave_of_pos h him hJ
+    refine ⟨fun i h0 => hw.ne_zero_apply (-i) (by rw [neg_neg, h0, zero_div]), fun i => ?_⟩
+    have h1 := hw.bondRatio_im_pos (-(i + 1))
+    have e2 : -(-(i + 1) + 1) = i := by ring
+    rw [bondRatio, e2, neg_neg, ← inv_div, hratio, inv_im, neg_div, neg_pos] at h1
+    have h2 := ((div_neg_iff.1 h1).resolve_left fun h3 => h3.2.not_ge (normSq_nonneg _)).1
+    rw [im_ofReal_mul] at h2
+    exact mul_neg_of_pos_of_neg hJ (neg_of_mul_neg_right h2 (hpos i).le)
+
 /-- **An oscillating mode is a closed polygon.** In the variables of `IsSlopeCycle`, with
 `ρ = λ_R / λ_I` and the total angle `2π |W|`, the affinity and the frequency are sums over the
 bonds. The winding number `W` is a nonzero integer, and the wave runs in the direction of the
@@ -281,6 +308,15 @@ theorem coherentPeriods_le_affinity (h : IsRelaxationMode S.rates lam v) (him : 
   · have := key h.conj (by rw [conj_im]; exact neg_pos.2 h1)
     rwa [coherentPeriods, conj_re, conj_im, abs_neg] at this
   · exact key h h1
+
+/-- Without a driving force no mode oscillates. -/
+theorem affinity_ne_zero (h : IsRelaxationMode S.rates lam v) (him : lam.im ≠ 0) :
+    S.affinity ≠ 0 := fun h0 => by
+  have h1 := S.coherentPeriods_le_affinity h him
+  have h3 : 0 < coherentPeriods lam :=
+    div_pos (abs_pos.2 him) (mul_pos Real.two_pi_pos (neg_pos.2 (S.re_neg h him)))
+  rw [h0, abs_zero] at h1
+  exact (mul_pos (mul_pos four_pos (pow_pos Real.pi_pos 2)) h3).not_ge h1
 
 end SingleCycle
 

@@ -204,7 +204,8 @@ theorem entropyRate_eq : S.entropyRate = S.current * S.affinity := by
     simp only [add_sub_cancel_right]
     ring
   rw [entropyRate, entropyProductionRate, hsum, sum_congr rfl fun i _ => hbond i, ← mul_sum,
-    sum_add_distrib, sum_sub_distrib, sum_cyclic_succ fun i => log (p i), sub_self, add_zero, affinity]
+    sum_add_distrib, sum_sub_distrib, sum_cyclic_succ fun i => log (p i), sub_self, add_zero,
+    affinity]
   ring
 
 /-- `A = ∑ log (π i a i / (π (i+1) b i))`: the forward and backward fluxes have the same

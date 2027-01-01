@@ -141,7 +141,8 @@ theorem bondRatio_im_pos (h : IsCyclicWave F G m J lam u) (i : ZMod N) :
 /-- The factors around the cycle multiply to `1`. -/
 theorem prod_bondRatio (h : IsCyclicWave F G m J lam u) : ∏ i, bondRatio u i = 1 := by
   simp only [bondRatio]
-  rw [prod_div_distrib, prod_cyclic_succ, div_self (prod_ne_zero_iff.2 fun i _ => h.ne_zero_apply i)]
+  rw [prod_div_distrib, prod_cyclic_succ,
+    div_self (prod_ne_zero_iff.2 fun i _ => h.ne_zero_apply i)]
 
 /-- **The wave decays**: `Re λ < 0`. -/
 theorem re_neg (h : IsCyclicWave F G m J lam u) : lam.re < 0 := by

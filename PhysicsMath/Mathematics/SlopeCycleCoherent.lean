@@ -197,7 +197,8 @@ theorem one_add_bondWeight_le (h : IsSlopeCycle ρ Θ p e w) (i : ZMod N) {t : �
   have hsum : ∑ i, T i = ρ * Θ := by
     rw [hT, sum_add_distrib, ← sum_div, h.sum_log, ← mul_sum, h.sum_angle, zero_div, zero_add]
   have h1 : log (1 + w (k + 1)) - log (1 + w j) ≤ ∑ i, T i - T k :=
-    cyclic_sub_le (x := fun i => log (1 + w i)) (fun i => bond_length_nonneg (h.p_pos i) (h.lt i).le)
+    cyclic_sub_le (x := fun i => log (1 + w i))
+      (fun i => bond_length_nonneg (h.p_pos i) (h.lt i).le)
       (fun i => by
         have := log_one_add_bondWeight_sub_le (ρ := ρ) (h.p_pos i) (h.lt i).le
           (h.lt_bondConstant i)
