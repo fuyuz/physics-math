@@ -14,8 +14,8 @@ with the chirality `-sign (det S) χ(q)`.
   Brillouin zone is **divisible by four**.
 * Inversion, `H(-k) = σ_z H(k) σ_z`, has `S = diag(-1, -1, 1)`: the partner has **the opposite**
   chirality.
-* With both symmetries `d₁` vanishes identically: there is no Weyl point at all, so a Weyl
-  semimetal breaks one of the two.
+* With both symmetries the coefficient of `σ_x` vanishes identically: there is no Weyl point at
+  all, so a Weyl semimetal breaks one of the two.
 
 ## Physical assumptions
 Non-interacting electrons in a given two-band Bloch Hamiltonian `d₀ + d·σ` with the stated

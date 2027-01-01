@@ -11,7 +11,8 @@ A Dirac point of graphene disappears when a small mass term opens a gap
 are as many as the components of the momentum. Let `d(s, k)` be a continuously differentiable
 family with a Weyl point at `q` for `s = 0`. Then for small `|s|` there is exactly one zero `q(s)`
 near `q`; it moves continuously with `s`, it is again a Weyl point, and it has the same
-chirality. A gap can only appear when two Weyl points of opposite chirality meet.
+chirality. So a small perturbation cannot open a gap at a single Weyl point. That Weyl points
+disappear only when two of opposite chirality meet is not proved here.
 
 ## Physical assumptions
 Non-interacting electrons in a two-band Bloch Hamiltonian `d₀ + d·σ`; the perturbation keeps the
