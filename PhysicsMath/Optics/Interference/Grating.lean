@@ -178,14 +178,12 @@ noncomputable def gratingIntensity (N : ℕ) (l x : ℝ) : ℝ :=
 path difference `ml`; the next zero is at `ml + l/N`, and the intensity is positive between.
 The maximum of the wavelength `l + Δ` falls on this zero exactly if `l/Δ = mN`: this is the
 resolving power. -/
-theorem rayleigh_criterion {N m : ℕ} (hN : 2 ≤ N) (hm : m ≠ 0) {l Δ : ℝ} (hl : 0 < l)
-    (hΔ : Δ ≠ 0) :
+theorem rayleigh_criterion {N m : ℕ} (hN : 2 ≤ N) {l Δ : ℝ} (hl : 0 < l) (hΔ : Δ ≠ 0) :
     (∀ x ∈ Set.Ico (m * l) (m * l + l / N), 0 < gratingIntensity N l x) ∧
       gratingIntensity N l (m * l + l / N) = 0 ∧
       ((m : ℝ) * (l + Δ) = m * l + l / N ↔ l / Δ = m * N) := by
   have hN0 : N ≠ 0 := by omega
   have hN' : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hN0
-  have hm' : (m : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hm
   refine ⟨fun x hx => ?_, ?_, ?_⟩
   · -- write `x = m l + t l/N` with `0 ≤ t < 1`
     set t := (x - m * l) * N / l with ht

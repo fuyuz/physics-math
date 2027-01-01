@@ -121,8 +121,9 @@ theorem iSup_iInf_fringeIntensity (τ : ℝ) :
 
 /-- **The visibility of the fringes** is the modulus of the characteristic function of the source,
 divided by its total intensity. -/
-theorem visibility_eq (hμ : μ ≠ 0) (τ : ℝ) :
-    visibility μ τ = ‖charFun μ τ‖ / μ.real univ := by
+theorem visibility_eq (τ : ℝ) : visibility μ τ = ‖charFun μ τ‖ / μ.real univ := by
+  rcases eq_or_ne μ 0 with rfl | hμ
+  · simp [visibility, fringeIntensity]
   have hm : μ.real univ ≠ 0 := by
     rw [Ne, measureReal_eq_zero_iff, Measure.measure_univ_eq_zero]
     exact hμ
@@ -134,8 +135,8 @@ theorem visibility_eq (hμ : μ ≠ 0) (τ : ℝ) :
       = 4 * μ.real univ by ring,
     mul_div_mul_left _ _ four_ne_zero]
 
-theorem visibility_le_one (hμ : μ ≠ 0) (τ : ℝ) : visibility μ τ ≤ 1 := by
-  rw [visibility_eq μ hμ]
+theorem visibility_le_one (τ : ℝ) : visibility μ τ ≤ 1 := by
+  rw [visibility_eq μ]
   exact div_le_one_of_le₀ (norm_charFun_le τ) measureReal_nonneg
 
 /-! ### Two stars and a star with a disc -/
@@ -145,10 +146,6 @@ theorem visibility_le_one (hμ : μ ≠ 0) (τ : ℝ) : visibility μ τ ≤ 1 :
 theorem visibility_doubleStar (θ₀ τ : ℝ) :
     visibility (Measure.dirac (θ₀ / 2) + Measure.dirac (-(θ₀ / 2))) τ
       = |Real.cos (τ * θ₀ / 2)| := by
-  have hne : Measure.dirac (θ₀ / 2) + Measure.dirac (-(θ₀ / 2)) ≠ (0 : Measure ℝ) := by
-    intro h
-    have := congrArg (fun ν : Measure ℝ => ν univ) h
-    simp at this
   have hc : charFun (Measure.dirac (θ₀ / 2) + Measure.dirac (-(θ₀ / 2))) τ
       = ((2 * Real.cos (τ * θ₀ / 2) : ℝ) : ℂ) := by
     rw [charFun_apply_real, integral_add_measure (integrable_phase _ _) (integrable_phase _ _),
@@ -159,7 +156,7 @@ theorem visibility_doubleStar (θ₀ τ : ℝ) :
   have hm : (Measure.dirac (θ₀ / 2) + Measure.dirac (-(θ₀ / 2)) : Measure ℝ).real univ = 2 := by
     rw [measureReal_def, _root_.add_apply, measure_univ, measure_univ]
     norm_num
-  rw [visibility_eq _ hne, hc, hm, norm_real, Real.norm_eq_abs, abs_mul, abs_two]
+  rw [visibility_eq, hc, hm, norm_real, Real.norm_eq_abs, abs_mul, abs_two]
   ring
 
 /-- The fringes of a double star first disappear at the distance `d = λ/(2θ₀)` of the openings. -/
@@ -189,14 +186,10 @@ theorem visibility_uniformSlit {α : ℝ} (hα : 0 < α) (τ : ℝ) :
   have hm : (volume.restrict (Icc (-(α / 2)) (α / 2)) : Measure ℝ).real univ = α := by
     rw [measureReal_restrict_apply_univ, Real.volume_real_Icc_of_le (by linarith)]
     ring
-  have hne : (volume.restrict (Icc (-(α / 2)) (α / 2)) : Measure ℝ) ≠ 0 := by
-    intro h
-    rw [h, measureReal_zero_apply] at hm
-    exact hα.ne hm
   have hc : charFun (volume.restrict (Icc (-(α / 2)) (α / 2))) τ
       = ((α * Real.sinc (τ * α / 2) : ℝ) : ℂ) := by
     rw [charFun_apply_real, integral_Icc_exp_mul_I hα.le]
-  rw [visibility_eq _ hne, hc, hm, norm_real, Real.norm_eq_abs, abs_mul, abs_of_pos hα,
+  rw [visibility_eq, hc, hm, norm_real, Real.norm_eq_abs, abs_mul, abs_of_pos hα,
     mul_div_cancel_left₀ _ hα.ne']
 
 /-- **The size of a star** (Michelson): for a uniform slit the fringes first disappear at the
@@ -251,7 +244,7 @@ theorem one_sub_le_visibility (hμ : μ ≠ 0) (x₀ τ : ℝ)
         = ((τ * (x - x₀) : ℝ) : ℂ) * I by push_cast; ring, exp_ofReal_mul_I_re]
     rw [e]
     exact (le_abs_self _).trans (re_exp_mul_le _ _)
-  rw [visibility_eq μ hμ, le_div_iff₀ hm]
+  rw [visibility_eq μ, le_div_iff₀ hm]
   refine le_trans ?_ h
   have hint : Integrable (fun x : ℝ => 1 - τ ^ 2 / 2 * (x - x₀) ^ 2) μ :=
     (integrable_const _).sub (h2.const_mul _)
