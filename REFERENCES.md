@@ -18,6 +18,7 @@ Two kinds of literature are recorded in this project.
 - H. B. Callen, *Thermodynamics and an Introduction to Thermostatistics*
 - R. M. Wald, *General Relativity*
 - M. Reed, B. Simon, *Methods of Modern Mathematical Physics*
+- E. M. Stein, G. Weiss, *Introduction to Fourier Analysis on Euclidean Spaces*
 - S. Friedli, Y. Velenik, *Statistical Mechanics of Lattice Systems*
 
 ## Measured numbers
