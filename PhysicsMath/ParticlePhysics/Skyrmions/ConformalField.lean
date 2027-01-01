@@ -74,9 +74,9 @@ theorem isPionField_conformalField (ha : a ≠ 0) : IsPionField (conformalField 
   refine ⟨(contDiff_conformalField ha).of_le (by exact_mod_cast le_top), fun x => ?_⟩
   have h := (radiusSq_add_sq_pos ha x).ne'
   have e : ∀ (c : ℝ) (v : Fin 3 → ℝ),
-      (Fin.cons c v : Fin 4 → ℝ) ⬝ᵥ Fin.cons c v = c ^ 2 + v ⬝ᵥ v := by
-    intro c v
-    simp [dotProduct, Fin.sum_univ_succ (n := 3), sq]
+      (Fin.cons c v : Fin 4 → ℝ) ⬝ᵥ Fin.cons c v = c ^ 2 + v ⬝ᵥ v := fun c v => by
+    rw [sq]
+    exact cons_dotProduct_cons c v c v
   rw [conformalField, e, smul_dotProduct, dotProduct_smul, ← radiusSq_eq_dotProduct]
   simp only [smul_eq_mul]
   field_simp
@@ -136,16 +136,11 @@ private theorem current_conformalField_of_ne (ha : a ≠ 0) (hx : x ≠ 0) :
       field_simp
     simp only [hf, hs, l]
     field_simp
-  have hu : ((radius x)⁻¹ • x) ⬝ᵥ ((radius x)⁻¹ • x) = 1 := by
-    rw [smul_dotProduct, dotProduct_smul, smul_eq_mul, smul_eq_mul, ← radiusSq_eq_dotProduct,
-      ← radius_sq]
-    field_simp
+  have hu := dotProduct_self_inv_radius_smul hx
   have hbb : (Real.cos (f (radius x)) * Real.sin (f (radius x)) / radius x) ^ 2
       + (Real.sin (f (radius x)) ^ 2 / radius x) ^ 2 = l ^ 2 := by
     rw [← hb]
-    have h := Real.cos_sq_add_sin_sq (f (radius x))
-    field_simp
-    linear_combination Real.sin (f (radius x)) ^ 2 * h
+    exact sq_add_sq_polar_coefficients (Real.cos_sq_add_sin_sq _) _
   rw [skyrmeCurrent_conformalField hx, skyrmeCurrent_hedgehogField hx hfd.differentiableAt,
     hfd.deriv, axialMatrix_mul_transpose hu, det_axialMatrix hu, hbb, neg_sq]
   refine ⟨?_, by ring⟩
@@ -188,6 +183,17 @@ private theorem densities_conformalField (ha : a ≠ 0) (x : Fin 3 → ℝ) :
       trace_smul, trace_smul, trace_one, Fintype.card_fin, smul_eq_mul, smul_eq_mul]
     push_cast
     ring
+
+/-- The density does not depend on the sign of `a`. -/
+private theorem skyrmeDensity_conformalField_abs (ha : a ≠ 0) :
+    skyrmeDensity (conformalField a) = skyrmeDensity (conformalField |a|) := by
+  funext x
+  have ha' : |a| ≠ 0 := abs_ne_zero.2 ha
+  rw [skyrmeDensity, skyrmeDensity, (densities_conformalField ha x).1,
+    (densities_conformalField ha x).2, (densities_conformalField ha' x).1,
+    (densities_conformalField ha' x).2]
+  rcases abs_cases a with ⟨h, -⟩ | ⟨h, -⟩ <;> rw [h]
+  ring
 
 private theorem integral_radial_power {n : ℕ} {I : ℝ} (c : ℝ)
     (h : IntegrableOn (fun r => r ^ 2 / (r ^ 2 + a ^ 2) ^ n) (Ioi 0)
@@ -235,9 +241,11 @@ theorem baryonNumber_conformalField (ha : 0 < a) : baryonNumber (conformalField 
   field_simp
   ring
 
-theorem integrable_skyrmeDensity_conformalField (ha : 0 < a) :
-    Integrable (skyrmeDensity (conformalField a)) :=
-  (energies_conformalField ha).1.1.add (energies_conformalField ha).2.1
+theorem integrable_skyrmeDensity_conformalField (ha : a ≠ 0) :
+    Integrable (skyrmeDensity (conformalField a)) := by
+  have h := energies_conformalField (abs_pos.2 ha)
+  rw [skyrmeDensity_conformalField_abs ha]
+  exact h.1.1.add h.2.1
 
 theorem integral_skyrmeDensity_conformalField (ha : 0 < a) :
     ∫ x, skyrmeDensity (conformalField a) x = 12 * π ^ 2 * a + 6 * π ^ 2 / a := by
@@ -254,16 +262,20 @@ theorem integral_skyrmeDensity_conformalField_best :
   rw [h2]
   ring
 
-/-- **The best size**: no size gives less than `√2 · 12π²`. -/
-theorem sqrt_two_mul_le_integral_skyrmeDensity_conformalField (ha : 0 < a) :
+/-- **The best size**: no size `a ≠ 0` gives less than `√2 · 12π²`. -/
+theorem sqrt_two_mul_le_integral_skyrmeDensity_conformalField (ha : a ≠ 0) :
     √2 * (12 * π ^ 2) ≤ ∫ x, skyrmeDensity (conformalField a) x := by
-  have h2 : (√2) ^ 2 = 2 := Real.sq_sqrt zero_le_two
-  have key : 12 * π ^ 2 * a + 6 * π ^ 2 / a - √2 * (12 * π ^ 2)
-      = 6 * π ^ 2 * (√2 * a - 1) ^ 2 / a := by
-    field_simp
-    linear_combination (-6 * a ^ 2) * h2
-  rw [integral_skyrmeDensity_conformalField ha, ← sub_nonneg, key]
-  positivity
+  have key : ∀ b : ℝ, 0 < b → √2 * (12 * π ^ 2) ≤ ∫ x, skyrmeDensity (conformalField b) x := by
+    intro b hb
+    have h2 : (√2) ^ 2 = 2 := Real.sq_sqrt zero_le_two
+    have key : 12 * π ^ 2 * b + 6 * π ^ 2 / b - √2 * (12 * π ^ 2)
+        = 6 * π ^ 2 * (√2 * b - 1) ^ 2 / b := by
+      field_simp
+      linear_combination (-6 * b ^ 2) * h2
+    rw [integral_skyrmeDensity_conformalField hb, ← sub_nonneg, key]
+    positivity
+  rw [skyrmeDensity_conformalField_abs ha]
+  exact key _ (abs_pos.2 ha)
 
 /-- **The least energy with `B = 1`** is between `12π²` and `√2 · 12π²`: no field with integrable
 density has less than `12π²`, and a smooth field has `√2 · 12π²`. -/
@@ -274,7 +286,7 @@ theorem skyrme_least_energy_between :
         ∧ ∫ x, skyrmeDensity φ x = √2 * (12 * π ^ 2) := by
   have h0 : (0 : ℝ) < (√2)⁻¹ := inv_pos.2 (Real.sqrt_pos.2 two_pos)
   refine ⟨fun φ hi hB => ?_, conformalField (√2)⁻¹, isPionField_conformalField h0.ne',
-    contDiff_conformalField h0.ne', integrable_skyrmeDensity_conformalField h0,
+    contDiff_conformalField h0.ne', integrable_skyrmeDensity_conformalField h0.ne',
     baryonNumber_conformalField h0, integral_skyrmeDensity_conformalField_best⟩
   have h := twelve_pi_sq_mul_abs_baryonNumber_le hi
   rwa [hB, abs_one, mul_one] at h
@@ -286,8 +298,7 @@ theorem skyrme_least_energy_between :
 noncomputable def sphereSkyrmeEnergy (L : ℝ) : ℝ :=
   2 * π ^ 2 * L ^ 3 * (matrixSqSum (L⁻¹ • 1) + matrixSqSum (cofactorMatrix (L⁻¹ • 1)))
 
-theorem sphereSkyrmeEnergy_eq (hL : L ≠ 0) :
-    sphereSkyrmeEnergy L = 6 * π ^ 2 * (L + L⁻¹) := by
+theorem sphereSkyrmeEnergy_eq (L : ℝ) : sphereSkyrmeEnergy L = 6 * π ^ 2 * (L + L⁻¹) := by
   have h : cofactorMatrix (L⁻¹ • 1) = (L⁻¹) ^ 2 • (1 : Matrix (Fin 3) (Fin 3) ℝ) := by
     rw [cofactorMatrix, adjugate_smul, adjugate_one, Fintype.card_fin, transpose_smul,
       transpose_one]
@@ -295,6 +306,8 @@ theorem sphereSkyrmeEnergy_eq (hL : L ≠ 0) :
     intro c
     simp [matrixSqSum, Matrix.one_apply]
   rw [sphereSkyrmeEnergy, h, hs, hs]
+  rcases eq_or_ne L 0 with rfl | hL
+  · simp
   field_simp
   ring
 
@@ -302,7 +315,7 @@ theorem sphereSkyrmeEnergy_eq (hL : L ≠ 0) :
 theorem twelve_pi_sq_le_sphereSkyrmeEnergy (hL : 0 < L) :
     12 * π ^ 2 ≤ sphereSkyrmeEnergy L ∧ (sphereSkyrmeEnergy L = 12 * π ^ 2 ↔ L = 1) := by
   have key : sphereSkyrmeEnergy L - 12 * π ^ 2 = 6 * π ^ 2 * (L - 1) ^ 2 / L := by
-    rw [sphereSkyrmeEnergy_eq hL.ne']
+    rw [sphereSkyrmeEnergy_eq]
     field_simp
     ring
   have hπ : (6 * π ^ 2 : ℝ) ≠ 0 := mul_ne_zero (by norm_num) (pow_ne_zero 2 Real.pi_ne_zero)

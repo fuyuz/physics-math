@@ -31,6 +31,8 @@ moments `μ` are free parameters.
 ## References
 - M. A. B. Bég, B. W. Lee, A. Pais, *SU(6) and electromagnetic interactions*, Phys. Rev. Lett.
   13, 514 (1964)
+- S. Navas et al. (Particle Data Group), *Review of particle physics*, Phys. Rev. D 110, 030001
+  (2024): the measured values of `μ_p/μ_n` and `G_A/G_V`
 -/
 
 @[expose] public section

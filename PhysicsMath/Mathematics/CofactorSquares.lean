@@ -2,6 +2,7 @@ module
 
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.LinearAlgebra.Matrix.Adjugate
+public import Mathlib.Topology.Instances.Matrix
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.Tactic.LinearCombination
@@ -19,6 +20,7 @@ only if `J = 0` or `J` is orthogonal. Pure mathematics; no physical assumption i
 
 ## Main results
 - `matrixSqSum_cofactorMatrix`: `‖cof J‖²` through the Gram matrix `J Jᵀ`
+- `matrixSqSum_smul`, `cofactorMatrix_smul`: both under a rescaling of `J`
 - `matrixSqSum_sub_smul_cofactorMatrix`, `six_mul_abs_det_le`
 - `eq_zero_or_orthogonal_of_eq_smul_cofactorMatrix`
 -/
@@ -39,6 +41,31 @@ def cofactorMatrix (J : Matrix (Fin 3) (Fin 3) ℝ) : Matrix (Fin 3) (Fin 3) ℝ
 
 theorem matrixSqSum_nonneg (J : Matrix (Fin 3) (Fin 3) ℝ) : 0 ≤ matrixSqSum J :=
   Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ => sq_nonneg _
+
+@[simp]
+theorem matrixSqSum_zero : matrixSqSum 0 = 0 := by simp [matrixSqSum]
+
+@[simp]
+theorem cofactorMatrix_zero : cofactorMatrix 0 = 0 := by
+  rw [cofactorMatrix, adjugate_zero, transpose_zero]
+
+theorem matrixSqSum_smul (c : ℝ) (J : Matrix (Fin 3) (Fin 3) ℝ) :
+    matrixSqSum (c • J) = c ^ 2 * matrixSqSum J := by
+  simp only [matrixSqSum, Matrix.smul_apply, smul_eq_mul, mul_pow, Finset.mul_sum]
+
+theorem cofactorMatrix_smul (c : ℝ) (J : Matrix (Fin 3) (Fin 3) ℝ) :
+    cofactorMatrix (c • J) = c ^ 2 • cofactorMatrix J := by
+  rw [cofactorMatrix, cofactorMatrix, adjugate_smul, Fintype.card_fin, transpose_smul]
+
+theorem _root_.Continuous.matrixSqSum {X : Type*} [TopologicalSpace X]
+    {J : X → Matrix (Fin 3) (Fin 3) ℝ} (hJ : Continuous J) :
+    Continuous fun x => PhysicsMath.Mathematics.matrixSqSum (J x) :=
+  continuous_finsetSum _ fun i _ => continuous_finsetSum _ fun j _ => (hJ.matrix_elem i j).pow 2
+
+theorem _root_.Continuous.cofactorMatrix {X : Type*} [TopologicalSpace X]
+    {J : X → Matrix (Fin 3) (Fin 3) ℝ} (hJ : Continuous J) :
+    Continuous fun x => PhysicsMath.Mathematics.cofactorMatrix (J x) :=
+  hJ.matrix_adjugate.matrix_transpose
 
 theorem matrixSqSum_eq_trace (J : Matrix (Fin 3) (Fin 3) ℝ) :
     matrixSqSum J = (J * Jᵀ).trace := by

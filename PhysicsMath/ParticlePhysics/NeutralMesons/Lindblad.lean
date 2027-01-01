@@ -6,13 +6,13 @@ public import PhysicsMath.QuantumMechanics.OpenSystems.LindbladForm
 /-!
 # Where the non-Hermitian matrix comes from
 
-Let the Hilbert space contain the states of the mesons and the states of the decay products, and let
-`P` be the projection onto the mesons. The whole system follows a Lindblad equation with a
-Hamiltonian that does not mix the two parts and with jump operators `L k` that lead from the mesons
-to the products. Then the block `σ = PρP` of the density operator obeys a closed equation,
-`iħ σ' = 𝓗 σ - σ 𝓗†` with `𝓗 = M - iΓ/2`, `M = ħK` and `Γ = ħ ∑ (L k)† L k`. Its solution is
-`σ(t) = U(t) σ(0) U(t)†` with `U(t) = exp (-i t 𝓗/ħ)`: a pure state of the mesons stays pure and
-follows the equation of `Basic.lean`.
+Let the Hilbert space, here of finite dimension, contain the states of the mesons and the states of
+the decay products, and let `P` be the projection onto the mesons. The whole system follows a
+Lindblad equation with a Hamiltonian that does not mix the two parts and with jump operators `L k`
+that lead from the mesons to the products. Then the block `σ = PρP` of the density operator obeys a
+closed equation, `iħ σ' = 𝓗 σ - σ 𝓗†` with `𝓗 = M - iΓ/2`, `M = ħK` and `Γ = ħ ∑ (L k)† L k`. Its
+solution is `σ(t) = U(t) σ(0) U(t)†` with `U(t) = exp (-i t 𝓗/ħ)`: a pure state of the mesons stays
+pure and follows the equation of `Basic.lean`.
 
 `lindbladian K L` is written in units with `ħ = 1`: `K` is the Hamiltonian divided by `ħ`, and the
 `L k` have the dimension of a root of a rate.

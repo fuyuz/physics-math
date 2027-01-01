@@ -7,10 +7,10 @@ public import PhysicsMath.ParticlePhysics.Axions.VacuumEnergy
 # The mechanism of Peccei and Quinn and the mass of the axion
 
 With a field `a` that enters as `θ + a/f_a`, the potential of `a` is the energy of the vacuum
-`E(θ + a/f_a)`. It is smallest exactly where the total angle vanishes modulo `2π`, whatever `θ`
-is: the angle of the strong interaction relaxes to zero. The second derivative there is the square
-of the mass of the particle of the field `a`, the **axion**: `m_a² f_a² = m_π² f² m_u m_d/(m_u +
-m_d)²`, and so `m_a f_a ≤ m_π f/2`.
+`E(θ + a/f_a)`. For positive quark masses it is smallest exactly where the total angle vanishes
+modulo `2π`, whatever `θ` is: the angle of the strong interaction relaxes to zero. The second
+derivative there is the square of the mass of the particle of the field `a`, the **axion**:
+`m_a² f_a² = m_π² f² m_u m_d/(m_u + m_d)²`, and so `m_a f_a ≤ m_π f/2`.
 
 The axion is a **hypothetical** particle; none has been observed.
 

@@ -202,32 +202,11 @@ private theorem exists_rephase_eq_of_norm_eq_one (hU : U ∈ unitaryGroup (Fin 3
   · linear_combination (-(Real.cos θ : ℂ)) * hlam
   · linear_combination (-(Real.sin θ : ℂ)) * hlam
 
-/-- **The standard form**: every unitary `3 × 3` matrix is the mixing matrix with three angles in
-`[0, π/2]` and one phase, up to the phases of the states. -/
-theorem exists_rephase_eq_kmMatrix (hU : U ∈ unitaryGroup (Fin 3) ℂ) :
-    ∃ (a b : Fin 3 → ℝ), ∃ θ₁₂ ∈ Set.Icc 0 (Real.pi / 2), ∃ θ₁₃ ∈ Set.Icc 0 (Real.pi / 2),
-      ∃ θ₂₃ ∈ Set.Icc 0 (Real.pi / 2), ∃ δ : ℝ, U = rephase a b (kmMatrix θ₁₂ θ₁₃ θ₂₃ δ) := by
-  suffices h : ∃ (a b : Fin 3 → ℝ), ∃ θ₁₂ ∈ Set.Icc 0 (Real.pi / 2),
-      ∃ θ₁₃ ∈ Set.Icc 0 (Real.pi / 2), ∃ θ₂₃ ∈ Set.Icc 0 (Real.pi / 2), ∃ δ : ℝ,
-        rephase a b U = kmMatrix θ₁₂ θ₁₃ θ₂₃ δ by
-    obtain ⟨a, b, θ₁₂, h₁₂, θ₁₃, h₁₃, θ₂₃, h₂₃, δ, h⟩ := h
-    exact ⟨-a, -b, θ₁₂, h₁₂, θ₁₃, h₁₃, θ₂₃, h₂₃, δ, by rw [← h, rephase_neg_rephase]⟩
-  have hpi : Real.pi / 2 ∈ Set.Icc 0 (Real.pi / 2) :=
-    Set.right_mem_Icc.2 (by positivity)
-  have h0 : (0 : ℝ) ∈ Set.Icc 0 (Real.pi / 2) := Set.left_mem_Icc.2 (by positivity)
-  have hrow := sum_norm_sq_row hU 0
-  have hcol := sum_norm_sq_col hU 2
-  by_cases h02 : ‖U 0 2‖ = 1
-  · obtain ⟨a, b, θ, hθ, h⟩ := exists_rephase_eq_of_norm_eq_one hU h02
-    exact ⟨a, b, θ, hθ, _, hpi, 0, h0, 0, h⟩
-  have hlt : ‖U 0 2‖ ^ 2 < 1 := by
-    refine pow_lt_one₀ (norm_nonneg _) (lt_of_le_of_ne ?_ h02) two_ne_zero
-    exact (pow_le_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1
-      (by linarith [sq_nonneg ‖U 0 0‖, sq_nonneg ‖U 0 1‖])
-  set c₁₃ := √(1 - ‖U 0 2‖ ^ 2) with hc₁₃
-  have hc : 0 < c₁₃ := Real.sqrt_pos.2 (by linarith)
-  have hcsq : c₁₃ ^ 2 = 1 - ‖U 0 2‖ ^ 2 := Real.sq_sqrt (by linarith)
-  -- Phases that make four entries real and the determinant one.
+/-- Phases that make the entries `00`, `01`, `12` and `22` real and not negative and the
+determinant one. -/
+private theorem exists_rephase_real_det_one (hU : U ∈ unitaryGroup (Fin 3) ℂ) :
+    ∃ a b : Fin 3 → ℝ, rephase a b U 0 0 = ‖U 0 0‖ ∧ rephase a b U 0 1 = ‖U 0 1‖
+      ∧ rephase a b U 1 2 = ‖U 1 2‖ ∧ rephase a b U 2 2 = ‖U 2 2‖ ∧ (rephase a b U).det = 1 := by
   have hdet : ‖U.det‖ = 1 := by
     have h := det_of_mem_unitary hU
     exact CStarRing.norm_of_mem_unitary h
@@ -235,7 +214,6 @@ theorem exists_rephase_eq_kmMatrix (hU : U ∈ unitaryGroup (Fin 3) ℂ) :
   set a : Fin 3 → ℝ := ![t, -arg (U 1 2), -arg (U 2 2)] with ha
   set b : Fin 3 → ℝ := ![t + arg (U 0 0), t + arg (U 0 1), 0] with hb
   set V := rephase a b U with hV
-  have hVmem : V ∈ unitaryGroup (Fin 3) ℂ := rephase_mem_unitaryGroup _ _ hU
   have v00 : V 0 0 = ‖U 0 0‖ := by
     refine exp_mul_exp_neg_eq (a 0) (b 0) _ _ _ (eq_norm_mul_exp _) ?_
     simp only [ha, hb, cons_val_zero]
@@ -264,6 +242,36 @@ theorem exists_rephase_eq_kmMatrix (hU : U ∈ unitaryGroup (Fin 3) ℂ) :
     simp only [ha, hb, ht, cons_val_zero, cons_val_one, cons_val]
     push_cast
     ring
+  exact ⟨a, b, v00, v01, v12, v22, hVdet⟩
+
+/-- **The standard form**: every unitary `3 × 3` matrix is the mixing matrix with three angles in
+`[0, π/2]` and one phase, up to the phases of the states. -/
+theorem exists_rephase_eq_kmMatrix (hU : U ∈ unitaryGroup (Fin 3) ℂ) :
+    ∃ (a b : Fin 3 → ℝ), ∃ θ₁₂ ∈ Set.Icc 0 (Real.pi / 2), ∃ θ₁₃ ∈ Set.Icc 0 (Real.pi / 2),
+      ∃ θ₂₃ ∈ Set.Icc 0 (Real.pi / 2), ∃ δ : ℝ, U = rephase a b (kmMatrix θ₁₂ θ₁₃ θ₂₃ δ) := by
+  suffices h : ∃ (a b : Fin 3 → ℝ), ∃ θ₁₂ ∈ Set.Icc 0 (Real.pi / 2),
+      ∃ θ₁₃ ∈ Set.Icc 0 (Real.pi / 2), ∃ θ₂₃ ∈ Set.Icc 0 (Real.pi / 2), ∃ δ : ℝ,
+        rephase a b U = kmMatrix θ₁₂ θ₁₃ θ₂₃ δ by
+    obtain ⟨a, b, θ₁₂, h₁₂, θ₁₃, h₁₃, θ₂₃, h₂₃, δ, h⟩ := h
+    exact ⟨-a, -b, θ₁₂, h₁₂, θ₁₃, h₁₃, θ₂₃, h₂₃, δ, by rw [← h, rephase_neg_rephase]⟩
+  have hpi : Real.pi / 2 ∈ Set.Icc 0 (Real.pi / 2) :=
+    Set.right_mem_Icc.2 (by positivity)
+  have h0 : (0 : ℝ) ∈ Set.Icc 0 (Real.pi / 2) := Set.left_mem_Icc.2 (by positivity)
+  have hrow := sum_norm_sq_row hU 0
+  have hcol := sum_norm_sq_col hU 2
+  by_cases h02 : ‖U 0 2‖ = 1
+  · obtain ⟨a, b, θ, hθ, h⟩ := exists_rephase_eq_of_norm_eq_one hU h02
+    exact ⟨a, b, θ, hθ, _, hpi, 0, h0, 0, h⟩
+  have hlt : ‖U 0 2‖ ^ 2 < 1 := by
+    refine pow_lt_one₀ (norm_nonneg _) (lt_of_le_of_ne ?_ h02) two_ne_zero
+    exact (pow_le_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1
+      (by linarith [sq_nonneg ‖U 0 0‖, sq_nonneg ‖U 0 1‖])
+  set c₁₃ := √(1 - ‖U 0 2‖ ^ 2) with hc₁₃
+  have hc : 0 < c₁₃ := Real.sqrt_pos.2 (by linarith)
+  have hcsq : c₁₃ ^ 2 = 1 - ‖U 0 2‖ ^ 2 := Real.sq_sqrt (by linarith)
+  obtain ⟨a, b, v00, v01, v12, v22, hVdet⟩ := exists_rephase_real_det_one hU
+  set V := rephase a b U with hV
+  have hVmem : V ∈ unitaryGroup (Fin 3) ℂ := rephase_mem_unitaryGroup _ _ hU
   have n02 : ‖V 0 2‖ = ‖U 0 2‖ := by
     simp only [hV, rephase, of_apply, norm_mul, ← mul_neg, ← ofReal_neg, norm_exp_I_mul_ofReal,
       one_mul, mul_one]

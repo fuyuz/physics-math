@@ -85,15 +85,6 @@ theorem energy_and_baryonNumber_pionProduct (h₁ : IsPionField φ₁) (h₂ : I
     rcases hJ x with ⟨h0, h⟩ | ⟨h0, h⟩
     · rw [h, h0, hF, zero_add]
     · rw [h, h0, hF, add_zero]
-  have hdet : ∀ ψ : (Fin 3 → ℝ) → Fin 4 → ℝ, IsPionField ψ → Integrable (skyrmeDensity ψ) →
-      Integrable fun x => (skyrmeCurrent ψ x).det := by
-    intro ψ hψ hi
-    refine (hi.div_const 6).mono'
-      (continuous_skyrmeCurrent hψ.contDiff).matrix_det.aestronglyMeasurable
-      (ae_of_all _ fun x => ?_)
-    have := six_mul_abs_det_le (skyrmeCurrent ψ x)
-    rw [Real.norm_eq_abs, skyrmeDensity, quadraticDensity, quarticDensity]
-    linarith
   have hP : IsPionField (pionProduct φ₁ φ₂) := by
     refine ⟨contDiff_iff_contDiffAt.2 fun x => ?_, fun x => ?_⟩
     · rcases hsep x with h | h
@@ -107,10 +98,10 @@ theorem energy_and_baryonNumber_pionProduct (h₁ : IsPionField φ₁) (h₂ : I
   refine ⟨hP, ?_, ?_⟩
   · rw [← integral_add i₁ i₂]
     refine integral_congr_ae (ae_of_all _ fun x => ?_)
-    exact hadd (fun J => matrixSqSum J + matrixSqSum (cofactorMatrix J))
-      (by simp [matrixSqSum, cofactorMatrix]) x
+    exact hadd (fun J => matrixSqSum J + matrixSqSum (cofactorMatrix J)) (by simp) x
   · rw [baryonNumber, baryonNumber, baryonNumber, ← mul_add,
-      ← integral_add (hdet _ h₁ i₁) (hdet _ h₂ i₂)]
+      ← integral_add (integrable_det_skyrmeCurrent h₁.contDiff i₁)
+        (integrable_det_skyrmeCurrent h₂.contDiff i₂)]
     congr 1
     refine integral_congr_ae (ae_of_all _ fun x => ?_)
     exact hadd Matrix.det (by simp) x

@@ -32,6 +32,8 @@ quoted), two loops and thresholds, and the decay of the proton.
   Phys. Rev. Lett. 33, 451 (1974)
 - S. Dimopoulos, S. Raby, F. Wilczek, *Supersymmetry and the scale of unification*,
   Phys. Rev. D 24, 1681 (1981)
+- S. Navas et al. (Particle Data Group), *Review of particle physics*, Phys. Rev. D 110, 030001
+  (2024): the values of the couplings at the mass of the Z boson, rounded
 -/
 
 @[expose] public section

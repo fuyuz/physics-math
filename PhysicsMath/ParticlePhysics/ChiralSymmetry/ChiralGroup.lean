@@ -24,7 +24,8 @@ None. Everything in this file is algebra.
 - `chiralGenerator β α`: the infinitesimal isospin rotation `β` and axial transformation `α`
 
 ## Main results
-- `det_sigmaMatrix`: `det Σ = |φ|²`
+- `det_sigmaMatrix`: `det Σ = |φ|²`, and `sigmaMatrix_mem_specialUnitaryGroup`: `Σ ∈ SU(2)` for
+  `|φ| = 1`
 - `sigmaMatrix_chiralAction`: the action preserves the form `σ 1 + i π·τ`
 - `chiralRotation_transpose_mul_self`, `det_chiralRotation`: it acts by rotations
 - `chiralAction_sigma_vacuum_iff`, `forall_chiralAction_sigma_iff`, `chiralAction_vacuum_iff`:
@@ -99,6 +100,15 @@ theorem det_sigmaMatrix (φ : Fin 4 → ℝ) : (sigmaMatrix φ).det = fieldSq φ
   ring_nf
   simp only [I_sq]
   ring
+
+/-- For `σ² + π² = 1` the matrix `Σ` is in `SU(2)`. -/
+theorem sigmaMatrix_mem_specialUnitaryGroup {a : Fin 4 → ℝ} (ha : a ⬝ᵥ a = 1) :
+    sigmaMatrix a ∈ specialUnitaryGroup (Fin 2) ℂ := by
+  have h : (sigmaMatrix a).det = 1 := by
+    have ha' : fieldSq a = 1 := by simpa only [fieldSq, dotProduct, ← sq] using ha
+    rw [det_sigmaMatrix, ha', ofReal_one]
+  refine mem_specialUnitaryGroup_iff.2 ⟨mem_unitaryGroup_iff'.2 ?_, h⟩
+  rw [star_eq_conjTranspose, ← adjugate_sigmaMatrix, adjugate_mul, h, one_smul]
 
 theorem sigmaMatrix_add (φ ψ : Fin 4 → ℝ) :
     sigmaMatrix (φ + ψ) = sigmaMatrix φ + sigmaMatrix ψ := by

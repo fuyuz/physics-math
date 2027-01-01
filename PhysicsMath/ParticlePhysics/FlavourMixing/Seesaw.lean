@@ -22,7 +22,7 @@ invertible `M` in general, is an input that describes the system.
 
 ## Main results
 - `seesawMatrix_eq`: the diagonalization with a rotation, eigenvalues `-μ` and `M + μ`
-- `seesawMatrix_takagi`: with the masses `μ`, `M + μ`, both positive
+- `seesawMatrix_takagi`: with the masses `μ`, `M + μ`, neither negative
 - `lightMass_mul`, `lightMass_bounds`: `μ (M + μ) = m²` and `m²/M - m⁴/M³ ≤ μ ≤ m²/M`
 - `tan_two_mul_seesawAngle`: `tan 2θ = 2m/M`
 - `fromBlocks_congr`, `exists_lightMasses`: several generations
@@ -137,7 +137,7 @@ theorem lightMass_bounds (m : ℝ) (hM : 0 < M) :
   conv_rhs => rw [e]
   exact sub_le_sub_left (div_le_div_of_nonneg_right (pow_le_pow_left₀ h0 hup 2) hM.le) _
 
-/-- **The masses are positive** after a change of the phase of the light state:
+/-- **Neither mass is negative** after a change of the phase of the light state:
 `(0 m; m M) = U diag(μ, M + μ) Uᵀ` with a unitary `U`. -/
 theorem seesawMatrix_takagi (m : ℝ) (hM : 0 < M) :
     ∃ U ∈ unitaryGroup (Fin 2) ℂ, seesawMatrix m M
@@ -183,7 +183,8 @@ theorem fromBlocks_congr (m : Matrix κ l ℂ) {M : Matrix l l ℂ} (hM : Mᵀ =
     Matrix.mul_neg, h₁, h₂, add_neg_cancel, neg_zero]
 
 /-- **The light masses**: `-m M⁻¹ mᵀ` is symmetric, so it has a factorization `U diag(d) Uᵀ` with
-a unitary `U` and masses `d ≥ 0`. -/
+a unitary `U` and masses `d ≥ 0`. This is of interest for an invertible `M`; for others `M⁻¹` is `0`
+by convention. -/
 theorem exists_lightMasses (m : Matrix κ l ℂ) {M : Matrix l l ℂ} (hM : Mᵀ = M) :
     ∃ (U : Matrix κ κ ℂ) (d : κ → ℝ), U ∈ unitaryGroup κ ℂ ∧ (∀ i, 0 ≤ d i) ∧
       -(m * M⁻¹ * mᵀ) = U * diagonal (fun i => (d i : ℂ)) * Uᵀ := by

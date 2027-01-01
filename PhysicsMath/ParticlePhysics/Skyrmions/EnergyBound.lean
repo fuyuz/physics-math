@@ -20,7 +20,8 @@ Those of `Energy.lean`.
 
 ## Main results
 - `twelve_pi_sq_mul_abs_baryonNumber_le`: the bound `12π² |B| ≤ E`
-- `IsPionField.exists_current_eq_cofactor_of_energy_eq`: equality forces `J = ± cof J`, so `J = 0`
+- `abs_det_skyrmeCurrent_le`, `integrable_det_skyrmeCurrent`
+- `exists_current_eq_cofactor_of_energy_eq`: equality forces `J = ± cof J`, so `J = 0`
   or `±J ∈ SO(3)` at every point
 - `skyrmeEnergy_comp_inv_smul`, `quadraticEnergy_eq_quarticEnergy_of_stationary`: `E₂ = E₄`
 - `IsPionField.eq_const_of_stationary_quadraticEnergy`: no solitons without the second term
@@ -50,14 +51,24 @@ variable {φ : (Fin 3 → ℝ) → Fin 4 → ℝ}
 
 /-! ### The bound of Faddeev and Skyrme -/
 
+/-- Pointwise `|det J| ≤ (‖J‖² + ‖cof J‖²)/6`. -/
+theorem abs_det_skyrmeCurrent_le (φ : (Fin 3 → ℝ) → Fin 4 → ℝ) (x : Fin 3 → ℝ) :
+    |(skyrmeCurrent φ x).det| ≤ skyrmeDensity φ x / 6 := by
+  have := six_mul_abs_det_le (skyrmeCurrent φ x)
+  rw [skyrmeDensity, quadraticDensity, quarticDensity]
+  linarith
+
+/-- For a `C¹` field with integrable energy density, `det J` is integrable. -/
+theorem integrable_det_skyrmeCurrent (hφ : ContDiff ℝ 1 φ)
+    (hi : Integrable (skyrmeDensity φ)) : Integrable fun x => (skyrmeCurrent φ x).det :=
+  (hi.div_const 6).mono' (continuous_skyrmeCurrent hφ).matrix_det.aestronglyMeasurable
+    (ae_of_all _ (abs_det_skyrmeCurrent_le φ))
+
 /-- **The bound of Faddeev and Skyrme**: `12π² |B| ≤ E` for a field with integrable density. -/
 theorem twelve_pi_sq_mul_abs_baryonNumber_le (h : Integrable (skyrmeDensity φ)) :
     12 * π ^ 2 * |baryonNumber φ| ≤ ∫ x, skyrmeDensity φ x := by
-  have hb : ‖∫ x, (skyrmeCurrent φ x).det‖ ≤ ∫ x, skyrmeDensity φ x / 6 := by
-    refine norm_integral_le_of_norm_le (h.div_const 6) (ae_of_all _ fun x => ?_)
-    have := six_mul_abs_det_le (skyrmeCurrent φ x)
-    rw [Real.norm_eq_abs, skyrmeDensity, quadraticDensity, quarticDensity]
-    linarith
+  have hb : ‖∫ x, (skyrmeCurrent φ x).det‖ ≤ ∫ x, skyrmeDensity φ x / 6 :=
+    norm_integral_le_of_norm_le (h.div_const 6) (ae_of_all _ (abs_det_skyrmeCurrent_le φ))
   rw [integral_div, Real.norm_eq_abs] at hb
   have hπ : (0 : ℝ) < π ^ 2 := pow_pos Real.pi_pos 2
   rw [baryonNumber, abs_mul, abs_neg, abs_of_pos (by positivity : (0 : ℝ) < 1 / (2 * π ^ 2))]
@@ -67,18 +78,14 @@ theorem twelve_pi_sq_mul_abs_baryonNumber_le (h : Integrable (skyrmeDensity φ))
 
 /-- **Equality** `E = 12π² |B|` forces `J = s cof J` with one sign `s = ±1` on all of space: at
 every point `J = 0` or `s J` is a rotation. -/
-theorem IsPionField.exists_current_eq_cofactor_of_energy_eq (h : IsPionField φ)
+theorem exists_current_eq_cofactor_of_energy_eq (h : ContDiff ℝ 1 φ)
     (hi : Integrable (skyrmeDensity φ))
     (he : ∫ x, skyrmeDensity φ x = 12 * π ^ 2 * |baryonNumber φ|) :
     ∃ s : ℝ, s ^ 2 = 1 ∧ ∀ x, skyrmeCurrent φ x = s • cofactorMatrix (skyrmeCurrent φ x)
       ∧ (skyrmeCurrent φ x = 0
         ∨ skyrmeCurrent φ x * (skyrmeCurrent φ x)ᵀ = 1 ∧ (skyrmeCurrent φ x).det = s) := by
-  have hJ := continuous_skyrmeCurrent h.contDiff
-  have hdet : Integrable fun x => (skyrmeCurrent φ x).det := by
-    refine (hi.div_const 6).mono' hJ.matrix_det.aestronglyMeasurable (ae_of_all _ fun x => ?_)
-    have := six_mul_abs_det_le (skyrmeCurrent φ x)
-    rw [Real.norm_eq_abs, skyrmeDensity, quadraticDensity, quarticDensity]
-    linarith
+  have hJ := continuous_skyrmeCurrent h
+  have hdet := integrable_det_skyrmeCurrent h hi
   obtain ⟨s, hs, hsd⟩ : ∃ s : ℝ, s ^ 2 = 1 ∧
       s * ∫ x, (skyrmeCurrent φ x).det = |∫ x, (skyrmeCurrent φ x).det| := by
     rcases abs_cases (∫ x, (skyrmeCurrent φ x).det) with ⟨h1, -⟩ | ⟨h1, -⟩
@@ -96,14 +103,8 @@ theorem IsPionField.exists_current_eq_cofactor_of_energy_eq (h : IsPionField φ)
       abs_neg, abs_of_pos (by positivity : (0 : ℝ) < 1 / (2 * π ^ 2)), mul_assoc 6 s, hsd]
     field_simp
     ring
-  have hc : Continuous fun x => skyrmeDensity φ x - 6 * s * (skyrmeCurrent φ x).det := by
-    refine Continuous.sub ?_ (continuous_const.mul hJ.matrix_det)
-    unfold skyrmeDensity quadraticDensity quarticDensity matrixSqSum cofactorMatrix
-    have hc' : Continuous fun y => (adjugate (skyrmeCurrent φ y))ᵀ :=
-      hJ.matrix_adjugate.matrix_transpose
-    exact (continuous_finsetSum _ fun i _ => continuous_finsetSum _ fun j _ =>
-      (hJ.matrix_elem i j).pow 2).add (continuous_finsetSum _ fun i _ =>
-        continuous_finsetSum _ fun j _ => (hc'.matrix_elem i j).pow 2)
+  have hc : Continuous fun x => skyrmeDensity φ x - 6 * s * (skyrmeCurrent φ x).det :=
+    (hJ.matrixSqSum.add hJ.cofactorMatrix.matrixSqSum).sub (continuous_const.mul hJ.matrix_det)
   have h0 := (hc.ae_eq_iff_eq volume continuous_zero).1 ((integral_eq_zero_iff_of_nonneg
     (fun x => (matrixSqSum_nonneg _).trans_eq (hsq x)) hint).1 hz)
   refine ⟨s, hs, fun x => ?_⟩
@@ -120,14 +121,9 @@ private theorem skyrmeCurrent_comp_smul (c : ℝ) (φ : (Fin 3 → ℝ) → Fin 
   simp only [skyrmeCurrent, frameCoefficients, of_apply, Matrix.smul_apply,
     partialDeriv_comp_smul c i φ, dotProduct_smul]
 
-private theorem matrixSqSum_smul (c : ℝ) (J : Matrix (Fin 3) (Fin 3) ℝ) :
-    matrixSqSum (c • J) = c ^ 2 * matrixSqSum J := by
-  simp only [matrixSqSum, Matrix.smul_apply, smul_eq_mul, mul_pow, Finset.mul_sum]
-
 private theorem integral_comp_inv_smul (f : (Fin 3 → ℝ) → ℝ) {l : ℝ} (hl : 0 < l) :
     ∫ x, f (l⁻¹ • x) = l ^ 3 * ∫ x, f x := by
-  rw [Measure.integral_comp_smul, finrank_fin_fun, inv_pow, inv_inv,
-    abs_of_pos (pow_pos hl 3), smul_eq_mul]
+  rw [Measure.integral_comp_inv_smul_of_nonneg volume f hl.le, finrank_fin_fun, smul_eq_mul]
 
 /-- `E₂(U(x/l)) = l E₂(U)`: the term of second order grows with the size. -/
 theorem quadraticEnergy_comp_inv_smul {l : ℝ} (hl : 0 < l) (φ : (Fin 3 → ℝ) → Fin 4 → ℝ) :
@@ -148,11 +144,7 @@ theorem quarticEnergy_comp_inv_smul {l : ℝ} (hl : 0 < l) (φ : (Fin 3 → ℝ)
   have h : ∀ x, quarticDensity (fun y => φ (l⁻¹ • y)) x
       = (l⁻¹) ^ 4 * quarticDensity φ (l⁻¹ • x) := by
     intro x
-    have hc : ∀ (c : ℝ) (J : Matrix (Fin 3) (Fin 3) ℝ),
-        cofactorMatrix (c • J) = c ^ 2 • cofactorMatrix J := by
-      intro c J
-      rw [cofactorMatrix, cofactorMatrix, adjugate_smul, Fintype.card_fin, transpose_smul]
-    rw [quarticDensity, skyrmeCurrent_comp_smul, hc, matrixSqSum_smul,
+    rw [quarticDensity, skyrmeCurrent_comp_smul, cofactorMatrix_smul, matrixSqSum_smul,
       quarticDensity, ← pow_mul]
   unfold quarticEnergy
   simp only [h]
@@ -206,22 +198,29 @@ theorem IsPionField.eq_const_of_stationary_quadraticEnergy (h : IsPionField φ)
       simp [potentialEnergy])
   exact ⟨c, hc⟩
 
-/-- **The best size**: for `E₂, E₄ > 0` the energy of `U(x/l)` is at least `2 √(E₂ E₄)`, with
-equality exactly for `l = √(E₄/E₂)`. -/
-theorem two_mul_sqrt_le_skyrmeEnergy_comp_inv_smul (h2 : 0 < quadraticEnergy φ)
-    (h4 : 0 < quarticEnergy φ) {l : ℝ} (hl : 0 < l) :
+/-- **The best size**: the energy of `U(x/l)` is at least `2 √(E₂ E₄)`, and for `E₂, E₄ > 0`
+equality holds exactly for `l = √(E₄/E₂)`. -/
+theorem two_mul_sqrt_le_skyrmeEnergy_comp_inv_smul {l : ℝ} (hl : 0 < l) :
     2 * √(quadraticEnergy φ * quarticEnergy φ) ≤ skyrmeEnergy (fun x => φ (l⁻¹ • x))
-      ∧ (skyrmeEnergy (fun x => φ (l⁻¹ • x)) = 2 * √(quadraticEnergy φ * quarticEnergy φ)
-        ↔ l = √(quarticEnergy φ / quadraticEnergy φ)) := by
+      ∧ (0 < quadraticEnergy φ → 0 < quarticEnergy φ →
+        (skyrmeEnergy (fun x => φ (l⁻¹ • x)) = 2 * √(quadraticEnergy φ * quarticEnergy φ)
+          ↔ l = √(quarticEnergy φ / quadraticEnergy φ))) := by
   rw [skyrmeEnergy_comp_inv_smul hl]
+  have h2 : 0 ≤ quadraticEnergy φ := integral_nonneg (quadraticDensity_nonneg φ)
+  have h4 : 0 ≤ quarticEnergy φ := integral_nonneg (quarticDensity_nonneg φ)
   set a := quadraticEnergy φ
   set b := quarticEnergy φ
-  have hab : √(a * b) ^ 2 = a * b := Real.sq_sqrt (mul_pos h2 h4).le
+  have hab : √(a * b) ^ 2 = a * b := Real.sq_sqrt (mul_nonneg h2 h4)
   have hs : 0 ≤ √(a * b) := Real.sqrt_nonneg _
+  refine ⟨?_, fun h2 h4 => ?_⟩
+  · refine (sq_le_sq₀ (by positivity) (by positivity)).1 ?_
+    have e : (l * a + b / l) ^ 2 - (2 * √(a * b)) ^ 2 = (l * a - b / l) ^ 2 := by
+      have hlb : l * (b / l) = b := mul_div_cancel₀ _ hl.ne'
+      linear_combination (-4 : ℝ) * hab + 4 * a * hlb
+    exact sub_nonneg.1 (e ▸ sq_nonneg _)
   have key : l * a + b / l - 2 * √(a * b) = (l * a - √(a * b)) ^ 2 / (l * a) := by
     field_simp
     linear_combination -hab
-  refine ⟨sub_nonneg.1 (key ▸ div_nonneg (sq_nonneg _) (mul_pos hl h2).le), ?_⟩
   rw [← sub_eq_zero, key, div_eq_zero_iff, or_iff_left (mul_pos hl h2).ne',
     pow_eq_zero_iff two_ne_zero, sub_eq_zero]
   have hr : √(b / a) * a = √(a * b) := by

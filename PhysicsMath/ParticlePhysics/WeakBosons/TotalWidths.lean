@@ -4,7 +4,7 @@ public import PhysicsMath.ParticlePhysics.FlavourMixing.Probability
 public import PhysicsMath.ParticlePhysics.WeakBosons.FermionDecays
 
 /-!
-# The widths of the W and Z bosons, and the number of light neutrinos
+# The widths of the W and Z bosons
 
 The Z boson decays into neutrinos, which are not seen, and into charged leptons. In the ratio of the
 widths of one neutrino and of one charged lepton,
@@ -12,7 +12,8 @@ widths of one neutrino and of one charged lepton,
 `Γ_ν/Γ_ℓ = 2/(1 + (1 - 4 sin²θ_W)²)`,
 
 Fermi's constant and the mass of the Z boson cancel. The number of light neutrinos is the measured
-invisible width divided by `Γ_ν`. For three families without the top quark, massless fermions and
+invisible width divided by `Γ_ν`; the comparison with the measurement is in
+`Examples/MeasuredNumbers.lean`. For three families without the top quark, massless fermions and
 three colours, the total width of the W boson is `9 Γ(W → ℓν)` if the mixing matrix is unitary.
 
 ## Physical assumptions

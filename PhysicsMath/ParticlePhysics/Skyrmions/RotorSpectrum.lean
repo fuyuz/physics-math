@@ -35,7 +35,9 @@ number of colours).
 - `delta_sub_nucleon`, `rotor_mass_eq`, `existsUnique_rotor_parameters`, `rotorLevel_five_halves`
 
 ## Not covered
-The other eigenfunctions of each level and the completeness of the spectrum.
+The other eigenfunctions of each level and the completeness of the spectrum. That the derivatives
+along the two frames of `S³` are the operators of spin and of isospin is how they are read here; what
+is proved is that their sums of squares are equal.
 
 ## References
 - D. Finkelstein, J. Rubinstein, *Connection between spin, statistics, and kinks*,
@@ -99,11 +101,12 @@ theorem rotor_mass_eq (M Λ : ℝ) :
   rw [rotorLevel, rotorLevel]
   ring
 
-/-- **The two masses fix the two parameters**: for `M_N < M_Δ` there is exactly one pair `(M, Λ)`
-with these as the levels `j = ½` and `j = 3/2`. -/
-theorem existsUnique_rotor_parameters {mN mΔ : ℝ} (h : mN < mΔ) :
+/-- **The two masses fix the two parameters**: for `M_N ≠ M_Δ` there is exactly one pair `(M, Λ)`
+with these as the levels `j = ½` and `j = 3/2`. The moment of inertia `Λ = 3/(2 (M_Δ - M_N))` is
+positive if `M_N < M_Δ`. -/
+theorem existsUnique_rotor_parameters {mN mΔ : ℝ} (h : mN ≠ mΔ) :
     ∃! p : ℝ × ℝ, rotorLevel p.1 p.2 (1 / 2) = mN ∧ rotorLevel p.1 p.2 (3 / 2) = mΔ := by
-  have hd : mΔ - mN ≠ 0 := (sub_pos.2 h).ne'
+  have hd : mΔ - mN ≠ 0 := sub_ne_zero.2 h.symm
   refine ⟨((5 * mN - mΔ) / 4, 3 / (2 * (mΔ - mN))), ⟨?_, ?_⟩, ?_⟩
   · simp only [rotorLevel]
     field_simp

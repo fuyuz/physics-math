@@ -167,18 +167,20 @@ private theorem trace_add_smul_mul_slash_of_orthogonal {v : FourVector}
 
 end traces
 
-/-- **The form factors are determined**: if `q ≠ 0` and two pairs of numbers give the same
-`a ū' γ^μ u + b ū' (i σ^μν q_ν/2m) u` for all solutions `u`, `u'` of the Dirac equation and all
-`μ`, then the pairs are equal. -/
-theorem formFactors_unique (h : IsGammaFamily γ) (hcard : Fintype.card n = 4) (hm : m ≠ 0)
-    {p p' : Momentum} (hpp : p ≠ p') {a b a' b' : ℂ}
+/-- If two pairs of form factors give the same matrix elements, the difference of the vertices,
+contracted with any `v`, vanishes between the projectors of the two spinors. -/
+private theorem projector_mul_sub_mul_projector_eq_zero (h : IsGammaFamily γ) (hm : m ≠ 0)
+    {p p' : Momentum} {a b a' b' : ℂ}
     (heq : ∀ u u' : n → ℂ, slash γ (fourMomentum m p) *ᵥ u = (m : ℂ) • u →
       slash γ (fourMomentum m p') *ᵥ u' = (m : ℂ) • u' → ∀ μ,
       a * diracBar γ u' (γ μ) u + b * diracBar γ u' ((2 * (m : ℂ))⁻¹
           • pauliMatrixOf γ (fourMomentum m p' - fourMomentum m p) μ) u
         = a' * diracBar γ u' (γ μ) u + b' * diracBar γ u' ((2 * (m : ℂ))⁻¹
-          • pauliMatrixOf γ (fourMomentum m p' - fourMomentum m p) μ) u) :
-    a = a' ∧ b = b' := by
+          • pauliMatrixOf γ (fourMomentum m p' - fourMomentum m p) μ) u) (v : FourVector) :
+    (slash γ (fourMomentum m p') + (m : ℂ) • 1)
+      * ((a - a' + (b - b')) • slash γ v - ((b - b') * (2 * (m : ℂ))⁻¹
+        * (minkowski v (fourMomentum m p + fourMomentum m p') : ℂ)) • 1)
+      * (slash γ (fourMomentum m p) + (m : ℂ) • 1) = 0 := by
   set P : FourVector := fourMomentum m p with hP
   set P' : FourVector := fourMomentum m p' with hP'
   have hs : minkowski P P = m ^ 2 := minkowski_fourMomentum_self m p
@@ -204,29 +206,51 @@ theorem formFactors_unique (h : IsGammaFamily γ) (hcard : Fintype.card n = 4) (
     have h2m : (2 * (m : ℂ))⁻¹ * (2 * m) = 1 := inv_mul_cancel₀ (mul_ne_zero two_ne_zero hm')
     linear_combination e1 + (b - b') * (2 * (m : ℂ))⁻¹ * g - (b - b') * V * h2m
   -- contraction of the index with a four-vector
+  have hsum : (d + e) • slash γ v - (e * (2 * (m : ℂ))⁻¹ * (minkowski v (P + P') : ℂ))
+        • (1 : Matrix n n ℂ)
+      = ∑ μ, ((metricSign μ * v μ : ℝ) : ℂ) • ((d + e) • γ μ
+        - (e * (2 * (m : ℂ))⁻¹ * ((P μ + P' μ : ℝ) : ℂ)) • 1) := by
+    simp only [smul_sub, Finset.sum_sub_distrib]
+    rw [slash, minkowski_eq_sum]
+    congr 1
+    · rw [Finset.smul_sum]
+      exact Finset.sum_congr rfl fun μ _ => smul_comm _ _ _
+    · rw [ofReal_sum, Finset.mul_sum, Finset.sum_smul]
+      refine Finset.sum_congr rfl fun μ _ => ?_
+      rw [smul_smul]
+      congr 1
+      rw [Pi.add_apply]
+      push_cast
+      ring
+  rw [hsum, Matrix.mul_sum, Matrix.sum_mul]
+  refine Finset.sum_eq_zero fun μ _ => ?_
+  rw [Matrix.mul_smul, Matrix.smul_mul, op, smul_zero]
+
+/-- **The form factors are determined**: if `q ≠ 0` and two pairs of numbers give the same
+`a ū' γ^μ u + b ū' (i σ^μν q_ν/2m) u` for all solutions `u`, `u'` of the Dirac equation and all
+`μ`, then the pairs are equal. -/
+theorem formFactors_unique (h : IsGammaFamily γ) (hcard : Fintype.card n = 4) (hm : m ≠ 0)
+    {p p' : Momentum} (hpp : p ≠ p') {a b a' b' : ℂ}
+    (heq : ∀ u u' : n → ℂ, slash γ (fourMomentum m p) *ᵥ u = (m : ℂ) • u →
+      slash γ (fourMomentum m p') *ᵥ u' = (m : ℂ) • u' → ∀ μ,
+      a * diracBar γ u' (γ μ) u + b * diracBar γ u' ((2 * (m : ℂ))⁻¹
+          • pauliMatrixOf γ (fourMomentum m p' - fourMomentum m p) μ) u
+        = a' * diracBar γ u' (γ μ) u + b' * diracBar γ u' ((2 * (m : ℂ))⁻¹
+          • pauliMatrixOf γ (fourMomentum m p' - fourMomentum m p) μ) u) :
+    a = a' ∧ b = b' := by
+  set P : FourVector := fourMomentum m p with hP
+  set P' : FourVector := fourMomentum m p' with hP'
+  have hs : minkowski P P = m ^ 2 := minkowski_fourMomentum_self m p
+  have hs' : minkowski P' P' = m ^ 2 := minkowski_fourMomentum_self m p'
+  have hc := h.toIsClifford
+  have hm' : (m : ℂ) ≠ 0 := ofReal_ne_zero.2 hm
+  set d : ℂ := a - a' with hd
+  set e : ℂ := b - b' with he
+  set A : Matrix n n ℂ := slash γ P' + (m : ℂ) • 1 with hA
+  set B : Matrix n n ℂ := slash γ P + (m : ℂ) • 1 with hB
   have contr : ∀ v : FourVector,
       A * ((d + e) • slash γ v - (e * (2 * (m : ℂ))⁻¹ * (minkowski v (P + P') : ℂ)) • 1) * B
-        = 0 := by
-    intro v
-    have hsum : (d + e) • slash γ v - (e * (2 * (m : ℂ))⁻¹ * (minkowski v (P + P') : ℂ))
-          • (1 : Matrix n n ℂ)
-        = ∑ μ, ((metricSign μ * v μ : ℝ) : ℂ) • ((d + e) • γ μ
-          - (e * (2 * (m : ℂ))⁻¹ * ((P μ + P' μ : ℝ) : ℂ)) • 1) := by
-      simp only [smul_sub, Finset.sum_sub_distrib]
-      rw [slash, minkowski_eq_sum]
-      congr 1
-      · rw [Finset.smul_sum]
-        exact Finset.sum_congr rfl fun μ _ => smul_comm _ _ _
-      · rw [ofReal_sum, Finset.mul_sum, Finset.sum_smul]
-        refine Finset.sum_congr rfl fun μ _ => ?_
-        rw [smul_smul]
-        congr 1
-        rw [Pi.add_apply]
-        push_cast
-        ring
-    rw [hsum, Matrix.mul_sum, Matrix.sum_mul]
-    refine Finset.sum_eq_zero fun μ _ => ?_
-    rw [Matrix.mul_smul, Matrix.smul_mul, op, smul_zero]
+        = 0 := projector_mul_sub_mul_projector_eq_zero h hm heq
   set s : ℝ := minkowski P P' with hsdef
   have hs1 : m ^ 2 < s := sq_mass_lt_minkowski_fourMomentum hm hpp
   have hsc : minkowski P' P = s := minkowski_comm _ _

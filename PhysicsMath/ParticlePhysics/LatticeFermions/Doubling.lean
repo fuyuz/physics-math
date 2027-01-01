@@ -15,7 +15,7 @@ momentum `p`, `D(p) = (i/a) ∑_μ γ_μ sin (a p_μ)`, with Euclidean gamma mat
 momenta of the zone with `a p_μ ∈ {0, π}`. Around the corner with `cos (a p_μ) = s_μ = ±1`,
 `D(p + q)` is the operator of the matrices `s_μ γ_μ`, which tends to `i ∑ s_μ γ_μ q_μ` with an
 error of order `a² |q|³`. In four dimensions these matrices have `γ₅' = (∏ s_μ) γ₅`: there are
-**eight species of each chirality**, the lattice form of the theorem of Nielsen and Ninomiya.
+**eight species of each chirality**, an instance of the theorem of Nielsen and Ninomiya.
 
 ## Physical assumptions
 Free fermions on a hypercubic lattice with the symmetric difference in place of the derivative;

@@ -120,18 +120,8 @@ namespace IsPionField
 
 /-- The derivatives are tangent to the sphere: `φ · ∂ᵢφ = 0`. -/
 theorem dotProduct_partialDeriv (h : IsPionField φ) (x : Fin 3 → ℝ) (i : Fin 3) :
-    φ x ⬝ᵥ partialDeriv i φ x = 0 := by
-  have hd := hasDerivAt_line_partialDeriv_zero (h.contDiff.differentiable one_ne_zero x) i
-  have h1 := HasDerivAt.fun_sum (u := Finset.univ) fun k _ => (hasDerivAt_pi.1 hd k).pow 2
-  have e : (fun s : ℝ => ∑ k, (φ (x + s • Pi.single i 1) ^ 2 : Fin 4 → ℝ) k) = fun _ => 1 := by
-    funext s
-    simpa [dotProduct, sq] using h.unit (x + s • Pi.single i 1)
-  simp only [Pi.pow_apply] at e h1
-  rw [e] at h1
-  have h2 := h1.unique (hasDerivAt_const 0 1)
-  simp only [zero_smul, add_zero, Nat.cast_ofNat, Nat.add_one_sub_one, pow_one,
-    mul_assoc, ← Finset.mul_sum, mul_eq_zero, OfNat.ofNat_ne_zero, false_or] at h2
-  exact h2
+    φ x ⬝ᵥ partialDeriv i φ x = 0 :=
+  dotProduct_partialDeriv_eq_zero_of_const (h.contDiff.differentiable one_ne_zero x) h.unit i
 
 /-- `J Jᵀ` is the Gram matrix `∂ᵢφ · ∂ⱼφ`. -/
 theorem current_mul_transpose (h : IsPionField φ) (x : Fin 3 → ℝ) :
@@ -148,7 +138,7 @@ theorem det_current (h : IsPionField φ) (x : Fin 3 → ℝ) :
 theorem quadraticDensity_eq (h : IsPionField φ) (x : Fin 3 → ℝ) :
     quadraticDensity φ x = ∑ i, partialDeriv i φ x ⬝ᵥ partialDeriv i φ x := by
   rw [quadraticDensity, matrixSqSum_eq_trace, h.current_mul_transpose]
-  rfl
+  simp only [trace, diag_apply, of_apply]
 
 /-- `‖cof J‖² = ∑_{i<j} (|∂ᵢφ|² |∂ⱼφ|² - (∂ᵢφ · ∂ⱼφ)²)`, written as half the sum over all `i`,
 `j`. -/
@@ -168,14 +158,22 @@ end IsPionField
 
 /-! ### The form with the unitary matrix -/
 
-/-- The derivative of `U = σ + i π·τ` is the matrix of the derivative of the fields. -/
-theorem partialDeriv_sigmaMatrix_apply (hφ : DifferentiableAt ℝ φ x) (i : Fin 3) (a b : Fin 2) :
-    partialDeriv i (fun y => sigmaMatrix (φ y) a b) x = sigmaMatrix (partialDeriv i φ x) a b := by
-  let L : (Fin 4 → ℝ) →ₗ[ℝ] ℂ :=
+/-- The element `a b` of `σ + i π·τ` as a linear function of the fields. -/
+noncomputable def sigmaMatrixEntry (a b : Fin 2) : (Fin 4 → ℝ) →L[ℝ] ℂ :=
+  LinearMap.toContinuousLinearMap
     { toFun := fun v => sigmaMatrix v a b
       map_add' := fun v w => by simp [sigmaMatrix_add]
       map_smul' := fun c v => by simp [sigmaMatrix_smul] }
-  exact partialDeriv_clm_comp (LinearMap.toContinuousLinearMap L) hφ i
+
+@[simp]
+theorem sigmaMatrixEntry_apply (a b : Fin 2) (v : Fin 4 → ℝ) :
+    sigmaMatrixEntry a b v = sigmaMatrix v a b :=
+  rfl
+
+/-- The derivative of `U = σ + i π·τ` is the matrix of the derivative of the fields. -/
+theorem partialDeriv_sigmaMatrix_apply (hφ : DifferentiableAt ℝ φ x) (i : Fin 3) (a b : Fin 2) :
+    partialDeriv i (fun y => sigmaMatrix (φ y) a b) x = sigmaMatrix (partialDeriv i φ x) a b := by
+  simpa only [sigmaMatrixEntry_apply] using partialDeriv_clm_comp (sigmaMatrixEntry a b) hφ i
 
 /-- `V† W = (v·w) 1 + i ∑ₐ (eₐ(v)·w) τₐ` for the matrices of `v`, `w ∈ ℝ⁴`. -/
 theorem conjTranspose_sigmaMatrix_mul (v w : Fin 4 → ℝ) :
@@ -233,10 +231,6 @@ section Symmetry
 
 variable {A B : Matrix (Fin 2) (Fin 2) ℂ}
 
-theorem partialDeriv_mulVec {M : Matrix (Fin 4) (Fin 4) ℝ} (hφ : DifferentiableAt ℝ φ x)
-    (i : Fin 3) : partialDeriv i (fun y => M *ᵥ φ y) x = M *ᵥ partialDeriv i φ x :=
-  partialDeriv_clm_comp (LinearMap.toContinuousLinearMap M.mulVecLin) hφ i
-
 /-- A chiral transformation of a pion field is a pion field. -/
 theorem IsPionField.chiralAction (h : IsPionField φ)
     (hA : A ∈ specialUnitaryGroup (Fin 2) ℂ) (hB : B ∈ specialUnitaryGroup (Fin 2) ℂ) :
@@ -263,7 +257,7 @@ theorem densities_chiralAction (h : IsPionField φ)
   have hd : ∀ i, partialDeriv i ψ x = O *ᵥ partialDeriv i φ x := by
     intro i
     have e : ψ = fun y => O *ᵥ φ y := funext fun y => (chiralRotation_mulVec A B (φ y)).symm
-    rw [e, partialDeriv_mulVec (h.contDiff.differentiable one_ne_zero x)]
+    rw [e, partialDeriv_matrix_mulVec _ (h.contDiff.differentiable one_ne_zero x)]
   have hdot : ∀ v w : Fin 4 → ℝ, (O *ᵥ v) ⬝ᵥ (O *ᵥ w) = v ⬝ᵥ w := by
     intro v w
     rw [dotProduct_mulVec, ← mulVec_transpose, mulVec_mulVec, hO1, one_mulVec]

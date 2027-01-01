@@ -1,8 +1,7 @@
 module
 
-public import PhysicsMath.Mathematics.CompactParametricDeriv
+public import PhysicsMath.Mathematics.ConservationLaw
 public import PhysicsMath.Mathematics.DeterminantRows
-public import PhysicsMath.Mathematics.IntegrationByParts
 public import PhysicsMath.ParticlePhysics.Skyrmions.EnergyBound
 
 /-!
@@ -28,6 +27,7 @@ Those of `Energy.lean`; no equation of motion is used.
 ## Main results
 - `baryonCurrent_eq_trace`
 - `sum_partialDeriv_baryonCurrent`: `∂_μ B^μ = 0`
+- `baryonNumber_slice_eq_integral`, `baryonCurrent_eq_zero_of_eventuallyEq_const`
 - `baryonNumber_slice_eq`: `B` is constant in time
 
 ## Not covered
@@ -61,23 +61,9 @@ noncomputable def baryonRows (φ : (Fin 4 → ℝ) → Fin 4 → ℝ) (μ : Fin 
 noncomputable def baryonCurrent (φ : (Fin 4 → ℝ) → Fin 4 → ℝ) (μ : Fin 4) (x : Fin 4 → ℝ) : ℝ :=
   -(1 / (2 * π ^ 2)) * (-1) ^ (μ : ℕ) * (baryonRows φ μ x).det
 
-private theorem dotProduct_partialDeriv_of_unit (hφ : Differentiable ℝ φ)
-    (hu : ∀ x, φ x ⬝ᵥ φ x = 1) (x : Fin 4 → ℝ) (μ : Fin 4) :
-    φ x ⬝ᵥ partialDeriv μ φ x = 0 := by
-  have hd := hasDerivAt_line_partialDeriv_zero (hφ x) μ
-  have h1 := HasDerivAt.fun_sum (u := Finset.univ) fun k _ =>
-    (hasDerivAt_pi.1 hd k).fun_mul (hasDerivAt_pi.1 hd k)
-  have e : (fun s : ℝ => ∑ k : Fin 4, φ (x + s • Pi.single μ 1) k * φ (x + s • Pi.single μ 1) k)
-      = fun _ => 1 := funext fun s => hu _
-  rw [e] at h1
-  have h2 := h1.unique (hasDerivAt_const 0 1)
-  simp only [zero_smul, add_zero, mul_comm (partialDeriv μ φ x _), Finset.sum_add_distrib] at h2
-  rw [dotProduct]
-  linarith
-
 /-- **The current as the trace** of `L_a L_b L_c`, `L = U†∂U`. -/
-theorem baryonCurrent_eq_trace (hφ : Differentiable ℝ φ) (hu : ∀ x, φ x ⬝ᵥ φ x = 1)
-    (μ : Fin 4) (x : Fin 4 → ℝ) :
+theorem baryonCurrent_eq_trace {x : Fin 4 → ℝ} (hφ : DifferentiableAt ℝ φ x)
+    (hu : ∀ x, φ x ⬝ᵥ φ x = 1) (μ : Fin 4) :
     let L := fun i : Fin 3 =>
       (sigmaMatrix (φ x))ᴴ * sigmaMatrix (partialDeriv (μ.succAbove i) φ x)
     baryonCurrent φ μ x = -(1 / (4 * π ^ 2)) * (-1) ^ (μ : ℕ) * (L 0 * L 1 * L 2).trace.re := by
@@ -86,7 +72,7 @@ theorem baryonCurrent_eq_trace (hφ : Differentiable ℝ φ) (hu : ∀ x, φ x �
   have hL : ∀ i, L i = I • sigmaDot (J i) := by
     intro i
     simp only [L]
-    rw [conjTranspose_sigmaMatrix_mul, dotProduct_partialDeriv_of_unit hφ hu, ofReal_zero,
+    rw [conjTranspose_sigmaMatrix_mul, dotProduct_partialDeriv_eq_zero_of_const hφ hu, ofReal_zero,
       zero_smul, zero_add]
     rfl
   have htr : ∀ J : Matrix (Fin 3) (Fin 3) ℝ,
@@ -211,35 +197,37 @@ theorem sum_partialDeriv_baryonCurrent (hφ : ContDiff ℝ 2 φ) (hu : ∀ x, φ
   refine mul_eq_zero_of_right _ ?_
   refine sum_det_updateRow_eq_zero (v := φ x) (p := fun μ => partialDeriv μ φ x)
     (q := fun μ ν => partialDeriv μ (partialDeriv ν φ) x) (fun h => ?_)
-    (dotProduct_partialDeriv_of_unit hd hu x) fun μ ν => partialDeriv_comm hφ μ ν x
+    (dotProduct_partialDeriv_eq_zero_of_const (hd x) hu) fun μ ν => partialDeriv_comm hφ μ ν x
   have := hu x
   rw [h, zero_dotProduct] at this
   exact zero_ne_one this
 
 /-! ### The baryon number is constant in time -/
 
-private theorem contDiff_cons {n : ℕ∞ω} :
-    ContDiff ℝ n fun p : ℝ × (Fin 3 → ℝ) => (Fin.cons p.1 p.2 : Fin 4 → ℝ) := by
-  refine contDiff_pi.2 fun μ => ?_
-  refine Fin.cases ?_ (fun i => ?_) μ
-  · exact contDiff_fst
-  · exact (contDiff_pi.1 contDiff_id i).comp contDiff_snd
-
-private theorem isPionField_slice (hφ : ContDiff ℝ 2 φ) (hu : ∀ x, φ x ⬝ᵥ φ x = 1) (t : ℝ) :
-    IsPionField fun y => φ (Fin.cons t y) :=
-  ⟨(hφ.of_le one_le_two).comp (contDiff_cons.comp (contDiff_prodMk_right t)), fun _ => hu _⟩
-
 /-- The baryon number at the time `t` is the integral of `B⁰`. -/
-theorem baryonNumber_slice_eq_integral (hφ : ContDiff ℝ 2 φ) (hu : ∀ x, φ x ⬝ᵥ φ x = 1)
+theorem baryonNumber_slice_eq_integral (hφ : Differentiable ℝ φ) (hu : ∀ x, φ x ⬝ᵥ φ x = 1)
     (t : ℝ) : baryonNumber (fun y => φ (Fin.cons t y))
       = ∫ y : Fin 3 → ℝ, baryonCurrent φ 0 (Fin.cons t y) := by
   rw [baryonNumber, ← integral_const_mul]
   refine integral_congr_ae (ae_of_all _ fun y => ?_)
   have h : ∀ j, partialDeriv j (fun y => φ (Fin.cons t y)) y
-      = partialDeriv j.succ φ (Fin.cons t y) := fun j =>
-    partialDeriv_comp_cons (hφ.differentiable two_ne_zero _) j
-  simp only [baryonCurrent, baryonRows, Fin.val_zero, pow_zero, mul_one,
-    (isPionField_slice hφ hu t).det_current, h, Fin.succAbove_zero]
+      = partialDeriv j.succ φ (Fin.cons t y) := fun j => partialDeriv_comp_cons (hφ _) j
+  simp only [baryonCurrent, baryonRows, Fin.val_zero, pow_zero, mul_one, skyrmeCurrent,
+    det_frameCoefficients (hu _), h, Fin.succAbove_zero]
+
+/-- Where the field is constant in space near a point, all components of the current vanish. -/
+theorem baryonCurrent_eq_zero_of_eventuallyEq_const {t : ℝ} {y : Fin 3 → ℝ} {c : Fin 4 → ℝ}
+    (hφ : DifferentiableAt ℝ φ (Fin.cons t y))
+    (h : (fun w => φ (Fin.cons t w)) =ᶠ[𝓝 y] fun _ => c) (μ : Fin 4) :
+    baryonCurrent φ μ (Fin.cons t y) = 0 := by
+  have hs : ∀ j : Fin 3, partialDeriv j.succ φ (Fin.cons t y) = 0 := by
+    intro j
+    rw [← partialDeriv_comp_cons hφ j, partialDeriv, h.fderiv_eq]
+    simp
+  -- the last of the three indices other than `μ` is a direction of space
+  obtain ⟨j, hj⟩ := Fin.exists_succ_eq.2 (show μ.succAbove 2 ≠ 0 by fin_cases μ <;> decide)
+  refine mul_eq_zero_of_right _ (det_eq_zero_of_row_eq_zero (Fin.succ 2) fun k => ?_)
+  simp only [baryonRows, of_apply, Fin.cons_succ, ← hj, hs, Pi.zero_apply]
 
 /-- **The baryon number is constant in time** for a `C²` field with values in the three-sphere
 that at each time is constant in space outside of the ball of radius `R`. -/
@@ -247,94 +235,14 @@ theorem baryonNumber_slice_eq (hφ : ContDiff ℝ 2 φ) (hu : ∀ x, φ x ⬝ᵥ
     {c : ℝ → Fin 4 → ℝ} (hc : ∀ t, ∀ y : Fin 3 → ℝ, R < ‖y‖ → φ (Fin.cons t y) = c t)
     (t t' : ℝ) :
     baryonNumber (fun y => φ (Fin.cons t y)) = baryonNumber (fun y => φ (Fin.cons t' y)) := by
-  set K : Set (Fin 3 → ℝ) := closedBall 0 R
-  have hK : IsCompact K := isCompact_closedBall _ _
-  have hvan : ∀ t, ∀ y ∉ K, ∀ μ, baryonCurrent φ μ (Fin.cons t y) = 0 := by
-    intro t y hy μ
-    have hy' : R < ‖y‖ := by simpa [K] using hy
-    have hs : ∀ j : Fin 3, partialDeriv j.succ φ (Fin.cons t y) = 0 := by
-      intro j
-      rw [← partialDeriv_comp_cons (hφ.differentiable two_ne_zero _) j]
-      have h : (fun w => φ (Fin.cons t w)) =ᶠ[𝓝 y] fun _ => c t := by
-        filter_upwards [(isOpen_lt continuous_const continuous_norm).mem_nhds hy'] with w hw
-        exact hc t w hw
-      rw [partialDeriv, h.fderiv_eq]
-      simp
-    have hrow : ∃ i : Fin 3, ∃ j : Fin 3, μ.succAbove i = j.succ := by
-      fin_cases μ
-      · exact ⟨0, 0, rfl⟩
-      · exact ⟨1, 1, rfl⟩
-      · exact ⟨1, 0, rfl⟩
-      · exact ⟨1, 0, rfl⟩
-    obtain ⟨i, j, h⟩ := hrow
-    refine mul_eq_zero_of_right _ (det_eq_zero_of_row_eq_zero i.succ fun k => ?_)
-    change partialDeriv (μ.succAbove i) φ (Fin.cons t y) k = 0
-    rw [h, hs]
-    rfl
-  have hcd : ∀ μ, ContDiff ℝ 1 fun p : ℝ × (Fin 3 → ℝ) =>
-      baryonCurrent φ μ (Fin.cons p.1 p.2) :=
-    fun μ => ContDiff.comp (g := baryonCurrent φ μ)
-      (f := fun p : ℝ × (Fin 3 → ℝ) => (Fin.cons p.1 p.2 : Fin 4 → ℝ))
-      (contDiff_baryonCurrent hφ μ) contDiff_cons
-  have hsl : ∀ t μ, ContDiff ℝ 1 fun y : Fin 3 → ℝ => baryonCurrent φ μ (Fin.cons t y) :=
-    fun t μ => ContDiff.comp (g := fun p : ℝ × (Fin 3 → ℝ) => baryonCurrent φ μ (Fin.cons p.1 p.2))
-      (f := fun y : Fin 3 → ℝ => (t, y)) (hcd μ) (contDiff_prodMk_right t)
-  have hsupp : ∀ t μ, HasCompactSupport fun y : Fin 3 → ℝ => baryonCurrent φ μ (Fin.cons t y) :=
-    fun t μ => HasCompactSupport.intro hK fun y hy => hvan t y hy μ
-  have hderiv : ∀ t, HasDerivAt
-      (fun s => ∫ y : Fin 3 → ℝ, baryonCurrent φ 0 (Fin.cons s y)) 0 t := by
-    intro t
-    have h := hasDerivAt_integral_prod (μ := volume) (hcd 0) hK (t := t) one_pos
-      fun s _ y hy => hvan s y hy 0
-    refine h.congr_deriv ?_
-    have e : ∀ y : Fin 3 → ℝ, fderiv ℝ (fun p : ℝ × (Fin 3 → ℝ) =>
-          baryonCurrent φ 0 (Fin.cons p.1 p.2)) (t, y) (1, 0)
-        = -∑ k : Fin 3, partialDeriv k (fun w => baryonCurrent φ k.succ (Fin.cons t w)) y := by
-      intro y
-      have hB : ∀ μ, DifferentiableAt ℝ (baryonCurrent φ μ) (Fin.cons t y) := fun μ =>
-        (contDiff_baryonCurrent hφ μ).differentiable one_ne_zero _
-      have h0 : fderiv ℝ (fun p : ℝ × (Fin 3 → ℝ) =>
-            baryonCurrent φ 0 (Fin.cons p.1 p.2)) (t, y) (1, 0)
-          = partialDeriv 0 (baryonCurrent φ 0) (Fin.cons t y) := by
-        have h1 : HasDerivAt (fun s : ℝ => baryonCurrent φ 0 (Fin.cons s y))
-            (fderiv ℝ (fun p : ℝ × (Fin 3 → ℝ) =>
-              baryonCurrent φ 0 (Fin.cons p.1 p.2)) (t, y) (1, 0)) t :=
-          HasFDerivAt.comp_hasDerivAt (f := fun s : ℝ => (s, y))
-            (l := fun p : ℝ × (Fin 3 → ℝ) => baryonCurrent φ 0 (Fin.cons p.1 p.2)) t
-            (((hcd 0).differentiable one_ne_zero (t, y)).hasFDerivAt)
-            ((hasDerivAt_id' t).prodMk (hasDerivAt_const t y))
-        have hline : ∀ s : ℝ, (Fin.cons t y : Fin 4 → ℝ) + (s - t) • Pi.single 0 1
-            = Fin.cons s y := by
-          intro s
-          funext μ
-          refine Fin.cases ?_ (fun i => ?_) μ
-          · simp
-          · simp [Fin.succ_ne_zero]
-        have hline0 : (Fin.cons t y : Fin 4 → ℝ) + (t - t) • Pi.single 0 1 = Fin.cons t y :=
-          hline t
-        have h2 := (hasDerivAt_line_partialDeriv (f := baryonCurrent φ 0) (x := Fin.cons t y)
-          (i := 0) (t := t - t) (by rw [hline0]; exact hB 0)).comp_sub_const t t
-        rw [hline0] at h2
-        simp only [hline] at h2
-        exact h1.unique h2
-      have h2 := sum_partialDeriv_baryonCurrent hφ hu (Fin.cons t y)
-      rw [Fin.sum_univ_succ] at h2
-      have h3 : ∀ k : Fin 3, partialDeriv k (fun w => baryonCurrent φ k.succ (Fin.cons t w)) y
-          = partialDeriv k.succ (baryonCurrent φ k.succ) (Fin.cons t y) := fun k =>
-        partialDeriv_comp_cons (hB _) k
-      rw [h0, eq_neg_iff_add_eq_zero]
-      simp only [h3]
-      exact h2
-    have hi : ∀ k : Fin 3, Integrable fun y : Fin 3 → ℝ =>
-        partialDeriv k (fun w => baryonCurrent φ k.succ (Fin.cons t w)) y := fun k =>
-      (continuous_partialDeriv (hsl t _)).integrable_of_hasCompactSupport
-        (hasCompactSupport_partialDeriv (hsupp t _))
-    simp only [e]
-    rw [integral_neg, integral_finsetSum _ fun k _ => hi k,
-      Finset.sum_eq_zero fun k _ => integral_partialDeriv_eq_zero (hsl t _) (hsupp t _) k,
-      neg_zero]
-  rw [baryonNumber_slice_eq_integral hφ hu, baryonNumber_slice_eq_integral hφ hu]
-  exact is_const_of_deriv_eq_zero (fun s => (hderiv s).differentiableAt)
-    (fun s => (hderiv s).deriv) t t'
+  have hd : Differentiable ℝ φ := hφ.differentiable two_ne_zero
+  rw [baryonNumber_slice_eq_integral hd hu, baryonNumber_slice_eq_integral hd hu]
+  refine integral_eq_of_sum_partialDeriv_eq_zero (contDiff_baryonCurrent hφ)
+    (sum_partialDeriv_baryonCurrent hφ hu) (isCompact_closedBall (0 : Fin 3 → ℝ) R)
+    (fun s y hy μ => ?_) t t'
+  have hy' : R < ‖y‖ := by simpa using hy
+  refine baryonCurrent_eq_zero_of_eventuallyEq_const (c := c s) (hd _) ?_ μ
+  filter_upwards [(isOpen_lt continuous_const continuous_norm).mem_nhds hy'] with w hw
+  exact hc s w hw
 
 end PhysicsMath.ParticlePhysics.Skyrmions
