@@ -1,5 +1,6 @@
 module
 
+public import Mathlib.Analysis.SpecialFunctions.Complex.Arg
 public import Mathlib.Algebra.Field.GeomSum
 public import Mathlib.Analysis.Complex.Polynomial.Basic
 
@@ -94,110 +95,98 @@ theorem exists_add_eq_mul_eq (s p : ℂ) : ∃ β₁ β₂ : ℂ, β₁ + β₂ 
   obtain ⟨d, hd⟩ := IsAlgClosed.isSquare (s ^ 2 - 4 * p)
   exact ⟨(s + d) / 2, (s - d) / 2, by ring, by linear_combination hd / 4⟩
 
+/-- The real part of `a β + b / β` in polar coordinates of `β`. -/
+private theorem re_mul_add_div (a b : ℝ) (β : ℂ) :
+    ((a : ℂ) * β + b / β).re = (a * ‖β‖ + b / ‖β‖) * Real.cos β.arg := by
+  rcases eq_or_ne β 0 with rfl | hβ
+  · simp
+  have : ‖β‖ ≠ 0 := norm_ne_zero_iff.2 hβ
+  rw [add_re, re_ofReal_mul, div_eq_mul_inv, re_ofReal_mul, inv_re, normSq_eq_norm_sq,
+    ← norm_mul_cos_arg β]
+  field_simp
+
+/-- The imaginary part of `a β + b / β` in polar coordinates of `β`. -/
+private theorem im_mul_add_div (a b : ℝ) (β : ℂ) :
+    ((a : ℂ) * β + b / β).im = (a * ‖β‖ - b / ‖β‖) * Real.sin β.arg := by
+  rcases eq_or_ne β 0 with rfl | hβ
+  · simp
+  have : ‖β‖ ≠ 0 := norm_ne_zero_iff.2 hβ
+  rw [add_im, im_ofReal_mul, div_eq_mul_inv, im_ofReal_mul, inv_im, normSq_eq_norm_sq,
+    ← norm_mul_sin_arg β]
+  field_simp
+  ring
+
 private theorem ellipse_of_root {a b : ℝ} (hb : 0 < b) (hab : b < a) {E β : ℂ}
     (hβ : (a : ℂ) * β ^ 2 - E * β + b = 0) (hmax : b / a ≤ ‖β‖ ^ 2) :
     ((E.re / (a + b)) ^ 2 + (E.im / (a - b)) ^ 2 < 1 ↔ ‖β‖ < 1) ∧
       (1 < ‖β‖ → 1 < (E.re / (a + b)) ^ 2 + (E.im / (a - b)) ^ 2) := by
   have ha : 0 < a := hb.trans hab
-  set ρ := ‖β‖ with hρdef
-  have hρ : 0 < ρ := by
-    have : 0 < ρ ^ 2 := (div_pos hb ha).trans_le hmax
-    refine lt_of_le_of_ne (norm_nonneg _) fun h => ?_
-    have h0 : ρ = 0 := h.symm
-    rw [h0, zero_pow two_ne_zero] at this
-    exact lt_irrefl _ this
+  have hab' : 0 < a - b := sub_pos.mpr hab
+  have hapb : 0 < a + b := add_pos ha hb
+  have hρ : 0 < ‖β‖ :=
+    (norm_nonneg β).lt_of_ne' ((sq_pos_iff.1 ((div_pos hb ha).trans_le hmax)))
   have hβ0 : β ≠ 0 := norm_pos_iff.mp hρ
-  have hmax' : b ≤ a * ρ ^ 2 := by
-    rw [div_le_iff₀ ha] at hmax
-    linarith
   have hE : E = a * β + b / β := by
     field_simp
     linear_combination -hβ
-  have hns : normSq β = ρ ^ 2 := normSq_eq_norm_sq β
-  set c := β.re / ρ with hc
-  set s := β.im / ρ with hs
-  have hcs : c ^ 2 + s ^ 2 = 1 := by
-    have h := normSq_apply β
-    rw [hns] at h
-    rw [hc, hs]
-    field_simp
-    linear_combination -h
-  set A := a * ρ + b / ρ with hA
-  set B := a * ρ - b / ρ with hB
-  have hx : E.re = c * A := by
-    rw [hE, add_re, re_ofReal_mul, div_eq_mul_inv, re_ofReal_mul, inv_re, hns, hc, hA]
-    field_simp
-  have hy : E.im = s * B := by
-    rw [hE, add_im, im_ofReal_mul, div_eq_mul_inv, im_ofReal_mul, inv_im, hns, hs, hB]
-    field_simp
-    ring
-  have hB0 : 0 ≤ B := by
-    rw [hB, sub_nonneg, div_le_iff₀ hρ]
-    linear_combination hmax'
+  -- the two half-axes of the ellipse of the radius `ρ = ‖β‖`, in units of those for `ρ = 1`
+  set ρ := ‖β‖ with hρdef
+  set x := (a * ρ + b / ρ) / (a + b) with hx
+  set y := (a * ρ - b / ρ) / (a - b) with hy
   have hform : (E.re / (a + b)) ^ 2 + (E.im / (a - b)) ^ 2
-      = c ^ 2 * (A / (a + b)) ^ 2 + s ^ 2 * (B / (a - b)) ^ 2 := by
-    rw [hx, hy]
+      = Real.cos β.arg ^ 2 * x ^ 2 + Real.sin β.arg ^ 2 * y ^ 2 := by
+    rw [hE, re_mul_add_div, im_mul_add_div, ← hρdef, hx, hy]
     ring
-  have hab' : 0 < a - b := sub_pos.mpr hab
-  have hapb : 0 < a + b := add_pos ha hb
-  have hAa : A - (a + b) = (ρ - 1) * (a * ρ - b) / ρ := by
-    rw [hA]
+  have hmax' : b ≤ a * ρ ^ 2 := by
+    rw [div_le_iff₀ ha] at hmax
+    linarith
+  have hy0 : 0 ≤ y := by
+    refine div_nonneg ?_ hab'.le
+    rw [sub_nonneg, div_le_iff₀ hρ]
+    linear_combination hmax'
+  have hx0 : 0 ≤ x := by positivity
+  have hx1 : x - 1 = (ρ - 1) * (a * ρ - b) / (ρ * (a + b)) := by
+    rw [hx]
     field_simp
     ring
-  have hBb : B - (a - b) = (ρ - 1) * (a * ρ + b) / ρ := by
-    rw [hB]
+  have hy1 : y - 1 = (ρ - 1) * (a * ρ + b) / (ρ * (a - b)) := by
+    rw [hy]
     field_simp
     ring
-  have hge : 1 ≤ ρ → 1 ≤ A / (a + b) ∧ 1 ≤ B / (a - b) := fun h => by
-    have h1 : 0 ≤ a * ρ - b := by nlinarith
-    have h2 : 0 ≤ ρ - 1 := sub_nonneg.mpr h
-    refine ⟨(one_le_div hapb).mpr (sub_nonneg.mp ?_), (one_le_div hab').mpr (sub_nonneg.mp ?_)⟩
-    · rw [hAa]; positivity
-    · rw [hBb]; positivity
-  refine ⟨⟨fun h => ?_, fun h => ?_⟩, fun h => ?_⟩
-  · by_contra h1
-    obtain ⟨h2, h3⟩ := hge (not_lt.mp h1)
-    rw [hform] at h
-    have e2 := one_le_pow₀ h2 (n := 2)
-    have e3 := one_le_pow₀ h3 (n := 2)
-    nlinarith [sq_nonneg c, sq_nonneg s]
+  have hgt : 1 < ρ → 1 < (E.re / (a + b)) ^ 2 + (E.im / (a - b)) ^ 2 := fun h => by
+    have h1 : 0 < a * ρ - b := by nlinarith
+    have h2 : 0 < ρ - 1 := sub_pos.mpr h
+    have hxgt : 1 < x := by
+      rw [← sub_pos, hx1]
+      positivity
+    have hygt : 1 < y := by
+      rw [← sub_pos, hy1]
+      positivity
+    rw [hform]
+    exact convex_Ioi (1 : ℝ) (one_lt_pow₀ hxgt two_ne_zero) (one_lt_pow₀ hygt two_ne_zero)
+      (sq_nonneg _) (sq_nonneg _) (Real.cos_sq_add_sin_sq _)
+  refine ⟨?_, hgt⟩
+  rcases lt_trichotomy ρ 1 with h | h | h
   · have h1 : 0 < a * ρ - b := by
       have : b * ρ < b := mul_lt_of_lt_one_right hb h
       nlinarith [mul_lt_mul_of_pos_right h (mul_pos ha hρ)]
-    have hAlt : A / (a + b) < 1 := by
-      rw [div_lt_one hapb, ← sub_neg, hAa]
-      exact div_neg_of_neg_of_pos (mul_neg_of_neg_of_pos (sub_neg.mpr h) h1) hρ
-    have hBlt : B / (a - b) < 1 := by
-      rw [div_lt_one hab', ← sub_neg, hBb]
-      exact div_neg_of_neg_of_pos (mul_neg_of_neg_of_pos (sub_neg.mpr h) (by positivity)) hρ
-    have hA0 : 0 ≤ A / (a + b) := by positivity
-    have hB0' : 0 ≤ B / (a - b) := div_nonneg hB0 hab'.le
-    have e2 := pow_lt_one₀ hA0 hAlt two_ne_zero
-    have e3 := pow_lt_one₀ hB0' hBlt two_ne_zero
+    have hxlt : x < 1 := by
+      rw [← sub_neg, hx1]
+      exact div_neg_of_neg_of_pos (mul_neg_of_neg_of_pos (sub_neg.mpr h) h1) (by positivity)
+    have hylt : y < 1 := by
+      rw [← sub_neg, hy1]
+      exact div_neg_of_neg_of_pos (mul_neg_of_neg_of_pos (sub_neg.mpr h) (by positivity))
+        (by positivity)
+    refine iff_of_true ?_ h
     rw [hform]
-    rcases eq_or_lt_of_le (sq_nonneg c) with h0 | h0
-    · rw [← h0] at hcs ⊢
-      rw [zero_add] at hcs
-      rw [zero_mul, zero_add, hcs, one_mul]
-      exact e3
-    · nlinarith [mul_lt_mul_of_pos_left e2 h0, mul_le_mul_of_nonneg_left e3.le (sq_nonneg s)]
-  · obtain ⟨h2, h3⟩ := hge h.le
-    have h4 : 1 < A / (a + b) := by
-      rw [one_lt_div hapb, ← sub_pos, hAa]
-      have : 0 < a * ρ - b := by nlinarith
-      exact div_pos (mul_pos (sub_pos.mpr h) this) hρ
-    have h5 : 1 < B / (a - b) := by
-      rw [one_lt_div hab', ← sub_pos, hBb]
-      exact div_pos (mul_pos (sub_pos.mpr h) (by positivity)) hρ
-    have e2 := one_lt_pow₀ h4 two_ne_zero
-    have e3 := one_lt_pow₀ h5 two_ne_zero
-    rw [hform]
-    rcases eq_or_lt_of_le (sq_nonneg c) with h0 | h0
-    · rw [← h0] at hcs ⊢
-      rw [zero_add] at hcs
-      rw [zero_mul, zero_add, hcs, one_mul]
-      exact e3
-    · nlinarith [mul_lt_mul_of_pos_left e2 h0, mul_le_mul_of_nonneg_left e3.le (sq_nonneg s)]
+    exact convex_Iio (1 : ℝ) (pow_lt_one₀ hx0 hxlt two_ne_zero)
+      (pow_lt_one₀ hy0 hylt two_ne_zero) (sq_nonneg _) (sq_nonneg _) (Real.cos_sq_add_sin_sq _)
+  · have hx' : x = 1 := by rw [← sub_eq_zero, hx1, h, sub_self, zero_mul, zero_div]
+    have hy' : y = 1 := by rw [← sub_eq_zero, hy1, h, sub_self, zero_mul, zero_div]
+    refine iff_of_false ?_ h.not_lt
+    rw [hform, hx', hy', one_pow, mul_one, mul_one, Real.cos_sq_add_sin_sq]
+    exact lt_irrefl 1
+  · exact iff_of_false (hgt h).not_gt h.not_gt
 
 /-- **Inside the ellipse both roots are in the unit disc**: for `0 < b < a` and the two roots
 `β₁`, `β₂` of `a β² - E β + b`, labelled with `‖β₂‖ ≤ ‖β₁‖`, the point `E` is strictly inside the
