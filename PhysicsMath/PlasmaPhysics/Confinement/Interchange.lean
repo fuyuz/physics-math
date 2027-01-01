@@ -11,7 +11,9 @@ gravity `g` towards `-z`. The field is horizontal and uniform, `B_p` in the plas
 and the difference of the total pressures supports the plasma. A ripple of the boundary with the
 horizontal wave vector `k` and the height `h(t) cos(k·x)` obeys
 `ρ h'' = (ρ g |k| - (k·B_p)² - (k·B_v)²) h`: the weight drives it and the bending of the field lines
-opposes it. Waves with `k` across both fields grow at the rate `√(g|k|)` of Rayleigh and Taylor;
+opposes it. Waves with `k` across both fields grow at the rate `√(g|k|)` of Rayleigh and Taylor,
+the rate `√(gk (ρ₂ − ρ₁)/(ρ₂ + ρ₁))` of `exists_growth_rate_rayleighTaylor`
+(`FluidDynamics/Interfaces/Instabilities.lean`) with nothing below, `ρ₁ = 0`;
 waves along the field are stable only if they are short.
 
 ## Physical assumptions
@@ -275,18 +277,10 @@ theorem exists_growing_ripple (hk : 0 < kx ^ 2 + ky ^ 2) (hBp : Bp 2 = 0) (hBv :
   have hΓ0 : 0 < Γ := Real.sqrt_pos.2 (div_pos hW0 hρ)
   have hΓ2 : ρ * Γ ^ 2 = W := by
     rw [hΓ, Real.sq_sqrt (div_pos hW0 hρ).le, mul_div_cancel₀ _ hρ.ne']
-  have h1 : ∀ c : ℝ, deriv (fun t => c * Real.exp (Γ * t)) = fun t => c * Γ * Real.exp (Γ * t) := by
-    intro c
-    funext t
-    refine ((((hasDerivAt_id' t).const_mul Γ).exp.const_mul c).congr_deriv ?_).deriv
-    ring
-  have h2 : ∀ t, deriv (deriv fun t => Real.exp (Γ * t)) t = Γ ^ 2 * Real.exp (Γ * t) := by
-    intro t
-    have e : (fun t => Real.exp (Γ * t)) = fun t => 1 * Real.exp (Γ * t) := by
-      funext s
-      rw [one_mul]
-    rw [e, h1, h1]
-    ring
+  have h2 : ∀ t, deriv (deriv fun t => Real.exp (Γ * t)) t = Γ ^ 2 * Real.exp (Γ * t) :=
+    fun t => by
+      simpa only [iteratedDeriv_succ, iteratedDeriv_zero]
+        using congrFun (iteratedDeriv_exp_const_mul 2 Γ) t
   have hh : ContDiff ℝ 2 fun t => Real.exp (Γ * t) := (contDiff_const.mul contDiff_id).exp
   refine ⟨Γ, hΓ0, hΓ2,
     fun t => (ρ * deriv (deriv fun t => Real.exp (Γ * t)) t
