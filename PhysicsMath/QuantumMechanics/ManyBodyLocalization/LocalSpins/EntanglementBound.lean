@@ -33,7 +33,6 @@ conserved local spins (see `Basic.lean`).
 
 ## Main definitions
 - `productState φ`: the product of the states `φ i` of the sites
-- `leftSites L`: the sites `i < L`
 - `farCrossing r L`: the sets `Z` that cross the cut and reach more than `r` to its left
 
 ## Main results
