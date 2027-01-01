@@ -177,7 +177,7 @@ theorem Deformation.conductionEnergy_image {Ω Ω' : Set (Fin n → ℝ)} (d : D
 /-! ### Different conductivities with the same measurements -/
 
 /-- **A deformation that is the identity near the boundary** changes neither the potential nor the
-current there, although it changes the conductivity inside. With `ConductionAt.transform_two` or
+current there, although it may change the conductivity inside. With `ConductionAt.transform_two` or
 `transform_three` the transformed potential solves the transformed equation. -/
 theorem Deformation.same_measurements {m : ℕ} {Ω Ω' U : Set (Fin m → ℝ)}
     (d : Deformation Ω Ω') (hU : IsOpen U) (hΩ : U ⊆ Ω) (hid : ∀ x ∈ U, d.toFun x = x)
