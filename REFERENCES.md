@@ -1773,6 +1773,18 @@ The inequality proved in `DissipationCoherence.lean` was conjectured for all net
 | T. Young, *An essay on the cohesion of fluids*, [Phil. Trans. R. Soc. Lond. 95, 65 (1805)](https://doi.org/10.1098/rstl.1805.0005) | `SoftMatter/LiquidSurfaces/Drops.lean`, `Meniscus.lean` | bibliographic data only |
 | Lord Rayleigh, *On the Instability of Jets*, [Proc. Lond. Math. Soc. s1-10, 4 (1878)](https://doi.org/10.1112/plms/s1-10.1.4) | `SoftMatter/LiquidSurfaces/Plateau.lean` | bibliographic data only |
 
+### Odd and non-reciprocal matter
+
+| Source | Used for | Read |
+|---|---|---|
+| A. V. Ivlev, J. Bartnick, M. Heinen, C.-R. Du, V. Nosenko, H. Löwen, *Statistical mechanics where Newton's third law is broken*, [Phys. Rev. X 5, 011035 (2015)](https://doi.org/10.1103/PhysRevX.5.011035) | The pseudo-energy and two temperatures; `SoftMatter/OddMatter/NonreciprocalPairs.lean` | bibliographic data only |
+| C. Scheibner, A. Souslov, D. Banerjee, P. Surówka, W. T. M. Irvine, V. Vitelli, *Odd elasticity*, [Nat. Phys. 16, 475 (2020)](https://doi.org/10.1038/s41567-020-0795-y); M. Fruchart, C. Scheibner, V. Vitelli, *Odd viscosity and odd elasticity*, [Annu. Rev. Condens. Matter Phys. 14, 471 (2023)](https://doi.org/10.1146/annurev-conmatphys-040821-125506) | The odd moduli, cycles and waves; `SoftMatter/OddMatter/OddElasticity.lean`, `OddWaves.lean` | bibliographic data only |
+| J. E. Avron, *Odd viscosity*, [J. Stat. Phys. 92, 543 (1998)](https://doi.org/10.1023/A:1023084404080); D. Banerjee, A. Souslov, A. G. Abanov, V. Vitelli, *Odd viscosity in chiral active fluids*, [Nat. Commun. 8, 1573 (2017)](https://doi.org/10.1038/s41467-017-01378-7); S. Ganeshan, A. G. Abanov, *Odd viscosity in two-dimensional incompressible fluids*, [Phys. Rev. Fluids 2, 094101 (2017)](https://doi.org/10.1103/PhysRevFluids.2.094101) | The stress and its consequences; `SoftMatter/OddMatter/OddViscosity.lean`, `OddViscosityForces.lean` | bibliographic data only |
+| S. Saha, J. Agudo-Canalejo, R. Golestanian, *Scalar active mixtures: the nonreciprocal Cahn–Hilliard model*, [Phys. Rev. X 10, 041009 (2020)](https://doi.org/10.1103/PhysRevX.10.041009); Z. You, A. Baskaran, M. C. Marchetti, *Nonreciprocity as a generic route to traveling states*, [Proc. Natl. Acad. Sci. USA 117, 19767 (2020)](https://doi.org/10.1073/pnas.2010318117) | The model; `SoftMatter/OddMatter/TravellingStates.lean`, `NonreciprocalMixtures.lean` | bibliographic data only |
+| W. Zimmermann, *Stability of traveling waves for a conserved field*, [Physica A 237, 405 (1997)](https://doi.org/10.1016/S0378-4371%2896%2900422-0) | The stability boundary; `SoftMatter/OddMatter/TravellingStability.lean` | bibliographic data only |
+| N. Rana, R. Golestanian, *Disorder to order transition in 1D non-reciprocal Cahn–Hilliard model*, [arXiv:2510.11580 (2025)](https://arxiv.org/abs/2510.11580) | It quotes the boundary `q² < 1/3`, which the same file proves | passages on the plane waves |
+| M. Fruchart, R. Hanai, P. B. Littlewood, V. Vitelli, *Non-reciprocal phase transitions*, [Nature 592, 363 (2021)](https://doi.org/10.1038/s41586-021-03375-9) | Rotating states and the exceptional line; `SoftMatter/OddMatter/NonreciprocalAlignment.lean` | bibliographic data only |
+
 ### Problems beyond the present reach
 
 The sources on Yang–Mills theory and the Navier–Stokes equations are linked where they are discussed, in [`ROADMAP.md`](ROADMAP.md).

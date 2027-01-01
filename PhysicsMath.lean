@@ -1185,6 +1185,7 @@ public import PhysicsMath.Mathematics.ComplexExpSlope
 public import PhysicsMath.Mathematics.ComplexFields
 public import PhysicsMath.Mathematics.ComplexNormSqIntegral
 public import PhysicsMath.Mathematics.ComplexPartialDeriv
+public import PhysicsMath.Mathematics.ComplexPhaseDeriv
 public import PhysicsMath.Mathematics.ComplexPlaneDeriv
 public import PhysicsMath.Mathematics.ComplexPlaneWaves
 public import PhysicsMath.Mathematics.ComplexRadialIntegrals
@@ -1427,6 +1428,7 @@ public import PhysicsMath.Mathematics.GibbsInequality
 public import PhysicsMath.Mathematics.GlobalExistence
 public import PhysicsMath.Mathematics.GlobalFlow
 public import PhysicsMath.Mathematics.GradientComp
+public import PhysicsMath.Mathematics.GradientFlowPeriodic
 public import PhysicsMath.Mathematics.GramDerivative
 public import PhysicsMath.Mathematics.GramDeterminant
 public import PhysicsMath.Mathematics.GramIsometry
@@ -1539,6 +1541,7 @@ public import PhysicsMath.Mathematics.LinearComparison
 public import PhysicsMath.Mathematics.LinearDifferentialInequality
 public import PhysicsMath.Mathematics.LinearDiffusionCutoff
 public import PhysicsMath.Mathematics.LinearFormAverage
+public import PhysicsMath.Mathematics.LinearFormWork
 public import PhysicsMath.Mathematics.LinearGrowth
 public import PhysicsMath.Mathematics.LinearODE
 public import PhysicsMath.Mathematics.LinearODENonvanishing
@@ -1689,8 +1692,10 @@ public import PhysicsMath.Mathematics.PlaneDerivativesAt
 public import PhysicsMath.Mathematics.PlaneEmbedding
 public import PhysicsMath.Mathematics.PlaneFourier
 public import PhysicsMath.Mathematics.PlaneKernel
+public import PhysicsMath.Mathematics.PlaneLinearModes
 public import PhysicsMath.Mathematics.PlaneRadialIntegrals
 public import PhysicsMath.Mathematics.PlaneRealParts
+public import PhysicsMath.Mathematics.PlaneRotationMatrix
 public import PhysicsMath.Mathematics.PlaneWaveDerivatives
 public import PhysicsMath.Mathematics.PointwiseErgodic
 public import PhysicsMath.Mathematics.PoissonAverage
@@ -3085,6 +3090,15 @@ public import PhysicsMath.SoftMatter.LiquidSurfaces.Drops
 public import PhysicsMath.SoftMatter.LiquidSurfaces.Meniscus
 public import PhysicsMath.SoftMatter.LiquidSurfaces.Plateau
 public import PhysicsMath.SoftMatter.LiquidSurfaces.SoapFilm
+public import PhysicsMath.SoftMatter.OddMatter.NonreciprocalAlignment
+public import PhysicsMath.SoftMatter.OddMatter.NonreciprocalMixtures
+public import PhysicsMath.SoftMatter.OddMatter.NonreciprocalPairs
+public import PhysicsMath.SoftMatter.OddMatter.OddElasticity
+public import PhysicsMath.SoftMatter.OddMatter.OddViscosity
+public import PhysicsMath.SoftMatter.OddMatter.OddViscosityForces
+public import PhysicsMath.SoftMatter.OddMatter.OddWaves
+public import PhysicsMath.SoftMatter.OddMatter.TravellingStability
+public import PhysicsMath.SoftMatter.OddMatter.TravellingStates
 public import PhysicsMath.SoftMatter.PolymerDynamics.Reptation
 public import PhysicsMath.SoftMatter.PolymerDynamics.ReptationScaling
 public import PhysicsMath.SoftMatter.PolymerDynamics.ReptationUniqueness
