@@ -17,7 +17,8 @@ A neutrino produced as `ν_e` (flavour `0`) is detected as `ν_e` with the proba
 formula without crossing of the levels)
 `P = (1 + cos 2θ₀ cos 2θ₁)/2 + (interference) + O(ħ/T)`,
 with the mixing angles `θ₀`, `θ₁` in matter at the start and at the end. The interference term is at
-most `|sin 2θ₀ sin 2θ₁|/2` and averages out.
+most `|sin 2θ₀ sin 2θ₁|/2`. That it averages out over the energies and the places of production is
+not proved here.
 
 Detection in vacuum and production in dense matter are in `SolarNeutrinosDense.lean`.
 

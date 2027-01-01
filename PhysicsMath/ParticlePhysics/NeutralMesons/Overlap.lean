@@ -24,6 +24,8 @@ The equation of motion `iħ ψ' = (M - iΓ/2) ψ` with self-adjoint `M` and `Γ 
 The relation is not split into the sum over the final states of the decays.
 
 ## References
+- J. S. Bell, J. Steinberger, *Weak interactions of kaons*, in Proceedings of the Oxford
+  International Conference on Elementary Particles 1965, Rutherford Laboratory (1966)
 - T. D. Lee, L. Wolfenstein, *Analysis of CP-noninvariant interactions and the K₁⁰, K₂⁰ system*,
   Phys. Rev. 138, B1490 (1965)
 -/

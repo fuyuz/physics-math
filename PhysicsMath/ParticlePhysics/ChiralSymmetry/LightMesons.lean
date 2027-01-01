@@ -52,6 +52,8 @@ described; `π⁰ → γγ`.
   Phys. Rev. 175, 2195 (1968)
 - R. Dashen, *Chiral SU(3)⊗SU(3) as a Symmetry of the Strong Interactions*,
   Phys. Rev. 183, 1245 (1969)
+- S. Navas et al. (Particle Data Group), *Review of particle physics*, Phys. Rev. D 110, 030001
+  (2024): the measured masses of the mesons
 - S. Weinberg, *The Problem of Mass*, Trans. N. Y. Acad. Sci. 38, 185 (1977)
 -/
 
