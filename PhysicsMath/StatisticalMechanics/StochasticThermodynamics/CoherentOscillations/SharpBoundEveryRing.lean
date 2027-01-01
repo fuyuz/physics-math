@@ -24,7 +24,8 @@ The proof does not use the mode, only the discriminant `D` of the ring (`Discrim
 units of the current it is the polynomial `p z = D(-|J| z) / √(PQ)`. It has real bands: `p - 2` and
 `p + 2` have only positive zeros. The current and the affinity are its value and its slope at zero,
 `p 0 = 2 cosh (A/2)` and `p' 0 = -2 sinh (|A|/2)`, and the modes are the zeros of `p - p 0`. So the
-bound is a theorem about polynomials (`Mathematics/BandPolynomialExtremal.lean`).
+bound is a theorem about polynomials (`Mathematics/BandPolynomialExtremal.lean`). It is the best
+bound in terms of `N`, `J` and `A` (`SharpBoundOptimal.lean`).
 
 The result was not found in the literature in a search in January 2027.
 
@@ -37,6 +38,8 @@ stationary state.
 
 ## Main results
 - `SingleCycle.isBandPolynomial`: **the discriminant has real bands**
+- `SingleCycle.exists_mode_iff_aeval_discriminant`: the exponents of the modes are the solutions of
+  `D(lam) = D(0)`
 - `SingleCycle.exists_sharp_bound`: **the sharp price of a clock for every drive**
 - `SingleCycle.exists_sharp_entropyRate_bound`: the same for the entropy production rate
 - `SingleCycle.min_le_of_four_states`: the two numbers for a ring of four states
@@ -176,16 +179,22 @@ theorem isBandPolynomial (hA : S.affinity ≠ 0) :
       · exact h2 x (by rw [h, h3, Complex.ofReal_neg, Complex.ofReal_ofNat])
     rwa [Complex.ofReal_injective hxy]
 
+/-- **The exponents of the modes** are the solutions of `D(lam) = D(0)`. -/
+theorem exists_mode_iff_aeval_discriminant :
+    (∃ v, IsRelaxationMode S.rates lam v)
+      ↔ aeval lam S.discriminant = aeval (0 : ℂ) S.discriminant := by
+  have h1 := S.discriminant_sub_eq_prod lam
+  have h2 := S.discriminant_sub_eq_prod 0
+  simp only [zero_add] at h2
+  rw [S.exists_mode_iff, ← h1, ← h2, sub_left_inj]
+
 /-- The modes of the ring are the zeros of `p - p 0`. -/
 theorem aeval_bandPolynomial_mode (h : IsRelaxationMode S.rates lam v) (hJ : S.current ≠ 0) :
     aeval (-lam / |S.current|) S.bandPolynomial
       = ((2 * Real.cosh (|S.affinity| / 2) : ℝ) : ℂ) := by
   have hJ' : ((|S.current| : ℝ) : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 (abs_ne_zero.2 hJ)
-  have h1 := S.discriminant_sub_eq_prod lam
-  have h2 := S.discriminant_sub_eq_prod 0
-  simp only [zero_add] at h2
-  rw [S.prod_add_nu_eq h, ← h2, sub_left_inj] at h1
-  rw [← S.aeval_bandPolynomial_zero, aeval_bandPolynomial, aeval_bandPolynomial, mul_zero, ← h1]
+  rw [← S.aeval_bandPolynomial_zero, aeval_bandPolynomial, aeval_bandPolynomial, mul_zero,
+    ← S.exists_mode_iff_aeval_discriminant.1 ⟨v, h⟩]
   congr 2
   field_simp
 

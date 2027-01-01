@@ -18,6 +18,7 @@ Pure mathematics; no physical assumption is used.
 - `pow_mul_abs_eval_zero_le`: a polynomial with positive zeros is not small away from the
   positive axis
 - `exists_root_near`: **a polynomial `f` of degree `n` has a zero within `n |f w| / |f' w|`**
+- `exists_root_near_of_lt`: the same with `f 0 = 0` and `f' 0` instead of `f' w`
 - `exists_taylor_three`: Taylor's formula with a polynomial as the remainder
 -/
 
@@ -165,5 +166,53 @@ theorem exists_taylor_three {K : Type*} [Field K] [CharZero K] (f : K[X]) (x : K
   rw [add_comm x t, ← taylor_eval, e, e (taylor x f).divX, e (taylor x f).divX.divX]
   simp only [coeff_divX, zero_add, taylor_coeff_zero, taylor_coeff_one, Nat.reduceAdd, h2]
   ring
+
+/-- **A zero near a point**, for a polynomial with `f 0 = 0`: if `|f w|` is small compared with
+`|f' 0|`, then `f` has a zero near `w`. -/
+theorem exists_root_near_of_lt {f : ℂ[X]} {n : ℕ} (hn : f.natDegree ≤ n) (h0 : f.eval 0 = 0)
+    {w : ℂ} {δ : ℝ} (hδ : 0 < δ)
+    (h : ‖f.eval w‖ < ‖w‖ * ((δ / (‖w‖ + δ)) ^ n * ‖f.derivative.eval 0‖)) :
+    ∃ r, f.eval r = 0 ∧ ‖r - w‖ < δ := by
+  by_contra! hfar
+  obtain ⟨q, rfl⟩ : X ∣ f := X_dvd_iff.2 (by rwa [coeff_zero_eq_eval_zero])
+  set ρ := δ / (‖w‖ + δ) with hρ
+  have hρ0 : 0 ≤ ρ := by positivity
+  have hρ1 : ρ ≤ 1 := div_le_one_of_le₀ (by linarith [norm_nonneg w]) (by positivity)
+  have hroot : ∀ r ∈ q.roots, ρ * ‖r‖ ≤ ‖w - r‖ := fun r hr => by
+    have h1 := hfar r (by rw [eval_mul, isRoot_of_mem_roots hr, mul_zero])
+    have h2 : ‖r‖ ≤ ‖r - w‖ + ‖w‖ := by simpa using norm_add_le (r - w) w
+    rw [norm_sub_rev w r, hρ, div_mul_eq_mul_div, div_le_iff₀ (by positivity)]
+    nlinarith [norm_nonneg w, mul_le_mul_of_nonneg_left h1 (norm_nonneg w),
+      mul_le_mul_of_nonneg_left h2 hδ.le]
+  have key : ∀ m : Multiset ℂ, (∀ r ∈ m, ρ * ‖r‖ ≤ ‖w - r‖) →
+      ρ ^ Multiset.card m * ‖((m.map (X - C ·)).prod).eval 0‖
+        ≤ ‖((m.map (X - C ·)).prod).eval w‖ := by
+    intro m
+    induction m using Multiset.induction_on with
+    | empty => simp
+    | cons r m ih =>
+      intro hm
+      have h1 := ih fun r hr => hm r (Multiset.mem_cons_of_mem hr)
+      have h2 := hm r (Multiset.mem_cons_self r m)
+      rw [Multiset.map_cons, Multiset.prod_cons, eval_mul, eval_mul, norm_mul, norm_mul,
+        Multiset.card_cons, pow_succ]
+      simp only [eval_sub, eval_X, eval_C, zero_sub, norm_neg]
+      calc _ = ρ * ‖r‖ * (ρ ^ Multiset.card m * ‖((m.map (X - C ·)).prod).eval 0‖) := by ring
+        _ ≤ _ := mul_le_mul h2 h1 (by positivity) (norm_nonneg _)
+  have hq := (IsAlgClosed.splits q).eq_prod_roots
+  have hcard : Multiset.card q.roots ≤ n := by
+    rcases eq_or_ne q 0 with rfl | hq0
+    · simp
+    · rw [natDegree_X_mul hq0] at hn
+      exact (card_roots' q).trans ((Nat.le_succ _).trans hn)
+  have h3 : ρ ^ n * ‖q.eval 0‖ ≤ ‖q.eval w‖ := by
+    refine (mul_le_mul_of_nonneg_right (pow_le_pow_of_le_one hρ0 hρ1 hcard)
+      (norm_nonneg _)).trans ?_
+    rw [hq, eval_C_mul, eval_C_mul, norm_mul, norm_mul, ← hq, mul_left_comm]
+    exact mul_le_mul_of_nonneg_left (key _ hroot) (norm_nonneg _)
+  refine h.not_ge ?_
+  rw [eval_mul, eval_X, norm_mul, derivative_mul, derivative_X, one_mul, eval_add, eval_mul,
+    eval_X, zero_mul, add_zero]
+  exact mul_le_mul_of_nonneg_left h3 (norm_nonneg w)
 
 end PhysicsMath.Mathematics
