@@ -22,6 +22,7 @@ given size can be (Hashemi and others; Strekha and others).
 
 ## Main definitions
 - `TransparentBand`, `permittivity`
+- `transparentBand_dirac`: one oscillator outside the band is an example
 
 ## Main results
 - `TransparentBand.antitoneOn_sq_mul`: `ω²(1 - ε(ω))` does not increase in the band
@@ -63,6 +64,17 @@ structure TransparentBand (ν : Measure ℝ) (ω₁ ω₂ : ℝ) : Prop where
 /-- The permittivity `ε(ω) = 1 + ∫ dν(Ω)/(Ω² - ω²)`. -/
 noncomputable def permittivity (ν : Measure ℝ) (ω : ℝ) : ℝ :=
   1 + ∫ Ω, (Ω ^ 2 - ω ^ 2)⁻¹ ∂ν
+
+/-- One oscillator of the frequency `Ω ≥ 0` outside the band is such a material. -/
+theorem transparentBand_dirac {Ω ω₁ ω₂ : ℝ} (hΩ : 0 ≤ Ω) (h1 : 0 ≤ ω₁) (h12 : ω₁ ≤ ω₂)
+    (h : Ω ∉ Icc ω₁ ω₂) : TransparentBand (Measure.dirac Ω) ω₁ ω₂ where
+  finite := inferInstance
+  nonneg_support := by simp [hΩ.not_gt]
+  gap := by simp [h]
+  left_nonneg := h1
+  left_le_right := h12
+  integrable_left := integrable_dirac eNorm_lt_top
+  integrable_right := integrable_dirac eNorm_lt_top
 
 namespace TransparentBand
 

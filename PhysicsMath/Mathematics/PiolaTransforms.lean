@@ -126,6 +126,21 @@ theorem jacobian_mul_jacobian_of_inverse (h : ∀ᶠ y in 𝓝 x, F (G y) = y)
   rw [← jacobian_comp hF hG, ← jacobian_id x]
   exact Filter.EventuallyEq.jacobian_eq h
 
+/-- `adj DG = DF/det DF`, with `DF` taken at `G x`. -/
+theorem adjugate_jacobian_of_inverse (h : ∀ᶠ w in 𝓝 x, F (G w) = w)
+    (hF : DifferentiableAt ℝ F (G x)) (hG : DifferentiableAt ℝ G x) :
+    (jacobian G x).adjugate = (jacobian F (G x)).det⁻¹ • jacobian F (G x) := by
+  have h1 := jacobian_mul_jacobian_of_inverse h hF hG
+  have h2 : jacobian G x * jacobian F (G x) = 1 := mul_eq_one_comm.1 h1
+  have hd : (jacobian G x).det = (jacobian F (G x)).det⁻¹ := by
+    refine eq_inv_of_mul_eq_one_left ?_
+    rw [mul_comm, ← det_mul, h1, det_one]
+  rw [← hd]
+  calc (jacobian G x).adjugate
+      = (jacobian G x).adjugate * (jacobian G x * jacobian F (G x)) := by rw [h2, Matrix.mul_one]
+    _ = (jacobian G x).det • jacobian F (G x) := by
+      rw [← Matrix.mul_assoc, adjugate_mul, Matrix.smul_mul, Matrix.one_mul]
+
 /-- Pulling back along `G` and then along `F` gives the field back where `G (F x) = x` nearby. -/
 theorem pullCovector_pullCovector (E : (Fin n → ℝ) → Fin n → V) (h : ∀ᶠ y in 𝓝 x, G (F y) = y)
     (hG : DifferentiableAt ℝ G (F x)) (hF : DifferentiableAt ℝ F x) :
@@ -248,7 +263,8 @@ private theorem fieldDiv_pullDensity {D : (Fin n → ℝ) → Fin n → V}
     have e : ∀ a b, ∑ i, jacobian F x b i * (jacobian F x).adjugate i a
         = if b = a then (jacobian F x).det else 0 := by
       intro a b
-      rw [← Matrix.mul_apply, mul_adjugate, Matrix.smul_apply, Matrix.one_apply, smul_eq_mul, mul_ite, mul_one,
+      rw [← Matrix.mul_apply, mul_adjugate, Matrix.smul_apply, Matrix.one_apply, smul_eq_mul,
+        mul_ite, mul_one,
         mul_zero]
     rw [Finset.sum_comm, fieldDiv, Finset.smul_sum]
     refine Finset.sum_congr rfl fun a _ => ?_
