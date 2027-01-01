@@ -43,10 +43,6 @@ def axisymmetricDisplacement (α β ζ : ℝ → ℝ → ℝ) (x : Fin 3 → ℝ
 
 variable {α β ζ : ℝ → ℝ → ℝ} {f P : ℝ → ℝ} {γ : ℝ} {x : Fin 3 → ℝ} {n : ℕ∞ω}
 
-private theorem contDiff_profile (h : ContDiff ℝ n (Function.uncurry α)) :
-    ContDiff ℝ n fun x : Fin 3 → ℝ => α (radSq x) (x 2) :=
-  h.comp (contDiff_radSq.prodMk (contDiff_pi.1 contDiff_id 2))
-
 theorem contDiff_axisymmetricDisplacement (hα : ContDiff ℝ n (Function.uncurry α))
     (hβ : ContDiff ℝ n (Function.uncurry β)) (hζ : ContDiff ℝ n (Function.uncurry ζ)) :
     ContDiff ℝ n (axisymmetricDisplacement α β ζ) := by
@@ -56,32 +52,6 @@ theorem contDiff_axisymmetricDisplacement (hα : ContDiff ℝ n (Function.uncurr
   · exact ((hx 0).mul (contDiff_profile hα)).sub ((hx 1).mul (contDiff_profile hβ))
   · exact ((hx 1).mul (contDiff_profile hα)).add ((hx 0).mul (contDiff_profile hβ))
   · exact contDiff_profile hζ
-
-private theorem partialDeriv_profile (h : Differentiable ℝ (Function.uncurry α)) (i : Fin 3)
-    (x : Fin 3 → ℝ) :
-    partialDeriv i (fun y => α (radSq y) (y 2)) x
-      = deriv (fun s => α s (x 2)) (radSq x) * ![2 * x 0, 2 * x 1, 0] i
-        + deriv (α (radSq x)) (x 2) * ![0, 0, 1] i := by
-  set L := fderiv ℝ (Function.uncurry α) (radSq x, x 2) with hL
-  have hu := (h (radSq x, x 2)).hasFDerivAt
-  have h1 : deriv (fun s => α s (x 2)) (radSq x) = L (1, 0) :=
-    (hu.comp_hasDerivAt (f := fun s : ℝ => (s, x 2)) (radSq x)
-      ((hasDerivAt_id _).prodMk (hasDerivAt_const _ _))).deriv
-  have h2 : deriv (α (radSq x)) (x 2) = L (0, 1) :=
-    (hu.comp_hasDerivAt (f := fun z : ℝ => (radSq x, z)) (x 2)
-      ((hasDerivAt_const _ _).prodMk (hasDerivAt_id _))).deriv
-  have hs : HasFDerivAt radSq _ x :=
-    ((hasFDerivAt_apply (𝕜 := ℝ) (0 : Fin 3) x).pow 2).add
-      ((hasFDerivAt_apply (𝕜 := ℝ) (1 : Fin 3) x).pow 2)
-  have hc := hu.comp x (hs.prodMk (hasFDerivAt_apply (𝕜 := ℝ) (2 : Fin 3) x))
-  have e : fderiv ℝ (fun y => α (radSq y) (y 2)) x = _ := hc.fderiv
-  have key : ∀ a b : ℝ, L (a, b) = a * L (1, 0) + b * L (0, 1) := by
-    intro a b
-    rw [show (a, b) = a • ((1 : ℝ), (0 : ℝ)) + b • ((0 : ℝ), (1 : ℝ)) by simp, map_add,
-      map_smul, map_smul, smul_eq_mul, smul_eq_mul]
-  rw [partialDeriv, e, h1, h2, ContinuousLinearMap.comp_apply, ContinuousLinearMap.prod_apply,
-    ← hL, key]
-  fin_cases i <;> simp [mul_comm]
 
 /-- The divergence of an axisymmetric displacement. -/
 theorem vecDiv_axisymmetric (hα : Differentiable ℝ (Function.uncurry α))

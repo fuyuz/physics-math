@@ -3,6 +3,7 @@ module
 public import Mathlib.Analysis.Calculus.Deriv.Pow
 public import Mathlib.Analysis.Calculus.Deriv.Shift
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+public import PhysicsMath.Mathematics.AxisDistance
 public import PhysicsMath.PlasmaPhysics.Confinement.Equilibrium
 
 /-!
@@ -18,7 +19,6 @@ is `P' + g g' + f (f + s f') = 0`.
 Those of `IsStaticEquilibrium` (`Equilibrium.lean`). The column is infinitely long.
 
 ## Main definitions
-- `radSq x`: the square `s` of the distance from the axis
 - `pinchField f g`, `pinchPressure P`
 - `axialCurrent f`: the component of `∇ × B` along the axis
 
@@ -44,9 +44,6 @@ open scoped ContDiff Real
 
 namespace PhysicsMath.PlasmaPhysics
 
-/-- The square `x² + y²` of the distance from the `z` axis. -/
-def radSq (x : Fin 3 → ℝ) : ℝ := x 0 ^ 2 + x 1 ^ 2
-
 /-- The field of a straight pinch: `B_θ = r f(r²)` around the axis and `B_z = g(r²)` along it. -/
 def pinchField (f g : ℝ → ℝ) (x : Fin 3 → ℝ) : Fin 3 → ℝ :=
   ![-(x 1 * f (radSq x)), x 0 * f (radSq x), g (radSq x)]
@@ -59,11 +56,6 @@ noncomputable def axialCurrent (f : ℝ → ℝ) (s : ℝ) : ℝ := 2 * (f s + s
 
 variable {f g P : ℝ → ℝ} {x : Fin 3 → ℝ} {n : ℕ∞ω}
 
-theorem radSq_nonneg (x : Fin 3 → ℝ) : 0 ≤ radSq x := add_nonneg (sq_nonneg _) (sq_nonneg _)
-
-theorem contDiff_radSq : ContDiff ℝ n radSq :=
-  ((contDiff_pi.1 contDiff_id 0).pow 2).add ((contDiff_pi.1 contDiff_id 1).pow 2)
-
 theorem contDiff_pinchField (hf : ContDiff ℝ n f) (hg : ContDiff ℝ n g) :
     ContDiff ℝ n (pinchField f g) := by
   refine contDiff_pi.2 fun i => ?_
@@ -71,22 +63,6 @@ theorem contDiff_pinchField (hf : ContDiff ℝ n f) (hg : ContDiff ℝ n g) :
   · exact ((contDiff_pi.1 contDiff_id 1).mul (hf.comp contDiff_radSq)).neg
   · exact (contDiff_pi.1 contDiff_id 0).mul (hf.comp contDiff_radSq)
   · exact hg.comp contDiff_radSq
-
-/-- The derivative of a function of the distance from the axis. -/
-theorem partialDeriv_comp_radSq (hf : DifferentiableAt ℝ f (radSq x)) (i : Fin 3) :
-    partialDeriv i (fun y => f (radSq y)) x
-      = deriv f (radSq x) * ![2 * x 0, 2 * x 1, 0] i := by
-  have h0 := (hasFDerivAt_apply (𝕜 := ℝ) (0 : Fin 3) x).pow 2
-  have h1 := (hasFDerivAt_apply (𝕜 := ℝ) (1 : Fin 3) x).pow 2
-  have h := hf.hasDerivAt.comp_hasFDerivAt x (h0.add h1)
-  have e : fderiv ℝ (fun y => f (radSq y)) x = _ := h.fderiv
-  rw [partialDeriv, e]
-  fin_cases i <;> simp
-
-theorem partialDeriv_coordinate (i j : Fin 3) (x : Fin 3 → ℝ) :
-    partialDeriv i (fun y : Fin 3 → ℝ => y j) x = if i = j then 1 else 0 := by
-  rw [partialDeriv, (hasFDerivAt_apply (𝕜 := ℝ) j x).fderiv]
-  simp [Pi.single_apply, eq_comm]
 
 private theorem partialDeriv_coordinate_mul (hf : DifferentiableAt ℝ f (radSq x)) (i j : Fin 3) :
     partialDeriv i (fun y => y j * f (radSq y)) x

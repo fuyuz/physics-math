@@ -111,7 +111,7 @@ theorem solvesIdealMHD_static_iff {ρ : (Fin 3 → ℝ) → ℝ} (hρ : ContDiff
 
 /-- **A solution of ideal magnetohydrodynamics in which nothing moves** is a static equilibrium at
 every time, with a field that does not change. -/
-theorem _root_.PhysicsMath.PlasmaPhysics.SolvesIdealMHD.isStaticEquilibrium {ρ P : ScalarField}
+theorem SolvesIdealMHD.isStaticEquilibrium {ρ P : ScalarField}
     {C : VectorField} (h : SolvesIdealMHD ρ (fun _ => 0) P C) (t t' : ℝ) :
     IsStaticEquilibrium (fun x => P (event t x)) (fun x => C (event t x))
       ∧ ∀ x, C (event t x) = C (event t' x) := by
