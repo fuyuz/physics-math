@@ -43,6 +43,62 @@ theorem isClosed_regulatedTriangle (β : ℝ) : IsClosed (regulatedTriangle β) 
       ((isClosed_le continuous_const (by fun_prop)).inter
         (isClosed_le (by fun_prop) continuous_const)))
 
+theorem continuousOn_regulatedCut : ContinuousOn regulatedCut (Ioi 0) := by
+  have h0 : ∀ β ∈ Ioi (0 : ℝ), β ≠ 0 := fun β hβ => ne_of_gt hβ
+  have h1 : ∀ β ∈ Ioi (0 : ℝ), 1 + β ≠ 0 := fun β (hβ : 0 < β) => by positivity
+  have hl : ContinuousOn (fun β => log β) (Ioi 0) := continuousOn_id.log h0
+  have hl1 : ContinuousOn (fun β => log (1 + β)) (Ioi 0) :=
+    ContinuousOn.log (by fun_prop) h1
+  have hq : ContinuousOn (fun β : ℝ => dilog (β / (1 + β))) (Ioi 0) := by
+    refine continuousOn_dilog.comp (ContinuousOn.div continuousOn_id (by fun_prop) h1)
+      fun β (hβ : 0 < β) => ?_
+    have h : 0 < 1 + β := by linarith
+    exact ⟨(div_pos hβ h).le, (div_le_one h).2 (by linarith)⟩
+  have hq1 : ContinuousOn (fun β : ℝ => dilog (1 / (1 + β))) (Ioi 0) := by
+    refine continuousOn_dilog.comp (ContinuousOn.div continuousOn_const (by fun_prop) h1)
+      fun β (hβ : 0 < β) => ?_
+    have h : 0 < 1 + β := by linarith
+    exact ⟨(div_pos one_pos h).le, (div_le_one h).2 (by linarith)⟩
+  have h2 : ContinuousOn (fun β : ℝ => (1 + β) ^ 2) (Ioi 0) := by fun_prop
+  exact (((((h2.mul (hl.pow 2)).sub (((continuousOn_const.mul h2).mul hl1).mul hl)).add
+    ((by fun_prop : ContinuousOn (fun β : ℝ => 3 + 4 * β + 3 * β ^ 2) (Ioi 0)).mul hl)).add
+    (by fun_prop)).add ((continuousOn_const.mul h2).mul (hq.sub hq1)))
+
+/-- The integrand is not negative in the region. -/
+theorem regulatedPoles_nonneg {β : ℝ} (hβ : 0 ≤ β) {x : ℝ × ℝ} (hx : x ∈ regulatedTriangle β) :
+    0 ≤ regulatedPoles β x := by
+  obtain ⟨h1, h2, h3, h4⟩ := hx
+  set a := 1 - x.1 with ha
+  set b := 1 - x.2 with hb
+  have ha0 : 0 ≤ a := sub_nonneg.2 h1
+  have hb0 : 0 ≤ b := sub_nonneg.2 h2
+  have e1 : x.1 + β = 1 + β - a := by rw [ha]; ring
+  have e2 : x.2 + β = 1 + β - b := by rw [hb]; ring
+  rw [regulatedPoles, ← ha, ← hb, e1, e2]
+  rcases ha0.eq_or_lt with h | ha'
+  · rw [← h, zero_mul, div_zero, zero_pow two_ne_zero, div_zero, zero_add, zero_sub,
+      neg_nonneg]
+    rw [← h, zero_mul] at h3
+    have : β = 0 := le_antisymm h3 hβ
+    rw [this, zero_mul]
+  rcases hb0.eq_or_lt with h | hb'
+  · rw [← h, mul_zero, div_zero, zero_pow two_ne_zero, div_zero, add_zero, zero_sub,
+      neg_nonneg]
+    rw [← h, mul_zero] at h3
+    have : β = 0 := le_antisymm h3 hβ
+    rw [this, zero_mul]
+  have e : ((1 + β - a) ^ 2 + (1 + β - b) ^ 2) / (a * b) - β * (1 / a ^ 2 + 1 / b ^ 2)
+      = (a * b * ((1 + β - a) ^ 2 + (1 + β - b) ^ 2) - β * (a ^ 2 + b ^ 2)) / (a * b) ^ 2 := by
+    have := ha'.ne'
+    have := hb'.ne'
+    field_simp
+    ring
+  rw [e]
+  refine div_nonneg (sub_nonneg.2 ?_) (sq_nonneg _)
+  refine le_trans ?_ (mul_le_mul_of_nonneg_right h3 (by positivity))
+  refine mul_le_mul_of_nonneg_left ?_ hβ
+  nlinarith [mul_nonneg (show 0 ≤ 1 + β by linarith) (sub_nonneg.2 h4)]
+
 /-- In the region both poles are at a distance of at least `β` or so. -/
 theorem lt_one_of_mem_regulatedTriangle {β : ℝ} (hβ : 0 < β) {x : ℝ × ℝ}
     (hx : x ∈ regulatedTriangle β) : x.1 < 1 ∧ x.2 < 1 := by
