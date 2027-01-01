@@ -110,11 +110,11 @@ private theorem IsEadyMode.eq_hyperbolic {μ : ℝ} {c : ℂ} {φ : ℝ → ℂ}
 
 /-- **The dispersion relation of Eady**: a nonzero solution exists iff
 `(c − ½)² = ¼ − coth μ/μ + 1/μ²`. -/
-theorem exists_isEadyMode_iff {μ : ℝ} (hμ : 0 < μ) (c : ℂ) :
+theorem exists_isEadyMode_iff {μ : ℝ} (hμ : μ ≠ 0) (c : ℂ) :
     (∃ φ, IsEadyMode μ c φ ∧ ∃ z ∈ Icc (0 : ℝ) 1, φ z ≠ 0) ↔
       (c - 1 / 2) ^ 2 = eadyDiscriminant μ := by
-  have hμ' : (μ : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hμ.ne'
-  have hS : (sinh μ : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 (sinh_pos_iff.2 hμ).ne'
+  have hμ' : (μ : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hμ
+  have hS : (sinh μ : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 (sinh_ne_zero.2 hμ)
   -- the determinant of the two conditions at the ends
   have det : ∀ B : ℂ, (1 - c) * (μ * B * (cosh μ : ℂ) + μ * (-c * (μ * B)) * (sinh μ : ℂ))
         - (-c * (μ * B) * (cosh μ : ℂ) + B * (sinh μ : ℂ))
@@ -130,7 +130,7 @@ theorem exists_isEadyMode_iff {μ : ℝ} (hμ : 0 < μ) (c : ℂ) :
     ring
   constructor
   · rintro ⟨φ, h, z, hz, hne⟩
-    have eq := h.eq_hyperbolic hμ.ne'
+    have eq := h.eq_hyperbolic hμ
     set B := deriv φ 0 / μ with hB
     have hB' : deriv φ 0 = μ * B := by
       rw [hB]
@@ -183,15 +183,15 @@ theorem exists_isEadyMode_iff {μ : ℝ} (hμ : 0 < μ) (c : ℂ) :
     · by_cases h : c = 0
       · refine ⟨1, ⟨zero_le_one, le_rfl⟩, ?_⟩
         simp only [hφ, h, neg_zero, zero_mul, zero_add, one_mul, mul_one]
-        exact Complex.ofReal_ne_zero.2 (sinh_pos_iff.2 hμ).ne'
+        exact Complex.ofReal_ne_zero.2 (sinh_ne_zero.2 hμ)
       · refine ⟨0, ⟨le_rfl, zero_le_one⟩, ?_⟩
-        simp [hφ, h, hμ.ne']
+        simp [hφ, h, hμ]
 
 /-- The second form of the discriminant,
 `(μ/2 − tanh(μ/2))(μ/2 − coth(μ/2))/μ²`. -/
-theorem eadyDiscriminant_eq {μ : ℝ} (hμ : 0 < μ) :
+theorem eadyDiscriminant_eq {μ : ℝ} (hμ : μ ≠ 0) :
     eadyDiscriminant μ = (μ / 2 - tanh (μ / 2)) * (μ / 2 - 1 / tanh (μ / 2)) / μ ^ 2 := by
-  have hs : 0 < sinh (μ / 2) := sinh_pos_iff.2 (by positivity)
+  have hs : sinh (μ / 2) ≠ 0 := sinh_ne_zero.2 (div_ne_zero hμ two_ne_zero)
   have hc := cosh_pos (μ / 2)
   have e2 : μ = 2 * (μ / 2) := by ring
   have S : sinh μ = 2 * sinh (μ / 2) * cosh (μ / 2) := by
@@ -204,9 +204,18 @@ theorem eadyDiscriminant_eq {μ : ℝ} (hμ : 0 < μ) :
   field_simp
   ring
 
+/-- The discriminant does not depend on the sign of `μ`. -/
+theorem eadyDiscriminant_neg_arg (μ : ℝ) : eadyDiscriminant (-μ) = eadyDiscriminant μ := by
+  simp only [eadyDiscriminant, cosh_neg, sinh_neg]
+  ring
+
 /-- The discriminant is negative exactly for `(μ/2) tanh(μ/2) < 1`. -/
-theorem eadyDiscriminant_neg_iff {μ : ℝ} (hμ : 0 < μ) :
+theorem eadyDiscriminant_neg_iff {μ : ℝ} (hμ : μ ≠ 0) :
     eadyDiscriminant μ < 0 ↔ μ / 2 * tanh (μ / 2) < 1 := by
+  -- both sides are even in `μ`
+  wlog hpos : 0 < μ generalizing μ
+  · have h := this (neg_ne_zero.2 hμ) (neg_pos.2 (hμ.lt_or_gt.resolve_right hpos))
+    rwa [eadyDiscriminant_neg_arg, neg_div, tanh_neg, neg_mul_neg] at h
   have hx : 0 < μ / 2 := by positivity
   have ht : 0 < tanh (μ / 2) := by simpa using strictMono_tanh' hx
   have htx : tanh (μ / 2) < μ / 2 := by
@@ -233,7 +242,7 @@ private theorem im_eq_of_sq {μ : ℝ} {c : ℂ} (h : (c - 1 / 2) ^ 2 = eadyDisc
 
 /-- **Instability exactly for long waves**: a solution with `Im c > 0` exists iff
 `(μ/2) tanh(μ/2) < 1`. -/
-theorem exists_growing_isEadyMode_iff {μ : ℝ} (hμ : 0 < μ) :
+theorem exists_growing_isEadyMode_iff {μ : ℝ} (hμ : μ ≠ 0) :
     (∃ c : ℂ, 0 < c.im ∧ ∃ φ, IsEadyMode μ c φ ∧ ∃ z ∈ Icc (0 : ℝ) 1, φ z ≠ 0) ↔
       μ / 2 * tanh (μ / 2) < 1 := by
   rw [← eadyDiscriminant_neg_iff hμ]
@@ -262,7 +271,7 @@ theorem exists_eady_cutoff :
   have e : 2 * x / 2 = x := by ring
   refine ⟨2 * x, by linarith, by linarith, by rwa [e], fun μ hμ h => ?_, fun μ hμ => ?_⟩
   · linarith [h4 (μ / 2) (by positivity) h]
-  · rw [exists_growing_isEadyMode_iff hμ, ← h3]
+  · rw [exists_growing_isEadyMode_iff hμ.ne', ← h3]
     refine (strictMonoOn_mul_tanh.lt_iff_lt (show (0 : ℝ) ≤ μ / 2 by positivity) hx).trans ?_
     constructor <;> intro h <;> linarith
 
@@ -271,7 +280,7 @@ the velocities of the plates, `Re c = ½`. -/
 theorem IsEadyMode.growthRate {μ : ℝ} (hμ : 0 < μ) {c : ℂ} {φ : ℝ → ℂ} (h : IsEadyMode μ c φ)
     (hne : ∃ z ∈ Icc (0 : ℝ) 1, φ z ≠ 0) (hc : 0 < c.im) :
     μ * c.im = eadyGrowthRate μ ∧ c.re = 1 / 2 := by
-  obtain ⟨-, e, r⟩ := im_eq_of_sq ((exists_isEadyMode_iff hμ c).1 ⟨φ, h, hne⟩) hc
+  obtain ⟨-, e, r⟩ := im_eq_of_sq ((exists_isEadyMode_iff hμ.ne' c).1 ⟨φ, h, hne⟩) hc
   refine ⟨?_, r⟩
   have v : μ * (cosh μ / sinh μ) - 1 - μ ^ 2 / 4 = μ ^ 2 * -eadyDiscriminant μ := by
     rw [eadyDiscriminant]
@@ -371,7 +380,7 @@ private theorem exists_growing_eady_weather {f N H : ℝ} (hf : 0 < f) (hN : 0 <
   have cut : (1.6 : ℝ) / 2 * tanh (1.6 / 2) < 1 := by
     have : tanh (1.6 / 2) < 1 := tanh_lt_one _
     linarith
-  obtain ⟨d, hd, χ, hχ, z, hz, hne⟩ := (exists_growing_isEadyMode_iff μ0).2 cut
+  obtain ⟨d, hd, χ, hχ, z, hz, hne⟩ := (exists_growing_isEadyMode_iff μ0.ne').2 cut
   obtain ⟨ξ, cξ, hξ, e⟩ := hχ.exists_contDiff μ0.ne' hz
   have cond := (eadyMode_conditions_iff (k := k) (l := 0) hf.ne' hN.ne'
     (by norm_num : (3 / 1000 : ℝ) ≠ 0) hH (c := d) (cξ.of_le (by norm_num))).2

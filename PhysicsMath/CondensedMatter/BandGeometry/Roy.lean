@@ -26,6 +26,10 @@ None beyond the description of the system (`QuantumMetric.lean`).
 - `two_pi_mul_norm_chernNumber_le`: **`2π |C| ≤ ∫∫ tr g`**
 - `quantumMetric_lowerBand`, `quantumCurvature_lowerBand`, `four_det_quantumMetric_lowerBand`
 
+## Not covered
+Momenta in three or more dimensions, and the bands for which `tr g = |Ω|` everywhere (ideal
+bands): only the condition at one momentum is given.
+
 ## References
 - R. Roy, *Band geometry of fractional topological insulators*, Phys. Rev. B **90**, 165139 (2014)
 - S. Peotta, P. Törmä, *Superfluidity in topologically nontrivial flat bands*, Nat. Commun. **6**,

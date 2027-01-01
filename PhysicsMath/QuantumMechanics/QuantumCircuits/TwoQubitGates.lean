@@ -26,7 +26,7 @@ no new physical assumption is used.
 ## Main results
 - `traceSnd_qubitGate_conj`, `lightConeMap_qubitGate`: the two partial traces
 - `isDualUnitary_qubitGate_iff`: **the dual-unitary gates of this family**
-- `not_isDualUnitary_qubitGate`: a typical gate is not dual-unitary
+- `not_isDualUnitary_qubitGate`: the gate with all couplings `π/8` is not dual-unitary
 
 Examples of the three types of correlations and the kicked Ising chain are in `TwoQubitExamples`.
 
@@ -366,7 +366,7 @@ theorem isDualUnitary_qubitGate_iff (J : Fin 3 → ℝ) :
     simp only [map_add, map_sum, map_smul, h1, h2, smul_zero, sum_const_zero, add_zero,
       smul_smul, div_mul_cancel₀ _ (two_ne_zero' ℂ)]
 
-/-- **A typical gate is not dual-unitary**, for example all couplings equal to `π/8`. -/
+/-- **Not every gate of this family is dual-unitary**: not the one with all couplings `π/8`. -/
 theorem not_isDualUnitary_qubitGate : ¬IsDualUnitary (qubitGate fun _ => π / 8) := by
   rw [isDualUnitary_qubitGate_iff, not_forall]
   refine ⟨0, ?_⟩

@@ -10,7 +10,7 @@ public import PhysicsMath.Mathematics.ComplexPlaneWaves
 In a rotating fluid with a stable stratification of the buoyancy frequency `N`, small
 disturbances obey the linear equations of Boussinesq
 `∂ₜu + f e₃ × u = −∇φ + b e₃`, `∂ₜb + N² u₃ = 0`, `div u = 0`.
-A plane wave `e^{i(k·x − ωt)}` with `k ≠ 0` and `ω ≠ 0` exists exactly if
+A plane wave `e^{i(k·x − ωt)}` with `ω ≠ 0` exists exactly if
 `ω² |k|² = N² |k_h|² + f² k₃²`, so that `|ω|` lies between `N` and `|f|`.
 
 Complex solutions stand for their real and imaginary parts, which solve the same linear equations.
@@ -108,7 +108,7 @@ private theorem isLinearBoussinesq_wave_iff (f N ω : ℝ) (k : Fin 3 → ℝ) (
     exact ⟨contDiff_pi.2 fun i => c _, c _, c _, fun x => ((key x).2 H).1,
       fun x => ((key x).2 H).2.1, fun x => ((key x).2 H).2.2⟩
 
-/-- **The dispersion relation of internal waves in a rotating fluid**: for `k ≠ 0` and `ω ≠ 0` a
+/-- **The dispersion relation of internal waves in a rotating fluid**: for `ω ≠ 0` a
 nonzero plane wave solves the linear equations of Boussinesq if and only if
 `ω² |k|² = N² (k₁² + k₂²) + f² k₃²`. -/
 theorem exists_isLinearBoussinesq_wave_iff (f N : ℝ) {ω : ℝ} (hω : ω ≠ 0) (k : Fin 3 → ℝ) :

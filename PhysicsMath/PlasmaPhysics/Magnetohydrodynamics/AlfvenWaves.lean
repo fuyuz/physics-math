@@ -38,6 +38,89 @@ namespace PhysicsMath.PlasmaPhysics
 
 variable {v B : VectorField} {p : ScalarField} {ρ₀ : ℝ}
 
+/-- The two residuals of Elsasser's equations in terms of those of the momentum equation `M` and of
+the induction equation `N`: they are `M/ρ₀ ± N/√ρ₀` at points where `∇·v = ∇·B = 0`. -/
+private theorem elsasser_residuals (hρ : 0 < ρ₀) (hv : ContDiff ℝ 1 v) (hp : ContDiff ℝ 1 p)
+    (hB : ContDiff ℝ 1 B) (x : Event) (i : Fin 3) (hdv : spatialDiv v x = 0)
+    (hdB : spatialDiv B x = 0) :
+    let c : ℝ := (√ρ₀)⁻¹
+    let zp : VectorField := fun y => v y + c • B y
+    let zm : VectorField := fun y => v y - c • B y
+    let q : ScalarField := fun y => p y / ρ₀ + B y ⬝ᵥ B y / 2 / ρ₀
+    let M : ℝ := ρ₀ * materialDeriv v (fun y => v y i) x
+      - (-partialDeriv i.succ p x + magneticForce B x i)
+    let N : ℝ := partialDeriv 0 (fun y => B y i) x - spatialCurl (fun y => v y ⨯₃ B y) x i
+    partialDeriv 0 (fun y => zp y i) x + convectiveDeriv zm zp x i + partialDeriv i.succ q x
+        = M / ρ₀ + c * N ∧
+      partialDeriv 0 (fun y => zm y i) x + convectiveDeriv zp zm x i + partialDeriv i.succ q x
+        = M / ρ₀ - c * N := by
+  intro c zp zm q M N
+  have hc2 : c ^ 2 = ρ₀⁻¹ := by simp only [c]; rw [inv_pow, Real.sq_sqrt hρ.le]
+  have hvd : DifferentiableAt ℝ v x := hv.differentiable one_ne_zero x
+  have hBd : DifferentiableAt ℝ B x := hB.differentiable one_ne_zero x
+  have hvi := differentiableAt_pi.1 hvd
+  have hBi := differentiableAt_pi.1 hBd
+  have hpd : DifferentiableAt ℝ p x := hp.differentiable one_ne_zero x
+  have hsq : DifferentiableAt ℝ (fun y => B y ⬝ᵥ B y / 2) x := by
+    simp only [dotProduct, Fin.sum_univ_three]
+    exact ((((hBi 0).mul (hBi 0)).add ((hBi 1).mul (hBi 1))).add
+      ((hBi 2).mul (hBi 2))).mul_const _
+  have hzp : ∀ κ, partialDeriv κ (fun y => zp y i) x
+      = partialDeriv κ (fun y => v y i) x + c * partialDeriv κ (fun y => B y i) x := by
+    intro κ
+    simp only [zp, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+    rw [partialDeriv_add (hvi i) ((hBi i).const_mul c), partialDeriv_const_mul _ (hBi i)]
+  have hzm : ∀ κ, partialDeriv κ (fun y => zm y i) x
+      = partialDeriv κ (fun y => v y i) x - c * partialDeriv κ (fun y => B y i) x := by
+    intro κ
+    simp only [zm, Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
+    rw [partialDeriv_sub (hvi i) ((hBi i).const_mul c), partialDeriv_const_mul _ (hBi i)]
+  have hq : partialDeriv i.succ q x = ρ₀⁻¹ * partialDeriv i.succ p x
+      + ρ₀⁻¹ * partialDeriv i.succ (fun y => B y ⬝ᵥ B y / 2) x := by
+    have h : q = fun y => ρ₀⁻¹ * p y + ρ₀⁻¹ * (B y ⬝ᵥ B y / 2) := by
+      funext y
+      simp only [q]
+      ring
+    rw [h, partialDeriv_add (hpd.const_mul _) (hsq.const_mul _), partialDeriv_const_mul _ hpd,
+      partialDeriv_const_mul _ hsq]
+  have hN : N = partialDeriv 0 (fun y => B y i) x
+      - (convectiveDeriv B v x i - convectiveDeriv v B x i) := by
+    simp only [N]
+    rw [spatialCurl_cross hvd hBd, hdv, hdB]
+    simp
+  have hM : M = ρ₀ * (partialDeriv 0 (fun y => v y i) x + convectiveDeriv v v x i)
+      + partialDeriv i.succ p x - convectiveDeriv B B x i
+      + partialDeriv i.succ (fun y => B y ⬝ᵥ B y / 2) x := by
+    simp only [M, magneticForce_eq hBd, materialDeriv, convectiveDeriv, spatialGradient,
+      Pi.sub_apply]
+    ring
+  have hρ0 := hρ.ne'
+  have hcc : convectiveDeriv zm zp x i = convectiveDeriv v v x i + c * convectiveDeriv v B x i
+      - c * convectiveDeriv B v x i - ρ₀⁻¹ * convectiveDeriv B B x i := by
+    rw [← hc2]
+    simp only [convectiveDeriv, Finset.mul_sum, ← Finset.sum_add_distrib,
+      ← Finset.sum_sub_distrib]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    rw [hzp]
+    simp only [zm, Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
+    ring
+  have hcc' : convectiveDeriv zp zm x i = convectiveDeriv v v x i - c * convectiveDeriv v B x i
+      + c * convectiveDeriv B v x i - ρ₀⁻¹ * convectiveDeriv B B x i := by
+    rw [← hc2]
+    simp only [convectiveDeriv, Finset.mul_sum, ← Finset.sum_add_distrib,
+      ← Finset.sum_sub_distrib]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    rw [hzm]
+    simp only [zp, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+    ring
+  constructor
+  · rw [hzp, hcc, hq, hM, hN]
+    field_simp
+    ring
+  · rw [hzm, hcc', hq, hM, hN]
+    field_simp
+    ring
+
 /-- **Elsasser's form** of ideal magnetohydrodynamics for a constant density `ρ₀`: with
 `z± = v ± B/√ρ₀` and `Π = p/ρ₀ + B²/(2ρ₀)`, `∂_t z± + (z∓·∇) z± = -∇Π` and `∇·v = ∇·B = 0`. -/
 theorem solvesIdealMHD_const_density_iff_elsasser (hρ : 0 < ρ₀) (hv : ContDiff ℝ 1 v)
@@ -61,83 +144,7 @@ theorem solvesIdealMHD_const_density_iff_elsasser (hρ : 0 < ρ₀) (hv : ContDi
     rw [partialDeriv_const, zero_add, spatialDiv, spatialDiv, Finset.mul_sum]
     exact Finset.sum_congr rfl fun j _ => partialDeriv_const_mul _
       ((contDiff_pi.1 hv j).differentiable one_ne_zero x)
-  -- the two residuals of the equations in terms of those of momentum and of induction
-  have key : (∀ x, spatialDiv v x = 0) → (∀ x, spatialDiv B x = 0) → ∀ x i,
-      let zp : VectorField := fun y => v y + c • B y
-      let zm : VectorField := fun y => v y - c • B y
-      let q : ScalarField := fun y => p y / ρ₀ + B y ⬝ᵥ B y / 2 / ρ₀
-      let M : ℝ := ρ₀ * materialDeriv v (fun y => v y i) x
-        - (-partialDeriv i.succ p x + magneticForce B x i)
-      let N : ℝ := partialDeriv 0 (fun y => B y i) x - spatialCurl (fun y => v y ⨯₃ B y) x i
-      partialDeriv 0 (fun y => zp y i) x + convectiveDeriv zm zp x i + partialDeriv i.succ q x
-          = M / ρ₀ + c * N ∧
-        partialDeriv 0 (fun y => zm y i) x + convectiveDeriv zp zm x i + partialDeriv i.succ q x
-          = M / ρ₀ - c * N := by
-    intro hdv hdB x i zp zm q M N
-    have hvd : DifferentiableAt ℝ v x := hv.differentiable one_ne_zero x
-    have hBd : DifferentiableAt ℝ B x := hB.differentiable one_ne_zero x
-    have hvi := differentiableAt_pi.1 hvd
-    have hBi := differentiableAt_pi.1 hBd
-    have hpd : DifferentiableAt ℝ p x := hp.differentiable one_ne_zero x
-    have hsq : DifferentiableAt ℝ (fun y => B y ⬝ᵥ B y / 2) x := by
-      simp only [dotProduct, Fin.sum_univ_three]
-      exact ((((hBi 0).mul (hBi 0)).add ((hBi 1).mul (hBi 1))).add
-        ((hBi 2).mul (hBi 2))).mul_const _
-    have hzp : ∀ κ, partialDeriv κ (fun y => zp y i) x
-        = partialDeriv κ (fun y => v y i) x + c * partialDeriv κ (fun y => B y i) x := by
-      intro κ
-      simp only [zp, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
-      rw [partialDeriv_add (hvi i) ((hBi i).const_mul c), partialDeriv_const_mul _ (hBi i)]
-    have hzm : ∀ κ, partialDeriv κ (fun y => zm y i) x
-        = partialDeriv κ (fun y => v y i) x - c * partialDeriv κ (fun y => B y i) x := by
-      intro κ
-      simp only [zm, Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
-      rw [partialDeriv_sub (hvi i) ((hBi i).const_mul c), partialDeriv_const_mul _ (hBi i)]
-    have hq : partialDeriv i.succ q x = ρ₀⁻¹ * partialDeriv i.succ p x
-        + ρ₀⁻¹ * partialDeriv i.succ (fun y => B y ⬝ᵥ B y / 2) x := by
-      have h : q = fun y => ρ₀⁻¹ * p y + ρ₀⁻¹ * (B y ⬝ᵥ B y / 2) := by
-        funext y
-        simp only [q]
-        ring
-      rw [h, partialDeriv_add (hpd.const_mul _) (hsq.const_mul _), partialDeriv_const_mul _ hpd,
-        partialDeriv_const_mul _ hsq]
-    have hN : N = partialDeriv 0 (fun y => B y i) x
-        - (convectiveDeriv B v x i - convectiveDeriv v B x i) := by
-      simp only [N]
-      rw [spatialCurl_cross hvd hBd, hdv, hdB]
-      simp
-    have hM : M = ρ₀ * (partialDeriv 0 (fun y => v y i) x + convectiveDeriv v v x i)
-        + partialDeriv i.succ p x - convectiveDeriv B B x i
-        + partialDeriv i.succ (fun y => B y ⬝ᵥ B y / 2) x := by
-      simp only [M, magneticForce_eq hBd, materialDeriv, convectiveDeriv, spatialGradient,
-        Pi.sub_apply]
-      ring
-    have hρ0 := hρ.ne'
-    have hcc : convectiveDeriv zm zp x i = convectiveDeriv v v x i + c * convectiveDeriv v B x i
-        - c * convectiveDeriv B v x i - ρ₀⁻¹ * convectiveDeriv B B x i := by
-      rw [← hc2]
-      simp only [convectiveDeriv, Finset.mul_sum, ← Finset.sum_add_distrib,
-        ← Finset.sum_sub_distrib]
-      refine Finset.sum_congr rfl fun j _ => ?_
-      rw [hzp]
-      simp only [zm, Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
-      ring
-    have hcc' : convectiveDeriv zp zm x i = convectiveDeriv v v x i - c * convectiveDeriv v B x i
-        + c * convectiveDeriv B v x i - ρ₀⁻¹ * convectiveDeriv B B x i := by
-      rw [← hc2]
-      simp only [convectiveDeriv, Finset.mul_sum, ← Finset.sum_add_distrib,
-        ← Finset.sum_sub_distrib]
-      refine Finset.sum_congr rfl fun j _ => ?_
-      rw [hzm]
-      simp only [zp, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
-      ring
-    constructor
-    · rw [hzp, hcc, hq, hM, hN]
-      field_simp
-      ring
-    · rw [hzm, hcc', hq, hM, hN]
-      field_simp
-      ring
+  have key := elsasser_residuals hρ hv hp hB
   constructor
   · intro h
     have hdv : ∀ x, spatialDiv v x = 0 := fun x => by
@@ -145,7 +152,7 @@ theorem solvesIdealMHD_const_density_iff_elsasser (hρ : 0 < ρ₀) (hv : ContDi
       rw [hcont] at h1
       exact (mul_eq_zero.1 h1).resolve_left hρ.ne'
     refine ⟨hdv, h.div_free, fun x i => ?_⟩
-    have hk := key hdv h.div_free x i
+    have hk := key x i (hdv x) (h.div_free x)
     simp only [h.momentum x i, h.induction.eq x i, sub_self, zero_div, mul_zero, add_zero] at hk
     exact ⟨eq_neg_of_add_eq_zero_left hk.1, eq_neg_of_add_eq_zero_left hk.2⟩
   · rintro ⟨hdv, hdB, h⟩
@@ -153,7 +160,7 @@ theorem solvesIdealMHD_const_density_iff_elsasser (hρ : 0 < ρ₀) (hv : ContDi
           = -partialDeriv i.succ p x + magneticForce B x i ∧
         partialDeriv 0 (fun y => B y i) x = spatialCurl (fun y => v y ⨯₃ B y) x i := by
       intro x i
-      have hk := key hdv hdB x i
+      have hk := key x i (hdv x) (hdB x)
       have h1 := h x i
       simp only at hk h1
       rw [h1.1, h1.2, neg_add_cancel] at hk

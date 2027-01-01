@@ -87,6 +87,68 @@ theorem norm_exactPhase_sub_le {k z : ℝ} (hk : 0 < k) (hz : 0 ≤ z) (κ : ℝ
 noncomputable def paraxialBeam (k : ℝ) (f : 𝓢(ℝ, ℂ)) (v : Fin 3 → ℝ) : ℂ :=
   paraxialField k f v * planeWaveZ k v
 
+/-- The exact phase factor is at most one in norm, also for evanescent modes. -/
+private theorem norm_exp_longitudinalWaveNumber_le {k z : ℝ} (hz : 0 ≤ z) (κ : ℝ) :
+    ‖exp (I * longitudinalWaveNumber k κ * z)‖ ≤ 1 := by
+  rw [norm_exp, Real.exp_le_one_iff, longitudinalWaveNumber]
+  simpa [← ofReal_pow] using mul_nonneg (Real.sqrt_nonneg (κ ^ 2 - k ^ 2)) hz
+
+/-- The difference of the exact field and the paraxial beam is the Fourier integral of the spectrum
+times the difference of the two phase factors. -/
+private theorem exactField_sub_paraxialBeam (k : ℝ) {z : ℝ} (hz : 0 ≤ z) (f : 𝓢(ℝ, ℂ))
+    (x y : ℝ) : exactField k f ![x, y, z] - paraxialBeam k f ![x, y, z]
+      = 𝓕⁻ (fun ξ => (exp (I * longitudinalWaveNumber k (2 * π * ξ) * z)
+          - exp (I * (k * z - (2 * π * ξ) ^ 2 / (2 * k) * z : ℝ))) * (𝓕 f : 𝓢(ℝ, ℂ)) ξ) x := by
+  set F : 𝓢(ℝ, ℂ) := 𝓕 f with hF
+  set e1 : ℝ → ℂ := fun ξ => exp (I * longitudinalWaveNumber k (2 * π * ξ) * z) with he1
+  set e2 : ℝ → ℂ := fun ξ => exp (I * (k * z - (2 * π * ξ) ^ 2 / (2 * k) * z : ℝ)) with he2
+  have hwave : ∀ e : ℝ → ℂ, Continuous e → (∀ ξ, ‖e ξ‖ ≤ 1) →
+      Integrable fun ξ => exp (I * (2 * π * ξ * x : ℝ)) * e ξ * F ξ := by
+    intro e he hb
+    refine F.integrable.norm.mono' (((by fun_prop : Continuous fun ξ : ℝ =>
+      exp (I * (2 * π * ξ * x : ℝ))).mul he).mul F.continuous).aestronglyMeasurable
+      (ae_of_all _ fun ξ => ?_)
+    rw [norm_mul, norm_mul, norm_exp_I_mul_ofReal, one_mul]
+    exact mul_le_of_le_one_left (norm_nonneg _) (hb ξ)
+  have hE : exactField k f ![x, y, z]
+      = ∫ ξ, exp (I * (2 * π * ξ * x : ℝ)) * e1 ξ * F ξ := by
+    refine integral_congr_ae (ae_of_all _ fun ξ => ?_)
+    simp only [he1, ← hF, ← exp_add, Matrix.cons_val_zero, Matrix.cons_val_two,
+      Matrix.tail_cons, Matrix.head_cons]
+  have hP : paraxialBeam k f ![x, y, z]
+      = ∫ ξ, exp (I * (2 * π * ξ * x : ℝ)) * e2 ξ * F ξ := by
+    rw [paraxialBeam, paraxialField, planeWaveZ, ← integral_mul_const]
+    refine integral_congr_ae (ae_of_all _ fun ξ => ?_)
+    simp only [he2, ← hF, Matrix.cons_val_zero, Matrix.cons_val_two, Matrix.tail_cons,
+      Matrix.head_cons]
+    rw [mul_right_comm, ← exp_add, ← exp_add]
+    congr 2
+    push_cast
+    ring
+  have he1c : Continuous e1 := by
+    unfold e1 longitudinalWaveNumber
+    fun_prop
+  rw [hE, hP, ← integral_sub
+    (hwave e1 he1c fun ξ => norm_exp_longitudinalWaveNumber_le hz _)
+    (hwave e2 (by fun_prop) fun ξ => (norm_exp_I_mul_ofReal _).le), Real.fourierInv_eq]
+  refine integral_congr_ae (ae_of_all _ fun ξ => ?_)
+  simp only [Circle.smul_def, Real.fourierChar_apply, smul_eq_mul, RCLike.inner_apply,
+    conj_trivial]
+  have e : exp (((2 * π * (x * ξ) : ℝ) : ℂ) * I) = exp (I * (2 * π * ξ * x : ℝ)) := by
+    congr 1
+    push_cast
+    ring
+  rw [e]
+  ring
+
+/-- A derivative multiplies the norm of the Fourier transform by `|2πξ|`. -/
+private theorem norm_fourier_derivCLM (u : 𝓢(ℝ, ℂ)) (ξ : ℝ) :
+    ‖(𝓕 (derivCLM ℂ ℂ u) : 𝓢(ℝ, ℂ)) ξ‖ = |2 * π * ξ| * ‖(𝓕 u : 𝓢(ℝ, ℂ)) ξ‖ := by
+  have e : (2 * π * I * ξ : ℂ) = I * ((2 * π * ξ : ℝ) : ℂ) := by
+    push_cast
+    ring
+  rw [fourier_derivCLM_apply, norm_mul, e, norm_mul, norm_I, one_mul, norm_real, Real.norm_eq_abs]
+
 /-- **The error of the paraxial equation**: in `L²` across the beam, the paraxial beam differs
 from the exact solution with the same data by at most `(z/(2k³) + 2/k⁴) ‖f''''‖`. -/
 theorem integral_normSq_exactField_sub_le {k z : ℝ} (hk : 0 < k) (hz : 0 ≤ z) (f : 𝓢(ℝ, ℂ))
@@ -97,68 +159,24 @@ theorem integral_normSq_exactField_sub_le {k z : ℝ} (hk : 0 < k) (hz : 0 ≤ z
   have hC0 : 0 ≤ C := by positivity
   set F : 𝓢(ℝ, ℂ) := 𝓕 f with hF
   set D : 𝓢(ℝ, ℂ) := derivCLM ℂ ℂ (derivCLM ℂ ℂ (derivCLM ℂ ℂ (derivCLM ℂ ℂ f))) with hD
-  set e1 : ℝ → ℂ := fun ξ => exp (I * longitudinalWaveNumber k (2 * π * ξ) * z) with he1
-  set e2 : ℝ → ℂ := fun ξ => exp (I * (k * z - (2 * π * ξ) ^ 2 / (2 * k) * z : ℝ)) with he2
-  set g : ℝ → ℂ := fun ξ => (e1 ξ - e2 ξ) * F ξ with hg
-  have he1c : Continuous e1 := by
-    unfold e1 longitudinalWaveNumber
-    fun_prop
-  have he2c : Continuous e2 := by fun_prop
-  have h1 : ∀ ξ, ‖e1 ξ‖ ≤ 1 := by
-    intro ξ
-    rw [he1]
-    dsimp only
-    rw [norm_exp, Real.exp_le_one_iff, longitudinalWaveNumber]
-    simpa [← ofReal_pow] using mul_nonneg (Real.sqrt_nonneg ((2 * π * ξ) ^ 2 - k ^ 2)) hz
-  have h2 : ∀ ξ, ‖e2 ξ‖ = 1 := fun ξ => norm_exp_I_mul_ofReal _
+  set g : ℝ → ℂ := fun ξ => (exp (I * longitudinalWaveNumber k (2 * π * ξ) * z)
+    - exp (I * (k * z - (2 * π * ξ) ^ 2 / (2 * k) * z : ℝ))) * F ξ with hg
   have h12 : ∀ ξ, ‖g ξ‖ ≤ 2 * ‖F ξ‖ := by
     intro ξ
     rw [hg, norm_mul]
     refine mul_le_mul_of_nonneg_right ((norm_sub_le _ _).trans ?_) (norm_nonneg _)
-    linarith [h1 ξ, h2 ξ]
-  have hgm : AEStronglyMeasurable g volume :=
-    ((he1c.sub he2c).mul F.continuous).aestronglyMeasurable
+    linarith [norm_exp_longitudinalWaveNumber_le (k := k) hz (2 * π * ξ),
+      norm_exp_I_mul_ofReal (k * z - (2 * π * ξ) ^ 2 / (2 * k) * z)]
+  have hgm : AEStronglyMeasurable g volume := by
+    refine (Continuous.mul ?_ F.continuous).aestronglyMeasurable
+    unfold longitudinalWaveNumber
+    fun_prop
   have hgi : Integrable g :=
     (F.integrable.norm.const_mul 2).mono' hgm (ae_of_all _ h12)
   have hg2 : MemLp g 2 :=
     MemLp.of_le_mul (c := 2) (F.memLp 2 two_ne_zero volume) hgm (ae_of_all _ h12)
-  -- the difference of the fields is a Fourier integral
-  have hdiff : ∀ x, exactField k f ![x, y, z] - paraxialBeam k f ![x, y, z] = 𝓕⁻ g x := by
-    intro x
-    have hwave : ∀ e : ℝ → ℂ, Continuous e → (∀ ξ, ‖e ξ‖ ≤ 1) →
-        Integrable fun ξ => exp (I * (2 * π * ξ * x : ℝ)) * e ξ * F ξ := by
-      intro e he hb
-      refine F.integrable.norm.mono' (((by fun_prop : Continuous fun ξ : ℝ =>
-        exp (I * (2 * π * ξ * x : ℝ))).mul he).mul F.continuous).aestronglyMeasurable
-        (ae_of_all _ fun ξ => ?_)
-      rw [norm_mul, norm_mul, norm_exp_I_mul_ofReal, one_mul]
-      exact mul_le_of_le_one_left (norm_nonneg _) (hb ξ)
-    have hE : exactField k f ![x, y, z]
-        = ∫ ξ, exp (I * (2 * π * ξ * x : ℝ)) * e1 ξ * F ξ := by
-      refine integral_congr_ae (ae_of_all _ fun ξ => ?_)
-      simp only [he1, ← hF, ← exp_add, Matrix.cons_val_zero, Matrix.cons_val_two,
-        Matrix.tail_cons, Matrix.head_cons]
-    have hP : paraxialBeam k f ![x, y, z]
-        = ∫ ξ, exp (I * (2 * π * ξ * x : ℝ)) * e2 ξ * F ξ := by
-      rw [paraxialBeam, paraxialField, planeWaveZ, ← integral_mul_const]
-      refine integral_congr_ae (ae_of_all _ fun ξ => ?_)
-      simp only [he2, ← hF, Matrix.cons_val_zero, Matrix.cons_val_two, Matrix.tail_cons,
-        Matrix.head_cons]
-      rw [mul_right_comm, ← exp_add, ← exp_add]
-      congr 2
-      push_cast
-      ring
-    rw [hE, hP, ← integral_sub (hwave e1 he1c h1) (hwave e2 he2c fun ξ => (h2 ξ).le),
-      Real.fourierInv_eq]
-    refine integral_congr_ae (ae_of_all _ fun ξ => ?_)
-    simp only [Circle.smul_def, Real.fourierChar_apply, smul_eq_mul, RCLike.inner_apply,
-      conj_trivial, hg]
-    have e : exp (((2 * π * (x * ξ) : ℝ) : ℂ) * I) = exp (I * (2 * π * ξ * x : ℝ)) := by
-      congr 1
-      push_cast
-      ring
-    rw [e]
-    ring
+  have hdiff : ∀ x, exactField k f ![x, y, z] - paraxialBeam k f ![x, y, z] = 𝓕⁻ g x :=
+    fun x => exactField_sub_paraxialBeam k hz f x y
   -- the derivative of fourth order
   have hD4 : ⇑D = iteratedDeriv 4 f := by
     have h : ∀ u : 𝓢(ℝ, ℂ), ⇑(derivCLM ℂ ℂ u) = deriv u := fun u =>
@@ -166,14 +184,9 @@ theorem integral_normSq_exactField_sub_le {k z : ℝ} (hk : 0 < k) (hz : 0 ≤ z
     simp only [hD, h, iteratedDeriv_succ, iteratedDeriv_zero]
   have hFD : ∀ ξ, ‖(𝓕 D : 𝓢(ℝ, ℂ)) ξ‖ = (2 * π * ξ) ^ 4 * ‖F ξ‖ := by
     intro ξ
-    have hn : ‖(2 * π * I * ξ : ℂ)‖ = |2 * π * ξ| := by
-      rw [show (2 * π * I * ξ : ℂ) = I * ((2 * π * ξ : ℝ) : ℂ) by push_cast; ring, norm_mul,
-        norm_I, one_mul, norm_real, Real.norm_eq_abs]
     have h4 : |2 * π * ξ| ^ 4 = (2 * π * ξ) ^ 4 := (show Even 4 by decide).pow_abs _
-    rw [hD, fourier_derivCLM_apply, fourier_derivCLM_apply, fourier_derivCLM_apply,
-      fourier_derivCLM_apply, ← hF]
-    generalize (2 * π * I * ξ : ℂ) = c at hn ⊢
-    rw [norm_mul, norm_mul, norm_mul, norm_mul, hn, ← h4]
+    rw [hD, norm_fourier_derivCLM, norm_fourier_derivCLM, norm_fourier_derivCLM,
+      norm_fourier_derivCLM, ← hF, ← h4]
     ring
   have hbound : ∀ ξ, ‖g ξ‖ ^ 2 ≤ C ^ 2 * ‖(𝓕 D : 𝓢(ℝ, ℂ)) ξ‖ ^ 2 := by
     intro ξ

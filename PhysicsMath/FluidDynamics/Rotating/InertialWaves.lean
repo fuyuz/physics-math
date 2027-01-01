@@ -230,8 +230,10 @@ theorem hasDerivAt_inertialFrequency (Ω s : ℝ) (hk : k ≠ 0) (j : Fin 3) :
 
 /-- **The energy of an inertial wave moves at a right angle to its crests' normal**:
 `k · ∂ω/∂k = 0`. -/
-theorem dotProduct_inertialGroupVelocity (Ω s : ℝ) (hk : k ≠ 0) :
+theorem dotProduct_inertialGroupVelocity (Ω s : ℝ) (k : Fin 3 → ℝ) :
     k ⬝ᵥ inertialGroupVelocity Ω s k = 0 := by
+  rcases eq_or_ne k 0 with rfl | hk
+  · exact zero_dotProduct _
   have hpos := dotProduct_self_pos' hk
   have hr : √(k ⬝ᵥ k) ≠ 0 := (sqrt_pos.2 hpos).ne'
   have hsq : √(k ⬝ᵥ k) ^ 2 = k 0 * k 0 + k 1 * k 1 + k 2 * k 2 := by
@@ -244,9 +246,15 @@ theorem dotProduct_inertialGroupVelocity (Ω s : ℝ) (hk : k ≠ 0) :
 
 /-- The size of the group velocity of an inertial wave: `|∂ω/∂k|² = (2Ω)² |k_h|²/|k|⁴` for
 `s = ±1`. -/
-theorem inertialGroupVelocity_sq (Ω : ℝ) (hs : s ^ 2 = 1) (hk : k ≠ 0) :
+theorem inertialGroupVelocity_sq (Ω : ℝ) (hs : s ^ 2 = 1) (k : Fin 3 → ℝ) :
     inertialGroupVelocity Ω s k ⬝ᵥ inertialGroupVelocity Ω s k
       = (2 * Ω) ^ 2 * (k 0 ^ 2 + k 1 ^ 2) / (k ⬝ᵥ k) ^ 2 := by
+  -- at `k = 0` both sides are zero
+  rcases eq_or_ne k 0 with rfl | hk
+  · have h0 : inertialGroupVelocity Ω s 0 = 0 := by
+      funext j
+      simp [inertialGroupVelocity]
+    simp [h0]
   have hpos := dotProduct_self_pos' hk
   have hr : √(k ⬝ᵥ k) ≠ 0 := (sqrt_pos.2 hpos).ne'
   have hsq : √(k ⬝ᵥ k) ^ 2 = k 0 * k 0 + k 1 * k 1 + k 2 * k 2 := by

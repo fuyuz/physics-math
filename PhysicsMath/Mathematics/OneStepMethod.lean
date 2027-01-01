@@ -40,6 +40,58 @@ theorem norm_le_mul_exp_of_linear (hY : ∀ x, HasDerivAt Y (A x (Y x)) x) (hK :
 
 variable [CompleteSpace E]
 
+/-- **The error after one step** from `s` to `s + h`: if the solution is at most `B` there and `y'`
+differs by at most `ε h ‖y‖` from one step of Euler from `y`, then the error grows by the factor
+`1 + (K + ε) h` and by at most `h B (ε + K² h)`. -/
+private theorem norm_oneStep_error_le (hA : Continuous A) (hY : ∀ x, HasDerivAt Y (A x (Y x)) x)
+    (hK : ∀ x, ‖A x‖ ≤ K) {ε h s B : ℝ} (hε : 0 ≤ ε) (hh : 0 ≤ h)
+    (hB : ∀ x ∈ Icc s (s + h), ‖Y x‖ ≤ B) {y y' : E}
+    (hy : ‖y' - y - ∫ x in s..s + h, A x y‖ ≤ ε * h * ‖y‖) :
+    ‖y' - Y (s + h)‖ ≤ (1 + (K + ε) * h) * ‖y - Y s‖ + h * (B * (ε + K ^ 2 * h)) := by
+  have hK0 : 0 ≤ K := (norm_nonneg _).trans (hK 0)
+  have hs : s ≤ s + h := le_add_of_nonneg_right hh
+  have hB0 : 0 ≤ B := (norm_nonneg _).trans (hB s (left_mem_Icc.2 hs))
+  have hYc : Continuous Y := continuous_iff_continuousAt.2 fun x => (hY x).continuousAt
+  have hint : ∀ x : ℝ, ∫ t in s..x, A t (Y t) = Y x - Y s := fun x =>
+    intervalIntegral.integral_eq_sub_of_hasDerivAt (fun t _ => hY t)
+      ((hA.clm_apply hYc).intervalIntegrable _ _)
+  -- the solution changes by at most `K B h`
+  have hosc : ∀ x ∈ Icc s (s + h), ‖Y x - Y s‖ ≤ K * B * h := fun x hx => by
+    rw [← hint x]
+    refine (intervalIntegral.norm_integral_le_of_norm_le_const (C := K * B) fun t ht => ?_).trans
+      (mul_le_mul_of_nonneg_left ?_ (mul_nonneg hK0 hB0))
+    · rw [uIoc_of_le hx.1] at ht
+      exact (A t).le_of_opNorm_le_of_le (hK t) (hB t ⟨ht.1.le, ht.2.trans hx.2⟩)
+    · rw [abs_of_nonneg (sub_nonneg.2 hx.1)]
+      linarith [hx.2]
+  have h1 : y' - Y (s + h)
+      = (y' - y - ∫ x in s..s + h, A x y) + (y - Y s) + (∫ x in s..s + h, A x (y - Y s))
+        - ∫ x in s..s + h, A x (Y x - Y s) := by
+    simp only [map_sub]
+    rw [intervalIntegral.integral_sub, intervalIntegral.integral_sub, hint]
+    · abel
+    all_goals exact Continuous.intervalIntegrable (by fun_prop) _ _
+  have hw : |s + h - s| = h := by rw [add_sub_cancel_left, abs_of_nonneg hh]
+  have h2 : ‖∫ x in s..s + h, A x (y - Y s)‖ ≤ K * ‖y - Y s‖ * h := by
+    refine (intervalIntegral.norm_integral_le_of_norm_le_const fun t _ =>
+      (A t).le_of_opNorm_le (hK t) _).trans_eq ?_
+    rw [hw]
+  have h3 : ‖∫ x in s..s + h, A x (Y x - Y s)‖ ≤ K * (K * B * h) * h := by
+    refine (intervalIntegral.norm_integral_le_of_norm_le_const fun t ht =>
+      (A t).le_of_opNorm_le_of_le (hK t) (hosc t ?_)).trans_eq ?_
+    · rw [uIoc_of_le hs] at ht
+      exact ⟨ht.1.le, ht.2⟩
+    · rw [hw]
+  have h4 : ‖y‖ ≤ ‖y - Y s‖ + B := by
+    have := norm_add_le (y - Y s) (Y s)
+    rw [sub_add_cancel] at this
+    linarith [hB s (left_mem_Icc.2 hs)]
+  have h5 := mul_le_mul_of_nonneg_left h4 (mul_nonneg hε hh)
+  rw [h1]
+  refine (norm_sub_le _ _).trans ((add_le_add ((norm_add_le _ _).trans
+    (add_le_add (norm_add_le _ _) h2)) h3).trans ?_)
+  linarith
+
 /-- **The error of a one-step method** for `Y' = A Y`. -/
 theorem norm_sub_le_of_one_step (hA : Continuous A) (hY : ∀ x, HasDerivAt Y (A x (Y x)) x)
     (hK : ∀ x, ‖A x‖ ≤ K) {ε h : ℝ} (hε : 0 ≤ ε) (hh : 0 ≤ h) {N : ℕ} {y : ℕ → E}
@@ -54,55 +106,20 @@ theorem norm_sub_le_of_one_step (hA : Continuous A) (hY : ∀ x, HasDerivAt Y (A
     (norm_le_mul_exp_of_linear hY hK hx.1).trans (mul_le_mul_of_nonneg_left
       (Real.exp_le_exp.2 (mul_le_mul_of_nonneg_left hx.2 hK0)) (norm_nonneg _))
   have hYc : Continuous Y := continuous_iff_continuousAt.2 fun x => (hY x).continuousAt
-  have hcell : ∀ i < N, ∀ x ∈ Icc (i * h) ((i + 1) * h), x ∈ Icc 0 (N * h) := fun i hi x hx => by
+  have hcell : ∀ i < N, ∀ x ∈ Icc (i * h) (i * h + h), x ∈ Icc 0 (N * h) := fun i hi x hx => by
     have h1 : ((i : ℝ) + 1) ≤ N := by exact_mod_cast hi
-    exact ⟨(by positivity : 0 ≤ i * h).trans hx.1, hx.2.trans (mul_le_mul_of_nonneg_right h1 hh)⟩
-  have hle : ∀ i : ℕ, (i : ℝ) * h ≤ (i + 1) * h := fun i => by linarith
-  have hint : ∀ (i : ℕ) (x : ℝ), (i : ℝ) * h ≤ x → ∫ t in i * h..x, A t (Y t) = Y x - Y (i * h) :=
-    fun i x _ => intervalIntegral.integral_eq_sub_of_hasDerivAt (fun t _ => hY t)
-      ((hA.clm_apply hYc).intervalIntegrable _ _)
-  -- the solution changes by at most `K B h` on a cell
-  have hosc : ∀ i < N, ∀ x ∈ Icc (i * h) ((i + 1) * h), ‖Y x - Y (i * h)‖ ≤ K * B * h :=
-    fun i hi x hx => by
-      rw [← hint i x hx.1]
-      refine (intervalIntegral.norm_integral_le_of_norm_le_const (C := K * B) fun t ht => ?_).trans
-        (mul_le_mul_of_nonneg_left ?_ (mul_nonneg hK0 hB0))
-      · rw [uIoc_of_le hx.1] at ht
-        exact (A t).le_of_opNorm_le_of_le (hK t) (hYB t (hcell i hi t ⟨ht.1.le, ht.2.trans hx.2⟩))
-      · rw [abs_of_nonneg (sub_nonneg.2 hx.1)]
-        linarith [hx.2]
+    refine ⟨(by positivity : 0 ≤ i * h).trans hx.1, hx.2.trans ?_⟩
+    rw [← add_one_mul]
+    exact mul_le_mul_of_nonneg_right h1 hh
   have hstep : ∀ i < N, ‖y (i + 1) - Y ((i + 1 : ℕ) * h)‖
       ≤ (1 + (K + ε) * h) * ‖y i - Y (i * h)‖ + h * (B * (ε + K ^ 2 * h)) := fun i hi => by
-    have h1 : y (i + 1) - Y ((i + 1 : ℕ) * h)
-        = (y (i + 1) - y i - ∫ x in i * h..(i + 1) * h, A x (y i))
-          + (y i - Y (i * h)) + (∫ x in i * h..(i + 1) * h, A x (y i - Y (i * h)))
-          - ∫ x in i * h..(i + 1) * h, A x (Y x - Y (i * h)) := by
-      simp only [map_sub]
-      rw [intervalIntegral.integral_sub, intervalIntegral.integral_sub, hint i _ (hle i)]
-      · push_cast
-        abel
-      all_goals exact Continuous.intervalIntegrable (by fun_prop) _ _
-    have hw : |(i + 1) * h - i * h| = h := by rw [← sub_mul, add_sub_cancel_left, one_mul,
-      abs_of_nonneg hh]
-    have h2 : ‖∫ x in i * h..(i + 1) * h, A x (y i - Y (i * h))‖ ≤ K * ‖y i - Y (i * h)‖ * h := by
-      refine (intervalIntegral.norm_integral_le_of_norm_le_const fun t _ =>
-        (A t).le_of_opNorm_le (hK t) _).trans_eq ?_
-      rw [hw]
-    have h3 : ‖∫ x in i * h..(i + 1) * h, A x (Y x - Y (i * h))‖ ≤ K * (K * B * h) * h := by
-      refine (intervalIntegral.norm_integral_le_of_norm_le_const fun t ht =>
-        (A t).le_of_opNorm_le_of_le (hK t) (hosc i hi t ?_)).trans_eq ?_
-      · rw [uIoc_of_le (hle i)] at ht
-        exact ⟨ht.1.le, ht.2⟩
-      · rw [hw]
-    have h4 : ‖y i‖ ≤ ‖y i - Y (i * h)‖ + B := by
-      have := norm_add_le (y i - Y (i * h)) (Y (i * h))
-      rw [sub_add_cancel] at this
-      linarith [hYB _ (hcell i hi _ (left_mem_Icc.2 (hle i)))]
-    have h5 := mul_le_mul_of_nonneg_left h4 (mul_nonneg hε hh)
-    rw [h1]
-    refine (norm_sub_le _ _).trans ((add_le_add ((norm_add_le _ _).trans
-      (add_le_add (norm_add_le _ _) h2)) h3).trans ?_)
-    linarith [hy i hi]
+    have hw : ((i + 1 : ℕ) : ℝ) * h = i * h + h := by
+      push_cast
+      ring
+    rw [hw]
+    refine norm_oneStep_error_le hA hY hK hε hh (fun x hx => hYB x (hcell i hi x hx)) ?_
+    rw [← hw, Nat.cast_add_one]
+    exact hy i hi
   -- the sequence of the errors, continued by zero after the last step
   have hg := discrete_gronwall (n₀ := 0)
     (u := fun i => if i ≤ N then ‖y i - Y (i * h)‖ else 0)

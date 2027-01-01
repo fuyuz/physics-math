@@ -116,10 +116,7 @@ theorem two_pi_mul_le (hq : IsDiffusionMode f T ℓ lam q c) (h : IsRatchetLands
     (hP : IsStationaryRatchet f T ℓ P J) (h1 : ∫ x in 0..ℓ, P x = 1) :
     2 * π * |modeWinding ℓ q * J * lam.im| ≤ -lam.re * entropyProduction T P J ℓ := by
   rcases eq_or_ne lam.im 0 with him | him
-  · have hre : 0 ≤ -lam.re := by
-      rcases eq_or_ne lam 0 with h0 | h0
-      · simp [h0]
-      · exact (neg_pos.2 (hq.re_neg h h0)).le
+  · have hre := neg_nonneg.2 (hq.re_nonpos h)
     rw [him, mul_zero, abs_zero, mul_zero]
     exact mul_nonneg hre (entropyProduction_nonneg h hP h1)
   obtain ⟨hJ, -, k, M, w, Ω, hc, h2, -, h4⟩ := hq.exists_curve h hP h1 him

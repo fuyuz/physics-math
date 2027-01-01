@@ -33,6 +33,8 @@ physical assumption is used.
 - `ProjectionFrame.curvature_eq`: `tr (P [∂₁P, ∂₂P]) = ∂₁A₂ - ∂₂A₁` with `A_i = tr (W ∂_i V)`
 - `IsPeriodicIdempotent.exists_frame`: there are frames around every point
 - `ProjectionFrame.integral_curvature`: Stokes' theorem on a rectangle
+- `IsPeriodicIdempotent.integral_curvature_period`, `integral_curvature_comp_add`: the integral
+  over a period square does not depend on its choice, nor on a shift of the momenta
 -/
 
 @[expose] public section
@@ -213,6 +215,20 @@ theorem integral_curvature_period (hP : IsPeriodicIdempotent P) (a b : ℝ) :
     simpa using this
   simp only [h2]
   simpa using h3.intervalIntegral_add_eq a 0
+
+/-- The integral of the curvature does not change if the momenta are shifted. -/
+theorem integral_curvature_comp_add (hP : IsPeriodicIdempotent P) (a b : ℝ) :
+    (∫ x in (0 : ℝ)..2 * π, ∫ y in (0 : ℝ)..2 * π, projectionCurvature P (x + a, y + b))
+      = ∫ x in (0 : ℝ)..2 * π, ∫ y in (0 : ℝ)..2 * π, projectionCurvature P (x, y) := by
+  rw [← hP.integral_curvature_period a b]
+  have h1 := intervalIntegral.integral_comp_add_right (a := 0) (b := 2 * π)
+    (fun x => ∫ y in b..b + 2 * π, projectionCurvature P (x, y)) a
+  rw [zero_add, add_comm (2 * π)] at h1
+  rw [← h1]
+  refine intervalIntegral.integral_congr fun x _ => ?_
+  have h2 := intervalIntegral.integral_comp_add_right (a := 0) (b := 2 * π)
+    (fun y => projectionCurvature P (x + a, y)) b
+  rwa [zero_add, add_comm (2 * π)] at h2
 
 /-- The rank of `P(k)` does not depend on `k`. -/
 theorem trace_eq (hP : IsPeriodicIdempotent P) (k k' : ℝ × ℝ) :

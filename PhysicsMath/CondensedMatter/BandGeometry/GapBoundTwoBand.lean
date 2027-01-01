@@ -24,6 +24,10 @@ Those of `ChernInsulators/TwoBand.lean` and `GapBound.lean`.
 - `diamagneticTerm_lowerBand`
 - `QiWuZhang.four_pi_mul_gap_le`
 
+## Not covered
+Whether the bound is attained, and the best lower bound of the gap for other parameters: for
+Qi–Wu–Zhang only `0 < m < 2` is treated.
+
 ## References
 - X.-L. Qi, Y.-S. Wu, S.-C. Zhang, *Topological quantization of the spin Hall effect in
   two-dimensional paramagnetic semiconductors*, Phys. Rev. B **74**, 085308 (2006)

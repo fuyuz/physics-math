@@ -16,9 +16,9 @@ observable `b` on the edge of the light cone, `t` layers later, is
 
 if the gate `U` is the same all along the edge. This holds for every unitary gate; for
 dual-unitary gates these are the only correlations that do not vanish
-(`LightConeCorrelations`). So the correlations of an interacting many-body system are given by a
+(`LightConeCorrelations`). So these correlations of an interacting many-body system are given by a
 `d² × d²` matrix. The map `M` is a channel, unital and trace preserving, and its eigenvalues lie
-in the unit disc. If none on the traceless operators lies on the circle, all correlations decay
+in the unit disc. If none on the traceless operators lies on the circle, these correlations decay
 exponentially; for the swap they never decay.
 
 The gates and the observables are inputs; no new physical assumption is used.

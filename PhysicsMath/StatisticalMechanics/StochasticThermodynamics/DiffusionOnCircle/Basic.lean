@@ -30,10 +30,11 @@ lost. The entropy production is the usual one of a diffusion, `σ = ∫ J²/(T P
 
 ## Main results
 - `IsDiffusionMode.solves`: `Re (e^{λt} q)` solves the Fokker–Planck equation
+- `integral_force_div_temperature_eq`: `∫ f/T = J ∫ 1/(T P)`
 - `entropyProduction_eq`: `σ = J ∫ f/T`: the entropy production per round is the affinity `∫ f/T`
 - `integral_generator_phase`: **the mean velocity of a phase is `2πJ`**
 - `IsDiffusionMode.isPeriodicMode`: the equation of the amplitude `q/P`
-- `IsDiffusionMode.re_neg`: every mode with `λ ≠ 0` decays
+- `IsDiffusionMode.re_neg`: every mode with `λ ≠ 0` decays; no mode grows (`re_nonpos`)
 
 ## References
 - A. Kolchinsky, *Elementary derivation of the dissipation-coherence bound for stochastic
@@ -102,10 +103,10 @@ theorem continuous_stationary (h : IsRatchetLandscape f T ℓ) (hP : IsStationar
     h.continuous_temperature fun x => (h.temperature_pos x).ne').congr fun x =>
       mul_div_cancel_left₀ _ (h.temperature_pos x).ne'
 
-/-- **The entropy production is the current times the affinity** `∫ f/T`. -/
-theorem entropyProduction_eq (h : IsRatchetLandscape f T ℓ) (hP : IsStationaryRatchet f T ℓ P J)
-    (h1 : ∫ x in 0..ℓ, P x = 1) :
-    entropyProduction T P J ℓ = J * ∫ x in 0..ℓ, f x / T x := by
+/-- **The affinity is the current times** `∫ 1/(T P)`: `∫ f/T = J ∫ 1/(T P)`. -/
+theorem integral_force_div_temperature_eq (h : IsRatchetLandscape f T ℓ)
+    (hP : IsStationaryRatchet f T ℓ P J) (h1 : ∫ x in 0..ℓ, P x = 1) :
+    ∫ x in 0..ℓ, f x / T x = J * ∫ x in 0..ℓ, (T x * P x)⁻¹ := by
   have hT := h.temperature_pos
   have hp := hP.pos h h1
   have hc := continuous_stationary h hP
@@ -122,7 +123,13 @@ theorem entropyProduction_eq (h : IsRatchetLandscape f T ℓ) (hP : IsStationary
   rw [h.periodic_temperature.eq, hP.periodic.eq, sub_self, intervalIntegral.integral_sub
     (Continuous.intervalIntegrable (by fun_prop) _ _)
     (Continuous.intervalIntegrable (by fun_prop) _ _), intervalIntegral.integral_const_mul] at h2
-  rw [entropyProduction_eq_mul, sub_eq_zero.1 h2]
+  exact sub_eq_zero.1 h2
+
+/-- **The entropy production is the current times the affinity** `∫ f/T`. -/
+theorem entropyProduction_eq (h : IsRatchetLandscape f T ℓ) (hP : IsStationaryRatchet f T ℓ P J)
+    (h1 : ∫ x in 0..ℓ, P x = 1) :
+    entropyProduction T P J ℓ = J * ∫ x in 0..ℓ, f x / T x := by
+  rw [entropyProduction_eq_mul, integral_force_div_temperature_eq h hP h1]
   ring
 
 /-- **The mean velocity of a phase is `2πJ`**: the mean of `f φ' + T φ''`, the velocity of a
@@ -225,6 +232,13 @@ theorem re_neg (hq : IsDiffusionMode f T ℓ lam q c) (h : IsRatchetLandscape f 
     (hlam : lam ≠ 0) : lam.re < 0 := by
   obtain ⟨P, J, hP, h1⟩ := exists_stationaryRatchet h
   exact (hq.isPeriodicMode h hP h1).re_neg hlam
+
+/-- No mode grows. -/
+theorem re_nonpos (hq : IsDiffusionMode f T ℓ lam q c) (h : IsRatchetLandscape f T ℓ) :
+    lam.re ≤ 0 := by
+  rcases eq_or_ne lam 0 with h0 | h0
+  · simp [h0]
+  · exact (hq.re_neg h h0).le
 
 end IsDiffusionMode
 

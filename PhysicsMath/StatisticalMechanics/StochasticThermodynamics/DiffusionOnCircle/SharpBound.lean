@@ -83,7 +83,7 @@ theorem min_three_infinity_le (hq : IsDiffusionMode f T ℓ lam q c)
       ≤ -lam.re := by
   have hJ := hq.current_ne_zero h hP h1 him
   have h2 := hq.isPeriodicMode h hP h1
-  rw [affinity_eq h hP h1 hJ]
+  rw [affinity_eq h hP h1]
   rcases hJ.lt_or_gt with hJ | hJ
   · have h3 := min_le_of_isPeriodicMode h2.reflect him
       ((integral_period_comp_neg hP.periodic).trans h1) (neg_pos.2 hJ)
@@ -103,7 +103,7 @@ theorem sq_current_div_le_entropyProduction_of_tanh (hq : IsDiffusionMode f T �
   have hk := (hq.isPeriodicMode h hP h1).integral_speed_pos
   have h2 := hq.min_three_infinity_le h hP h1 him
   have hJA : 0 < J * affinity f T ℓ := by
-    rw [affinity_eq h hP h1 hJ, ← mul_assoc, ← sq]
+    rw [affinity_eq h hP h1, ← mul_assoc, ← sq]
     positivity
   rw [div_le_iff₀ (neg_pos.2 (hq.re_neg h fun h0 => him (by simp [h0]))),
     entropyProduction_eq_mul_affinity h hP h1]

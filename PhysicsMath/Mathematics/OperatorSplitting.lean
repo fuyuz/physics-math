@@ -82,6 +82,61 @@ theorem differentiable_splitProduct (a b : 𝔸) (g μ : ℕ → ℝ) (j : ℕ) 
 
 variable [CompleteSpace 𝔸] [NormOneClass 𝔸]
 
+omit [NormOneClass 𝔸] in
+/-- The integral of the coefficient over an interval, applied to a fixed element. -/
+private theorem integral_splitGenerator_mul (hk : Continuous k) (hm : Continuous m) (lam : ℂ)
+    (T : 𝔸) (x y : ℝ) :
+    ∫ t in x..y, ContinuousLinearMap.mul ℝ 𝔸 (splitGenerator a b k m lam t) T
+      = (((∫ t in x..y, k t : ℝ) : ℂ) • a + (lam * (∫ t in x..y, m t : ℝ)) • b) * T := by
+  have h1 : ∀ r s : ℝ, ((r : ℂ) • a + (lam * s) • b) * T = r • (a * T) + s • (lam • (b * T)) :=
+    fun r s => by
+      rw [add_mul, smul_mul_assoc, smul_mul_assoc, mul_comm lam, mul_smul, Complex.coe_smul,
+        Complex.coe_smul]
+  simp only [ContinuousLinearMap.mul_apply', splitGenerator, h1]
+  rw [intervalIntegral.integral_add (Continuous.intervalIntegrable (by fun_prop) _ _)
+    (Continuous.intervalIntegrable (by fun_prop) _ _), intervalIntegral.integral_smul_const,
+    intervalIntegral.integral_smul_const]
+
+omit [CompleteSpace 𝔸] [NormOneClass 𝔸] in
+/-- One factor `(1 + g a) (1 + λ' μ b)` differs from one step of Euler with the coefficient
+`τ a + λ μ b` by a term of the order `h (h + |λ' - λ|)`. -/
+private theorem norm_splitStep_defect_le (a b T : 𝔸) (lam : ℂ) {lam' : ℂ}
+    {g τ μ h ℓ c k₀ m₀ R : ℝ} (hh : 0 ≤ h) (hhℓ : h ≤ ℓ) (hc : 0 ≤ c)
+    (hg : |g - τ| ≤ c * h ^ 2) (hτ : |τ| ≤ k₀ * h) (hμ : |μ| ≤ m₀ * h) (hlam' : ‖lam'‖ ≤ R) :
+    ‖(1 + (g : ℂ) • a) * (1 + (lam' * μ) • b) * T - T - ((τ : ℂ) • a + (lam * μ) • b) * T‖
+      ≤ ((c * ‖a‖ + (k₀ + c * ℓ) * ‖a‖ * (R * m₀ * ‖b‖)) * h + m₀ * ‖b‖ * ‖lam' - lam‖) * h
+        * ‖T‖ := by
+  have h3 : (1 + (g : ℂ) • a) * (1 + (lam' * μ) • b) * T - T - ((τ : ℂ) • a + (lam * μ) • b) * T
+      = (((g - τ : ℝ) : ℂ) • a + ((lam' - lam) * μ) • b + ((g : ℂ) * (lam' * μ)) • (a * b))
+        * T := by
+    simp only [add_mul, mul_add, one_mul, mul_one, smul_mul_assoc, mul_smul_comm, mul_assoc,
+      Complex.ofReal_sub]
+    module
+  rw [h3]
+  refine (norm_mul_le _ _).trans (mul_le_mul_of_nonneg_right ?_ (norm_nonneg _))
+  have h6 : |g| ≤ (k₀ + c * ℓ) * h := by
+    have h7 := abs_add_le (g - τ) τ
+    rw [sub_add_cancel] at h7
+    have h8 : c * h ^ 2 ≤ c * ℓ * h := by
+      rw [sq, mul_assoc]
+      gcongr
+    linarith
+  have hR : 0 ≤ R := (norm_nonneg _).trans hlam'
+  have hμ0 : 0 ≤ m₀ * h := (abs_nonneg _).trans hμ
+  have hg0 : 0 ≤ (k₀ + c * ℓ) * h := (abs_nonneg _).trans h6
+  calc ‖((g - τ : ℝ) : ℂ) • a + ((lam' - lam) * μ) • b + ((g : ℂ) * (lam' * μ)) • (a * b)‖
+      ≤ |g - τ| * ‖a‖ + ‖lam' - lam‖ * |μ| * ‖b‖ + |g| * (‖lam'‖ * |μ|) * (‖a‖ * ‖b‖) := by
+        refine (norm_add₃_le).trans ?_
+        rw [norm_smul, norm_smul, norm_smul, norm_mul, norm_mul, norm_mul, Complex.norm_real,
+          Complex.norm_real, Complex.norm_real, Real.norm_eq_abs, Real.norm_eq_abs,
+          Real.norm_eq_abs]
+        gcongr
+        exact norm_mul_le a b
+    _ ≤ c * h ^ 2 * ‖a‖ + ‖lam' - lam‖ * (m₀ * h) * ‖b‖
+        + (k₀ + c * ℓ) * h * (R * (m₀ * h)) * (‖a‖ * ‖b‖) := by
+        gcongr
+    _ = _ := by ring
+
 /-- **The products converge to the flow.** -/
 theorem exists_norm_splitProduct_sub_le (a b : 𝔸) (hk : Continuous k) (hm : Continuous m)
     {k₀ m₀ : ℝ} (hk₀ : ∀ x, |k x| ≤ k₀) (hm₀ : ∀ x, |m x| ≤ m₀) {ℓ c R : ℝ} (hℓ : 0 ≤ ℓ)
@@ -139,53 +194,8 @@ theorem exists_norm_splitProduct_sub_le (a b : 𝔸) (hk : Continuous k) (hm : C
       Real.norm_eq_abs, hK]
     gcongr
     exacts [hk₀ x, hm₀ x]
-  · have hsucc := splitProduct.eq_2 a b g (gridIntegral m ℓ N) lam' i
-    set T := splitProduct a b g (gridIntegral m ℓ N) lam' i
-    set τ := gridIntegral k ℓ N i with hτ
-    set μ := gridIntegral m ℓ N i with hμ
-    have h1 : ∀ r s : ℝ, ((r : ℂ) • a + (lam * s) • b) * T = r • (a * T) + s • (lam • (b * T)) :=
-      fun r s => by
-        rw [add_mul, smul_mul_assoc, smul_mul_assoc, mul_comm lam, mul_smul, Complex.coe_smul,
-          Complex.coe_smul]
-    have h2 : ∫ x in i * h..(i + 1) * h,
-        ContinuousLinearMap.mul ℝ 𝔸 (splitGenerator a b k m lam x) T
-          = ((τ : ℂ) • a + (lam * μ) • b) * T := by
-      simp only [ContinuousLinearMap.mul_apply', splitGenerator, h1]
-      rw [intervalIntegral.integral_add (Continuous.intervalIntegrable (by fun_prop) _ _)
-        (Continuous.intervalIntegrable (by fun_prop) _ _), intervalIntegral.integral_smul_const,
-        intervalIntegral.integral_smul_const, hτ, hμ, gridIntegral, gridIntegral]
-    have h3 : splitProduct a b g (gridIntegral m ℓ N) lam' (i + 1) - T
-        - ((τ : ℂ) • a + (lam * μ) • b) * T
-        = (((g i - τ : ℝ) : ℂ) • a + ((lam' - lam) * μ) • b
-          + ((g i : ℂ) * (lam' * μ)) • (a * b)) * T := by
-      rw [hsucc]
-      simp only [add_mul, mul_add, one_mul, mul_one, smul_mul_assoc, mul_smul_comm, mul_assoc,
-        Complex.ofReal_sub]
-      module
-    rw [h2, h3]
-    refine (norm_mul_le _ _).trans (mul_le_mul_of_nonneg_right ?_ (norm_nonneg _))
-    have h4 : |μ| ≤ m₀ * h := abs_gridIntegral_le hm₀ hℓ N i
-    have h5 : |τ| ≤ k₀ * h := abs_gridIntegral_le hk₀ hℓ N i
-    have h6 : |g i| ≤ (k₀ + c * ℓ) * h := by
-      have h7 := abs_add_le (g i - τ) τ
-      rw [sub_add_cancel] at h7
-      have h8 : c * h ^ 2 ≤ c * ℓ * h := by
-        rw [sq, mul_assoc]
-        gcongr
-      linarith [hg i hi]
-    calc ‖((g i - τ : ℝ) : ℂ) • a + ((lam' - lam) * μ) • b
-          + ((g i : ℂ) * (lam' * μ)) • (a * b)‖
-        ≤ |g i - τ| * ‖a‖ + ‖lam' - lam‖ * |μ| * ‖b‖ + |g i| * (‖lam'‖ * |μ|) * (‖a‖ * ‖b‖) := by
-          refine (norm_add₃_le).trans ?_
-          rw [norm_smul, norm_smul, norm_smul, norm_mul, norm_mul, norm_mul, Complex.norm_real,
-            Complex.norm_real, Complex.norm_real, Real.norm_eq_abs, Real.norm_eq_abs,
-            Real.norm_eq_abs]
-          gcongr
-          exact norm_mul_le a b
-      _ ≤ c * h ^ 2 * ‖a‖ + ‖lam' - lam‖ * (m₀ * h) * ‖b‖
-          + (k₀ + c * ℓ) * h * (R * (m₀ * h)) * (‖a‖ * ‖b‖) := by
-          gcongr
-          exact hg i hi
-      _ = ε * h := by rw [hε, hc₁]; ring
+  · rw [splitProduct.eq_2, integral_splitGenerator_mul hk hm, hε, hc₁]
+    exact norm_splitStep_defect_le a b _ lam hh0 hhℓ hc (hg i hi)
+      (abs_gridIntegral_le hk₀ hℓ N i) (abs_gridIntegral_le hm₀ hℓ N i) hlam'
 
 end PhysicsMath.Mathematics

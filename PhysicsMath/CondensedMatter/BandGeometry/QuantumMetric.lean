@@ -19,6 +19,10 @@ Chern number is `C = -(1/2π) ∫∫ Ω`.
 ## Physical assumptions
 None beyond the description of the system: the family `P(k)` is an input.
 
+## Not covered
+Momenta in three or more dimensions, metrics of states that are not those of a band (mixed
+states), and the Christoffel symbols or geodesics of the metric.
+
 ## Main definitions
 - `bandDeriv P i k`: the derivative `∂_i P`
 - `bandTangent P i k`: `(1 - P) ∂_i P P`

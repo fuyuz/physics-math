@@ -137,6 +137,20 @@ theorem not_forall_im_mul_eq_zero (h : IsPeriodicMode ℓ s k M lam u v) (him : 
     him
   exact (mul_eq_zero.1 (Complex.ext h3 (hu0 x) : ω * u x = 0)).resolve_left hω
 
+/-- The imaginary part of an oscillating mode, times any `ω ≠ 0`, has a positive second moment. -/
+theorem integral_mul_sq_im_pos (h : IsPeriodicMode ℓ s k M lam u v) (him : lam.im ≠ 0) {ω : ℂ}
+    (hω : ω ≠ 0) : 0 < ∫ x in 0..ℓ, M x * (ω * u x).im ^ 2 := by
+  have hM := h.continuous_weight
+  have hu := h.continuous_u
+  refine intervalIntegral.integral_pos h.length_pos (Continuous.continuousOn (by fun_prop))
+    (fun x _ => mul_nonneg (h.weight_pos x).le (sq_nonneg _)) ?_
+  by_contra! h4
+  refine h.not_forall_im_mul_eq_zero him hω fun x => ?_
+  obtain ⟨y, hy, hxy⟩ := h.periodic.exists_mem_Ico₀ h.length_pos x
+  rw [hxy]
+  exact pow_eq_zero_iff two_ne_zero |>.1 (le_antisymm
+    (nonpos_of_mul_nonpos_right (h4 y ⟨hy.1, hy.2.le⟩) (h.weight_pos y)) (sq_nonneg _))
+
 /-- **The bound for the decay**: `27 ≤ -Re λ ∫ k` for every mode with an exponent that is not real
 and a weight with the integral `1`. -/
 theorem twentySeven_le (h : IsPeriodicMode ℓ s k M lam u v) (him : lam.im ≠ 0)
@@ -202,18 +216,7 @@ theorem twentySeven_le (h : IsPeriodicMode ℓ s k M lam u v) (him : lam.im ≠ 
   have hdY : ∀ x, HasDerivAt (fun x => (ω * u x).im) (k x * (ω * v x).im) x := fun x =>
     (imCLM.hasFDerivAt.comp_hasDerivAt x ((h.hasDerivAt_u x).const_mul ω)).congr_deriv (by
       rw [imCLM_apply, mul_left_comm, im_ofReal_mul])
-  -- the mode does not lie on a line
-  have hY : 0 < ∫ x in 0..ℓ, M x * (ω * u x).im ^ 2 := by
-    refine intervalIntegral.integral_pos h.length_pos (Continuous.continuousOn (by fun_prop))
-      (fun x _ => mul_nonneg (h.weight_pos x).le (sq_nonneg _)) ?_
-    by_contra! h4
-    have h5 : ∀ x, (ω * u x).im = 0 := fun x => by
-      obtain ⟨y, hy, hxy⟩ := h.periodic.exists_mem_Ico₀ h.length_pos x
-      have h6 := h4 y ⟨hy.1, hy.2.le⟩
-      rw [hxy]
-      exact pow_eq_zero_iff two_ne_zero |>.1 (le_antisymm
-        (nonpos_of_mul_nonpos_right h6 (h.weight_pos y)) (sq_nonneg _))
-    exact h.not_forall_im_mul_eq_zero him hω0 h5
+  have hY := h.integral_mul_sq_im_pos him hω0
   have hX : 0 < ∫ x in 0..ℓ, M x * (ω * u x).re ^ 2 := by linarith
   have h4 := fiftyFour_le_rayleigh_add_mul_integral h.length_pos.le hk h.speed_pos hM
     (fun x => (h.weight_pos x).le) hM1 hdX hdY (by fun_prop) (by fun_prop)

@@ -6,8 +6,8 @@ public import PhysicsMath.QuantumMechanics.QuantumCircuits.TwoQubitGates
 # Examples of dual-unitary circuits of qubits
 
 The gate of the kicked Ising chain at its self-dual point is dual-unitary, and the dual-unitary
-gates with one-qubit unitaries show all types of correlations on the edge of the light cone: a
-quantity that is carried along unchanged, exponential decay, and correlations that vanish exactly
+gates with one-qubit unitaries show different kinds of correlations on the edge of the light cone:
+a quantity that is carried along unchanged, exponential decay, and correlations that vanish exactly
 after finitely many steps. The gates are inputs that describe the system; no new physical
 assumption is used.
 
