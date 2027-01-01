@@ -154,62 +154,24 @@ theorem exists_transient_of_open (hR : 0 < tR) (hL : 0 < tL) (κ : ℝ) {μ : �
       div_lt_one (sq_pos_of_ne_zero (sub_ne_zero.mpr h)), ← sq_abs (tR - tL)]
     exact pow_lt_pow_left₀ hμ hμ0 two_ne_zero
   obtain ⟨ρ, hρ0, hρ1, H⟩ := exists_pseudoEigenvector hR hL h hE
-  -- a rate `σ < 1` above `ρ`, and a time short compared with `log (1/σ) n`
-  set σ : ℝ := (ρ + 1) / 2 with hσ
-  have hσ0 : 0 < σ := by positivity
-  have hσ1 : σ < 1 := by
-    rw [hσ]
-    linarith
-  set L : ℝ := tR + tL + μ with hLdef
-  have hL0 : 0 < L := by positivity
-  set c : ℝ := -Real.log σ / (2 * L + 2 * μ) with hc
-  have hlog : 0 < -Real.log σ := neg_pos.mpr (Real.log_neg hσ0 hσ1)
-  have hc0 : 0 < c := div_pos hlog (by positivity)
+  have hmax : 0 ≤ max tR tL := le_max_of_le_left hR.le
+  obtain ⟨c, hc0, hsmall⟩ := exists_eventually_mul_exp_mul_pow_le (K := tR + tL)
+    (M := max tR tL) (ε := 1 / 2) (by positivity) hmax hρ0 hρ1 (by norm_num)
   refine ⟨c, hc0, ?_⟩
-  -- the error term tends to zero
-  have hr : |ρ| < σ := by
-    rw [abs_of_nonneg hρ0, hσ]
-    linarith
-  have hlim : Tendsto (fun n : ℕ => c * n * (max tR tL * (n + 1)) * (ρ / σ) ^ n) atTop
-      (𝓝 0) := by
-    have hq0 : 0 ≤ ρ / σ := by positivity
-    have hq1 : ρ / σ < 1 := by
-      rw [div_lt_one hσ0, ← abs_of_nonneg hρ0]
-      exact hr
-    have h2 := tendsto_pow_const_mul_const_pow_of_lt_one 2 hq0 hq1
-    have h1 := tendsto_self_mul_const_pow_of_lt_one hq0 hq1
-    have := (h2.add h1).const_mul (c * max tR tL)
-    rw [add_zero, mul_zero] at this
-    exact this.congr fun n => by ring
-  filter_upwards [hlim.eventually_le_const (by norm_num : (0 : ℝ) < 1 / 2),
-    eventually_gt_atTop 0] with n hsmall hn
+  filter_upwards [hsmall, eventually_gt_atTop 0] with n hsmall hn
   obtain ⟨φ, hφ0, hφ⟩ := H n hn
   set ψ : EuclideanSpace ℂ (Fin n) := WithLp.toLp 2 φ with hψ
   refine ⟨ψ, fun h0 => hφ0 (by simpa [hψ] using congrArg WithLp.ofLp h0), fun t ht htc => ?_⟩
   set A := toEuclideanCLM (𝕜 := ℂ) (hoppingMatrix n tR tL) with hA
   set B : EuclideanSpace ℂ (Fin n) →L[ℂ] EuclideanSpace ℂ (Fin n) := -I • A with hB
-  -- the uniform loss factors out
   have hsplit : nonHermitianPropagator (toEuclideanCLM (𝕜 := ℂ)
       (hoppingMatrix n tR tL - scalar (Fin n) (I * κ))) t ψ
         = Real.exp (-κ * t) • exp (t • B) ψ := by
-    have e : t • (-I • toEuclideanCLM (𝕜 := ℂ)
-        (hoppingMatrix n tR tL - scalar (Fin n) (I * κ)))
-        = t • B + algebraMap ℝ _ (-κ * t) := by
-      have e1 : toEuclideanCLM (𝕜 := ℂ) (scalar (Fin n) (I * κ)) = (I * κ) • 1 := by
-        rw [scalar_apply, ← smul_one_eq_diagonal, map_smul, map_one]
-      have e2 : -I • (I * (κ : ℂ)) • (1 : EuclideanSpace ℂ (Fin n) →L[ℂ] EuclideanSpace ℂ (Fin n))
-          = (κ : ℂ) • 1 := by
-        rw [smul_smul, ← mul_assoc, neg_mul, I_mul_I, neg_neg, one_mul]
-      rw [map_sub, e1, ← hA, smul_sub, e2, ← hB, smul_sub, Algebra.algebraMap_eq_smul_one,
-        sub_eq_add_neg, neg_mul, neg_smul, mul_comm κ, mul_smul]
-      rfl
-    let : NormedAlgebra ℚ (EuclideanSpace ℂ (Fin n) →L[ℂ] EuclideanSpace ℂ (Fin n)) :=
-      NormedAlgebra.restrictScalars ℚ ℂ _
-    rw [nonHermitianPropagator, e, exp_add_of_commute (Algebra.commutes _ _).symm,
-      ← algebraMap_exp_comm, ← Real.exp_eq_exp_ℝ, ← Algebra.commutes,
-      Algebra.algebraMap_eq_smul_one, smul_mul_assoc, one_mul]
+    have e1 : toEuclideanCLM (𝕜 := ℂ) (scalar (Fin n) (I * κ)) = (I * κ) • 1 := by
+      rw [scalar_apply, ← smul_one_eq_diagonal, map_smul, map_one]
+    rw [map_sub, e1, nonHermitianPropagator_sub_loss]
     rfl
-  -- Duhamel
+  -- the vector is an approximate eigenvector of `-iH` with the eigenvalue `μ`
   have hres : ‖B ψ - (μ : ℂ) • ψ‖ ≤ max tR tL * (n + 1) * ρ ^ n * ‖ψ‖ := by
     have e : B ψ - (μ : ℂ) • ψ
         = -I • WithLp.toLp 2 ((hoppingMatrix n tR tL - scalar (Fin n) (I * μ)) *ᵥ φ) := by
@@ -223,47 +185,17 @@ theorem exists_transient_of_open (hR : 0 < tR) (hL : 0 < tL) (κ : ℝ) {μ : �
   have hBn : ‖B‖ ≤ tR + tL := by
     rw [hB, norm_smul, norm_neg, norm_I, one_mul]
     exact norm_hoppingMatrix_le hR.le hL.le n
-  have hμn : ‖(μ : ℂ)‖ = μ := by rw [norm_real, Real.norm_of_nonneg hμ0]
-  have hduh := norm_exp_smul_apply_sub_le B μ ψ ht
-  rw [hμn] at hduh
-  have herr : t * Real.exp (t * (‖B‖ + μ)) * (max tR tL * (n + 1) * ρ ^ n)
-      ≤ Real.exp (μ * t) / 2 := by
-    have h1 : Real.exp (t * (‖B‖ + μ)) ≤ Real.exp (t * L) := by
-      rw [Real.exp_le_exp, hLdef]
-      gcongr
-    have h2 : Real.exp (t * L) * σ ^ n ≤ Real.exp (μ * t) := by
-      have e : σ ^ n = Real.exp (n * Real.log σ) := by
-        rw [Real.exp_natCast_mul, Real.exp_log hσ0]
-      rw [e, ← Real.exp_add, Real.exp_le_exp]
-      have h3 : c * (2 * L + 2 * μ) = -Real.log σ := div_mul_cancel₀ _ (by positivity)
-      have h4 : t * (2 * L + 2 * μ) ≤ c * n * (2 * L + 2 * μ) :=
-        mul_le_mul_of_nonneg_right htc (by positivity)
-      have h5 : c * n * (2 * L + 2 * μ) = -(n * Real.log σ) := by
-        rw [mul_right_comm, h3, neg_mul, mul_comm]
-      have h6 : 0 ≤ t * L := mul_nonneg ht hL0.le
-      have h7 : 0 ≤ t * μ := mul_nonneg ht hμ0
-      nlinarith
-    have h3 : ρ ^ n = σ ^ n * (ρ / σ) ^ n := by
-      rw [← mul_pow, mul_div_cancel₀ _ hσ0.ne']
-    have hmax : 0 ≤ max tR tL := le_max_of_le_left hR.le
-    calc t * Real.exp (t * (‖B‖ + μ)) * (max tR tL * (n + 1) * ρ ^ n)
-        ≤ c * n * Real.exp (t * L) * (max tR tL * (n + 1) * ρ ^ n) := by gcongr
-      _ = (Real.exp (t * L) * σ ^ n) * (c * n * (max tR tL * (n + 1)) * (ρ / σ) ^ n) := by
-          rw [h3]
-          ring
-      _ ≤ Real.exp (μ * t) * (1 / 2) := mul_le_mul h2 hsmall (by positivity) (Real.exp_pos _).le
-      _ = Real.exp (μ * t) / 2 := by ring
-  have hclose : ‖exp (t • B) ψ - Complex.exp (t * μ) • ψ‖ ≤ Real.exp (μ * t) / 2 * ‖ψ‖ := by
-    refine hduh.trans ((mul_le_mul_of_nonneg_left hres (by positivity)).trans ?_)
-    rw [← mul_assoc]
-    exact mul_le_mul_of_nonneg_right herr (norm_nonneg _)
   have hmain : Real.exp (μ * t) / 2 * ‖ψ‖ ≤ ‖exp (t • B) ψ‖ := by
-    have h1 : ‖Complex.exp (t * μ) • ψ‖ = Real.exp (μ * t) * ‖ψ‖ := by
-      rw [norm_smul, ← ofReal_mul, ← ofReal_exp, norm_real, Real.norm_of_nonneg (Real.exp_pos _).le,
-        mul_comm t]
-    have h2 := norm_sub_norm_le (Complex.exp (t * μ) • ψ) (exp (t • B) ψ)
-    rw [norm_sub_rev, h1] at h2
-    linarith
+    have herr : t * Real.exp (t * (‖B‖ + ‖(μ : ℂ)‖)) * (max tR tL * (n + 1) * ρ ^ n)
+        ≤ Real.exp (t * (μ : ℂ).re) / 2 := by
+      rw [norm_real, Real.norm_of_nonneg hμ0, ofReal_re, mul_add, Real.exp_add]
+      have h1 : t * Real.exp (t * ‖B‖) * (max tR tL * (n + 1) * ρ ^ n) ≤ 1 / 2 := by
+        refine le_trans ?_ (hsmall t ht htc)
+        gcongr
+      have := mul_le_mul_of_nonneg_right h1 (Real.exp_pos (t * μ)).le
+      linear_combination this
+    have := le_norm_exp_smul_apply B μ ψ ht hres herr
+    rwa [ofReal_re, mul_comm t] at this
   rw [hsplit, norm_smul, Real.norm_of_nonneg (Real.exp_pos _).le,
     show (μ - κ) * t = -κ * t + μ * t by ring, Real.exp_add, mul_div_assoc, mul_assoc]
   exact mul_le_mul_of_nonneg_left hmain (Real.exp_pos _).le
