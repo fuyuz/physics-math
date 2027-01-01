@@ -8,6 +8,8 @@ public import Mathlib.Analysis.Calculus.Deriv.Prod
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import PhysicsMath.Mathematics.AntisymmetricSum
+public import PhysicsMath.Mathematics.AntisymmetricSumPoint
 public import PhysicsMath.Mathematics.GaussianMoment
 
 /-!
@@ -28,11 +30,11 @@ Two species, `A` and `B`, with pair potentials and the forces between the specie
 `1 - Δ` on `A` and `1 + Δ` on `B`, are of this form with `w = 1 ∓ Δ`, so
 `T_A / T_B = (1 - Δ)/(1 + Δ)`.
 
-Overdamped chasing: `x_A' = k_A (x_B - x_A)`, `x_B' = k_B (x_A - x_B)`.
+The overdamped chasing pair is in `ChasingPair.lean`.
 
 ## Physical assumptions
 Newton's second law for the particles, with the forces as inputs (effective forces mediated by a
-medium that is not described). Overdamped motion of the chasing pair is an input too.
+medium that is not described).
 
 ## Main results
 - `ForcedMotion.hasDerivAt_momentum`, `ForcedMotion.hasDerivAt_centre`: the total momentum changes
@@ -43,8 +45,6 @@ medium that is not described). Overdamped motion of the chasing pair is an input
 - `isPseudoPotential_twoSpecies`, `sum_speciesForce_div_weight`: the two species satisfy the
   hypotheses
 - `species_temperature_ratio`: `T_A/T_B = (1 - Δ)/(1 + Δ)`
-- `IsChasingPair.separation`, `IsChasingPair.position`: the solution, at rest together if
-  `k_A + k_B > 0`, running with constant speed if `k_A + k_B = 0`, separating if `k_A + k_B < 0`
 
 ## Not covered
 That the stationary state is reached, or the only one; integrability of the Boltzmann density in the
@@ -268,25 +268,45 @@ omit [Fintype ι] [DecidableEq ι] in
 /-- For a pair potential with `φ_ji(r) = φ_ij(-r)` the gradient changes sign with the order of the
 particles: action and reaction of the potential forces. -/
 theorem fderiv_pairPotential_swap {φ : ι → ι → (Fin d → ℝ) → ℝ}
-    (hφ : ∀ i j, Differentiable ℝ (φ i j)) (hs : ∀ i j r, φ j i r = φ i j (-r))
-    (y : ι × Fin d → ℝ) (i j : ι) :
+    (hs : ∀ i j r, φ j i r = φ i j (-r)) (y : ι × Fin d → ℝ) (i j : ι) :
     fderiv ℝ (φ j i) (relativePosition y j i) = -fderiv ℝ (φ i j) (relativePosition y i j) := by
-  have hfun : φ j i = fun r => φ i j (-r) := funext (hs i j)
+  have hfun : φ j i = φ i j ∘ ContinuousLinearEquiv.neg ℝ := funext (hs i j)
   have hneg : relativePosition y j i = -relativePosition y i j := by
     funext a
     simp [relativePosition]
-  have hn : HasFDerivAt (fun r : Fin d → ℝ => -r) (-ContinuousLinearMap.id ℝ (Fin d → ℝ))
-      (-relativePosition y i j) := (hasFDerivAt_id _).neg
-  have ho : HasFDerivAt (φ i j) (fderiv ℝ (φ i j) (relativePosition y i j))
-      (-(-relativePosition y i j)) := by
-    rw [neg_neg]
-    exact (hφ i j _).hasFDerivAt
-  have h : HasFDerivAt (fun r => φ i j (-r))
-      ((fderiv ℝ (φ i j) (relativePosition y i j)).comp (-ContinuousLinearMap.id ℝ (Fin d → ℝ)))
-      (-relativePosition y i j) := ho.comp (-relativePosition y i j) hn
-  rw [hfun, hneg, h.fderiv]
+  rw [hfun, hneg, ContinuousLinearEquiv.comp_right_fderiv]
   ext v
   simp
+
+omit [Fintype ι] in
+/-- The derivative of a pair potential in a coordinate of the particle `k`: `±` the derivative of
+`φ_ij`, or zero. -/
+private theorem hasFDerivAt_pairPotential [Finite ι] {φ : ι → ι → (Fin d → ℝ) → ℝ}
+    (hφ : ∀ i j, Differentiable ℝ (φ i j)) (y : ι × Fin d → ℝ) (i j : ι) :
+    ∃ D : (ι × Fin d → ℝ) →L[ℝ] ℝ,
+      HasFDerivAt (fun z => φ i j (relativePosition z i j)) D y ∧ ∀ (k : ι) (a : Fin d),
+        D (Pi.single (k, a) 1)
+          = ((if i = k then (1 : ℝ) else 0) - (if j = k then 1 else 0))
+            * fderiv ℝ (φ i j) (relativePosition y i j) (Pi.single a 1) := by
+  have := Fintype.ofFinite ι
+  set L : (ι × Fin d → ℝ) →L[ℝ] (Fin d → ℝ) := ContinuousLinearMap.pi fun a =>
+    ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ι × Fin d => ℝ) (i, a)
+      - ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ι × Fin d => ℝ) (j, a) with hL
+  have hrel : ∀ z : ι × Fin d → ℝ, relativePosition z i j = L z := by
+    intro z
+    funext a
+    simp [relativePosition, hL]
+  refine ⟨(fderiv ℝ (φ i j) (relativePosition y i j)).comp L, ?_, fun k a => ?_⟩
+  · have h := (hφ i j (L y)).hasFDerivAt.comp y L.hasFDerivAt
+    rw [← hrel] at h
+    exact h.congr_of_eventuallyEq (.of_forall fun z => by simp only [Function.comp_apply, hrel])
+  · have hLs : L (Pi.single (k, a) 1)
+        = ((if i = k then (1 : ℝ) else 0) - (if j = k then 1 else 0)) • Pi.single a 1 := by
+      funext b
+      simp only [hL, ContinuousLinearMap.coe_pi', _root_.sub_apply, ContinuousLinearMap.proj_apply,
+        Pi.smul_apply, smul_eq_mul, Pi.single_apply, Prod.mk.injEq]
+      by_cases hb : b = a <;> simp [hb]
+    rw [ContinuousLinearMap.comp_apply, hLs, map_smul, smul_eq_mul]
 
 /-- The forces divided by the weights of the species come from a potential: **the two species obey
 the third law in disguise**. -/
@@ -295,93 +315,51 @@ theorem isPseudoPotential_twoSpecies {Δ : ℝ} (hA : 1 - Δ ≠ 0) (hB : 1 + Δ
     (hs : ∀ i j r, φ j i r = φ i j (-r)) :
     IsPseudoPotential (speciesForce Δ s φ) (fun k => speciesWeight Δ (s k.1))
       (speciesPotential Δ s φ) := by
-  set L : ι → ι → (ι × Fin d → ℝ) →L[ℝ] (Fin d → ℝ) := fun i j =>
-    ContinuousLinearMap.pi fun a =>
-      ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ι × Fin d => ℝ) (i, a)
-        - ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ι × Fin d => ℝ) (j, a) with hL
-  have hrel : ∀ i j (y : ι × Fin d → ℝ), relativePosition y i j = L i j y := by
-    intro i j y
-    funext a
-    simp [relativePosition, hL]
-  have hder : ∀ y : ι × Fin d → ℝ, HasFDerivAt (speciesPotential Δ s φ)
-      (∑ i, ∑ j, ((1 / 2) * (speciesCoupling Δ s i j / speciesWeight Δ (s i)))
-        • (fderiv ℝ (φ i j) (relativePosition y i j)).comp (L i j)) y := by
+  have hder : ∀ y : ι × Fin d → ℝ, ∃ D : (ι × Fin d → ℝ) →L[ℝ] ℝ,
+      HasFDerivAt (speciesPotential Δ s φ) D y ∧ ∀ (k : ι) (a : Fin d),
+        D (Pi.single (k, a) 1) = ∑ j, speciesCoupling Δ s k j / speciesWeight Δ (s k)
+          * fderiv ℝ (φ k j) (relativePosition y k j) (Pi.single a 1) := by
     intro y
-    refine HasFDerivAt.fun_sum fun i _ => HasFDerivAt.fun_sum fun j _ => ?_
-    have h := (hφ i j (L i j y)).hasFDerivAt.comp y (L i j).hasFDerivAt
-    rw [← hrel] at h
-    have hfun : (fun z => (1 / 2) * (speciesCoupling Δ s i j / speciesWeight Δ (s i))
-          * φ i j (relativePosition z i j))
-        = fun z => (1 / 2) * (speciesCoupling Δ s i j / speciesWeight Δ (s i))
-          * (φ i j ∘ L i j) z := by
-      funext z
-      rw [hrel]
-      rfl
-    rw [hfun]
-    exact h.const_mul _
-  refine ⟨fun y => (hder y).differentiableAt, fun y ⟨i₀, a₀⟩ => ?_⟩
-  set c : ι → ι → ℝ := fun i j => speciesCoupling Δ s i j / speciesWeight Δ (s i) with hc
-  set g : ι → ι → ℝ := fun i j =>
-    fderiv ℝ (φ i j) (relativePosition y i j) (Pi.single a₀ 1) with hg
-  have hLs : ∀ i j, L i j (Pi.single (i₀, a₀) 1)
-      = ((if i = i₀ then (1 : ℝ) else 0) - (if j = i₀ then 1 else 0)) • Pi.single a₀ 1 := by
-    intro i j
-    funext a
-    simp only [hL, ContinuousLinearMap.coe_pi', _root_.sub_apply, ContinuousLinearMap.proj_apply,
-      Pi.smul_apply, smul_eq_mul, Pi.single_apply, Prod.mk.injEq]
-    by_cases ha : a = a₀ <;> simp [ha]
-  -- the derivative of the potential of a pair changes sign with the order of the particles
-  have hanti : ∀ i j, g j i = -g i j := by
-    intro i j
-    simp only [hg, fderiv_pairPotential_swap hφ hs y i j, _root_.neg_apply]
-  have hcc : ∀ i j, c i j = c j i := coupling_div_comm hA hB s
-  rw [(hder y).fderiv]
-  have hsum : ∑ i, ∑ j, (1 / 2) * c i j * (((if i = i₀ then (1 : ℝ) else 0)
-        - (if j = i₀ then 1 else 0)) * g i j) = ∑ j, c i₀ j * g i₀ j := by
-    have h1 : ∑ i, ∑ j, (1 / 2) * c i j * ((if i = i₀ then (1 : ℝ) else 0) * g i j)
-        = (1 / 2) * ∑ j, c i₀ j * g i₀ j := by
-      rw [Finset.sum_eq_single i₀]
-      · simp [Finset.mul_sum, mul_assoc]
-      · intro i _ hi
-        simp [hi]
-      · simp
-    have h2 : ∑ i, ∑ j, (1 / 2) * c i j * ((if j = i₀ then (1 : ℝ) else 0) * g i j)
-        = -((1 / 2) * ∑ j, c i₀ j * g i₀ j) := by
-      rw [Finset.mul_sum, ← Finset.sum_neg_distrib]
-      refine Finset.sum_congr rfl fun i _ => ?_
-      rw [Finset.sum_eq_single i₀]
-      · simp only [ite_true, one_mul, hcc i i₀, hanti i₀ i]
-        ring
-      · intro j _ hj
-        simp [hj]
-      · simp
-    simp only [sub_mul, mul_sub, Finset.sum_sub_distrib]
-    rw [h1, h2]
+    choose D hD hDs using hasFDerivAt_pairPotential hφ y
+    refine ⟨∑ i, ∑ j, ((1 / 2) * (speciesCoupling Δ s i j / speciesWeight Δ (s i))) • D i j,
+      HasFDerivAt.fun_sum fun i _ => HasFDerivAt.fun_sum fun j _ => (hD i j).const_mul _,
+      fun k a => ?_⟩
+    set T : ι → ι → ℝ := fun i j => speciesCoupling Δ s i j / speciesWeight Δ (s i)
+      * fderiv ℝ (φ i j) (relativePosition y i j) (Pi.single a 1) with hT
+    have hanti : ∀ i j, T j i = -T i j := by
+      intro i j
+      simp only [hT, fderiv_pairPotential_swap hs y i j, coupling_div_comm hA hB s j i,
+        _root_.neg_apply, mul_neg]
+    have h : ∀ i j, ((1 / 2) * (speciesCoupling Δ s i j / speciesWeight Δ (s i)))
+          * D i j (Pi.single (k, a) 1)
+        = (1 / 2) * (((if i = k then (1 : ℝ) else 0) - (if j = k then 1 else 0)) * T i j) := by
+      intro i j
+      rw [hDs, hT]
+      ring
+    simp only [_root_.sum_apply, _root_.smul_apply, smul_eq_mul, h, ← Finset.mul_sum]
+    rw [Mathematics.sum_sum_indicator_sub_mul_antisymm T hanti]
     ring
-  simp only [_root_.sum_apply, _root_.smul_apply, ContinuousLinearMap.comp_apply, hLs, map_smul,
-    smul_eq_mul]
-  rw [hsum, speciesForce, neg_div, neg_neg, Finset.sum_div]
-  exact Finset.sum_congr rfl fun j _ => (div_mul_eq_mul_div _ _ _).trans rfl
+  refine ⟨fun y => ?_, fun y ⟨k, a⟩ => ?_⟩
+  · obtain ⟨D, hD, -⟩ := hder y
+    exact hD.differentiableAt
+  · obtain ⟨D, hD, hDs⟩ := hder y
+    rw [hD.fderiv, hDs, speciesForce, neg_div, neg_neg, Finset.sum_div]
+    exact Finset.sum_congr rfl fun j _ => (div_mul_eq_mul_div _ _ _).trans rfl
 
 omit [DecidableEq ι] in
 /-- In every direction `a` the forces divided by the weights add to zero, so the pseudo-momentum
 `∑ m/w v` of that direction is conserved (`ForcedMotion.pseudoMomentum_eq`). -/
 theorem sum_speciesForce_div_weight {Δ : ℝ} (hA : 1 - Δ ≠ 0) (hB : 1 + Δ ≠ 0) (s : ι → Bool)
-    {φ : ι → ι → (Fin d → ℝ) → ℝ} (hφ : ∀ i j, Differentiable ℝ (φ i j))
+    {φ : ι → ι → (Fin d → ℝ) → ℝ}
     (hs : ∀ i j r, φ j i r = φ i j (-r)) (y : ι × Fin d → ℝ) (a : Fin d) :
     ∑ i, speciesForce Δ s φ y (i, a) / speciesWeight Δ (s i) = 0 := by
   set T : ι → ι → ℝ := fun i j => speciesCoupling Δ s i j / speciesWeight Δ (s i)
     * fderiv ℝ (φ i j) (relativePosition y i j) (Pi.single a 1) with hT
   have hanti : ∀ i j, T j i = -T i j := by
     intro i j
-    simp only [hT, fderiv_pairPotential_swap hφ hs y i j, coupling_div_comm hA hB s j i,
+    simp only [hT, fderiv_pairPotential_swap hs y i j, coupling_div_comm hA hB s j i,
       _root_.neg_apply, mul_neg]
-  have h0 : ∑ i, ∑ j, T i j = 0 := by
-    have h : ∑ i, ∑ j, T i j = -∑ i, ∑ j, T i j := by
-      conv_lhs => rw [Finset.sum_comm]
-      simp only [← Finset.sum_neg_distrib]
-      exact Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => hanti i j
-    linarith
+  have h0 : ∑ i, ∑ j, T i j = 0 := Mathematics.sum_sum_antisymm T hanti
   have h1 : ∀ i, speciesForce Δ s φ y (i, a) / speciesWeight Δ (s i) = -∑ j, T i j := by
     intro i
     rw [speciesForce, neg_div, Finset.sum_div]
@@ -407,103 +385,5 @@ theorem species_temperature_ratio {Δ β mA mB : ℝ} (hΔ : |Δ| < 1) (hβ : 0 
   rw [velocity_temperature hmA hA hβ, velocity_temperature hmB hB hβ,
     div_div_div_cancel_right₀ hβ.ne']
   simp [speciesWeight]
-
-/-! ### Chasing -/
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-
-/-- Two overdamped particles, `x_A' = k_A (x_B - x_A)`, `x_B' = k_B (x_A - x_B)`. For
-`k_A > 0 > k_B` `A` follows and `B` flees. -/
-structure IsChasingPair (kA kB : ℝ) (xA xB : ℝ → E) : Prop where
-  eqA : ∀ t, HasDerivAt xA (kA • (xB t - xA t)) t
-  eqB : ∀ t, HasDerivAt xB (kB • (xA t - xB t)) t
-
-variable {kA kB : ℝ} {xA xB : ℝ → E}
-
-/-- The separation decays or grows with the rate `k_A + k_B`. -/
-theorem IsChasingPair.separation (h : IsChasingPair kA kB xA xB) (t : ℝ) :
-    xB t - xA t = exp (-(kA + kB) * t) • (xB 0 - xA 0) := by
-  have hd : ∀ s, HasDerivAt (fun r => exp ((kA + kB) * r) • (xB r - xA r)) 0 s := by
-    intro s
-    have he : HasDerivAt (fun r => exp ((kA + kB) * r))
-        (exp ((kA + kB) * s) * (kA + kB)) s := by
-      simpa using ((hasDerivAt_id s).const_mul (kA + kB)).exp
-    refine (he.fun_smul ((h.eqB s).fun_sub (h.eqA s))).congr_deriv ?_
-    module
-  have hc := is_const_of_deriv_eq_zero (fun s => (hd s).differentiableAt) (fun s => (hd s).deriv)
-    t 0
-  simp only [mul_zero, Real.exp_zero, one_smul] at hc
-  rw [← hc, smul_smul, ← Real.exp_add, neg_mul, neg_add_cancel, Real.exp_zero, one_smul]
-
-/-- **Running together**: for `k_A + k_B = 0` the separation is constant and both move with the
-constant velocity `k_A (x_B - x_A)`. -/
-theorem IsChasingPair.running (h : IsChasingPair kA kB xA xB) (h0 : kA + kB = 0) (t : ℝ) :
-    xA t = xA 0 + (kA * t) • (xB 0 - xA 0) ∧ xB t = xB 0 + (kA * t) • (xB 0 - xA 0) := by
-  have hr : ∀ s, xB s - xA s = xB 0 - xA 0 := by
-    intro s
-    rw [h.separation, h0, neg_zero, zero_mul, Real.exp_zero, one_smul]
-  have hd : ∀ s, HasDerivAt (fun r => xA r - (kA * r) • (xB 0 - xA 0)) 0 s := by
-    intro s
-    have hl : HasDerivAt (fun r => kA * r) kA s := by simpa using (hasDerivAt_id s).const_mul kA
-    refine ((h.eqA s).fun_sub (hl.smul_const _)).congr_deriv ?_
-    rw [hr, sub_self]
-  have hc := is_const_of_deriv_eq_zero (fun s => (hd s).differentiableAt) (fun s => (hd s).deriv)
-    t 0
-  simp only [mul_zero, zero_smul, sub_zero, sub_eq_iff_eq_add] at hc
-  refine ⟨hc, ?_⟩
-  have := hr t
-  rw [sub_eq_iff_eq_add] at this
-  rw [this, hc]
-  abel
-
-/-- **The positions for `k_A + k_B ≠ 0`**. -/
-theorem IsChasingPair.position (h : IsChasingPair kA kB xA xB) (h0 : kA + kB ≠ 0) (t : ℝ) :
-    xA t = xA 0 + (kA * (1 - exp (-(kA + kB) * t)) / (kA + kB)) • (xB 0 - xA 0) := by
-  have hd : ∀ s, HasDerivAt
-      (fun r => xA r - (kA * (1 - exp (-(kA + kB) * r)) / (kA + kB)) • (xB 0 - xA 0)) 0 s := by
-    intro s
-    have he : HasDerivAt (fun r => kA * (1 - exp (-(kA + kB) * r)) / (kA + kB))
-        (kA * exp (-(kA + kB) * s)) s := by
-      have h1 : HasDerivAt (fun r => exp (-(kA + kB) * r))
-          (exp (-(kA + kB) * s) * -(kA + kB)) s := by
-        simpa using ((hasDerivAt_id s).const_mul (-(kA + kB))).exp
-      refine (((h1.const_sub 1).const_mul kA).div_const (kA + kB)).congr_deriv ?_
-      field_simp
-    refine ((h.eqA s).fun_sub (he.smul_const _)).congr_deriv ?_
-    rw [h.separation, smul_smul, sub_self]
-  have hc := is_const_of_deriv_eq_zero (fun s => (hd s).differentiableAt) (fun s => (hd s).deriv)
-    t 0
-  simpa only [mul_zero, Real.exp_zero, sub_self, zero_div, zero_smul, sub_zero,
-    sub_eq_iff_eq_add] using hc
-
-/-- **Coming together**: for `k_A + k_B > 0` both particles tend to the same point. -/
-theorem IsChasingPair.tendsto_meet (h : IsChasingPair kA kB xA xB) (h0 : 0 < kA + kB) :
-    Filter.Tendsto xA Filter.atTop (nhds (xA 0 + (kA / (kA + kB)) • (xB 0 - xA 0)))
-      ∧ Filter.Tendsto xB Filter.atTop (nhds (xA 0 + (kA / (kA + kB)) • (xB 0 - xA 0))) := by
-  have he : Filter.Tendsto (fun t => exp (-(kA + kB) * t)) Filter.atTop (nhds 0) :=
-    Real.tendsto_exp_atBot.comp (Filter.tendsto_id.const_mul_atTop_of_neg (neg_neg_of_pos h0))
-  have hA : Filter.Tendsto xA Filter.atTop (nhds (xA 0 + (kA / (kA + kB)) • (xB 0 - xA 0))) := by
-    have h1 : Filter.Tendsto (fun t => xA 0
-          + (kA * (1 - exp (-(kA + kB) * t)) / (kA + kB)) • (xB 0 - xA 0)) Filter.atTop
-        (nhds (xA 0 + (kA * (1 - 0) / (kA + kB)) • (xB 0 - xA 0))) :=
-      tendsto_const_nhds.add ((((tendsto_const_nhds.sub he).const_mul kA).div_const _).smul_const _)
-    rw [sub_zero, mul_one] at h1
-    exact h1.congr fun t => (h.position h0.ne' t).symm
-  refine ⟨hA, ?_⟩
-  have h2 := hA.add (he.smul_const (xB 0 - xA 0))
-  rw [zero_smul, add_zero] at h2
-  refine h2.congr fun t => ?_
-  rw [← h.separation, add_sub_cancel]
-
-/-- **Separating**: for `k_A + k_B < 0` the distance of particles that start apart grows beyond all
-bounds. -/
-theorem IsChasingPair.tendsto_separate (h : IsChasingPair kA kB xA xB) (h0 : kA + kB < 0)
-    (hx : xA 0 ≠ xB 0) :
-    Filter.Tendsto (fun t => ‖xB t - xA t‖) Filter.atTop Filter.atTop := by
-  have he : Filter.Tendsto (fun t => exp (-(kA + kB) * t)) Filter.atTop Filter.atTop :=
-    Real.tendsto_exp_atTop.comp (Filter.tendsto_id.const_mul_atTop (neg_pos.2 h0))
-  have hn : 0 < ‖xB 0 - xA 0‖ := norm_pos_iff.2 (sub_ne_zero.2 hx.symm)
-  refine (he.atTop_mul_const hn).congr fun t => ?_
-  rw [h.separation t, norm_smul, Real.norm_of_nonneg (exp_pos _).le]
 
 end PhysicsMath.SoftMatter.OddMatter
