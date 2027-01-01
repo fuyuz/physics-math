@@ -163,7 +163,8 @@ theorem cross_cross_self (k e : Fin 3 → ℂ) : k ⨯₃ (k ⨯₃ e) = (k ⬝�
   funext i
   fin_cases i <;> simp [cross_apply, dotProduct, Fin.sum_univ_three] <;> ring
 
-/-- **Dispersion relation** `k·k = εμω²`: a nonzero wave of nonzero frequency has `|k| = n|ω|`. -/
+/-- **Dispersion relation** `k·k = εμω²` for a wave with a nonzero electric field; for a real wave
+vector this is `|k| = n|ω|`. -/
 theorem IsWave.dispersion {M : Medium} {k : Fin 3 → ℂ} {ω : ℝ} {e b : Fin 3 → ℂ}
     (h : IsWave M k ω e b) (he : e ≠ 0) : k ⬝ᵥ k = M.ε * M.μ * ω ^ 2 := by
   have h1 := cross_cross_self k e
