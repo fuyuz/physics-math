@@ -203,7 +203,7 @@ theorem isLinearizedWave_of_amplitude (hq : q ≠ 0) (hm : m ≠ 0) (hħ : ħ �
 /-! ### Stability and instability -/
 
 /-- **The Jeans scale**: `ω² < 0` exactly for `k < k_J`. -/
-theorem fuzzyFrequencySq_neg_iff {k : ℝ} (hG : 0 ≤ G) (hρ : 0 ≤ ρ) (hm : 0 < m) (hħ : 0 < ħ)
+theorem fuzzyFrequencySq_neg_iff {k : ℝ} (hG : 0 ≤ G) (hρ : 0 ≤ ρ) (hm : m ≠ 0) (hħ : ħ ≠ 0)
     (hk : 0 ≤ k) : fuzzyFrequencySq G ρ m ħ (k ^ 2) < 0 ↔ k < fuzzyJeansNumber G ρ m ħ := by
   have h1 : fuzzyFrequencySq G ρ m ħ (k ^ 2)
       = ħ ^ 2 / (4 * m ^ 2) * ((k ^ 2) ^ 2 - 16 * π * G * ρ * m ^ 2 / ħ ^ 2) := by
