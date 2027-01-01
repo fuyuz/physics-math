@@ -191,6 +191,13 @@ theorem minkowski_fourMomentum_self (m : ℝ) (p : Momentum) :
   rw [minkowski_fourMomentum, real_inner_self_eq_norm_sq, ← sq, particleEnergy, shellEnergy_sq,
     add_sub_cancel_left]
 
+/-- The scalar product of the four-momenta of two particles is nonnegative. -/
+theorem minkowski_fourMomentum_nonneg (m m' : ℝ) (p q : Momentum) :
+    0 ≤ minkowski (fourMomentum m p) (fourMomentum m' q) := by
+  rw [minkowski_fourMomentum]
+  exact sub_nonneg.2 ((real_inner_le_norm _ _).trans (mul_le_mul (norm_le_particleEnergy _ _)
+    (norm_le_particleEnergy _ _) (norm_nonneg _) (particleEnergy_nonneg _ _)))
+
 /-- **The reversed inequality of Cauchy and Schwarz** on a mass shell: `m² ≤ p · p'`. -/
 theorem sq_mass_le_minkowski_fourMomentum (m : ℝ) (p p' : Momentum) :
     m ^ 2 ≤ minkowski (fourMomentum m p) (fourMomentum m p') := by
