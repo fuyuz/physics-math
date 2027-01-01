@@ -9,13 +9,15 @@ public import PhysicsMath.StatisticalMechanics.VectorSpins.Basic
 A network is built from single bonds by putting networks in series and in parallel. It has two
 end sites and interior sites, and every site carries a unit vector of `ℝᴺ`. A bond between the
 spins `a` and `c` has the energy `-J a·c`, in units of the temperature. The weight of the end
-spins `a`, `c` is the Boltzmann factor of the network, integrated over all interior spins. It
-determines everything that the rest of a larger system notices of the network: in the state of the
-whole system the network acts as the interaction `-log weight` between its two ends.
+spins `a`, `c` is the Boltzmann factor of the network, integrated over all interior spins. If the
+network is put in parallel with another one, the Boltzmann factor of the other one is multiplied by
+this weight (`weight_parallel`): the network acts as the energy `-log weight` between its two ends.
 
 ## Physical assumptions
 None beyond the input that describes the system: the network, the couplings `J` divided by the
-temperature, the Boltzmann factor `exp (-energy)` and the uniform distribution of one spin.
+temperature, the Boltzmann factor `exp (-energy)` and the uniform distribution of one spin. That
+the state has this factor is the principle of maximum entropy (`GrandCanonical/Postulates.lean`),
+as for the lattices of `VectorSpins/`.
 
 ## Main definitions
 - `TwoTerminalNetwork`: bonds, networks in series, networks in parallel

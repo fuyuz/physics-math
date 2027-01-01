@@ -24,6 +24,10 @@ closed under addition. Pure mathematics; no physical assumption is used.
 - `dotProduct_ne_zero_of_halfForm`: where a linear form has no zero
 - `sum_dotProduct_div_ne_zero`: the sum over the linear factors is not zero
 - `IsRightStable.polarDerivative`: **Laguerre's theorem** for the half-plane
+
+## References
+- M. Marden, *Geometry of Polynomials*, Mathematical Surveys and Monographs 3, American
+  Mathematical Society (1949), https://doi.org/10.1090/surv/003
 -/
 
 @[expose] public section
