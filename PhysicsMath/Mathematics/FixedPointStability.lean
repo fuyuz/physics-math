@@ -2,17 +2,20 @@ module
 
 public import Mathlib.Analysis.Calculus.Deriv.Slope
 public import Mathlib.Analysis.SpecificLimits.Basic
+public import Mathlib.Topology.Order.MonotoneConvergence
 
 /-!
 # Fixed points of a map of the line: attraction and repulsion
 
 The derivative at a fixed point decides: orbits that start near a fixed point with `|g'| < 1`
-tend to it, and an orbit can only tend to a fixed point with `|g'| > 1` by hitting it. Pure
+tend to it, and an orbit can only tend to a fixed point with `|g'| > 1` by hitting it. Without a
+derivative: every orbit of an increasing map of a closed interval into itself converges. Pure
 mathematics; no physical assumption is used.
 
 ## Main results
 - `eventually_tendsto_iterate_of_abs_deriv_lt_one`
 - `exists_iterate_eq_of_tendsto_of_one_lt_abs_deriv`
+- `exists_tendsto_iterate_of_monotoneOn`
 -/
 
 @[expose] public section
@@ -79,5 +82,30 @@ theorem exists_iterate_eq_of_tendsto_of_one_lt_abs_deriv (hp : g p = p) (hg : Ha
     simpa only [Real.norm_eq_abs, Function.comp_def, add_comm N] using this
   have h1 := ge_of_tendsto' h0 hmono
   exact hne ⟨N, sub_eq_zero.1 (abs_eq_zero.1 (le_antisymm h1 (abs_nonneg _)))⟩
+
+/-- **Every orbit of an increasing map of a closed interval into itself converges.** -/
+theorem exists_tendsto_iterate_of_monotoneOn {a b z : ℝ} (hg : MonotoneOn g (Set.Icc a b))
+    (hm : Set.MapsTo g (Set.Icc a b) (Set.Icc a b)) (hz : z ∈ Set.Icc a b) :
+    ∃ c, Tendsto (fun n => g^[n] z) atTop (𝓝 c) := by
+  have hmem : ∀ n, g^[n] z ∈ Set.Icc a b := fun n => hm.iterate n hz
+  have hb : Set.range (fun n => g^[n] z) ⊆ Set.Icc a b := Set.range_subset_iff.2 hmem
+  have hstep : ∀ n, g^[n + 1] z = g (g^[n] z) := fun n => iterate_succ_apply' g n z
+  rcases le_total z (g z) with h | h
+  · have hmono : Monotone fun n => g^[n] z := monotone_nat_of_le_succ fun n => by
+      induction n with
+      | zero => exact h
+      | succ n ih =>
+        rw [hstep n] at ih
+        rw [hstep (n + 1), hstep n]
+        exact hg (hmem n) (hm (hmem n)) ih
+    exact ⟨_, tendsto_atTop_ciSup hmono (bddAbove_Icc.mono hb)⟩
+  · have hanti : Antitone fun n => g^[n] z := antitone_nat_of_succ_le fun n => by
+      induction n with
+      | zero => exact h
+      | succ n ih =>
+        rw [hstep n] at ih
+        rw [hstep (n + 1), hstep n]
+        exact hg (hm (hmem n)) (hmem n) ih
+    exact ⟨_, tendsto_atTop_ciInf hanti (bddBelow_Icc.mono hb)⟩
 
 end PhysicsMath.Mathematics

@@ -195,6 +195,43 @@ theorem logistic_logistic_sub (r x : ℝ) :
   unfold logistic
   ring
 
+/-- For `2 < r ≤ 3` every orbit that starts in `(0, 1)` reaches the interval `[1/2, r/4]`. -/
+private theorem exists_iterate_mem_Icc (hr2 : 2 < r) (hr3 : r ≤ 3) (hx : x ∈ Ioo (0 : ℝ) 1)
+    (hle : ∀ z, logistic r z ≤ r / 4) : ∃ N, (logistic r)^[N] x ∈ Icc (1 / 2) (r / 4) := by
+  have hr0 : 0 < r := by linarith
+  have hr4 : r / 4 < 1 := by linarith
+  set y := logistic r x with hy
+  have hy0 : 0 < y := mul_pos (mul_pos hr0 hx.1) (sub_pos.2 hx.2)
+  have : ∃ n, 1 / 2 ≤ (logistic r)^[n] y := by
+    by_contra h
+    simp only [not_exists, not_le] at h
+    have hgrow : ∀ n, (r / 2) ^ n * y ≤ (logistic r)^[n] y := by
+      intro n
+      induction n with
+      | zero => simp
+      | succ n ih =>
+        set z := (logistic r)^[n] y with hz
+        have hz0 : 0 ≤ z := le_trans (by positivity) ih
+        rw [iterate_succ_apply', ← hz, pow_succ', mul_assoc]
+        refine (mul_le_mul_of_nonneg_left ih (by positivity)).trans ?_
+        have h1 : 0 ≤ r * z * (1 / 2 - z) :=
+          mul_nonneg (mul_nonneg hr0.le hz0) (sub_nonneg.2 (h n).le)
+        unfold logistic
+        nlinarith
+    have hq : 1 < r / 2 := by linarith
+    obtain ⟨n, hn⟩ := pow_unbounded_of_one_lt (1 / 2 / y) hq
+    rw [div_lt_iff₀ hy0] at hn
+    exact (h n).not_ge (hn.le.trans (hgrow n))
+  obtain ⟨n, hn⟩ := this
+  refine ⟨n + 1, ?_⟩
+  rw [iterate_succ_apply, ← hy]
+  refine ⟨hn, ?_⟩
+  cases n with
+  | zero => exact hle x
+  | succ n =>
+    rw [iterate_succ_apply']
+    exact hle _
+
 /-- Every orbit that starts in `(0, 1)` tends to the steady state for `2 < r ≤ 3`. -/
 private theorem tendsto_fixedPoint_of_two_lt (hr2 : 2 < r) (hr3 : r ≤ 3) (hx : x ∈ Ioo (0 : ℝ) 1) :
     Tendsto (fun n => (logistic r)^[n] x) atTop (𝓝 (logisticFixedPoint r)) := by
@@ -227,40 +264,7 @@ private theorem tendsto_fixedPoint_of_two_lt (hr2 : 2 < r) (hr3 : r ≤ 3) (hx :
       nlinarith [mul_nonneg (mul_nonneg (sub_nonneg.2 hr2.le) (sub_nonneg.2 hr3))
         (by linarith : (0 : ℝ) ≤ r + 1)]
     exact h2.trans h
-  -- every orbit enters `I`
-  have henter : ∃ N, (logistic r)^[N] x ∈ I := by
-    set y := logistic r x with hy
-    have hy0 : 0 < y := mul_pos (mul_pos hr0 hx.1) (sub_pos.2 hx.2)
-    have : ∃ n, 1 / 2 ≤ (logistic r)^[n] y := by
-      by_contra h
-      simp only [not_exists, not_le] at h
-      have hgrow : ∀ n, (r / 2) ^ n * y ≤ (logistic r)^[n] y := by
-        intro n
-        induction n with
-        | zero => simp
-        | succ n ih =>
-          set z := (logistic r)^[n] y with hz
-          have hz0 : 0 ≤ z := le_trans (by positivity) ih
-          rw [iterate_succ_apply', ← hz, pow_succ', mul_assoc]
-          refine (mul_le_mul_of_nonneg_left ih (by positivity)).trans ?_
-          have h1 : 0 ≤ r * z * (1 / 2 - z) :=
-            mul_nonneg (mul_nonneg hr0.le hz0) (sub_nonneg.2 (h n).le)
-          unfold logistic
-          nlinarith
-      have hq : 1 < r / 2 := by linarith
-      obtain ⟨n, hn⟩ := pow_unbounded_of_one_lt (1 / 2 / y) hq
-      rw [div_lt_iff₀ hy0] at hn
-      exact (h n).not_ge (hn.le.trans (hgrow n))
-    obtain ⟨n, hn⟩ := this
-    refine ⟨n + 1, ?_⟩
-    rw [iterate_succ_apply, ← hy]
-    refine ⟨hn, ?_⟩
-    cases n with
-    | zero => exact hle x
-    | succ n =>
-      rw [iterate_succ_apply']
-      exact hle _
-  obtain ⟨N, hN⟩ := henter
+  obtain ⟨N, hN⟩ : ∃ N, (logistic r)^[N] x ∈ I := exists_iterate_mem_Icc hr2 hr3 hx hle
   -- on `I` the second iterate is increasing
   set g : ℝ → ℝ := (logistic r)^[2] with hg
   have hg2 : ∀ z, g z = logistic r (logistic r z) := fun z => rfl
@@ -270,26 +274,7 @@ private theorem tendsto_fixedPoint_of_two_lt (hr2 : 2 < r) (hr3 : r ≤ 3) (hx :
   have hlim : ∀ z ∈ I, Tendsto (fun n => g^[n] z) atTop (𝓝 p) := by
     intro z hz
     have hmem : ∀ n, g^[n] z ∈ I := fun n => hgmaps.iterate n hz
-    have hb : range (fun n => g^[n] z) ⊆ I := range_subset_iff.2 hmem
-    obtain ⟨a, ha⟩ : ∃ a, Tendsto (fun n => g^[n] z) atTop (𝓝 a) := by
-      have hstep : ∀ n, g^[n + 1] z = g (g^[n] z) := fun n => iterate_succ_apply' g n z
-      rcases le_total z (g z) with h | h
-      · have hm : Monotone fun n => g^[n] z := monotone_nat_of_le_succ fun n => by
-          induction n with
-          | zero => exact h
-          | succ n ih =>
-            rw [hstep n] at ih
-            rw [hstep (n + 1), hstep n]
-            exact hgmono (hmem n) (hgmaps (hmem n)) ih
-        exact ⟨_, tendsto_atTop_ciSup hm (bddAbove_Icc.mono hb)⟩
-      · have hm : Antitone fun n => g^[n] z := antitone_nat_of_succ_le fun n => by
-          induction n with
-          | zero => exact h
-          | succ n ih =>
-            rw [hstep n] at ih
-            rw [hstep (n + 1), hstep n]
-            exact hgmono (hgmaps (hmem n)) (hmem n) ih
-        exact ⟨_, tendsto_atTop_ciInf hm (bddBelow_Icc.mono hb)⟩
+    obtain ⟨a, ha⟩ := exists_tendsto_iterate_of_monotoneOn hgmono hgmaps hz
     have haI : a ∈ I := isClosed_Icc.mem_of_tendsto ha (Eventually.of_forall hmem)
     have hfa := isFixedPt_of_tendsto_iterate ha ((continuous_logistic r).iterate 2).continuousAt
     have h0 : -a * (r * a - (r - 1)) * (r ^ 2 * a ^ 2 - r * (r + 1) * a + (r + 1)) = 0 := by
