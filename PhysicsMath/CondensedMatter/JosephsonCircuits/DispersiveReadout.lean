@@ -17,7 +17,7 @@ lowered by the same amount. So the frequency of the resonator depends on the sta
 - `abs_dressedEnergy_excited_sub_le`, `abs_dressedEnergy_ground_sub_le`: error at most
   `ħ g⁴ (n+1)²/Δ³`
 - `abs_resonator_frequency_excited_sub_le`, `abs_resonator_frequency_ground_sub_le`: the spacing
-  of the resonator levels is `ħ (ω ± g²/Δ)`
+  of the resonator levels is `ħ (ω ± g²/Δ)`, up to `ħ g⁴ ((n+2)² + (n+1)²)/Δ³`
 
 ## References
 - A. Blais, R.-S. Huang, A. Wallraff, S. M. Girvin, R. J. Schoelkopf, Phys. Rev. A **69**,

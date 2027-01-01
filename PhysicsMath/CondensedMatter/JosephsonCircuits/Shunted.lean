@@ -85,15 +85,14 @@ theorem meanVoltage_eq_integral (hħ : ħ ≠ 0) (he : e ≠ 0) (hR : R ≠ 0)
 
 /-- **Below the critical current there is no voltage**: for `|I| ≤ I_c` the voltage dies out, and
 its mean tends to zero. -/
-theorem tendsto_meanVoltage_locked (hħ : 0 < ħ) (he : 0 < e) (hR : 0 < R) (hI : |I| ≤ Ic)
+theorem tendsto_meanVoltage_locked (hħ : ħ ≠ 0) (he : e ≠ 0) (hR : R ≠ 0) (hI : |I| ≤ Ic)
     (h : IsShuntedJunction ħ e R Ic I φ) :
     Tendsto (junctionVoltage ħ e φ) atTop (𝓝 0) ∧
       Tendsto (meanVoltage ħ e φ) atTop (𝓝 0) := by
-  have hA := (isShuntedJunction_iff_isAdlerSolution hħ.ne' he.ne' hR.ne').1 h
-  have hk : 0 < 2 * e * R / ħ := by positivity
+  have hA := (isShuntedJunction_iff_isAdlerSolution hħ he hR).1 h
   obtain ⟨L, hL, hlim⟩ := hA.tendsto_locked (by
-    rw [abs_mul, abs_mul, abs_of_pos hk, abs_of_nonneg ((abs_nonneg I).trans hI)]
-    exact mul_le_mul_of_nonneg_left hI hk.le)
+    rw [abs_mul, abs_mul _ Ic, abs_of_nonneg ((abs_nonneg I).trans hI)]
+    exact mul_le_mul_of_nonneg_left hI (abs_nonneg _))
   constructor
   · have h1 := ((lipschitzWith_adlerField (2 * e * R / ħ * I)
       (2 * e * R / ħ * Ic)).continuous.tendsto L).comp hlim
@@ -108,29 +107,37 @@ theorem tendsto_meanVoltage_locked (hħ : 0 < ħ) (he : 0 < e) (hR : 0 < R) (hI 
     exact h2
 
 /-- **Above the critical current** the mean voltage tends to `sign I · R √(I² - I_c²)`. -/
-theorem tendsto_meanVoltage_running (hħ : 0 < ħ) (he : 0 < e) (hR : 0 < R) (hI : |Ic| < |I|)
+theorem tendsto_meanVoltage_running (hħ : ħ ≠ 0) (he : e ≠ 0) (hR : R ≠ 0) (hI : |Ic| < |I|)
     (h : IsShuntedJunction ħ e R Ic I φ) :
     Tendsto (meanVoltage ħ e φ) atTop (𝓝 (Real.sign I * (R * √(I ^ 2 - Ic ^ 2)))) := by
-  have hA := (isShuntedJunction_iff_isAdlerSolution hħ.ne' he.ne' hR.ne').1 h
+  have hA := (isShuntedJunction_iff_isAdlerSolution hħ he hR).1 h
   set k := 2 * e * R / ħ with hk
-  have hk0 : 0 < k := by positivity
+  have hk0 : k ≠ 0 := div_ne_zero (mul_ne_zero (mul_ne_zero two_ne_zero he) hR) hħ
   have h1 := hA.tendsto_div (by
     rw [abs_mul, abs_mul]
-    exact mul_lt_mul_of_pos_left hI (abs_pos.2 hk0.ne'))
+    exact mul_lt_mul_of_pos_left hI (abs_pos.2 hk0))
   have h2 := (h1.sub ((tendsto_const_nhds (x := φ 0)).div_atTop
     (tendsto_id (α := ℝ) (x := atTop)))).const_mul (ħ / (2 * e))
-  have hsign : Real.sign (k * I) = Real.sign I := by
-    rcases lt_trichotomy I 0 with h | rfl | h
-    · rw [Real.sign_of_neg h, Real.sign_of_neg (mul_neg_of_pos_of_neg hk0 h)]
-    · rw [mul_zero]
-    · rw [Real.sign_of_pos h, Real.sign_of_pos (mul_pos hk0 h)]
-  have hsq : √((k * I) ^ 2 - (k * Ic) ^ 2) = k * √(I ^ 2 - Ic ^ 2) := by
-    rw [mul_pow, mul_pow, ← mul_sub, Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq hk0.le]
+  have key : Real.sign (k * I) * √((k * I) ^ 2 - (k * Ic) ^ 2)
+      = k * (Real.sign I * √(I ^ 2 - Ic ^ 2)) := by
+    have hsq : √((k * I) ^ 2 - (k * Ic) ^ 2) = |k| * √(I ^ 2 - Ic ^ 2) := by
+      rw [mul_pow, mul_pow, ← mul_sub, Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq_eq_abs]
+    have hsign : Real.sign (k * I) * |k| = k * Real.sign I := by
+      rcases hk0.lt_or_gt with hk' | hk' <;> rcases lt_trichotomy I 0 with h | rfl | h
+      · rw [Real.sign_of_neg h, Real.sign_of_pos (mul_pos_of_neg_of_neg hk' h), abs_of_neg hk']
+        ring
+      · rw [mul_zero, Real.sign_zero, zero_mul, mul_zero]
+      · rw [Real.sign_of_pos h, Real.sign_of_neg (mul_neg_of_neg_of_pos hk' h), abs_of_neg hk']
+        ring
+      · rw [Real.sign_of_neg h, Real.sign_of_neg (mul_neg_of_pos_of_neg hk' h), abs_of_pos hk']
+        ring
+      · rw [mul_zero, Real.sign_zero, zero_mul, mul_zero]
+      · rw [Real.sign_of_pos h, Real.sign_of_pos (mul_pos hk' h), abs_of_pos hk']
+        ring
+    rw [hsq, ← mul_assoc, hsign, mul_assoc]
   have e1 : ħ / (2 * e) * (driftFrequency (k * I) (k * Ic) - 0)
       = Real.sign I * (R * √(I ^ 2 - Ic ^ 2)) := by
-    rw [sub_zero, driftFrequency, hsign, hsq, hk]
-    have := hħ.ne'
-    have := he.ne'
+    rw [sub_zero, driftFrequency, key, hk]
     field_simp
   rw [e1] at h2
   refine h2.congr fun t => ?_
