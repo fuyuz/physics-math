@@ -299,14 +299,18 @@ private theorem summable_atomForce (hκ : 0 ≤ κ) (ha : 0 < a) (hd : 0 < d) (x
 
 omit [CompleteSpace E] in
 /-- The clamped force is bounded. -/
-theorem norm_clampedRowForce_le (hκ : 0 ≤ κ) (ha : 0 < a) (hd : 0 < d) :
+theorem norm_clampedRowForce_le (ha : 0 < a) (hd : 0 < d) :
     ∃ B, ∀ (x : E) (z : ℝ), ‖clampedRowForce κ d A a x z‖ ≤ B := by
   obtain ⟨C, hC⟩ := exists_forall_tsum_inv_sq_add_sq_le ha hd
-  refine ⟨κ * C, fun x z => ?_⟩
-  refine (tsum_of_norm_bounded ((summable_inv_sq_add_sq ha hd z).mul_left κ).hasSum
-    fun n => norm_atomForce_le hκ ha x _).trans ?_
-  rw [tsum_mul_left]
-  exact mul_le_mul_of_nonneg_left (hC z) hκ
+  refine ⟨|κ| * C, fun x z => ?_⟩
+  refine (tsum_of_norm_bounded ((summable_inv_sq_add_sq ha hd z).mul_left |κ|).hasSum
+    fun n => ?_).trans ?_
+  · have e : ∀ s, ‖lindhardFactor κ A s • x‖ = ‖lindhardFactor |κ| A s • x‖ := fun s => by
+      simp only [lindhardFactor, norm_smul, norm_mul, Real.norm_eq_abs, abs_abs]
+    rw [e]
+    exact norm_atomForce_le (abs_nonneg κ) ha x _
+  · rw [tsum_mul_left]
+    exact mul_le_mul_of_nonneg_left (hC z) (abs_nonneg κ)
 
 /-- The clamped force is Lipschitz in the transverse position, uniformly along the row. -/
 theorem lipschitzWith_clampedRowForce (hκ : 0 ≤ κ) (ha : 0 < a) (hd : 0 < d) :
