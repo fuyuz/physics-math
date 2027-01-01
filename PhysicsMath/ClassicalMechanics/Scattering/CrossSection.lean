@@ -89,10 +89,10 @@ theorem continuous_outSphere (hn : ‖n‖ = 1) (hc : c ≠ 0) (hσ : σ ^ 2 = 1
 
 /-- **The surface measure of the sphere in terms of impact vectors**: the area of a set `A` of
 directions is the integral of `4 c²/(‖b‖² + c²)²` over the impact vectors scattered into `A`. -/
-theorem toSphere_eq_lintegral_outSphere (hn : ‖n‖ = 1) (hc : 0 < c) (hσ : σ ^ 2 = 1)
+theorem toSphere_eq_lintegral_outSphere (hn : ‖n‖ = 1) (hc : c ≠ 0) (hσ : σ ^ 2 = 1)
     {A : Set (sphere (0 : Space) 1)} (hA : MeasurableSet A) :
     (volume : Measure Space).toSphere A
-      = ∫⁻ b in outSphere n c σ hn hc.ne' hσ ⁻¹' A,
+      = ∫⁻ b in outSphere n c σ hn hc hσ ⁻¹' A,
           ENNReal.ofReal (4 * c ^ 2 / (‖(b : Space)‖ ^ 2 + c ^ 2) ^ 2) := by
   -- an orthonormal basis with `n` as the third vector
   obtain ⟨B, hB⟩ : ∃ B : OrthonormalBasis (Fin 3) ℝ Space, ∀ i ∈ ({2} : Set (Fin 3)), B i = n := by
@@ -174,30 +174,30 @@ theorem toSphere_eq_lintegral_outSphere (hn : ‖n‖ = 1) (hc : 0 < c) (hσ : �
       B.repr.symm.toHomeomorph.measurableEmbedding _).symm
   have hdir : ∀ b : Fin 2 → ℝ, outDirection n c σ (p b : Space)
       = B.repr.symm (stereoCoord c σ (b 0) (b 1)) := fun b => by
-    have hN := (stereo_denom_pos hc.ne' (b 0) (b 1)).ne'
+    have hN := (stereo_denom_pos hc (b 0) (b 1)).ne'
     rw [outDirection, hpn, ← B.sum_repr_symm, Fin.sum_univ_three, hB2, hpv]
     change _ = (2 * σ * c * b 0 / (b 0 ^ 2 + b 1 ^ 2 + c ^ 2)) • B 0
       + (2 * σ * c * b 1 / (b 0 ^ 2 + b 1 ^ 2 + c ^ 2)) • B 1
       + ((b 0 ^ 2 + b 1 ^ 2 - c ^ 2) / (b 0 ^ 2 + b 1 ^ 2 + c ^ 2)) • n
     match_scalars <;> field_simp
-  have hset : p ⁻¹' (outSphere n c σ hn hc.ne' hσ ⁻¹' A)
+  have hset : p ⁻¹' (outSphere n c σ hn hc hσ ⁻¹' A)
       = {b : Fin 2 → ℝ | stereoCoord c σ (b 0) (b 1) ∈ (↑) '' A'} := by
     ext b
-    have h : outSphere n c σ hn hc.ne' hσ (p b)
+    have h : outSphere n c σ hn hc hσ (p b)
         = j ⟨stereoCoord c σ (b 0) (b 1),
-            mem_sphere_zero_iff_norm.2 (norm_stereoCoord hc.ne' hσ _ _)⟩ :=
+            mem_sphere_zero_iff_norm.2 (norm_stereoCoord hc hσ _ _)⟩ :=
       Subtype.ext (hdir b)
     constructor
     · intro hb
       refine ⟨⟨stereoCoord c σ (b 0) (b 1), mem_sphere_zero_iff_norm.2
-        (norm_stereoCoord hc.ne' hσ _ _)⟩, ?_, rfl⟩
+        (norm_stereoCoord hc hσ _ _)⟩, ?_, rfl⟩
       change j _ ∈ A
       rwa [← h]
     · rintro ⟨w, hw, hwb⟩
-      change outSphere n c σ hn hc.ne' hσ (p b) ∈ A
+      change outSphere n c σ hn hc hσ (p b) ∈ A
       rw [h]
       have : w = ⟨stereoCoord c σ (b 0) (b 1), mem_sphere_zero_iff_norm.2
-          (norm_stereoCoord hc.ne' hσ _ _)⟩ := Subtype.ext hwb
+          (norm_stereoCoord hc hσ _ _)⟩ := Subtype.ext hwb
       rwa [← this]
   rw [hrot, toSphere_eq_lintegral_stereo hc hσ (hjm hA), ← hA', ← hset,
     ← hpmp.setLIntegral_comp_preimage_emb hpemb]
@@ -205,12 +205,12 @@ theorem toSphere_eq_lintegral_outSphere (hn : ‖n‖ = 1) (hc : 0 < c) (hσ : �
 
 /-- The surface measure of the sphere is the image of the area on the plane of impact vectors with
 the density `4 c²/(‖b‖² + c²)²`. -/
-theorem toSphere_eq_map_outSphere (hn : ‖n‖ = 1) (hc : 0 < c) (hσ : σ ^ 2 = 1) :
+theorem toSphere_eq_map_outSphere (hn : ‖n‖ = 1) (hc : c ≠ 0) (hσ : σ ^ 2 = 1) :
     (volume : Measure Space).toSphere
       = ((volume : Measure (ℝ ∙ n)ᗮ).withDensity fun b =>
           ENNReal.ofReal (4 * c ^ 2 / (‖(b : Space)‖ ^ 2 + c ^ 2) ^ 2)).map
-        (outSphere n c σ hn hc.ne' hσ) := by
-  have hm := (continuous_outSphere hn hc.ne' hσ).measurable
+        (outSphere n c σ hn hc hσ) := by
+  have hm := (continuous_outSphere hn hc hσ).measurable
   refine Measure.ext fun A hA => ?_
   rw [Measure.map_apply hm hA, withDensity_apply _ (hm hA),
     toSphere_eq_lintegral_outSphere hn hc hσ hA]
@@ -218,17 +218,17 @@ theorem toSphere_eq_map_outSphere (hn : ‖n‖ = 1) (hc : 0 < c) (hσ : σ ^ 2 
 /-- **Rutherford's formula** for the map of the inverse-square force: the cross-section has the
 density `(c/2)²/sin⁴(θ/2)` with respect to the surface measure of the sphere, where `θ` is the
 scattering angle and `c = |κ|/(2E)`. -/
-theorem crossSection_outSphere (hn : ‖n‖ = 1) (hc : 0 < c) (hσ : σ ^ 2 = 1) :
-    crossSection n (outSphere n c σ hn hc.ne' hσ)
+theorem crossSection_outSphere (hn : ‖n‖ = 1) (hc : c ≠ 0) (hσ : σ ^ 2 = 1) :
+    crossSection n (outSphere n c σ hn hc hσ)
       = (volume : Measure Space).toSphere.withDensity fun w =>
           ENNReal.ofReal ((c / 2) ^ 2 / sin (InnerProductGeometry.angle n (w : Space) / 2) ^ 4)
           := by
-  set out := outSphere n c σ hn hc.ne' hσ with hout
+  set out := outSphere n c σ hn hc hσ with hout
   set J : (ℝ ∙ n)ᗮ → ℝ≥0∞ := fun b =>
     ENNReal.ofReal (4 * c ^ 2 / (‖(b : Space)‖ ^ 2 + c ^ 2) ^ 2) with hJ
   set g : sphere (0 : Space) 1 → ℝ≥0∞ := fun w =>
     ENNReal.ofReal ((c / 2) ^ 2 / sin (InnerProductGeometry.angle n (w : Space) / 2) ^ 4) with hg
-  have hm : Measurable out := (continuous_outSphere hn hc.ne' hσ).measurable
+  have hm : Measurable out := (continuous_outSphere hn hc hσ).measurable
   have hsin : ∀ w : sphere (0 : Space) 1,
       sin (InnerProductGeometry.angle n (w : Space) / 2) ^ 4
         = ((1 - ⟪n, (w : Space)⟫_ℝ) / 2) ^ 2 := by
@@ -250,7 +250,7 @@ theorem crossSection_outSphere (hn : ‖n‖ = 1) (hc : 0 < c) (hσ : σ ^ 2 = 1
   have hJg : J * (g ∘ out) = 1 := by
     funext b
     have hpos : 0 < ‖(b : Space)‖ ^ 2 + c ^ 2 :=
-      add_pos_of_nonneg_of_pos (sq_nonneg _) (pow_pos hc 2)
+      add_pos_of_nonneg_of_pos (sq_nonneg _) (sq_pos_of_ne_zero hc)
     have hin : ⟪n, ((out b : sphere (0 : Space) 1) : Space)⟫_ℝ
         = (‖(b : Space)‖ ^ 2 - c ^ 2) / (‖(b : Space)‖ ^ 2 + c ^ 2) :=
       inner_outDirection hn (inner_plane b)
@@ -263,7 +263,7 @@ theorem crossSection_outSphere (hn : ‖n‖ = 1) (hc : 0 < c) (hσ : σ ^ 2 = 1
     simp only [hJ, hg]
     rw [hsin, h1, ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_one]
     congr 1
-    have := hc.ne'
+    have := hc
     have := hpos.ne'
     field_simp
     ring
@@ -415,7 +415,7 @@ theorem rutherford (hn : ‖n‖ = 1) (hk : k ≠ 0) (hV : 0 < V)
       rw [halfAxis, hnorm]
       ring
     rw [e1, div_pow, div_pow, sq_abs]
-  rw [h, ← crossSection_outSphere hn hc (potentialSign_sq k), crossSection, crossSection]
+  rw [h, ← crossSection_outSphere hn hc.ne' (potentialSign_sq k), crossSection, crossSection]
   exact Measure.map_congr hae
 
 end PhysicsMath.ClassicalMechanics.Scattering
