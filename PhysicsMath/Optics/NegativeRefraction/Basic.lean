@@ -14,7 +14,7 @@ The macroscopic Maxwell equations with `D = εE` and `B = μH` as in `Optics/Int
 **real constants `ε, μ ≠ 0` of any sign**: the response of the material at the frequency of the
 wave, which is an input. Materials with `ε, μ < 0` are dispersive and absorb; both are left out.
 For negative constants the equations hold for one frequency only, so only fields of one frequency
-have a meaning here.
+have a meaning here. How rings and wires produce such constants is in `Optics/Metamaterials/`.
 
 Not covered: dispersion, absorption, the energy density.
 
