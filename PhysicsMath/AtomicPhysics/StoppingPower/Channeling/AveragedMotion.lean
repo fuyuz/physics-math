@@ -174,6 +174,33 @@ end IsChannelMotion
 /-- Lindhard's critical angle `ψ₁ = √(2κ/(E d))` of an ion of energy `E`. -/
 noncomputable def lindhardAngle (κ d E : ℝ) : ℝ := √(2 * κ / (E * d))
 
+/-- The condition on the angle says that the transverse energy is below `U(ρ_c)`: here `u` is the
+transverse speed `V sin ψ` and `ρ₀` the distance from the row at the start. -/
+theorem energy_lt_of_lindhardAngle {ρ₀ u : ℝ} (hκ : 0 < κ) (hd : 0 < d) (hM : 0 < M)
+    (hV : V ≠ 0) (hu : u = V * sin ψ)
+    (hψ : sin ψ ^ 2 < lindhardAngle κ d (M * V ^ 2 / 2) ^ 2
+      * (log (1 + A ^ 2 / ρc ^ 2) / 2 - log (1 + A ^ 2 / ρ₀ ^ 2) / 2)) :
+    M / 2 * u ^ 2 + lindhardPotential κ d A ρ₀ < lindhardPotential κ d A ρc := by
+  have hE : 0 < M * V ^ 2 / 2 := by
+    have := pow_two_pos_of_ne_zero hV
+    positivity
+  rw [lindhardAngle, sq_sqrt (by positivity)] at hψ
+  have h1 := mul_lt_mul_of_pos_left hψ hE
+  have e : M * V ^ 2 / 2 * (2 * κ / (M * V ^ 2 / 2 * d)
+        * (log (1 + A ^ 2 / ρc ^ 2) / 2 - log (1 + A ^ 2 / ρ₀ ^ 2) / 2))
+      = lindhardPotential κ d A ρc - lindhardPotential κ d A ρ₀ := by
+    rw [lindhardPotential, lindhardPotential]
+    have := hM.ne'
+    have := hV
+    have := hd.ne'
+    field_simp
+  rw [e] at h1
+  have e2 : M / 2 * u ^ 2 = M * V ^ 2 / 2 * sin ψ ^ 2 := by
+    rw [hu]
+    ring
+  rw [e2]
+  linarith
+
 /-- **Lindhard's critical angle**: an ion of speed `V` that enters at the distance `‖x 0‖` under
 the angle `ψ` to the row stays farther than `ρ_c` from it, if
 `sin² ψ < ψ₁² (½ log(1 + A²/ρ_c²) - ½ log(1 + A²/‖x 0‖²))`. -/
@@ -182,27 +209,8 @@ theorem IsChannelMotion.lt_norm_of_lindhardAngle {x v : ℝ → E}
     (hM : 0 < M) (hρc : 0 < ρc) (hV : V ≠ 0) (hv : ‖v 0‖ = V * sin ψ)
     (hψ : sin ψ ^ 2 < lindhardAngle κ d (M * V ^ 2 / 2) ^ 2
       * (log (1 + A ^ 2 / ρc ^ 2) / 2 - log (1 + A ^ 2 / ‖x 0‖ ^ 2) / 2))
-    {t : ℝ} (ht : t ∈ Icc 0 τ) : ρc < ‖x t‖ := by
-  refine h.lt_norm hκ hd hA hM hρc ?_ ht
-  have hE : 0 < M * V ^ 2 / 2 := by
-    have := pow_two_pos_of_ne_zero hV
-    positivity
-  rw [lindhardAngle, sq_sqrt (by positivity)] at hψ
-  have h1 := mul_lt_mul_of_pos_left hψ hE
-  have e : M * V ^ 2 / 2 * (2 * κ / (M * V ^ 2 / 2 * d)
-        * (log (1 + A ^ 2 / ρc ^ 2) / 2 - log (1 + A ^ 2 / ‖x 0‖ ^ 2) / 2))
-      = lindhardPotential κ d A ρc - lindhardPotential κ d A ‖x 0‖ := by
-    rw [lindhardPotential, lindhardPotential]
-    have := hM.ne'
-    have := hV
-    have := hd.ne'
-    field_simp
-  rw [e] at h1
-  have e2 : M / 2 * ‖v 0‖ ^ 2 = M * V ^ 2 / 2 * sin ψ ^ 2 := by
-    rw [hv]
-    ring
-  rw [transverseEnergy, e2]
-  linarith
+    {t : ℝ} (ht : t ∈ Icc 0 τ) : ρc < ‖x t‖ :=
+  h.lt_norm hκ hd hA hM hρc (energy_lt_of_lindhardAngle hκ hd hM hV hv hψ) ht
 
 private theorem lipschitzWith_clampedMeanForce (hκ : 0 ≤ κ) (hd : 0 < d) (ha : 0 < a) (A : ℝ) :
     ∃ K : ℝ≥0, LipschitzWith K (clampedMeanForce (E := E) κ d A a) := by
