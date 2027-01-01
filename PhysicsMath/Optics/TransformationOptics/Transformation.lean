@@ -203,6 +203,44 @@ private theorem spatialCurl_monochromatic {F : Space → Fin 3 → ℂ} {z : Fou
       = partialDeriv 2 (fun y => F y i) (spatial z) * exp (-(I * ω * z 0)) := fun i => d i 2
   fin_cases i <;> simp [spatialCurl, fieldCurl, d1, d2, d3] <;> ring
 
+/-- Faraday's law for a monochromatic field. -/
+private theorem faraday_iff_monochromatic {B : Space → Fin 3 → ℂ} {z : FourVector}
+    (hE : DifferentiableAt ℝ E (spatial z)) (hB : DifferentiableAt ℝ B (spatial z)) :
+    fieldCurl E (spatial z) = (I * ω) • B (spatial z) ↔ ∀ i,
+      spatialCurl (monochromatic ω E) z i
+        = -partialDeriv 0 (fun w => monochromatic ω B w i) z := by
+  have he : exp (-(I * ω * z 0)) ≠ 0 := exp_ne_zero _
+  have dB := partialDeriv_monochromatic ω hB
+  rw [funext_iff]
+  refine forall_congr' fun i => ?_
+  rw [spatialCurl_monochromatic hE, (dB i).2, ← mul_left_inj' he]
+  refine Eq.congr_right ?_
+  simp only [monochromatic, Pi.smul_apply, smul_eq_mul]
+  ring
+
+/-- Ampère's law for a monochromatic field. -/
+private theorem ampere_iff_monochromatic (M : Medium) {z : FourVector}
+    (hE : DifferentiableAt ℝ E (spatial z)) (hH : DifferentiableAt ℝ H (spatial z)) :
+    fieldCurl H (spatial z) = -((I * ω) • ((M.ε : ℂ) • E (spatial z))) ↔ ∀ i,
+      M.μ⁻¹ • spatialCurl (monochromatic ω fun y => (M.μ : ℂ) • H y) z i
+        = M.ε • partialDeriv 0 (fun w => monochromatic ω E w i) z := by
+  set B : Space → Fin 3 → ℂ := fun y => (M.μ : ℂ) • H y with hBd
+  have hB : DifferentiableAt ℝ B (spatial z) := hH.const_smul (M.μ : ℂ)
+  have hμ : (M.μ : ℂ) ≠ 0 := ofReal_ne_zero.2 M.μ_pos.ne'
+  have he : exp (-(I * ω * z 0)) ≠ 0 := exp_ne_zero _
+  have dE := partialDeriv_monochromatic ω hE
+  rw [funext_iff]
+  refine forall_congr' fun i => ?_
+  have hc : fieldCurl B (spatial z) i = (M.μ : ℂ) * fieldCurl H (spatial z) i :=
+    congrFun (fieldCurl_const_smul (M.μ : ℂ) hH) i
+  have e1 : M.μ⁻¹ • spatialCurl (monochromatic ω B) z i
+      = fieldCurl H (spatial z) i * exp (-(I * ω * z 0)) := by
+    rw [spatialCurl_monochromatic hB, hc, real_smul, ofReal_inv, mul_assoc, inv_mul_cancel_left₀ hμ]
+  rw [e1, (dE i).2, ← mul_left_inj' he]
+  refine Eq.congr_right ?_
+  simp only [monochromatic, Pi.neg_apply, Pi.smul_apply, smul_eq_mul, real_smul]
+  ring
+
 /-- **For a homogeneous isotropic medium these are Maxwell's equations** of `Optics/Interfaces/`
 for the fields `E e^{-iωt}` and `B = μH e^{-iωt}`. -/
 theorem materialAt_iff_maxwellAt (M : Medium) {z : FourVector}
@@ -211,10 +249,7 @@ theorem materialAt_iff_maxwellAt (M : Medium) {z : FourVector}
       MaxwellAt M (monochromatic ω E) (monochromatic ω fun y => (M.μ : ℂ) • H y) z := by
   set B : Space → Fin 3 → ℂ := fun y => (M.μ : ℂ) • H y with hBd
   have hB : DifferentiableAt ℝ B (spatial z) := hH.const_smul (M.μ : ℂ)
-  have hμ : (M.μ : ℂ) ≠ 0 := ofReal_ne_zero.2 M.μ_pos.ne'
   have he : exp (-(I * ω * z 0)) ≠ 0 := exp_ne_zero _
-  have dE := partialDeriv_monochromatic ω hE
-  have dB := partialDeriv_monochromatic ω hB
   have hD : (fun y => matVec (M.ε • 1) (E y)) = fun y => (M.ε : ℂ) • E y :=
     funext fun y => matVec_smul_one _ _
   have hB' : (fun y => matVec (M.μ • 1) (H y)) = B := funext fun y => matVec_smul_one _ _
@@ -226,29 +261,8 @@ theorem materialAt_iff_maxwellAt (M : Medium) {z : FourVector}
       ↔ M.ε • spatialDiv (monochromatic ω E) z = 0 := by
     rw [dvD, spatialDiv_monochromatic hE, smul_eq_zero_iff_right M.ε_pos.ne', mul_eq_zero, mul_eq_zero,
       or_iff_left he, or_iff_right (ofReal_ne_zero.2 M.ε_pos.ne')]
-  have far : fieldCurl E (spatial z) = (I * ω) • B (spatial z) ↔ ∀ i,
-      spatialCurl (monochromatic ω E) z i
-        = -partialDeriv 0 (fun w => monochromatic ω B w i) z := by
-    rw [funext_iff]
-    refine forall_congr' fun i => ?_
-    rw [spatialCurl_monochromatic hE, (dB i).2, ← mul_left_inj' he]
-    refine Eq.congr_right ?_
-    simp only [monochromatic, Pi.smul_apply, smul_eq_mul]
-    ring
-  have amp : fieldCurl H (spatial z) = -((I * ω) • ((M.ε : ℂ) • E (spatial z))) ↔ ∀ i,
-      M.μ⁻¹ • spatialCurl (monochromatic ω B) z i
-        = M.ε • partialDeriv 0 (fun w => monochromatic ω E w i) z := by
-    rw [funext_iff]
-    refine forall_congr' fun i => ?_
-    have hc : fieldCurl B (spatial z) i = (M.μ : ℂ) * fieldCurl H (spatial z) i :=
-      congrFun (fieldCurl_const_smul (M.μ : ℂ) hH) i
-    have e1 : M.μ⁻¹ • spatialCurl (monochromatic ω B) z i
-        = fieldCurl H (spatial z) i * exp (-(I * ω * z 0)) := by
-      rw [spatialCurl_monochromatic hB, hc, real_smul, ofReal_inv, mul_assoc, inv_mul_cancel_left₀ hμ]
-    rw [e1, (dE i).2, ← mul_left_inj' he]
-    refine Eq.congr_right ?_
-    simp only [monochromatic, Pi.neg_apply, Pi.smul_apply, smul_eq_mul, real_smul]
-    ring
+  have far := faraday_iff_monochromatic (ω := ω) hE hB
+  have amp := ampere_iff_monochromatic (ω := ω) M hE hH
   constructor
   · intro h
     have hf := h.faraday

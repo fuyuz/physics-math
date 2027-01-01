@@ -224,6 +224,76 @@ private theorem periodWinding_amplitude : periodWinding (4 * Real.pi) amplitude 
     ring
   exact_mod_cast (mul_right_cancel₀ two_pi_I_ne_zero h2).symm
 
+/-- The ratchet with the temperature `1/μ` and the force built from `w`. -/
+private theorem isRatchetLandscape_of_solution {w : ℝ → ℝ} (hper : Periodic w (4 * Real.pi)) (hw0 : ∀ x, 0 < w x)
+    (hw : ∀ x, HasDerivAt w ((2 * rate x ^ 2 - 1) * w x - 1) x) :
+    IsRatchetLandscape (fun x => (2 * rate x ^ 2 - 1 - 2 / w x) / weight x)
+      (fun x => (weight x)⁻¹) (4 * Real.pi) := by
+  have hwc : Continuous w := continuous_iff_continuousAt.2 fun x => (hw x).continuousAt
+  have hr := continuous_rate
+  have hm := continuous_weight
+  exact
+    { period_pos := by positivity
+      continuous_force := ((by fun_prop : Continuous fun x => 2 * rate x ^ 2 - 1).sub
+        (continuous_const.div hwc fun x => (hw0 x).ne')).div hm fun x => (weight_pos x).ne'
+      continuous_temperature := hm.inv₀ fun x => (weight_pos x).ne'
+      periodic_force := fun x => by simp only [periodic_rate x, periodic_weight x, hper x]
+      periodic_temperature := fun x => by simp only [periodic_weight x]
+      temperature_pos := fun x => inv_pos.2 (weight_pos x) }
+
+/-- Its stationary density is `w μ / Z`, with the current `-1/Z`. -/
+private theorem isStationaryRatchet_of_solution {w : ℝ → ℝ} (hper : Periodic w (4 * Real.pi)) (hw0 : ∀ x, 0 < w x)
+    (hw : ∀ x, HasDerivAt w ((2 * rate x ^ 2 - 1) * w x - 1) x) (Z : ℝ) :
+    IsStationaryRatchet (fun x => (2 * rate x ^ 2 - 1 - 2 / w x) / weight x)
+      (fun x => (weight x)⁻¹) (4 * Real.pi)
+      (fun x => w x * weight x / Z) (-Z⁻¹) :=
+  { periodic := fun x => by simp only [periodic_weight x, hper x]
+    current := fun x => by
+      refine (((hw x).div_const Z).congr_of_eventuallyEq (.of_forall fun y => ?_)).congr_deriv ?_
+      · have := (weight_pos y).ne'
+        field_simp
+      · have := (weight_pos x).ne'
+        have := (hw0 x).ne'
+        field_simp
+        ring }
+
+/-- The mode with the eigenvalue `-1 + i`. -/
+private theorem isDiffusionMode_of_solution {w : ℝ → ℝ} (hper : Periodic w (4 * Real.pi)) (hw0 : ∀ x, 0 < w x)
+    (hw : ∀ x, HasDerivAt w ((2 * rate x ^ 2 - 1) * w x - 1) x) {Z : ℝ}
+    (hZ : 0 < Z) :
+    IsDiffusionMode (fun x => (2 * rate x ^ 2 - 1 - 2 / w x) / weight x)
+      (fun x => (weight x)⁻¹) (4 * Real.pi) (-1 + I)
+      (fun x => amplitude x * (w x * weight x / Z : ℝ)) fun x => -(amplitude x
+        * (1 + w x * ((1 - rate x : ℝ) + (rate x : ℝ) * I))) / Z :=
+  { ne_zero := fun h => mul_ne_zero (exp_ne_zero _) (ofReal_ne_zero.2
+      (div_pos (mul_pos (hw0 0) (weight_pos 0)) hZ).ne') (congrFun h 0)
+    periodic := fun x => by simp only [periodic_amplitude x, periodic_weight x, hper x]
+    current := fun x => by
+      have hZ' : (Z : ℂ) ≠ 0 := ofReal_ne_zero.2 hZ.ne'
+      have hm' : ∀ x, (weight x : ℂ) ≠ 0 := fun x => ofReal_ne_zero.2 (weight_pos x).ne'
+      refine (((hasDerivAt_amplitude x).mul
+        ((hw x).div_const Z).ofReal_comp).congr_of_eventuallyEq
+          (.of_forall fun y => ?_)).congr_deriv ?_
+      · have := hm' y
+        simp only [Pi.mul_apply]
+        push_cast
+        field_simp
+      · have := hm' x
+        have : (w x : ℂ) ≠ 0 := ofReal_ne_zero.2 (hw0 x).ne'
+        push_cast
+        field_simp
+        ring
+    continuity := fun x => by
+      have hζ : HasDerivAt (fun x => ((1 - rate x : ℝ) : ℂ) + (rate x : ℝ) * I)
+          ((-(Real.cos (x / 2) / 100) : ℝ) + (Real.cos (x / 2) / 100 : ℝ) * I) x :=
+        ((hasDerivAt_rate x).const_sub 1).ofReal_comp.add
+          ((hasDerivAt_rate x).ofReal_comp.mul_const I)
+      refine (((hasDerivAt_amplitude x).mul
+        (((hw x).ofReal_comp.mul hζ).const_add 1)).neg.div_const (Z : ℂ)).congr_deriv ?_
+      simp only [weight, Pi.mul_apply]
+      push_cast
+      linear_combination (-(amplitude x * w x * rate x ^ 2 / Z)) * I_sq }
+
 /-- **The form with the frequency fails for modes that turn twice**: there is a diffusion on a
 circle with a mode that turns twice, with `λ = -1 + i`, so `λ_R = λ_I`, and with an entropy
 production smaller than `λ_I²/λ_R`. -/
@@ -241,60 +311,11 @@ theorem exists_entropyProduction_lt_of_two_turns :
   set Z := ∫ x in 0..4 * Real.pi, w x * weight x with hZdef
   have hZ : 0 < Z := intervalIntegral.intervalIntegral_pos_of_pos
     (Continuous.intervalIntegrable (by fun_prop) _ _) (fun x => mul_pos (hw0 x) (weight_pos x)) hℓ
-  have hland : IsRatchetLandscape (fun x => (2 * rate x ^ 2 - 1 - 2 / w x) / weight x)
-      (fun x => (weight x)⁻¹) (4 * Real.pi) :=
-    { period_pos := hℓ
-      continuous_force := ((by fun_prop : Continuous fun x => 2 * rate x ^ 2 - 1).sub
-        (continuous_const.div hwc fun x => (hw0 x).ne')).div hm fun x => (weight_pos x).ne'
-      continuous_temperature := hm.inv₀ fun x => (weight_pos x).ne'
-      periodic_force := fun x => by simp only [periodic_rate x, periodic_weight x, hper x]
-      periodic_temperature := fun x => by simp only [periodic_weight x]
-      temperature_pos := fun x => inv_pos.2 (weight_pos x) }
-  have hstat : IsStationaryRatchet (fun x => (2 * rate x ^ 2 - 1 - 2 / w x) / weight x)
-      (fun x => (weight x)⁻¹) (4 * Real.pi) (fun x => w x * weight x / Z) (-Z⁻¹) :=
-    { periodic := fun x => by simp only [periodic_weight x, hper x]
-      current := fun x => by
-        refine (((hw x).div_const Z).congr_of_eventuallyEq (.of_forall fun y => ?_)).congr_deriv ?_
-        · have := (weight_pos y).ne'
-          field_simp
-        · have := (weight_pos x).ne'
-          have := (hw0 x).ne'
-          field_simp
-          ring }
+  have hland := isRatchetLandscape_of_solution hper hw0 hw
+  have hstat := isStationaryRatchet_of_solution hper hw0 hw Z
   have hnorm : ∫ x in 0..4 * Real.pi, w x * weight x / Z = 1 := by
     rw [intervalIntegral.integral_div, ← hZdef, div_self hZ.ne']
-  have hmode : IsDiffusionMode (fun x => (2 * rate x ^ 2 - 1 - 2 / w x) / weight x)
-      (fun x => (weight x)⁻¹) (4 * Real.pi) (-1 + I)
-      (fun x => amplitude x * (w x * weight x / Z : ℝ)) fun x => -(amplitude x
-        * (1 + w x * ((1 - rate x : ℝ) + (rate x : ℝ) * I))) / Z :=
-    { ne_zero := fun h => mul_ne_zero (exp_ne_zero _) (ofReal_ne_zero.2
-        (div_pos (mul_pos (hw0 0) (weight_pos 0)) hZ).ne') (congrFun h 0)
-      periodic := fun x => by simp only [periodic_amplitude x, periodic_weight x, hper x]
-      current := fun x => by
-        have hZ' : (Z : ℂ) ≠ 0 := ofReal_ne_zero.2 hZ.ne'
-        have hm' : ∀ x, (weight x : ℂ) ≠ 0 := fun x => ofReal_ne_zero.2 (weight_pos x).ne'
-        refine (((hasDerivAt_amplitude x).mul
-          ((hw x).div_const Z).ofReal_comp).congr_of_eventuallyEq
-            (.of_forall fun y => ?_)).congr_deriv ?_
-        · have := hm' y
-          simp only [Pi.mul_apply]
-          push_cast
-          field_simp
-        · have := hm' x
-          have : (w x : ℂ) ≠ 0 := ofReal_ne_zero.2 (hw0 x).ne'
-          push_cast
-          field_simp
-          ring
-      continuity := fun x => by
-        have hζ : HasDerivAt (fun x => ((1 - rate x : ℝ) : ℂ) + (rate x : ℝ) * I)
-            ((-(Real.cos (x / 2) / 100) : ℝ) + (Real.cos (x / 2) / 100 : ℝ) * I) x :=
-          ((hasDerivAt_rate x).const_sub 1).ofReal_comp.add
-            ((hasDerivAt_rate x).ofReal_comp.mul_const I)
-        refine (((hasDerivAt_amplitude x).mul
-          (((hw x).ofReal_comp.mul hζ).const_add 1)).neg.div_const (Z : ℂ)).congr_deriv ?_
-        simp only [weight, Pi.mul_apply]
-        push_cast
-        linear_combination (-(amplitude x * w x * rate x ^ 2 / Z)) * I_sq }
+  have hmode := isDiffusionMode_of_solution hper hw0 hw hZ
   refine ⟨_, _, _, _, _, _, _, _, hland, hstat, hnorm, hmode, rfl, ?_, ?_⟩
   · rw [modeWinding, ← periodWinding_div (hmode.continuous hland) hmode.periodic
       (hmode.apply_ne_zero hland (by simp)) (continuous_stationary hland hstat) hstat.periodic
