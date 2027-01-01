@@ -178,10 +178,11 @@ theorem exists_dotProduct_latticePoint {a : Fin 3 → Fin 3 → ℝ} {N : Fin 3 
 /-! ### Bragg's law -/
 
 /-- Elastic scattering by the angle `2θ` transfers the momentum `2κ sin θ`. -/
-theorem radius_sub_of_scattering_angle {k k' : Fin 3 → ℝ} {κ θ : ℝ} (hκ : 0 ≤ κ) (hθ : 0 ≤ θ)
+theorem radius_sub_of_scattering_angle {k k' : Fin 3 → ℝ} {κ θ : ℝ} (hθ : 0 ≤ θ)
     (hθ' : θ ≤ π) (hk : radius k = κ) (hk' : radius k' = κ)
     (hang : k' ⬝ᵥ k = κ ^ 2 * Real.cos (2 * θ)) :
     radius (k' - k) = 2 * κ * Real.sin θ := by
+  have hκ : 0 ≤ κ := hk ▸ radius_nonneg k
   have hs : 0 ≤ Real.sin θ := Real.sin_nonneg_of_nonneg_of_le_pi hθ hθ'
   have h : radiusSq (k' - k) = radiusSq k' + radiusSq k - 2 * (k' ⬝ᵥ k) := by
     simp only [radiusSq, dotProduct, Fin.sum_univ_three, Pi.sub_apply]
@@ -196,7 +197,7 @@ theorem bragg_iff {k k' : Fin 3 → ℝ} {l θ d n : ℝ} (hl : 0 < l) (hθ : 0 
     (hd : d ≠ 0) (hk : radius k = 2 * π / l) (hk' : radius k' = 2 * π / l)
     (hang : k' ⬝ᵥ k = (2 * π / l) ^ 2 * Real.cos (2 * θ)) :
     radius (k' - k) = 2 * π * n / d ↔ 2 * d * Real.sin θ = n * l := by
-  rw [radius_sub_of_scattering_angle (by positivity) hθ hθ' hk hk' hang]
+  rw [radius_sub_of_scattering_angle hθ hθ' hk hk' hang]
   have hπ := Real.pi_ne_zero
   have hl' := hl.ne'
   have e : 2 * (2 * π / l) * Real.sin θ = 2 * π * (2 * d * Real.sin θ) / (l * d) := by
