@@ -1251,6 +1251,7 @@ public import PhysicsMath.Mathematics.CoordinateVectors
 public import PhysicsMath.Mathematics.CosCoshBounds
 public import PhysicsMath.Mathematics.CosSinCombination
 public import PhysicsMath.Mathematics.CoshCosRemainder
+public import PhysicsMath.Mathematics.CoshGauss
 public import PhysicsMath.Mathematics.CosineCompleteness
 public import PhysicsMath.Mathematics.CosineDeficit
 public import PhysicsMath.Mathematics.CosineFrullani
@@ -1428,6 +1429,8 @@ public import PhysicsMath.Mathematics.GammaThresholdSum
 public import PhysicsMath.Mathematics.GardnerRecursion
 public import PhysicsMath.Mathematics.GaugedSectorGround
 public import PhysicsMath.Mathematics.GaussAGM
+public import PhysicsMath.Mathematics.GaussEquation
+public import PhysicsMath.Mathematics.GaussEquationEndpoint
 public import PhysicsMath.Mathematics.GaussianCosine
 public import PhysicsMath.Mathematics.GaussianDecay
 public import PhysicsMath.Mathematics.GaussianFisher
@@ -1578,6 +1581,8 @@ public import PhysicsMath.Mathematics.LevelSetChart
 public import PhysicsMath.Mathematics.LiebPositivity
 public import PhysicsMath.Mathematics.LightConeFarField
 public import PhysicsMath.Mathematics.LineGraphMatrix
+public import PhysicsMath.Mathematics.LineModes
+public import PhysicsMath.Mathematics.LineScattering
 public import PhysicsMath.Mathematics.LinearComparison
 public import PhysicsMath.Mathematics.LinearDifferentialInequality
 public import PhysicsMath.Mathematics.LinearDiffusionCutoff
@@ -1770,6 +1775,8 @@ public import PhysicsMath.Mathematics.PositivePartRpow
 public import PhysicsMath.Mathematics.PositivePowers
 public import PhysicsMath.Mathematics.PositiveRecurrence
 public import PhysicsMath.Mathematics.PositiveSpectrum
+public import PhysicsMath.Mathematics.PotentialWave
+public import PhysicsMath.Mathematics.PotentialWaveBounds
 public import PhysicsMath.Mathematics.PotentialWell
 public import PhysicsMath.Mathematics.PowerDecay
 public import PhysicsMath.Mathematics.PowerExponentialIntegrals
@@ -2971,6 +2978,16 @@ public import PhysicsMath.Relativity.BlackHoles.Horizons.EddingtonFinkelstein
 public import PhysicsMath.Relativity.BlackHoles.Horizons.FreeFall
 public import PhysicsMath.Relativity.BlackHoles.Mass
 public import PhysicsMath.Relativity.BlackHoles.Redshift
+public import PhysicsMath.Relativity.BlackHoles.Ringdown.GrowingMode
+public import PhysicsMath.Relativity.BlackHoles.Ringdown.Isospectral
+public import PhysicsMath.Relativity.BlackHoles.Ringdown.LightRing
+public import PhysicsMath.Relativity.BlackHoles.Ringdown.OnlyMass
+public import PhysicsMath.Relativity.BlackHoles.Ringdown.PoschlTeller
+public import PhysicsMath.Relativity.BlackHoles.Ringdown.Potentials
+public import PhysicsMath.Relativity.BlackHoles.Ringdown.QuasinormalModes
+public import PhysicsMath.Relativity.BlackHoles.Ringdown.Stability
+public import PhysicsMath.Relativity.BlackHoles.Ringdown.Tortoise
+public import PhysicsMath.Relativity.BlackHoles.Ringdown.WaveEquation
 public import PhysicsMath.Relativity.BlackHoles.Rotating.BoyerLindquist
 public import PhysicsMath.Relativity.BlackHoles.Rotating.CarterConstant
 public import PhysicsMath.Relativity.BlackHoles.Rotating.CircularOrbits
