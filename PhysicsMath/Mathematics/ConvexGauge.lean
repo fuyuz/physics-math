@@ -29,6 +29,7 @@ assumption is used.
 
 ## Main results
 - `IsConvexGauge.exists_isGaugeSolution`
+- `IsConvexGauge.exp_periodicPhase_gaugeRate`: `e^{∫K}` without the second derivative of `g`
 - `IsGaugeSolution.integral_inv`: `∫ 1/v = ε ∫ μ`
 - `IsGaugeSolution.integral_mul_weight`: `ε ∫ v μ = ∫ (1 + 2 v g'/g)`
 -/
@@ -72,6 +73,10 @@ theorem periodic_gaugeWeight (hg : Periodic g ℓ) (ε : ℝ) : Periodic (gaugeW
 
 theorem periodic_gaugeRate (hg : Periodic g ℓ) (ε : ℝ) : Periodic (gaugeRate g ε) ℓ := fun x => by
   simp only [gaugeRate, periodic_gaugeWeight hg ε x, hg x, periodic_deriv hg x]
+
+/-- The function `(g² + g'²)/(g (g + ε g'))`, which is equal to `μ` plus a derivative. -/
+noncomputable def gaugeDecay (g : ℝ → ℝ) (ε x : ℝ) : ℝ :=
+  (g x ^ 2 + deriv g x ^ 2) / (g x * (g x + ε * deriv g x))
 
 namespace IsConvexGauge
 
@@ -160,6 +165,40 @@ theorem exists_isGaugeSolution (hε0 : 0 < ε) (hℓ : 0 < ℓ) (hp : Periodic g
       exact mul_pos hε0 (hg.integral_gaugeWeight_pos hε hℓ))
   exact ⟨v, h1, h2, h3⟩
 
+theorem continuous_gaugeDecay : Continuous (gaugeDecay g ε) := by
+  have h1 := hg.continuous
+  have h2 := hg.continuous_deriv
+  exact Continuous.div (by fun_prop) (by fun_prop) fun x => (mul_pos (hg.pos x) (hε x)).ne'
+
+/-- **The exponential of `∫ K` without the second derivative of `g`**, if `g' = 0` at `0`:
+`e^{∫K} = (g + ε g') g(0)²/g³ · exp (ε ∫ (g² + g'²)/(g (g + ε g')))`. -/
+theorem exp_periodicPhase_gaugeRate (h0 : deriv g 0 = 0) (x : ℝ) :
+    exp (periodicPhase (gaugeRate g ε) x) = (g x + ε * deriv g x) * g 0 ^ 2 / g x ^ 3
+      * exp (ε * ∫ y in 0..x, gaugeDecay g ε y) := by
+  have hd := hg.continuous_gaugeDecay hε
+  have h1 := intervalIntegral.integral_eq_sub_of_hasDerivAt (a := 0) (b := x)
+    (f := fun x => log (g x + ε * deriv g x) - 3 * log (g x) + ε * ∫ y in 0..x, gaugeDecay g ε y)
+    (f' := gaugeRate g ε) (fun y _ => by
+      refine ((((hg.hasDerivAt y).fun_add ((hg.hasDerivAt_deriv y).const_mul ε)).log
+        (hε y).ne').sub (((hg.hasDerivAt y).log (hg.pos y).ne').const_mul 3)).add
+        (((hd.integral_hasStrictDerivAt 0 y).hasDerivAt).const_mul ε) |>.congr_deriv ?_
+      have := (hε y).ne'
+      have := (hg.pos y).ne'
+      simp only [gaugeRate, gaugeWeight, gaugeDecay]
+      generalize hw : g y + ε * deriv g y = w at *
+      field_simp
+      linear_combination deriv g y * hw) ((hg.continuous_gaugeRate hε).intervalIntegrable _ _)
+  have ex := hg.pos x
+  rw [intervalIntegral.integral_same, h0, mul_zero, add_zero, add_zero] at h1
+  have e : log (g x + ε * deriv g x) - 3 * log (g x) + (ε * ∫ y in 0..x, gaugeDecay g ε y)
+      - (log (g 0) - 3 * log (g 0))
+      = log (g x + ε * deriv g x) + (2 : ℕ) * log (g 0) - (3 : ℕ) * log (g x)
+        + ε * ∫ y in 0..x, gaugeDecay g ε y := by
+    push_cast
+    ring
+  rw [periodicPhase, h1, e, exp_add, exp_sub, exp_add, exp_log (hε x), ← log_pow, ← log_pow,
+    exp_log (pow_pos (hg.pos 0) 2), exp_log (pow_pos ex 3)]
+
 end Weight
 
 end IsConvexGauge
@@ -176,6 +215,15 @@ theorem nat_mul (hv : IsGaugeSolution g ε ℓ v) (n : ℕ) : IsGaugeSolution g 
 variable (hv : IsGaugeSolution g ε ℓ v) (hg : IsConvexGauge g)
   (hε : ∀ x, 0 < g x + ε * deriv g x) (hp : Periodic g ℓ)
 include hv hg hε hp
+
+omit hp in
+/-- The solution in terms of its value at `0`: `v e^{∫K} = v(0) + ∫ e^{∫K}`. -/
+theorem mul_exp_eq (x : ℝ) : v x * exp (periodicPhase (gaugeRate g ε) x)
+    = v 0 + periodicWeight (gaugeRate g ε) x := by
+  have h := periodicWeight_solution_eq (J := -1) (hg.continuous_gaugeRate hε)
+    (fun x => (hv.hasDerivAt x).congr_deriv (by ring)) x
+  rw [h]
+  ring
 
 /-- `∫ 1/v = ε ∫ μ`. -/
 theorem integral_inv : ∫ x in 0..ℓ, (v x)⁻¹ = ε * ∫ x in 0..ℓ, gaugeWeight g ε x := by
