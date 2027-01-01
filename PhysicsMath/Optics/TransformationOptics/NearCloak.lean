@@ -137,49 +137,42 @@ theorem conductionAt_ringPotential (ρ σ : ℝ) (s : Finset ℕ) (c : ℕ → �
 
 /-! ### Along a ray -/
 
-/-- The point at the distance `t` from the middle in the direction `θ`. -/
-noncomputable def planePoint (t θ : ℝ) : Fin 2 → ℝ := ![t * Real.cos θ, t * Real.sin θ]
-
 /-- The boundary value `Re(c e^{inθ})` of one mode. -/
 noncomputable def angularMode (c : ℂ) (n : ℕ) (θ : ℝ) : ℝ := (c * exp (I * (n * θ : ℝ))).re
 
-private theorem planeCoord_planePoint_pow (t θ : ℝ) (n : ℕ) :
-    planeCoord (planePoint t θ) ^ n = (t ^ n : ℝ) * exp (I * (n * θ : ℝ)) := by
-  have h : planeCoord (planePoint t θ) = t * exp (I * θ) := by
-    rw [planeCoord_apply, mul_comm I (θ : ℂ), exp_mul_I]
-    simp [planePoint]
-    ring
-  rw [h, mul_pow, ← exp_natCast_mul, ofReal_pow]
+private theorem planeCoord_circlePoint_pow (t θ : ℝ) (n : ℕ) :
+    planeCoord (circlePoint t θ) ^ n = (t ^ n : ℝ) * exp (I * (n * θ : ℝ)) := by
+  rw [planeCoord_circlePoint, mul_pow, ← exp_natCast_mul, ofReal_pow]
   push_cast
   ring_nf
 
-theorem diskPotential_planePoint (t θ : ℝ) :
-    diskPotential ρ σ s c (planePoint t θ)
+theorem diskPotential_circlePoint (t θ : ℝ) :
+    diskPotential ρ σ s c (circlePoint t θ)
       = ∑ n ∈ s, 2 * ringCoefficient ρ σ n / (1 + σ) * t ^ n * angularMode (c n) n θ := by
   rw [diskPotential, re_sum]
   refine Finset.sum_congr rfl fun n _ => ?_
-  rw [planeCoord_planePoint_pow, angularMode,
+  rw [planeCoord_circlePoint_pow, angularMode,
     show ∀ a b x e : ℂ, a * b * (x * e) = b * x * (a * e) by intros; ring, ← ofReal_mul,
     re_ofReal_mul]
 
-theorem ringPotential_planePoint (t θ : ℝ) :
-    ringPotential ρ σ s c (planePoint t θ)
+theorem ringPotential_circlePoint (t θ : ℝ) :
+    ringPotential ρ σ s c (circlePoint t θ)
       = ∑ n ∈ s, ringCoefficient ρ σ n
           * (t ^ n + contrast σ * ρ ^ (2 * n) * (t ^ n)⁻¹) * angularMode (c n) n θ := by
   rw [ringPotential, re_sum]
   refine Finset.sum_congr rfl fun n _ => ?_
   have hconj : conj (c n) * (exp (I * (n * θ : ℝ)))⁻¹ = conj (c n * exp (I * (n * θ : ℝ))) := by
     rw [map_mul, ← exp_neg, ← exp_conj, map_mul, conj_I, conj_ofReal, neg_mul]
-  have e1 : c n * (ringCoefficient ρ σ n : ℝ) * planeCoord (planePoint t θ) ^ n
+  have e1 : c n * (ringCoefficient ρ σ n : ℝ) * planeCoord (circlePoint t θ) ^ n
       = ((ringCoefficient ρ σ n * t ^ n : ℝ) : ℂ) * (c n * exp (I * (n * θ : ℝ))) := by
-    rw [planeCoord_planePoint_pow]
+    rw [planeCoord_circlePoint_pow]
     push_cast
     ring
   have e2 : conj (c n) * (contrast σ * ringCoefficient ρ σ n * ρ ^ (2 * n) : ℝ)
-        * (planeCoord (planePoint t θ) ^ n)⁻¹
+        * (planeCoord (circlePoint t θ) ^ n)⁻¹
       = ((contrast σ * ringCoefficient ρ σ n * ρ ^ (2 * n) * (t ^ n)⁻¹ : ℝ) : ℂ)
         * conj (c n * exp (I * (n * θ : ℝ))) := by
-    rw [planeCoord_planePoint_pow, mul_inv, ← hconj, ofReal_mul _ (t ^ n)⁻¹, ofReal_inv]
+    rw [planeCoord_circlePoint_pow, mul_inv, ← hconj, ofReal_mul _ (t ^ n)⁻¹, ofReal_inv]
     ring
   rw [e1, e2, add_re, re_ofReal_mul, re_ofReal_mul, conj_re, angularMode]
   ring
@@ -201,8 +194,8 @@ private theorem one_add_contrast_pos (hρ : 0 ≤ ρ) (hρ1 : ρ ≤ 1) (hσ : 0
 
 /-- The potential is continuous at the small circle. -/
 theorem diskPotential_ray_eq (hρ : 0 < ρ) (hσ : 0 < σ) (θ : ℝ) :
-    diskPotential ρ σ s c (planePoint ρ θ) = ringPotential ρ σ s c (planePoint ρ θ) := by
-  rw [diskPotential_planePoint, ringPotential_planePoint]
+    diskPotential ρ σ s c (circlePoint ρ θ) = ringPotential ρ σ s c (circlePoint ρ θ) := by
+  rw [diskPotential_circlePoint, ringPotential_circlePoint]
   refine Finset.sum_congr rfl fun n _ => ?_
   have hp : ρ ^ n ≠ 0 := pow_ne_zero _ hρ.ne'
   have hs : (1 : ℝ) + σ ≠ 0 := by linarith
@@ -216,27 +209,27 @@ theorem diskPotential_ray_eq (hρ : 0 < ρ) (hσ : 0 < σ) (θ : ℝ) :
   linear_combination (-(ringCoefficient ρ σ n * ρ ^ n * angularMode (c n) n θ)) * k
 
 theorem hasDerivAt_ringPotential (ht : t ≠ 0) (θ : ℝ) :
-    HasDerivAt (fun t => ringPotential ρ σ s c (planePoint t θ))
+    HasDerivAt (fun t => ringPotential ρ σ s c (circlePoint t θ))
       (∑ n ∈ s, ringCoefficient ρ σ n
         * (n * t ^ (n - 1) + contrast σ * ρ ^ (2 * n) * (-(n * t ^ (n - 1)) / (t ^ n) ^ 2))
         * angularMode (c n) n θ) t := by
-  simp only [ringPotential_planePoint]
+  simp only [ringPotential_circlePoint]
   refine HasDerivAt.fun_sum fun n _ => ?_
   exact (((hasDerivAt_pow n t).add (((hasDerivAt_pow n t).inv (pow_ne_zero n ht)).const_mul
     _)).const_mul _).mul_const _
 
 theorem hasDerivAt_diskPotential (t θ : ℝ) :
-    HasDerivAt (fun t => diskPotential ρ σ s c (planePoint t θ))
+    HasDerivAt (fun t => diskPotential ρ σ s c (circlePoint t θ))
       (∑ n ∈ s, 2 * ringCoefficient ρ σ n / (1 + σ) * (n * t ^ (n - 1))
         * angularMode (c n) n θ) t := by
-  simp only [diskPotential_planePoint]
+  simp only [diskPotential_circlePoint]
   exact HasDerivAt.fun_sum fun n _ => ((hasDerivAt_pow n t).const_mul _).mul_const _
 
 /-- The normal current is continuous at the small circle: `σ ∂_r u` inside equals `∂_r u`
 outside. -/
 theorem flux_continuity (hρ : 0 < ρ) (hσ : 0 < σ) (θ : ℝ) :
-    σ * deriv (fun t => diskPotential ρ σ s c (planePoint t θ)) ρ
-      = deriv (fun t => ringPotential ρ σ s c (planePoint t θ)) ρ := by
+    σ * deriv (fun t => diskPotential ρ σ s c (circlePoint t θ)) ρ
+      = deriv (fun t => ringPotential ρ σ s c (circlePoint t θ)) ρ := by
   rw [(hasDerivAt_diskPotential ρ θ).deriv, (hasDerivAt_ringPotential hρ.ne' θ).deriv,
     Finset.mul_sum]
   refine Finset.sum_congr rfl fun n _ => ?_
@@ -254,8 +247,8 @@ theorem flux_continuity (hρ : 0 < ρ) (hσ : 0 < σ) (θ : ℝ) :
 
 /-- **The potential on the boundary** is `Σ Re(c_n e^{inθ})`. -/
 theorem ringPotential_boundary (hρ : 0 ≤ ρ) (hρ1 : ρ ≤ 1) (hσ : 0 < σ) (θ : ℝ) :
-    ringPotential ρ σ s c (planePoint 1 θ) = ∑ n ∈ s, angularMode (c n) n θ := by
-  rw [ringPotential_planePoint]
+    ringPotential ρ σ s c (circlePoint 1 θ) = ∑ n ∈ s, angularMode (c n) n θ := by
+  rw [ringPotential_circlePoint]
   refine Finset.sum_congr rfl fun n _ => ?_
   rw [one_pow, inv_one, mul_one, ringCoefficient,
     inv_mul_cancel₀ (one_add_contrast_pos hρ hρ1 hσ n).ne', one_mul]
@@ -263,7 +256,7 @@ theorem ringPotential_boundary (hρ : 0 ≤ ρ) (hρ1 : ρ ≤ 1) (hσ : 0 < σ)
 /-- **The current at the boundary** is `Σ n λ_n Re(c_n e^{inθ})`. Without the small disk it is
 `Σ n Re(c_n e^{inθ})`. -/
 theorem deriv_ringPotential (θ : ℝ) :
-    deriv (fun t => ringPotential ρ σ s c (planePoint t θ)) 1
+    deriv (fun t => ringPotential ρ σ s c (circlePoint t θ)) 1
       = ∑ n ∈ s, n * dtnFactor ρ σ n * angularMode (c n) n θ := by
   rw [(hasDerivAt_ringPotential one_ne_zero θ).deriv]
   refine Finset.sum_congr rfl fun n _ => ?_

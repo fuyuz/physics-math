@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.PlaneRealParts
 public import PhysicsMath.Mathematics.AntiperiodicZeros
 public import PhysicsMath.Mathematics.RotationOddForms
 public import PhysicsMath.CondensedMatter.Altermagnets.SpinSymmetry
@@ -25,7 +26,7 @@ Inputs that describe the system: the two blocks of the Hamiltonian of `SpinSymme
 symmetry under the rotation and the reality of the hoppings.
 
 ## Main definitions
-- `rotAngle θ`, `circlePoint q φ`
+- `rotAngle θ`
 
 ## Main results
 - `exists_nodal_directions`: **at least `2n` nodal directions** on every circle
@@ -52,17 +53,10 @@ open scoped Topology ComplexConjugate
 noncomputable def rotAngle (θ : ℝ) (k : Fin 2 → ℝ) : Fin 2 → ℝ :=
   ![cos θ * k 0 - sin θ * k 1, sin θ * k 0 + cos θ * k 1]
 
-/-- The momentum of length `q` in the direction `φ`. -/
-noncomputable def circlePoint (q φ : ℝ) : Fin 2 → ℝ := ![q * cos φ, q * sin φ]
-
 theorem rotAngle_circlePoint (θ q φ : ℝ) :
     rotAngle θ (circlePoint q φ) = circlePoint q (φ + θ) := by
   ext j
   fin_cases j <;> simp [rotAngle, circlePoint, cos_add, sin_add] <;> ring
-
-theorem circlePoint_add_pi (q φ : ℝ) : circlePoint q (φ + π) = -circlePoint q φ := by
-  ext j
-  fin_cases j <;> simp [circlePoint]
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {Hu Hd : (Fin 2 → ℝ) → Matrix ι ι ℂ}
   {hu : ∀ k, (Hu k).IsHermitian} {hd : ∀ k, (Hd k).IsHermitian}

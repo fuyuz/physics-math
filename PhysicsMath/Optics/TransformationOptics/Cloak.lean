@@ -371,7 +371,7 @@ theorem cloakMaterial_axis (hr : 0 < r) :
 /-- **A plane wave in a medium with the values of the cloak** at the radius `r`, running across the
 radius with `E` along it. Its wave number is `q = ω √(ε_r μ_t)`, so its phase velocity is
 `1/√(ε_r μ_t)`. -/
-theorem solvesMaterial_cloak_wave (ha : 0 < a) (hab : a < b) (hr : a < r) (hω : ω ≠ 0) :
+theorem solvesMaterial_cloak_wave (ha : 0 < a) (hab : a < b) (hr : 0 < r) (hω : ω ≠ 0) :
     let M := cloakMaterial a b ![r, 0, 0]
     let q := ω * √(cloakRadial a b r * (b / (b - a)))
     SolvesMaterial ω (fun _ => M) (fun _ => M) Set.univ
@@ -381,7 +381,7 @@ theorem solvesMaterial_cloak_wave (ha : 0 < a) (hab : a < b) (hr : a < r) (hω :
   have hk : 0 < b / (b - a) := div_pos (ha.trans hab) (sub_pos.2 hab)
   have he : 0 ≤ cloakRadial a b r := mul_nonneg hk.le (sq_nonneg _)
   have hM : M = diagonal ![cloakRadial a b r, b / (b - a), b / (b - a)] :=
-    cloakMaterial_axis (ha.trans hr)
+    cloakMaterial_axis hr
   rw [hM]
   refine solvesMaterial_uniaxialWave hω hk.ne' ?_
   rw [mul_pow, Real.sq_sqrt (mul_nonneg he hk.le)]

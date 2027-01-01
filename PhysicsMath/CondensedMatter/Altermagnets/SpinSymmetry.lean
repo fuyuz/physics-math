@@ -110,7 +110,7 @@ theorem level_eq_of_charpoly_eq {k k' : K} (h : (Hu k).charpoly = (Hd k').charpo
 
 section Reality
 
-variable [AddGroup K] {U : K → unitaryGroup ι ℂ}
+variable [Neg K] {U : K → unitaryGroup ι ℂ}
 
 /-- The relation `H(-k) = U conj(H(k)) U†` of a Hamiltonian with real hoppings (up to a change of
 basis) makes the levels even in `k`. -/
@@ -151,7 +151,7 @@ theorem splitting_eq_zero_of_translation
 /-- **Antiferromagnet with an inversion** that exchanges the sublattices,
 `H↓(k) = U H↑(-k) U†`, and real hoppings: no splitting. Without the reality of the hoppings the
 inversion only gives `E↓(k) = E↑(-k)`. -/
-theorem splitting_eq_zero_of_inversion [AddGroup K] {V : K → unitaryGroup ι ℂ}
+theorem splitting_eq_zero_of_inversion [Neg K] {V : K → unitaryGroup ι ℂ}
     (h : ∀ k, Hd k = U k * Hu (-k) * star (U k : Matrix ι ι ℂ))
     (hr : ∀ k, Hu (-k) = V k * (Hu k).map (starRingEnd ℂ) * star (V k : Matrix ι ι ℂ))
     (k : K) (i : Fin (Fintype.card ι)) : splitting hu hd k i = 0 := by
