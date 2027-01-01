@@ -1,0 +1,211 @@
+module
+
+public import Mathlib.Analysis.Calculus.ContDiff.Deriv
+public import Mathlib.Analysis.Calculus.Deriv.Star
+public import Mathlib.Analysis.Complex.RealDeriv
+public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
+public import PhysicsMath.Mathematics.PeriodicDeriv
+public import PhysicsMath.Mathematics.PeriodicLinearSource
+
+/-!
+# Convex curves around the origin and a periodic linear equation
+
+A closed curve around the origin that is given by the angle is `u(θ) = e^{iθ}/g(θ)` with a positive
+function `g` of period `2π`, the gauge of the curve. Its curvature has the sign of `g + g''`. For
+`g + g'' > 0` the curve is the boundary of a strictly convex body; `g` on the circle is then also
+the support function of the polar body.
+
+For a number `ε` with `g + ε g' > 0` let `μ = (g + g'')/(g + ε g')` and `K = ε μ - 2 g'/g`. The
+positive periodic solution `v` of `v' = 1 - K v` exists for `ε > 0`. With it `u` solves a linear
+equation of second order with periodic coefficients, which is used in
+`StochasticThermodynamics/DiffusionOnCircle/FromCurve.lean`. Pure mathematics; no physical
+assumption is used.
+
+## Main definitions
+- `IsConvexGauge g`, `gaugeCurve g`: the gauge and its curve
+- `gaugeWeight g ε`, `gaugeRate g ε`: the functions `μ` and `K`
+- `IsGaugeSolution g ε ℓ v`: a positive solution of `v' = 1 - K v` with the period `ℓ`
+
+## Main results
+- `IsConvexGauge.exists_isGaugeSolution`
+- `IsGaugeSolution.integral_inv`: `∫ 1/v = ε ∫ μ`
+- `IsGaugeSolution.integral_mul_weight`: `ε ∫ v μ = ∫ (1 + 2 v g'/g)`
+-/
+
+@[expose] public section
+
+open Function Real
+
+namespace PhysicsMath.Mathematics
+
+variable {g v : ℝ → ℝ} {ε ℓ : ℝ}
+
+/-- **The gauge of a strictly convex curve** `e^{iθ}/g(θ)` around the origin, twice continuously
+differentiable and with `g + g'' > 0`. -/
+structure IsConvexGauge (g : ℝ → ℝ) : Prop where
+  contDiff : ContDiff ℝ 2 g
+  periodic : Periodic g (2 * π)
+  pos : ∀ x, 0 < g x
+  curvature_pos : ∀ x, 0 < g x + deriv (deriv g) x
+
+/-- **The curve with the gauge `g`**, `u(θ) = e^{iθ}/g(θ)`. -/
+noncomputable def gaugeCurve (g : ℝ → ℝ) (x : ℝ) : ℂ := Complex.exp (x * Complex.I) / g x
+
+/-- The function `μ = (g + g'')/(g + ε g')`. -/
+noncomputable def gaugeWeight (g : ℝ → ℝ) (ε x : ℝ) : ℝ :=
+  (g x + deriv (deriv g) x) / (g x + ε * deriv g x)
+
+/-- The function `K = ε μ - 2 g'/g`. -/
+noncomputable def gaugeRate (g : ℝ → ℝ) (ε x : ℝ) : ℝ :=
+  ε * gaugeWeight g ε x - 2 * (deriv g x / g x)
+
+/-- **A positive periodic solution** of `v' = 1 - K v`, where `K` belongs to the gauge `g`. -/
+structure IsGaugeSolution (g : ℝ → ℝ) (ε ℓ : ℝ) (v : ℝ → ℝ) : Prop where
+  periodic : Periodic v ℓ
+  pos : ∀ x, 0 < v x
+  hasDerivAt : ∀ x, HasDerivAt v (1 - gaugeRate g ε x * v x) x
+
+theorem periodic_gaugeWeight (hg : Periodic g ℓ) (ε : ℝ) : Periodic (gaugeWeight g ε) ℓ :=
+  fun x => by
+    simp only [gaugeWeight, hg x, periodic_deriv hg x, periodic_deriv (periodic_deriv hg) x]
+
+theorem periodic_gaugeRate (hg : Periodic g ℓ) (ε : ℝ) : Periodic (gaugeRate g ε) ℓ := fun x => by
+  simp only [gaugeRate, periodic_gaugeWeight hg ε x, hg x, periodic_deriv hg x]
+
+namespace IsConvexGauge
+
+theorem hasDerivAt (hg : IsConvexGauge g) (x : ℝ) : HasDerivAt g (deriv g x) x :=
+  (hg.contDiff.differentiable two_ne_zero x).hasDerivAt
+
+private theorem contDiff_deriv (hg : IsConvexGauge g) : ContDiff ℝ 1 (deriv g) :=
+  (contDiff_succ_iff_deriv.1 hg.contDiff).2.2
+
+theorem hasDerivAt_deriv (hg : IsConvexGauge g) (x : ℝ) :
+    HasDerivAt (deriv g) (deriv (deriv g) x) x :=
+  (hg.contDiff_deriv.differentiable one_ne_zero x).hasDerivAt
+
+theorem continuous (hg : IsConvexGauge g) : Continuous g := hg.contDiff.continuous
+
+theorem continuous_deriv (hg : IsConvexGauge g) : Continuous (deriv g) :=
+  hg.contDiff_deriv.continuous
+
+theorem continuous_deriv_deriv (hg : IsConvexGauge g) : Continuous (deriv (deriv g)) :=
+  hg.contDiff_deriv.continuous_deriv_one
+
+theorem continuous_div (hg : IsConvexGauge g) : Continuous fun x => deriv g x / g x :=
+  hg.continuous_deriv.div hg.continuous fun x => (hg.pos x).ne'
+
+/-- The logarithmic derivative `g'/g` has the integral zero. -/
+theorem integral_div (hg : IsConvexGauge g) (hp : Periodic g ℓ) :
+    ∫ x in 0..ℓ, deriv g x / g x = 0 := by
+  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt
+    (fun x _ => (hg.hasDerivAt x).log (hg.pos x).ne')
+    (hg.continuous_div.intervalIntegrable _ _), hp.eq, sub_self]
+
+/-- The derivative of the curve, `u' = (i - g'/g) u`. -/
+theorem hasDerivAt_gaugeCurve (hg : IsConvexGauge g) (x : ℝ) :
+    HasDerivAt (gaugeCurve g)
+      ((Complex.I - (deriv g x / g x : ℝ)) * gaugeCurve g x) x := by
+  have h0 : (g x : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 (hg.pos x).ne'
+  refine ((((hasDerivAt_id x).ofReal_comp.mul_const Complex.I).cexp).div
+    (hg.hasDerivAt x).ofReal_comp h0).congr_deriv ?_
+  simp only [id, gaugeCurve]
+  push_cast
+  field_simp
+
+theorem periodic_gaugeCurve (hg : IsConvexGauge g) : Periodic (gaugeCurve g) (2 * π) := fun x => by
+  have e : ((x + 2 * π : ℝ) : ℂ) * Complex.I = x * Complex.I + 2 * π * Complex.I := by
+    push_cast
+    ring
+  rw [gaugeCurve, e, Complex.exp_add, Complex.exp_two_pi_mul_I, mul_one, hg.periodic, gaugeCurve]
+
+theorem gaugeCurve_ne_zero (hg : IsConvexGauge g) (x : ℝ) : gaugeCurve g x ≠ 0 :=
+  div_ne_zero (Complex.exp_ne_zero _) (Complex.ofReal_ne_zero.2 (hg.pos x).ne')
+
+section Weight
+
+variable (hg : IsConvexGauge g) (hε : ∀ x, 0 < g x + ε * deriv g x)
+include hg hε
+
+theorem gaugeWeight_pos (x : ℝ) : 0 < gaugeWeight g ε x := div_pos (hg.curvature_pos x) (hε x)
+
+theorem continuous_gaugeWeight : Continuous (gaugeWeight g ε) :=
+  (hg.continuous.add hg.continuous_deriv_deriv).div
+    (hg.continuous.add (hg.continuous_deriv.const_mul ε)) fun x => (hε x).ne'
+
+theorem continuous_gaugeRate : Continuous (gaugeRate g ε) :=
+  ((hg.continuous_gaugeWeight hε).const_mul ε).sub (hg.continuous_div.const_mul 2)
+
+/-- `∫ K = ε ∫ μ`. -/
+theorem integral_gaugeRate (hp : Periodic g ℓ) :
+    ∫ x in 0..ℓ, gaugeRate g ε x = ε * ∫ x in 0..ℓ, gaugeWeight g ε x := by
+  have h1 := hg.continuous_gaugeWeight hε
+  have h2 := hg.continuous_div
+  simp only [gaugeRate]
+  rw [intervalIntegral.integral_sub (Continuous.intervalIntegrable (by fun_prop) _ _)
+    (Continuous.intervalIntegrable (by fun_prop) _ _), intervalIntegral.integral_const_mul,
+    intervalIntegral.integral_const_mul, hg.integral_div hp, mul_zero, sub_zero]
+
+theorem integral_gaugeWeight_pos (hℓ : 0 < ℓ) : 0 < ∫ x in 0..ℓ, gaugeWeight g ε x :=
+  intervalIntegral.intervalIntegral_pos_of_pos
+    ((hg.continuous_gaugeWeight hε).intervalIntegrable _ _) (hg.gaugeWeight_pos hε) hℓ
+
+/-- **The periodic solution exists** for `ε > 0`. -/
+theorem exists_isGaugeSolution (hε0 : 0 < ε) (hℓ : 0 < ℓ) (hp : Periodic g ℓ) :
+    ∃ v, IsGaugeSolution g ε ℓ v := by
+  obtain ⟨v, h1, h2, h3⟩ := exists_pos_periodic_solution (s := 1) (hg.continuous_gaugeRate hε)
+    (periodic_gaugeRate hp ε) hℓ (by
+      rw [one_mul, hg.integral_gaugeRate hε hp]
+      exact mul_pos hε0 (hg.integral_gaugeWeight_pos hε hℓ))
+  exact ⟨v, h1, h2, h3⟩
+
+end Weight
+
+end IsConvexGauge
+
+namespace IsGaugeSolution
+
+theorem continuous (hv : IsGaugeSolution g ε ℓ v) : Continuous v :=
+  continuous_iff_continuousAt.2 fun x => (hv.hasDerivAt x).continuousAt
+
+/-- A solution with the period `ℓ` also has the period `n ℓ`. -/
+theorem nat_mul (hv : IsGaugeSolution g ε ℓ v) (n : ℕ) : IsGaugeSolution g ε (n * ℓ) v :=
+  ⟨hv.periodic.nat_mul n, hv.pos, hv.hasDerivAt⟩
+
+variable (hv : IsGaugeSolution g ε ℓ v) (hg : IsConvexGauge g)
+  (hε : ∀ x, 0 < g x + ε * deriv g x) (hp : Periodic g ℓ)
+include hv hg hε hp
+
+/-- `∫ 1/v = ε ∫ μ`. -/
+theorem integral_inv : ∫ x in 0..ℓ, (v x)⁻¹ = ε * ∫ x in 0..ℓ, gaugeWeight g ε x := by
+  have h1 := hg.continuous_gaugeRate hε
+  have h2 : Continuous fun x => (v x)⁻¹ := hv.continuous.inv₀ fun x => (hv.pos x).ne'
+  have h3 := intervalIntegral.integral_eq_sub_of_hasDerivAt (a := 0) (b := ℓ)
+    (f' := fun x => (v x)⁻¹ - gaugeRate g ε x)
+    (fun x _ => ((hv.hasDerivAt x).log (hv.pos x).ne').congr_deriv (by
+      have := (hv.pos x).ne'
+      field_simp)) (Continuous.intervalIntegrable (by fun_prop) _ _)
+  rwa [hv.periodic.eq, sub_self, intervalIntegral.integral_sub (h2.intervalIntegrable _ _)
+    (h1.intervalIntegrable _ _), hg.integral_gaugeRate hε hp, sub_eq_zero] at h3
+
+omit hp in
+/-- `ε ∫ v μ = ∫ (1 + 2 v g'/g)`. -/
+theorem integral_mul_weight : ε * ∫ x in 0..ℓ, v x * gaugeWeight g ε x
+    = ∫ x in 0..ℓ, (1 + 2 * (deriv g x / g x) * v x) := by
+  have h1 := hg.continuous_gaugeWeight hε
+  have h2 := hv.continuous
+  have h3 := hg.continuous_div
+  have h4 := intervalIntegral.integral_eq_sub_of_hasDerivAt (a := 0) (b := ℓ)
+    (f' := fun x => (1 + 2 * (deriv g x / g x) * v x) - ε * (v x * gaugeWeight g ε x))
+    (fun x _ => (hv.hasDerivAt x).congr_deriv (by
+      rw [gaugeRate]
+      ring)) (Continuous.intervalIntegrable (by fun_prop) _ _)
+  rw [hv.periodic.eq, sub_self, intervalIntegral.integral_sub
+    (Continuous.intervalIntegrable (by fun_prop) _ _)
+    (Continuous.intervalIntegrable (by fun_prop) _ _), intervalIntegral.integral_const_mul] at h4
+  linarith
+
+end IsGaugeSolution
+
+end PhysicsMath.Mathematics
