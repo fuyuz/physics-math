@@ -7,7 +7,7 @@ public import PhysicsMath.CondensedMatter.ChargeDensityWaves.Threshold
 # The threshold field of sinusoidal pinning
 
 Impurities that pin the phase at the site `i` to the value `β i` with the force
-`-V sin(x i - β i)`. The threshold never exceeds `V`; it equals `V` if all impurities prefer the
+`-V sin(x i - β i)`. With connected springs the threshold never exceeds `V`; it equals `V` if all impurities prefer the
 same phase; and a stiff structure among impurities with different phases is pinned weakly: its
 threshold is at most `V |N⁻¹ ∑ e^{i β}|` plus a term of the order of `V² / stiffness`.
 

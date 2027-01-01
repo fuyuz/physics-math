@@ -299,7 +299,9 @@ private theorem tendsto_top_quotient (F : ℝ) :
 private theorem tendsto_const_div (c : ℝ) : Tendsto (fun t : ℝ => c / t) atTop (𝓝 0) :=
   tendsto_const_nhds.div_atTop tendsto_id
 
-private theorem tendsto_top_div (F : ℝ) :
+/-- The velocity is the mean velocity of the largest phase, whether the springs are connected or
+not. -/
+theorem tendsto_top_div (F : ℝ) :
     Tendsto (fun t => S.top F t / t) atTop (𝓝 (S.velocity F)) := by
   have h := (S.tendsto_top_quotient F).sub (tendsto_const_div (2 * π))
   rw [sub_zero] at h
@@ -377,15 +379,13 @@ theorem IsMotion.tendsto_velocity (hS : S.IsConnected) {x : ℝ → ι → ℝ} 
 variable (S)
 
 /-- **The velocity does not decrease with the drive.** -/
-theorem monotone_velocity (hS : S.IsConnected) : Monotone S.velocity := by
+theorem monotone_velocity : Monotone S.velocity := by
   intro F G hFG
-  obtain ⟨i⟩ := ‹Nonempty ι›
-  refine le_of_tendsto_of_tendsto ((S.isMotion_motionFromZero F).tendsto_velocity hS i)
-    ((S.isMotion_motionFromZero G).tendsto_velocity hS i) ?_
+  refine le_of_tendsto_of_tendsto (S.tendsto_top_div F) (S.tendsto_top_div G) ?_
   filter_upwards [eventually_gt_atTop 0] with t ht
-  refine div_le_div_of_nonneg_right ?_ ht.le
-  exact (S.isMotion_motionFromZero F).le_of_le (S.isMotion_motionFromZero G) hFG
-    (fun j => by rw [S.motionFromZero_zero, S.motionFromZero_zero]) ht.le i
+  refine div_le_div_of_nonneg_right (sup'_le _ _ fun i _ => ?_) ht.le
+  exact ((S.isMotion_motionFromZero F).le_of_le (S.isMotion_motionFromZero G) hFG
+    (fun j => by rw [S.motionFromZero_zero, S.motionFromZero_zero]) ht.le i).trans (S.le_top G t i)
 
 /-- **The velocity depends continuously on the drive.** -/
 theorem continuous_velocity (hS : S.IsConnected) : Continuous S.velocity := by
@@ -411,10 +411,10 @@ theorem continuous_velocity (hS : S.IsConnected) : Continuous S.velocity := by
     exact (S.velocity_le_of_top G ht).trans_lt hG
 
 /-- The velocity differs from the drive by at most the largest pinning force. -/
-theorem velocity_mem_Icc (hS : S.IsConnected) {B : ℝ} (hB : ∀ i z, |S.pin i z| ≤ B) (F : ℝ) :
+theorem velocity_mem_Icc {B : ℝ} (hB : ∀ i z, |S.pin i z| ≤ B) (F : ℝ) :
     S.velocity F ∈ Icc (F - B) (F + B) := by
   obtain ⟨i⟩ := ‹Nonempty ι›
-  have h := (S.isMotion_motionFromZero F).tendsto_velocity hS i
+  have h := S.tendsto_top_div F
   have h0 : ∀ j, S.motionFromZero F 0 j = 0 := fun j => by
     rw [S.motionFromZero_zero, Pi.zero_apply]
   constructor
@@ -422,12 +422,14 @@ theorem velocity_mem_Icc (hS : S.IsConnected) {B : ℝ} (hB : ∀ i z, |S.pin i 
     filter_upwards [eventually_gt_atTop 0] with t ht
     have h1 := (S.isMotion_motionFromZero F).add_mul_le hB (fun j => (h0 j).ge) ht.le i
     rw [zero_add] at h1
-    rwa [le_div_iff₀ ht]
+    rw [le_div_iff₀ ht]
+    exact h1.trans (S.le_top F t i)
   · refine le_of_tendsto h ?_
     filter_upwards [eventually_gt_atTop 0] with t ht
-    have h1 := (S.isMotion_motionFromZero F).le_add_mul hB (fun j => (h0 j).le) ht.le i
-    rw [zero_add] at h1
-    rwa [div_le_iff₀ ht]
+    rw [div_le_iff₀ ht]
+    refine sup'_le _ _ fun j _ => ?_
+    have h1 := (S.isMotion_motionFromZero F).le_add_mul hB (fun j => (h0 j).le) ht.le j
+    rwa [zero_add] at h1
 
 end PinnedPhases
 
