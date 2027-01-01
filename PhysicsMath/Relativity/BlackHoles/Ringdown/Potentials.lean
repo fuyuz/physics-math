@@ -167,7 +167,8 @@ theorem tendsto_ringPotential_atTop (hrs : 0 < rs) (s l : ℕ) :
 
 /-! ### The maximum -/
 
-private theorem hasDerivAt_reggeWheelerPotential (rs : ℝ) (s l : ℕ) (hr : r ≠ 0) :
+/-- `V'(r) = -(2L r² + 3(1-s²-L) r_s r - 4(1-s²) r_s²)/r⁵`, `L = l(l+1)`. -/
+theorem hasDerivAt_reggeWheelerPotential (rs : ℝ) (s l : ℕ) (hr : r ≠ 0) :
     HasDerivAt (reggeWheelerPotential rs s l)
       (-(2 * (l * (l + 1)) * r ^ 2 + 3 * (1 - (s : ℝ) ^ 2 - l * (l + 1)) * rs * r
         - 4 * (1 - (s : ℝ) ^ 2) * rs ^ 2) / r ^ 5) r := by
