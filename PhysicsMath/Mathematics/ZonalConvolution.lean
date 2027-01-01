@@ -111,10 +111,6 @@ theorem coeff_zonalKernel (δ : ℝ) (m n k : ℕ) :
   rw [mem_range, Nat.lt_succ_iff, le_min_iff, not_and_or, not_le, not_le] at h
   exact (h.elim (zonalCoeff_of_lt_left δ n) (zonalCoeff_of_lt_right δ m)).symm
 
-theorem zonalKernel_comm (δ : ℝ) (m n : ℕ) : zonalKernel δ m n = zonalKernel δ n m := by
-  ext k
-  rw [coeff_zonalKernel, coeff_zonalKernel, zonalCoeff_comm]
-
 /-- **The convolution of zonal polynomials** for the sphere of `ℝᴺ` with `δ = (N - 1)/2`: the
 bilinear map with `(1+t)ᵐ ⋆ (1+t)ⁿ = ∑ₖ zonalCoeff δ m n k (1+t)ᵏ`. -/
 noncomputable def zonalConv (δ : ℝ) : ℝ[X] →ₗ[ℝ] ℝ[X] →ₗ[ℝ] ℝ[X] :=
