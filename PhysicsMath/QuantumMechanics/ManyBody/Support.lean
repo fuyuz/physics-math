@@ -260,6 +260,39 @@ theorem onSite_apply (x : Λ) (a : Matrix (Q x) (Q x) ℂ) (σ τ : Config Q) :
   simp only [h]
   rfl
 
+/-- An operator supported on the single site `x` is `onSite x m` for some matrix `m`. -/
+theorem exists_onSite_of_isSupportedOn {x : Λ} {A : Op Q} (hA : IsSupportedOn {x} A) :
+    ∃ m : Matrix (Q x) (Q x) ℂ, A = onSite x m := by
+  obtain ⟨a, rfl⟩ := hA
+  let : Unique {y // y ∈ ({x} : Finset Λ)} :=
+    ⟨⟨⟨x, mem_singleton_self x⟩⟩, fun y => Subtype.ext (mem_singleton.1 y.2)⟩
+  let e : Inside Q {x} ≃ Q x := Equiv.piUnique fun y : {y // y ∈ ({x} : Finset Λ)} => Q y
+  refine ⟨a.submatrix e.symm e.symm, ?_⟩
+  change onSites {x} a = onSites {x} ((a.submatrix e.symm e.symm).submatrix e e)
+  rw [submatrix_submatrix, e.symm_comp_self, submatrix_id_id]
+
+open scoped Matrix.Norms.L2Operator in
+/-- A matrix element of an operator of one site is at most the norm of the operator of the
+system. -/
+theorem norm_entry_le_norm_onSite [∀ y, Nonempty (Q y)] (x : Λ) (m : Matrix (Q x) (Q x) ℂ)
+    (a b : Q x) : ‖m a b‖ ≤ ‖onSite x m‖ := by
+  set M := onSite x m with hM
+  have ρ : Config Q := fun y => Classical.arbitrary (Q y)
+  set σ : Config Q := Function.update ρ x a with hσ
+  set τ : Config Q := Function.update ρ x b with hτ
+  have h : M σ τ = m a b := by
+    rw [hM, onSite_apply, ite_eq_left fun y hy => by
+      rw [hσ, hτ, Function.update_of_ne hy, Function.update_of_ne hy]]
+    rw [hσ, hτ, Function.update_self, Function.update_self]
+  have h1 := (toEuclideanCLM (𝕜 := ℂ) M).le_opNorm (EuclideanSpace.single τ 1)
+  rw [PiLp.norm_single, norm_one, mul_one, l2_opNorm_toEuclideanCLM] at h1
+  refine le_trans ?_ h1
+  have h2 : (toEuclideanCLM (𝕜 := ℂ) M (EuclideanSpace.single τ 1)) σ = m a b := by
+    change (M *ᵥ Pi.single τ 1) σ = _
+    rw [mulVec_single_one, col_apply, h]
+  rw [← h2]
+  exact PiLp.norm_apply_le _ _
+
 /-- The action of an operator of one part on an arbitrary amplitude. -/
 theorem onSite_mulVec_apply (x : Λ) (a : Matrix (Q x) (Q x) ℂ) (v : Config Q → ℂ)
     (s : Config Q) :

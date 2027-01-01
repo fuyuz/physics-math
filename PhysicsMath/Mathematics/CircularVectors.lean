@@ -30,6 +30,29 @@ namespace PhysicsMath.Mathematics
 /-- A real vector of `ℝ³` as a vector of `ℂ³`. -/
 def ofRealVec (v : Fin 3 → ℝ) : Fin 3 → ℂ := fun i => (v i : ℂ)
 
+theorem ofRealVec_zero : ofRealVec 0 = 0 := funext fun _ => ofReal_zero
+
+theorem ofRealVec_smul (a : ℝ) (x : Fin 3 → ℝ) : ofRealVec (a • x) = (a : ℂ) • ofRealVec x :=
+  funext fun i => by simp [ofRealVec]
+
+theorem ofRealVec_neg (x : Fin 3 → ℝ) : ofRealVec (-x) = -ofRealVec x :=
+  funext fun i => by simp [ofRealVec]
+
+theorem ofRealVec_dotProduct (x y : Fin 3 → ℝ) :
+    ofRealVec x ⬝ᵥ ofRealVec y = ((x ⬝ᵥ y : ℝ) : ℂ) := by
+  simp [dotProduct, ofRealVec]
+
+/-- The scalar product of two unit vectors lies between `-1` and `1`. -/
+theorem dotProduct_mem_Icc_of_unit {n m : Fin 3 → ℝ} (hn : n ⬝ᵥ n = 1) (hm : m ⬝ᵥ m = 1) :
+    -1 ≤ n ⬝ᵥ m ∧ n ⬝ᵥ m ≤ 1 := by
+  have h0 : ∀ v : Fin 3 → ℝ, 0 ≤ v ⬝ᵥ v := fun v =>
+    Finset.sum_nonneg fun j _ => mul_self_nonneg (v j)
+  have h1 := h0 (n - m)
+  have h2 := h0 (n + m)
+  simp only [sub_dotProduct, dotProduct_sub, add_dotProduct, dotProduct_add, hn, hm,
+    dotProduct_comm m n] at h1 h2
+  exact ⟨by linarith, by linarith⟩
+
 /-- `ε` is a **circular unit vector** about the unit vector `n` with the sign `σ`. -/
 structure IsCircularVec (n : Fin 3 → ℝ) (σ : ℝ) (ε : Fin 3 → ℂ) : Prop where
   /-- `n` is a unit vector. -/

@@ -19,6 +19,10 @@ period obeys `m' ≤ 2(m - m²)`: it lies below the logistic solution, and `lims
 The solutions here are smooth and satisfy the equation from the time `0` on; their existence is a
 hypothesis.
 
+`IsGinzburgLandauSolution` of `Equation.lean` asks for the equation at all times, but for
+smoothness in space only; with smoothness in time and space it is a solution in the sense of this
+file (`IsGinzburgLandauSolution.forward`). Neither notion contains the other.
+
 ## Physical assumptions
 None.
 

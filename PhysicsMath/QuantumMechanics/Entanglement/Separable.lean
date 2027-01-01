@@ -5,14 +5,25 @@ public import PhysicsMath.QuantumMechanics.Channels.Examples.Transpose
 /-!
 # Separable states
 
-Two ways to use the definition `Channels.IsSeparable` of a mixture of product states.
+A state of a composite system is separable if it is a mixture of product states. The partial
+transpose of such a state is positive (Peres criterion); that of the Bell state is not.
+
+## Physical assumptions
+None beyond the postulates of quantum mechanics.
+
+## Main definitions
+- `IsSeparable ρ`: `ρ` is a mixture of product states
 
 ## Main results
+- `IsSeparable.isPositive_partialTranspose`: **Peres criterion**
+- `not_isSeparable_bell`: the Bell state is not a mixture of product states
 - `isSeparable_of_eq_sum_tmul`: a finite mixture of product states is separable
 - `exists_eq_sum_rankOne_of_isSeparable`: a separable state is a sum of projections on product
   vectors `u ⊗ v`
 
 ## References
+- A. Peres, *Separability criterion for density matrices*, Phys. Rev. Lett. 77, 1413 (1996),
+  doi 10.1103/PhysRevLett.77.1413
 - R. F. Werner, *Quantum states with Einstein-Podolsky-Rosen correlations admitting a
   hidden-variable model*, Phys. Rev. A 40, 4277 (1989), doi 10.1103/PhysRevA.40.4277
 - P. Horodecki, *Separability criterion and inseparable mixed states with positive partial
@@ -32,6 +43,32 @@ variable [NormedAddCommGroup H] [InnerProductSpace ℂ H] [FiniteDimensional ℂ
   [CompleteSpace H]
 variable [NormedAddCommGroup E] [InnerProductSpace ℂ E] [FiniteDimensional ℂ E]
   [CompleteSpace E]
+variable {ι : Type*} [Fintype ι]
+
+/-- A state of a composite system is separable if it is a mixture of product states. -/
+def IsSeparable (ρ : DensityOperator (H ⊗[ℂ] E)) : Prop :=
+  ∃ (n : ℕ) (w : Fin n → ℝ) (hw : ∀ k, 0 ≤ w k) (hsum : ∑ k, w k = 1)
+    (σ : Fin n → DensityOperator H) (τ : Fin n → DensityOperator E),
+    ρ = mix w hw hsum fun k => (σ k).tmul (τ k)
+
+omit [CompleteSpace E] in
+/-- **Peres criterion**: the partial transpose of a separable state is positive. -/
+theorem IsSeparable.isPositive_partialTranspose {ρ : DensityOperator (H ⊗[ℂ] E)}
+    (h : IsSeparable ρ) (b : OrthonormalBasis ι ℂ H) :
+    (ampl E (transposeMap b) ρ.op).IsPositive := by
+  obtain ⟨n, w, hw, hsum, σ, τ, rfl⟩ := h
+  simp only [mix, map_sum, map_smul]
+  refine ContinuousLinearMap.isPositive_sum _ fun k _ =>
+    ContinuousLinearMap.IsPositive.smul_of_nonneg ?_ (Complex.zero_le_real.mpr (hw k))
+  change (ampl E (transposeMap b) (TensorProduct.mapL (σ k).op (τ k).op)).IsPositive
+  rw [ampl_mapL]
+  exact (DensityOperator.tmul
+    (applyMap (transposeMap b) (isPositiveMap_transpose b) (isTracePreserving_transpose b) (σ k))
+    (τ k)).isPositive
+
+/-- **The Bell state is not a mixture of product states.** -/
+theorem not_isSeparable_bell : ¬ IsSeparable (ofState bell) :=
+  fun h => not_isPositive_partialTranspose_bell (h.isPositive_partialTranspose _)
 
 omit [CompleteSpace H] [CompleteSpace E] in
 /-- **A finite mixture of product states is separable**, whatever the labels of its members. -/

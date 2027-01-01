@@ -1,6 +1,7 @@
 module
 
 public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Basic
+public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Continuity
 public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Instances
 public import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
 public import Mathlib.Analysis.InnerProductSpace.Spectrum
@@ -39,6 +40,9 @@ says how fast, or whether, a system approaches equilibrium.
 - `vonNeumannEntropy_eq_zero_iff`: `S = 0` exactly for pure states
 - `vonNeumannEntropy_eq_log_finrank_iff`: `S = log d` exactly for `ρ = 1/d`
 - `vonNeumannEntropy_unitaryTransform`: invariance under unitary transformations
+- `vonNeumannEntropy_of_mul_self`: a flat spectrum, `ρ² = c ρ`, gives `S = -log c`
+- `neg_log_purity_le_vonNeumannEntropy`: `S ≥ -log Tr ρ²`
+- `continuous_vonNeumannEntropy`: the entropy depends continuously on the state
 
 ## References
 - J. von Neumann, *Mathematical Foundations of Quantum Mechanics*, Ch. V
@@ -374,5 +378,88 @@ theorem tr_unitaryTransform_mul (U : H ≃ₗᵢ[ℂ] K) (ρ : DensityOperator H
   refine Finset.sum_congr rfl fun i _ => ?_
   rw [OrthonormalBasis.map_apply, mul_apply_eq_comp, mul_apply_eq_comp, unitaryTransform_apply,
     U.symm_apply_apply, hB, ← U.inner_map_map (b i), U.apply_symm_apply]
+
+/-! ### Further facts -/
+
+omit [CompleteSpace H] in
+/-- A density operator with `ρ² = c ρ` has the entropy `- log c`: its spectrum is flat. -/
+theorem vonNeumannEntropy_of_mul_self (ρ : DensityOperator H) {c : ℝ}
+    (h : ρ.op * ρ.op = (c : ℂ) • ρ.op) : vonNeumannEntropy ρ = -Real.log c := by
+  have hev : ∀ i, ρ.eigenvalues i = 0 ∨ ρ.eigenvalues i = c := fun i => by
+    have h1 := congrArg (· (ρ.eigenvectorBasis i)) h
+    simp only [mul_apply_eq_comp, _root_.smul_apply, ρ.op_apply_eigenvectorBasis, map_smul,
+      smul_smul] at h1
+    have h2 := smul_left_injective ℂ (ρ.eigenvectorBasis.toBasis.ne_zero i) (by simpa using h1)
+    have h3 : ρ.eigenvalues i * ρ.eigenvalues i = c * ρ.eigenvalues i := by exact_mod_cast h2
+    rcases eq_or_ne (ρ.eigenvalues i) 0 with h0 | h0
+    · exact Or.inl h0
+    · exact Or.inr (mul_right_cancel₀ h0 h3)
+  have hterm : ∀ i, Real.negMulLog (ρ.eigenvalues i) = ρ.eigenvalues i * -Real.log c := fun i => by
+    rcases hev i with h0 | h0 <;> rw [h0, Real.negMulLog]
+    · rw [neg_zero, zero_mul, zero_mul]
+    · rw [neg_mul_comm]
+  simp only [vonNeumannEntropy, entropy, hterm, ← Finset.sum_mul, ρ.sum_eigenvalues, one_mul]
+
+omit [CompleteSpace H] in
+/-- The entropy of the second order is at most the entropy: `-log Tr ρ² ≤ S(ρ)`. -/
+theorem neg_log_purity_le_vonNeumannEntropy (ρ : DensityOperator H) :
+    -Real.log ρ.purity ≤ vonNeumannEntropy ρ := by
+  have hpos : 0 < ρ.purity := by
+    rw [purity_eq_sum]
+    obtain ⟨i, -, hi⟩ := Finset.exists_ne_zero_of_sum_ne_zero
+      (ρ.sum_eigenvalues.trans_ne one_ne_zero)
+    exact Finset.sum_pos' (fun _ _ => sq_nonneg _)
+      ⟨i, Finset.mem_univ i, sq_pos_of_ne_zero hi⟩
+  have hterm : ∀ i, ρ.eigenvalues i * -Real.log ρ.purity - Real.negMulLog (ρ.eigenvalues i)
+      ≤ ρ.eigenvalues i ^ 2 / ρ.purity - ρ.eigenvalues i := by
+    intro i
+    rcases (ρ.eigenvalues_nonneg i).eq_or_lt with h | h
+    · simp [← h]
+    have h1 := Real.log_le_sub_one_of_pos (div_pos h hpos)
+    rw [Real.log_div h.ne' hpos.ne'] at h1
+    have h2 := mul_le_mul_of_nonneg_left h1 h.le
+    have h3 : ρ.eigenvalues i * (ρ.eigenvalues i / ρ.purity - 1)
+        = ρ.eigenvalues i ^ 2 / ρ.purity - ρ.eigenvalues i := by ring
+    rw [h3] at h2
+    refine le_trans (le_of_eq ?_) h2
+    rw [Real.negMulLog]
+    ring
+  have h := Finset.sum_le_sum fun i (_ : i ∈ Finset.univ) => hterm i
+  rw [Finset.sum_sub_distrib, Finset.sum_sub_distrib, ← Finset.sum_mul, ← Finset.sum_div,
+    ← purity_eq_sum,
+    ρ.sum_eigenvalues, one_mul, div_self hpos.ne', sub_self] at h
+  exact sub_nonpos.1 h
+
+/-- The entropy is the trace of `-ρ log ρ`, defined by the functional calculus. -/
+theorem vonNeumannEntropy_eq_tr_cfc_negMulLog (ρ : DensityOperator H) :
+    vonNeumannEntropy ρ = (tr (cfc Real.negMulLog ρ.op)).re := by
+  have hsa : IsSelfAdjoint ρ.op := ρ.isPositive.isSelfAdjoint
+  rw [tr_eq_sum_inner ρ.eigenvectorBasis, Complex.re_sum, vonNeumannEntropy,
+    StatisticalMechanics.Canonical.entropy]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [cfc_apply_eigenvector hsa (ρ.op_apply_eigenvectorBasis i), inner_smul_right,
+    inner_self_eq_norm_sq_to_K, ρ.eigenvectorBasis.norm_eq_one]
+  simp
+
+/-- The entropy depends continuously on the density operator. -/
+theorem continuous_vonNeumannEntropy {T : Type*} [TopologicalSpace T]
+    {ρ : T → DensityOperator H} (hρ : Continuous fun t => (ρ t).op) :
+    Continuous fun t => vonNeumannEntropy (ρ t) := by
+  have hspec : ∀ t, spectrum ℝ (ρ t).op ⊆ Set.Icc (-1) 1 := fun t x hx => by
+    have : Nontrivial H := by
+      by_contra h
+      rw [not_nontrivial_iff_subsingleton] at h
+      have := (ρ t).tr_op
+      rw [Subsingleton.elim (ρ t).op 0] at this
+      simp [tr] at this
+    have h := spectrum.norm_le_norm_of_mem hx
+    rw [Real.norm_eq_abs] at h
+    exact abs_le.1 (h.trans (ρ t).norm_op_le_one)
+  have hc : Continuous fun t => cfc Real.negMulLog (ρ t).op :=
+    Continuous.cfc' isCompact_Icc _ hρ hspec Real.continuous_negMulLog.continuousOn
+      fun t => (ρ t).isPositive.isSelfAdjoint
+  have htr : Continuous (traceCLM : (H →L[ℂ] H) →L[ℂ] ℂ) := traceCLM.continuous
+  simp only [vonNeumannEntropy_eq_tr_cfc_negMulLog]
+  exact Complex.continuous_re.comp (htr.comp hc)
 
 end PhysicsMath.QuantumMechanics.Entropy

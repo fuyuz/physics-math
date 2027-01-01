@@ -98,6 +98,25 @@ theorem sum_prod_mul_eq_zero {R : Type*} [CommRing R] (g : ι → Fin 2 → R) (
     · rw [he q 0 c, hw]
   simp only [h, ← sum_mul, hg, zero_mul]
 
+/-- A basis vector that differs from the product of the states `f i 0` at the site `i₀` stays
+orthogonal to it after a multiplication by factors that do not depend on this site. -/
+theorem inner_piProductVector_mul_eq_zero {f : ι → Fin 2 → Fin 2 → ℂ}
+    (hf : ∀ i q q', ∑ x, conj (f i q x) * f i q' x = if q = q' then 1 else 0)
+    (k : ι → Fin 2) {i₀ : ι} (hk : k i₀ ≠ 0) (w : (ι → Fin 2) → ℂ)
+    (hw : ∀ a q, w (Function.update a i₀ q) = w a) :
+    ⟪piProductVector fun i => f i (k i),
+      (WithLp.toLp 2 fun a => w a * piProductVector (fun i => f i 0) a :
+        EuclideanSpace ℂ (ι → Fin 2))⟫_ℂ = 0 := by
+  rw [PiLp.inner_apply]
+  have h : ∀ a, ⟪piProductVector (fun i => f i (k i)) a,
+      w a * piProductVector (fun i => f i 0) a⟫_ℂ
+        = (∏ i, conj (f i (k i) (a i)) * f i 0 (a i)) * w a := fun a => by
+    simp only [RCLike.inner_apply, piProductVector_apply, map_prod, prod_mul_distrib]
+    ring
+  simp only [h]
+  refine sum_prod_mul_eq_zero (fun i q => conj (f i (k i) q) * f i 0 q) _ i₀ ?_ hw
+  rw [hf i₀ (k i₀) 0, ite_eq_right hk]
+
 /-- The unit vector `v` together with a unit vector orthogonal to it. -/
 noncomputable def complementBasis (v : Fin 2 → ℂ) : Fin 2 → Fin 2 → ℂ :=
   ![v, ![-conj (v 1), conj (v 0)]]

@@ -3,6 +3,7 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Basic
 public import Mathlib.Analysis.Calculus.Deriv.Prod
 public import Mathlib.Analysis.Calculus.FDeriv.Symmetric
+public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import PhysicsMath.Mathematics.GaussianIntegrationByParts
 
 /-!
@@ -18,6 +19,7 @@ used.
 - `gaussianLinearLaw B`: the law of `B g`
 
 ## Main results
+- `map_toLp_gaussianLinearLaw`: it is Mathlib's `multivariateGaussian 0 (B Bᵀ)`
 - `integral_mul_gaussianLinearLaw`: the second moments are `B Bᵀ`
 - `integral_drift_add_diffusion_gaussianLinearLaw`
 -/
@@ -44,6 +46,35 @@ instance (B : Matrix ι ι ℝ) : IsProbabilityMeasure (gaussianLinearLaw B) :=
 theorem integral_gaussianLinearLaw (B : Matrix ι ι ℝ) {f : (ι → ℝ) → ℝ} (hf : Continuous f) :
     ∫ x, f x ∂gaussianLinearLaw B = ∫ g, f (B *ᵥ g) ∂stdGaussianPi ι :=
   integral_map (measurable_mulVec_const B).aemeasurable hf.aestronglyMeasurable
+
+open scoped Matrix.Norms.L2Operator InnerProductSpace in
+/-- The law of `B g` is Mathlib's Gaussian law with mean zero and covariance `B Bᵀ`. -/
+theorem map_toLp_gaussianLinearLaw [DecidableEq ι] (B : Matrix ι ι ℝ) :
+    (gaussianLinearLaw B).map (WithLp.toLp 2) = multivariateGaussian 0 (B * Bᵀ) := by
+  have h : (gaussianLinearLaw B).map (WithLp.toLp 2)
+      = (stdGaussian (EuclideanSpace ℝ ι)).map (toEuclideanCLM (𝕜 := ℝ) B) := by
+    rw [gaussianLinearLaw, ← map_pi_eq_stdGaussian, Measure.map_map (by fun_prop)
+      (measurable_mulVec_const B), Measure.map_map (by fun_prop) (by fun_prop)]
+    rfl
+  have hpsd : (B * Bᵀ).PosSemidef := by
+    simpa only [conjTranspose_eq_transpose_of_trivial] using posSemidef_self_mul_conjTranspose B
+  have : IsProbabilityMeasure ((gaussianLinearLaw B).map (WithLp.toLp 2)) := by
+    rw [h]
+    exact (Measure.isProbabilityMeasure_map_iff (by fun_prop)).2 inferInstance
+  refine Measure.ext_of_charFun (funext fun t => ?_)
+  have hadj : ∀ x, ⟪toEuclideanCLM (𝕜 := ℝ) B x, t⟫_ℝ = ⟪x, toEuclideanCLM (𝕜 := ℝ) Bᵀ t⟫_ℝ := by
+    intro x
+    rw [← conjTranspose_eq_transpose_of_trivial, ← star_eq_conjTranspose, map_star,
+      ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.adjoint_inner_right]
+  have hnorm : ‖toEuclideanCLM (𝕜 := ℝ) Bᵀ t‖ ^ 2 = t ⬝ᵥ (B * Bᵀ) *ᵥ t := by
+    rw [EuclideanSpace.real_norm_sq_eq, ← mulVec_mulVec, dotProduct_mulVec, ← mulVec_transpose]
+    simp only [dotProduct, ofLp_toEuclideanCLM, sq]
+  rw [charFun_multivariateGaussian hpsd, h, charFun_apply,
+    integral_map (by fun_prop) (by fun_prop)]
+  simp only [hadj]
+  rw [← charFun_apply, charFun_stdGaussian, inner_zero_right, ← hnorm]
+  push_cast
+  ring_nf
 
 private theorem hasExponentialGrowth_of_bounded {F : (ι → ℝ) → ℝ} {C : ℝ}
     (h : ∀ g, ‖F g‖ ≤ C) : HasExponentialGrowth F :=

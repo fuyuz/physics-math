@@ -140,6 +140,87 @@ private theorem card_neighbourhood_le (X : Finset (Site N)) {ρ : ℝ} (hρ : 0 
   push_cast
   exact mul_le_mul_of_nonneg_left (by linarith) (Nat.cast_nonneg _)
 
+/-- The couplings of the sets that meet both `X` and `Y`, which are at least `ρ` apart, are
+counted by the couplings at the sites of `X` that reach to the distance `ρ`. -/
+private theorem sum_abs_joining_le (J : Finset (Site N) → ℝ) {X Y : Finset (Site N)} {ρ : ℝ}
+    (hfar : ∀ x ∈ X, ∀ y ∈ Y, ρ ≤ dist x y) :
+    ∑ Z with ¬Disjoint Z X ∧ ¬Disjoint Z Y, |J Z|
+      ≤ ∑ x ∈ X, ∑ Z with x ∈ Z ∧ ∃ z ∈ Z, ρ ≤ dist x z, |J Z| := by
+    simp only [sum_filter]
+    rw [sum_comm]
+    refine sum_le_sum fun Z _ => ?_
+    have hnn : ∀ x ∈ X,
+        (0 : ℝ) ≤ if x ∈ Z ∧ ∃ z ∈ Z, ρ ≤ dist x z then |J Z| else 0 :=
+      fun _ _ => by
+        split_ifs
+        exacts [abs_nonneg _, le_rfl]
+    split_ifs with h
+    · obtain ⟨x, hxZ, hx⟩ := not_disjoint_iff.1 h.1
+      obtain ⟨z, hzZ, hz⟩ := not_disjoint_iff.1 h.2
+      refine le_trans (le_of_eq ?_) (single_le_sum hnn hx)
+      rw [ite_eq_left ⟨hxZ, z, hzZ, hfar x hx z hz⟩]
+    · exact sum_nonneg hnn
+
+/-- A commutator of two operators that are close to `A'` and `B'`, relative to the norms of the
+operators, is close to the commutator of `A'` and `B'`, also after an evolution. -/
+private theorem norm_commutator_heisenberg_le_of_near (H : selfAdjoint (Op (Spins N))) (t : ℝ)
+    {A B A' B' : Op (Spins N)} {δ : ℝ} (hδ : 0 ≤ δ) (hA : ‖A - A'‖ ≤ δ * ‖A‖)
+    (hB : ‖B - B'‖ ≤ δ * ‖B‖) :
+    ‖heisenberg H t A * B - B * heisenberg H t A‖
+      ≤ 2 * δ * (2 + δ) * (‖A‖ * ‖B‖)
+        + ‖heisenberg H t A' * B' - B' * heisenberg H t A'‖ := by
+  set τ := heisenberg H t with hτ
+  have hsplit : τ A * B - B * τ A
+      = (τ (A - A') * B - B * τ (A - A')) + (τ A' * (B - B') - (B - B') * τ A')
+        + (τ A' * B' - B' * τ A') := by
+    rw [map_sub]
+    noncomm_ring
+  have h1 : ‖τ (A - A') * B - B * τ (A - A')‖ ≤ 2 * (δ * ‖A‖) * ‖B‖ := by
+    refine (norm_commutator_le _ _).trans ?_
+    rw [hτ, norm_heisenberg]
+    exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hA zero_le_two) (norm_nonneg _)
+  have h2 : ‖τ A' * (B - B') - (B - B') * τ A'‖ ≤ 2 * ((1 + δ) * ‖A‖) * (δ * ‖B‖) := by
+    refine (norm_commutator_le _ _).trans ?_
+    rw [hτ, norm_heisenberg]
+    have hAδ : ‖A'‖ ≤ (1 + δ) * ‖A‖ := by
+      have h := norm_le_norm_add_norm_sub A A'
+      linarith
+    exact mul_le_mul (mul_le_mul_of_nonneg_left hAδ zero_le_two) hB (norm_nonneg _)
+      (mul_nonneg zero_le_two (mul_nonneg (by linarith) (norm_nonneg _)))
+  rw [hsplit]
+  refine (norm_add₃_le.trans (add_le_add (add_le_add h1 h2) le_rfl)).trans_eq ?_
+  ring
+
+/-- The commutator in the dressed model is that of the model of the conserved spins for the
+operators `U* A U` and `U* B U`. -/
+private theorem norm_commutator_dressed_eq (U : unitary (Op (Spins N)))
+    (J : Finset (Site N) → ℝ) (t : ℝ) (A B : Op (Spins N)) :
+    ‖heisenberg (dressedHamiltonian U J) t A * B - B * heisenberg (dressedHamiltonian U J) t A‖
+      = ‖heisenberg (localSpins J).hamiltonian t
+            (star (U : Op (Spins N)) * A * (U : Op (Spins N)))
+          * (star (U : Op (Spins N)) * B * (U : Op (Spins N)))
+        - (star (U : Op (Spins N)) * B * (U : Op (Spins N)))
+          * heisenberg (localSpins J).hamiltonian t
+            (star (U : Op (Spins N)) * A * (U : Op (Spins N)))‖ := by
+  set B₁ := star (U : Op (Spins N)) * B * (U : Op (Spins N)) with hB₁
+  have hB2 : B = (U : Op (Spins N)) * B₁ * star (U : Op (Spins N)) := by
+    have h1 : (U : Op (Spins N)) * star (U : Op (Spins N)) = 1 :=
+      Unitary.mul_star_self_of_mem U.2
+    rw [hB₁]
+    simp only [← mul_assoc, h1, one_mul]
+    rw [mul_assoc, h1, mul_one]
+  have hc : ∀ C D : Op (Spins N), (U : Op (Spins N)) * C * star (U : Op (Spins N))
+        * ((U : Op (Spins N)) * D * star (U : Op (Spins N)))
+      = (U : Op (Spins N)) * (C * D) * star (U : Op (Spins N)) := by
+    intro C D
+    simp only [mul_assoc]
+    rw [← mul_assoc (star (U : Op (Spins N))) (U : Op (Spins N)), Unitary.coe_star_mul_self,
+      one_mul]
+  rw [heisenberg_dressed]
+  conv_lhs => rw [hB2]
+  rw [hc, hc, ← sub_mul, ← mul_sub, ← Unitary.coe_star, CStarRing.norm_mul_coe_unitary,
+    CStarRing.norm_coe_unitary_mul]
+
 /-- **The light cone of the dressed model is still logarithmic.** Let `U` be quasi-local and let
 the couplings of the sets that contain a site and reach to a distance `d` from it add up to at
 most `J₀ e^{-d/ξ}`. For operators on sets at distance at least `r > 0`,
@@ -175,29 +256,6 @@ theorem norm_commutator_dressed_le (U : unitary (Op (Spins N))) (J : Finset (Sit
   have hnorm : ∀ C : Op (Spins N), ‖star (U : Op (Spins N)) * C * (U : Op (Spins N))‖ = ‖C‖ :=
     fun C => by
       rw [CStarRing.norm_mul_coe_unitary, ← Unitary.coe_star, CStarRing.norm_coe_unitary_mul]
-  set τ := heisenberg (localSpins J).hamiltonian t with hτ
-  have hconj : heisenberg (dressedHamiltonian U J) t A * B
-        - B * heisenberg (dressedHamiltonian U J) t A
-      = (U : Op (Spins N)) * (τ A₁ * B₁ - B₁ * τ A₁) * star (U : Op (Spins N)) := by
-    have hB2 : B = (U : Op (Spins N)) * B₁ * star (U : Op (Spins N)) := by
-      have h1 : (U : Op (Spins N)) * star (U : Op (Spins N)) = 1 :=
-        Unitary.mul_star_self_of_mem U.2
-      rw [hB₁]
-      simp only [← mul_assoc, h1, one_mul]
-      rw [mul_assoc, h1, mul_one]
-    rw [heisenberg_dressed, ← hA₁, ← hτ]
-    conv_lhs => rw [hB2]
-    have hc : ∀ C D : Op (Spins N), (U : Op (Spins N)) * C * star (U : Op (Spins N))
-          * ((U : Op (Spins N)) * D * star (U : Op (Spins N)))
-        = (U : Op (Spins N)) * (C * D) * star (U : Op (Spins N)) := by
-      intro C D
-      simp only [mul_assoc]
-      rw [← mul_assoc (star (U : Op (Spins N))) (U : Op (Spins N)), Unitary.coe_star_mul_self,
-        one_mul]
-    rw [hc, hc, mul_sub, sub_mul]
-  have hnorm' : ∀ C : Op (Spins N), ‖(U : Op (Spins N)) * C * star (U : Op (Spins N))‖ = ‖C‖ :=
-    fun C => by
-      rw [← Unitary.coe_star, CStarRing.norm_mul_coe_unitary, CStarRing.norm_coe_unitary_mul]
   have hAn : ‖A'‖ ≤ (1 + K) * ‖A‖ := by
     have h := norm_le_norm_add_norm_sub A₁ A'
     rw [hA₁, hnorm, ← hA₁] at h
@@ -226,24 +284,7 @@ theorem norm_commutator_dressed_le (U : unitary (Op (Spins N))) (J : Finset (Sit
     have hd : Real.exp (-(r / 3) / ξ) = Real.exp (-r / (3 * ξ)) := by
       congr 1
       ring
-    have h1 : ∑ Z with ¬Disjoint Z (neighbourhood X (r / 3))
-          ∧ ¬Disjoint Z (neighbourhood Y (r / 3)), |J Z|
-        ≤ ∑ x ∈ neighbourhood X (r / 3), ∑ Z with x ∈ Z ∧ ∃ z ∈ Z, r / 3 ≤ dist x z, |J Z| := by
-      simp only [sum_filter]
-      rw [sum_comm]
-      refine sum_le_sum fun Z _ => ?_
-      have hnn : ∀ x ∈ neighbourhood X (r / 3),
-          (0 : ℝ) ≤ if x ∈ Z ∧ ∃ z ∈ Z, r / 3 ≤ dist x z then |J Z| else 0 :=
-        fun _ _ => by
-          split_ifs
-          exacts [abs_nonneg _, le_rfl]
-      split_ifs with h
-      · obtain ⟨x, hxZ, hx⟩ := not_disjoint_iff.1 h.1
-        obtain ⟨z, hzZ, hz⟩ := not_disjoint_iff.1 h.2
-        refine le_trans (le_of_eq ?_) (single_le_sum hnn hx)
-        rw [ite_eq_left ⟨hxZ, z, hzZ, hfar x hx z hz⟩]
-      · exact sum_nonneg hnn
-    refine h1.trans ?_
+    refine (sum_abs_joining_le J hfar).trans ?_
     rcases X.eq_empty_or_nonempty with rfl | ⟨x₀, _⟩
     · have h : neighbourhood (∅ : Finset (Site N)) (r / 3) = ∅ :=
         filter_eq_empty_iff.2 fun y _ ⟨x, hx, _⟩ => notMem_empty x hx
@@ -254,7 +295,8 @@ theorem norm_commutator_dressed_le (U : unitary (Op (Spins N))) (J : Finset (Sit
     rw [nsmul_eq_mul]
     refine mul_le_mul_of_nonneg_right ((card_neighbourhood_le X hr3).trans_eq ?_) hJ0
     ring
-  have hloc : ‖τ A' * B' - B' * τ A'‖
+  have hloc : ‖heisenberg (localSpins J).hamiltonian t A' * B'
+        - B' * heisenberg (localSpins J).hamiltonian t A'‖
       ≤ 4 * |t| * ((1 + K) * ‖A‖) * ((1 + K) * ‖B‖)
         * (X.card * (2 * r / 3 + 1) * (J₀ * Real.exp (-r / (3 * ξ)))) := by
     refine (norm_commutator_localSpins_le J hdisj hA' hB' t).trans ?_
@@ -263,26 +305,14 @@ theorem norm_commutator_dressed_le (U : unitary (Op (Spins N))) (J : Finset (Sit
       (sum_nonneg fun _ _ => abs_nonneg _) ?_
     exact mul_nonneg (mul_nonneg (by positivity) ((norm_nonneg _).trans hAn))
       ((norm_nonneg _).trans hBn)
-  have hsplit : τ A₁ * B₁ - B₁ * τ A₁
-      = (τ (A₁ - A') * B₁ - B₁ * τ (A₁ - A')) + (τ A' * (B₁ - B') - (B₁ - B') * τ A')
-        + (τ A' * B' - B' * τ A') := by
-    rw [map_sub]
-    noncomm_ring
-  have h1 : ‖τ (A₁ - A') * B₁ - B₁ * τ (A₁ - A')‖ ≤ 2 * (δ * ‖A‖) * ‖B‖ := by
-    refine (norm_commutator_le _ _).trans ?_
-    rw [hτ, norm_heisenberg, hB₁, hnorm]
-    exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hAA zero_le_two) (norm_nonneg _)
-  have h2 : ‖τ A' * (B₁ - B') - (B₁ - B') * τ A'‖ ≤ 2 * ((1 + δ) * ‖A‖) * (δ * ‖B‖) := by
-    refine (norm_commutator_le _ _).trans ?_
-    rw [hτ, norm_heisenberg]
-    have hAδ : ‖A'‖ ≤ (1 + δ) * ‖A‖ := by
-      have h := norm_le_norm_add_norm_sub A₁ A'
-      rw [hA₁, hnorm, ← hA₁] at h
-      linarith
-    exact mul_le_mul (mul_le_mul_of_nonneg_left hAδ zero_le_two) hBB (norm_nonneg _)
-      (mul_nonneg zero_le_two (mul_nonneg (by linarith) (norm_nonneg _)))
-  rw [hconj, hnorm', hsplit]
-  refine (norm_add₃_le.trans (add_le_add (add_le_add h1 h2) hloc)).trans ?_
+  rw [norm_commutator_dressed_eq, ← hA₁, ← hB₁]
+  have hA₁n : ‖A₁‖ = ‖A‖ := hnorm A
+  have hB₁n : ‖B₁‖ = ‖B‖ := hnorm B
+  have hnear := norm_commutator_heisenberg_le_of_near (localSpins J).hamiltonian t
+    (A := A₁) (B := B₁) (A' := A') (B' := B') (δ := δ) hδ0 (by rw [hA₁n]; exact hAA)
+    (by rw [hB₁n]; exact hBB)
+  rw [hA₁n, hB₁n] at hnear
+  refine (hnear.trans (add_le_add le_rfl hloc)).trans ?_
   have hAB : 0 ≤ ‖A‖ * ‖B‖ := mul_nonneg (norm_nonneg _) (norm_nonneg _)
   have hδ2 : 2 * δ * (2 + δ) ≤ 2 * K * (2 + K) * Real.exp (-r / (3 * ζ)) := by
     have e : 2 * K * (2 + K) * Real.exp (-r / (3 * ζ)) = 2 * δ * (2 + K) := by

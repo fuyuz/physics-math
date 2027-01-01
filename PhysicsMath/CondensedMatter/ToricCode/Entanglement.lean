@@ -3,7 +3,7 @@ module
 public import Mathlib.Analysis.Matrix.Order
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import PhysicsMath.CondensedMatter.ToricCode.Indistinguishability
-public import PhysicsMath.QuantumMechanics.Entropy.Basic
+public import PhysicsMath.QuantumMechanics.ManyBody.ReducedState
 
 /-!
 # The entanglement entropy of the toric code
@@ -21,12 +21,10 @@ is the area law; the constant `- log 2` is the **topological entanglement entrop
 None beyond the postulates of quantum mechanics.
 
 ## Main definitions
-- `reducedMatrix ψ A`: the reduced density matrix of the edges in `A`
-- `reducedState ψ A`: the same as a density operator
+- `reducedState ψ A`: the state of the edges in `A`, that of `ManyBody/ReducedState.lean`
 - `regionVertices A`: the vertices that are ends of edges in `A`
 
 ## Main results
-- `inner_onSites_eq_trace`: `ψ` and `reducedMatrix ψ A` give the same expectation values on `A`
 - `vonNeumannEntropy_reducedState_loopState`: the entropy in terms of the groups of stars
 - `entropy_eq_card_boundary`: **`S = (n - 1) log 2`**
 - `reducedMatrix_eq_of_noLogical`: on a set without logical operators all ground states have the
@@ -69,90 +67,16 @@ private theorem splitConfig_symm_of_notMem {A : Finset E}
     (h : e ∉ A) : (splitConfig (Q := fun _ : E => ZMod 2) A).symm (i, p) e = p ⟨e, h⟩ :=
   dite_eq_right h
 
-/-- The amplitudes of `ψ` as a matrix from the outside of `A` to the inside. -/
-noncomputable def amplitudes (ψ : (E → ZMod 2) → ℂ) (A : Finset E) :
-    Matrix (Inside (fun _ : E => ZMod 2) A) (Outside (fun _ : E => ZMod 2) A) ℂ :=
-  Matrix.of fun i p => ψ ((splitConfig A).symm (i, p))
-
-/-- The reduced density matrix of the edges in `A`: the partial trace of `|ψ⟩⟨ψ|`. -/
-noncomputable def reducedMatrix (ψ : (E → ZMod 2) → ℂ) (A : Finset E) :
-    Matrix (Inside (fun _ : E => ZMod 2) A) (Inside (fun _ : E => ZMod 2) A) ℂ :=
-  amplitudes ψ A * (amplitudes ψ A)ᴴ
-
-/-- The reduced matrix gives the expectation values of all operators of `A`. -/
-theorem inner_onSites_eq_trace (ψ : (E → ZMod 2) → ℂ) (A : Finset E)
-    (m : Matrix (Inside (fun _ : E => ZMod 2) A) (Inside (fun _ : E => ZMod 2) A) ℂ) :
-    star ψ ⬝ᵥ (onSites (Q := fun _ : E => ZMod 2) A m *ᵥ ψ)
-      = (reducedMatrix ψ A * m).trace := by
-  have hsum : ∀ f : (E → ZMod 2) → ℂ,
-      ∑ σ, f σ = ∑ p, ∑ i, f ((splitConfig (Q := fun _ : E => ZMod 2) A).symm (i, p)) :=
-    fun f => by
-      rw [← Equiv.sum_comp (splitConfig (Q := fun _ : E => ZMod 2) A).symm f,
-        Fintype.sum_prod_type_right]
-  have happly : ∀ i j p q, onSites (Q := fun _ : E => ZMod 2) A m
-      ((splitConfig A).symm (i, p)) ((splitConfig A).symm (j, q))
-      = if p = q then m i j else 0 := by
-    intro i j p q
-    have hc : (∀ x ∉ A, (splitConfig (Q := fun _ : E => ZMod 2) A).symm (i, p) x
-        = (splitConfig (Q := fun _ : E => ZMod 2) A).symm (j, q) x) ↔ p = q := by
-      refine ⟨fun h => funext fun x => ?_, fun h x hx => ?_⟩
-      · have := h x x.2
-        rwa [splitConfig_symm_of_notMem i p x.2, splitConfig_symm_of_notMem j q x.2] at this
-      · rw [splitConfig_symm_of_notMem i p hx, splitConfig_symm_of_notMem j q hx, h]
-    have hi : ∀ (k : Inside (fun _ : E => ZMod 2) A) (r : Outside (fun _ : E => ZMod 2) A),
-        (fun x : {x // x ∈ A} => (splitConfig (Q := fun _ : E => ZMod 2) A).symm (k, r) x) = k :=
-      fun k r => funext fun x => splitConfig_symm_of_mem k r x.2
-    rw [onSites_apply, hi, hi]
-    simp only [hc]
-  have hmv : ∀ i p, (onSites (Q := fun _ : E => ZMod 2) A m *ᵥ ψ) ((splitConfig A).symm (i, p))
-      = ∑ j, m i j * ψ ((splitConfig A).symm (j, p)) := by
-    intro i p
-    rw [mulVec, dotProduct, hsum]
-    simp only [happly, ite_mul, zero_mul, Finset.sum_ite_irrel, Finset.sum_const_zero,
-      Finset.sum_ite_eq, mem_univ, ite_true]
-  rw [dotProduct, hsum, sum_comm]
-  simp only [Matrix.trace, diag_apply, Matrix.mul_apply, reducedMatrix, amplitudes, of_apply,
-    conjTranspose_apply, Pi.star_apply, hmv, Finset.sum_mul, Finset.mul_sum]
-  conv_rhs => rw [sum_comm]
-  refine sum_congr rfl fun i _ => ?_
-  rw [sum_comm]
-  exact sum_congr rfl fun j _ => sum_congr rfl fun p _ => by ring
-
-/-- The reduced state of a normalized wave function. -/
+/-- The reduced state of the edges in `A` for a normalized wave function. -/
 noncomputable def reducedState (ψ : (E → ZMod 2) → ℂ) (A : Finset E)
     (hψ : star ψ ⬝ᵥ ψ = 1) :
-    DensityOperator (EuclideanSpace ℂ (Inside (fun _ : E => ZMod 2) A)) where
-  op := toEuclideanCLM (𝕜 := ℂ) (reducedMatrix ψ A)
-  isPositive := by
-    rw [← ContinuousLinearMap.isPositive_toLinearMap_iff, coe_toEuclideanCLM_eq_toEuclideanLin,
-      isPositive_toEuclideanLin_iff]
-    exact posSemidef_self_mul_conjTranspose _
-  tr_op := by
-    have h : (reducedMatrix ψ A).trace = 1 := by
-      have := inner_onSites_eq_trace ψ A 1
-      rw [map_one, one_mulVec, mul_one, hψ] at this
-      exact this.symm
-    rw [tr, coe_toEuclideanCLM_eq_toEuclideanLin, toEuclideanLin_eq_toLin_orthonormal,
-      trace_toLin_eq, h]
-
-/-- A density operator with `ρ² = c ρ` has the entropy `- log c`: its spectrum is flat. -/
-theorem vonNeumannEntropy_of_mul_self {H : Type*} [NormedAddCommGroup H]
-    [InnerProductSpace ℂ H] [FiniteDimensional ℂ H] (ρ : DensityOperator H) {c : ℝ}
-    (h : ρ.op * ρ.op = (c : ℂ) • ρ.op) : vonNeumannEntropy ρ = -Real.log c := by
-  have hev : ∀ i, ρ.eigenvalues i = 0 ∨ ρ.eigenvalues i = c := fun i => by
-    have h1 := congrArg (· (ρ.eigenvectorBasis i)) h
-    simp only [mul_apply_eq_comp, _root_.smul_apply, ρ.op_apply_eigenvectorBasis, map_smul,
-      smul_smul] at h1
-    have h2 := smul_left_injective ℂ (ρ.eigenvectorBasis.toBasis.ne_zero i) (by simpa using h1)
-    have h3 : ρ.eigenvalues i * ρ.eigenvalues i = c * ρ.eigenvalues i := by exact_mod_cast h2
-    rcases eq_or_ne (ρ.eigenvalues i) 0 with h0 | h0
-    · exact Or.inl h0
-    · exact Or.inr (mul_right_cancel₀ h0 h3)
-  have hterm : ∀ i, Real.negMulLog (ρ.eigenvalues i) = ρ.eigenvalues i * -Real.log c := fun i => by
-    rcases hev i with h0 | h0 <;> rw [h0, Real.negMulLog]
-    · rw [neg_zero, zero_mul, zero_mul]
-    · rw [neg_mul_comm]
-  simp only [vonNeumannEntropy, entropy, hterm, ← sum_mul, ρ.sum_eigenvalues, one_mul]
+    DensityOperator (EuclideanSpace ℂ (Inside (fun _ : E => ZMod 2) A)) :=
+  QuantumMechanics.ManyBody.reducedState (Q := fun _ : E => ZMod 2)
+    ⟨WithLp.toLp 2 ψ, by
+      have h : ‖(WithLp.toLp 2 ψ : EuclideanSpace ℂ (E → ZMod 2))‖ ^ 2 = 1 := by
+        rw [← @inner_self_eq_norm_sq ℂ, EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm]
+        exact congrArg Complex.re hψ
+      exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1 h⟩ A
 
 /-! ### Loop states -/
 
@@ -323,7 +247,7 @@ theorem reducedMatrix_loopState_mul_self (γ : E → ZMod 2) (A : Finset E) :
       · simp only [h1, ite_true, one_mul, hfirst i j p h1]
         split_ifs <;> simp
       · simp [h1]
-    simp only [reducedMatrix, Matrix.mul_apply, amplitudes, of_apply, conjTranspose_apply,
+    simp only [reducedMatrix, Matrix.mul_apply, amplitudeMatrix, of_apply, conjTranspose_apply,
       ← hjoin, h, hd, Finset.sum_ite_irrel, Finset.sum_const_zero]
   have hdd : ∀ i, d i = 0 ∨ d i = Nat.card (C.coboundariesIn Aᶜ) :=
     fun i => C.sum_filter_coset γ A i
@@ -381,10 +305,10 @@ theorem vonNeumannEntropy_reducedState_loopState (γ : E → ZMod 2) (A : Finset
       = (N : ℂ)⁻¹ • reducedMatrix (C.loopState γ) A := by
     have hs : (√N : ℂ) * √N = N := by
       rw [← Complex.ofReal_mul, Real.mul_self_sqrt hN0.le]
-    have hamp : amplitudes (C.normalizedLoopState γ) A
-        = (√N : ℂ)⁻¹ • amplitudes (C.loopState γ) A := by
+    have hamp : amplitudeMatrix (C.normalizedLoopState γ) A
+        = (√N : ℂ)⁻¹ • amplitudeMatrix (C.loopState γ) A := by
       ext i p
-      simp only [amplitudes, normalizedLoopState, of_apply, Matrix.smul_apply, Pi.smul_apply,
+      simp only [amplitudeMatrix, normalizedLoopState, of_apply, Matrix.smul_apply, Pi.smul_apply,
         hN]
     rw [reducedMatrix, hamp, conjTranspose_smul, Matrix.smul_mul, Matrix.mul_smul, smul_smul,
       star_inv₀, RCLike.star_def, Complex.conj_ofReal, ← mul_inv, hs, reducedMatrix]
@@ -393,7 +317,7 @@ theorem vonNeumannEntropy_reducedState_loopState (γ : E → ZMod 2) (A : Finset
   · rw [Real.log_div (mul_ne_zero (hpos _).ne' (hpos _).ne') hN0.ne',
       Real.log_mul (hpos _).ne' (hpos _).ne']
     ring
-  · simp only [reducedState]
+  · simp only [reducedState, QuantumMechanics.ManyBody.reducedState]
     rw [← map_mul, ← map_smul, hρ, Matrix.smul_mul, Matrix.mul_smul,
       C.reducedMatrix_loopState_mul_self, smul_smul, smul_smul, smul_smul]
     refine congrArg _ (congrArg (· • _) ?_)
@@ -566,7 +490,7 @@ theorem reducedMatrix_eq_of_noLogical {F : Type*} [Fintype F]
   classical
   refine ext_iff_trace_mul_right.2 fun m => ?_
   obtain ⟨c, hc⟩ := C.inner_mulVec_of_noLogical hA (isSupportedOn_onSites m)
-  rw [← inner_onSites_eq_trace, ← inner_onSites_eq_trace, hc φ φ hφ hφ, hc ψ ψ hψ hψ, hφ1,
+  rw [← dotProduct_onSites_mulVec, ← dotProduct_onSites_mulVec, hc φ φ hφ hφ, hc ψ ψ hψ hψ, hφ1,
     hψ1]
 
 end Complex2

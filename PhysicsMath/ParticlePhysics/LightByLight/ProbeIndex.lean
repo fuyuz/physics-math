@@ -71,6 +71,115 @@ private theorem cross_dot_effectiveField {v : Space} (hn : n ⬝ᵥ n = 1) (hv :
     rw [cross_cross_eq_smul_sub_smul', hv, hn, zero_smul, one_smul, zero_sub]
   rw [dot_effectiveField, h, dotProduct_neg, sub_neg_eq_add]
 
+/-- The source of the transverse component along `v` of a plane wave with the wave vector `ν n` and
+the electric amplitude `e`, to first order in the constants. -/
+private def probeSource (c₁ c₂ : ℝ) (E₀ B₀ n v : Space) (p : ℝ × Space) : ℝ :=
+  v ⬝ᵥ ((2 * c₁ * (E₀ ⬝ᵥ p.2 - B₀ ⬝ᵥ (p.1 • (n ⨯₃ p.2)))) • E₀
+      + (2 * c₂ * (E₀ ⬝ᵥ (p.1 • (n ⨯₃ p.2)) + B₀ ⬝ᵥ p.2)) • B₀)
+    - p.1 * ((n ⨯₃ v) ⬝ᵥ ((2 * c₁ * (E₀ ⬝ᵥ p.2 - B₀ ⬝ᵥ (p.1 • (n ⨯₃ p.2)))) • B₀
+      - (2 * c₂ * (E₀ ⬝ᵥ (p.1 • (n ⨯₃ p.2)) + B₀ ⬝ᵥ p.2)) • E₀))
+
+/-- The component along a transverse `v` of the equations of a plane wave. -/
+private theorem transverse_component_of_isProbeSolution (hn : n ⬝ᵥ n = 1) {v e b : Space}
+    (hv : n ⬝ᵥ v = 0) {ν : ℝ}
+    (h : IsProbeSolution c₁ c₂ E₀ B₀ (cosineWave 1 (ν • n) e) (cosineWave 1 (ν • n) b)) :
+    (1 + 2 * c₁ * fieldInvariantS E₀ B₀) * (ν ^ 2 - 1) * (v ⬝ᵥ e)
+      = probeSource c₁ c₂ E₀ B₀ n v (ν, e) := by
+  obtain ⟨-, h2, -, h4⟩ := isProbeSolution_cosineWave_iff.1 h
+  have hb : b = ν • (n ⨯₃ e) := by
+    rw [map_smul, LinearMap.smul_apply, one_smul, sub_eq_zero] at h4
+    exact h4.symm
+  have h5 := congrArg (v ⬝ᵥ ·) h2
+  simp only [map_smul, LinearMap.smul_apply, one_smul, dotProduct_add, dotProduct_smul,
+    dot_cross_eq_neg v n, dotProduct_zero, smul_eq_mul] at h5
+  have a2 : (n ⨯₃ v) ⬝ᵥ (n ⨯₃ e) = v ⬝ᵥ e := by
+    rw [cross_dot_cross, hn, dotProduct_comm v n, hv, one_mul, mul_zero, sub_zero]
+  have a3 : v ⬝ᵥ b = -(ν * ((n ⨯₃ v) ⬝ᵥ e)) := by
+    rw [hb, dotProduct_smul, dot_cross_eq_neg, smul_eq_mul, mul_neg]
+  have a4 : (n ⨯₃ v) ⬝ᵥ b = ν * (v ⬝ᵥ e) := by
+    rw [hb, dotProduct_smul, a2, smul_eq_mul]
+  simp only [probeSource, ← hb]
+  simp only [probeDisplacement, probeMagnetizing, dotProduct_add, dotProduct_sub,
+    dotProduct_smul, smul_eq_mul] at h5 ⊢
+  rw [a3, a4] at h5
+  linear_combination -h5
+
+private theorem probeSource_mul (τ : ℝ) (v : Space) (p : ℝ × Space) :
+    probeSource (τ * c₁) (τ * c₂) E₀ B₀ n v p = τ * probeSource c₁ c₂ E₀ B₀ n v p := by
+  simp only [probeSource, dotProduct_add, dotProduct_sub, dotProduct_smul, smul_eq_mul]
+  ring
+
+private theorem continuous_probeSource (v : Space) :
+    Continuous (probeSource c₁ c₂ E₀ B₀ n v) := by
+  unfold probeSource
+  simp only [dotProduct, Fin.sum_univ_three, cross_apply, Pi.add_apply, Pi.sub_apply,
+    Pi.smul_apply, smul_eq_mul, cons_val_zero, cons_val_one, cons_val]
+  fun_prop
+
+/-- The source for the unperturbed wave. -/
+private theorem probeSource_one (hn : n ⬝ᵥ n = 1) (hne : n ⬝ᵥ e₀ = 0) {v : Space}
+    (hv : n ⬝ᵥ v = 0) :
+    probeSource c₁ c₂ E₀ B₀ n v (1, e₀)
+      = 2 * (c₁ * (e₀ ⬝ᵥ effectiveField n E₀ B₀) * (v ⬝ᵥ effectiveField n E₀ B₀)
+        + c₂ * ((n ⨯₃ e₀) ⬝ᵥ effectiveField n E₀ B₀)
+          * ((n ⨯₃ v) ⬝ᵥ effectiveField n E₀ B₀)) := by
+  rw [dot_effectiveField e₀, dot_effectiveField v, cross_dot_effectiveField hn hne,
+    cross_dot_effectiveField hn hv]
+  simp only [probeSource, one_smul, dotProduct_add, dotProduct_sub, dotProduct_smul, smul_eq_mul,
+    dotProduct_comm v E₀, dotProduct_comm v B₀, dotProduct_comm (n ⨯₃ v) E₀,
+    dotProduct_comm (n ⨯₃ v) B₀]
+  ring
+
+/-- For a polarization for which the perturbation is diagonal, the correction of the sources
+along the direction of the wave and across it is balanced by the change of the index. -/
+private theorem probe_bracket_eq (hn : n ⬝ᵥ n = 1) (he : e₀ ⬝ᵥ e₀ = 1) (hne : n ⬝ᵥ e₀ = 0)
+    (hdiag : (c₁ - c₂) * (e₀ ⬝ᵥ effectiveField n E₀ B₀)
+      * ((n ⨯₃ e₀) ⬝ᵥ effectiveField n E₀ B₀) = 0) {P M : Space}
+    (hP : P = (2 * c₁ * (e₀ ⬝ᵥ effectiveField n E₀ B₀)) • E₀
+      + (2 * c₂ * ((n ⨯₃ e₀) ⬝ᵥ effectiveField n E₀ B₀)) • B₀)
+    (hM : M = (2 * c₁ * (e₀ ⬝ᵥ effectiveField n E₀ B₀)) • B₀
+      - (2 * c₂ * ((n ⨯₃ e₀) ⬝ᵥ effectiveField n E₀ B₀)) • E₀) :
+    P + n ⨯₃ M - (n ⬝ᵥ P) • n - (2 * indexShift c₁ c₂ n E₀ B₀ e₀) • e₀ = 0 := by
+  set f := n ⨯₃ e₀ with hf
+  have hQ1 := dot_effectiveField e₀ n E₀ B₀
+  have hQ2 := cross_dot_effectiveField (E₀ := E₀) (B₀ := B₀) hn hne
+  rw [← hf] at hQ1 hQ2
+  have hnf : n ⬝ᵥ f = 0 := dot_self_cross n e₀
+  have hff : f ⬝ᵥ f = 1 := by
+    rw [hf, cross_dot_cross, hn, he, hne, one_mul, zero_mul, sub_zero]
+  have hnnf : n ⨯₃ f = -e₀ := by
+    rw [hf, cross_cross_eq_smul_sub_smul', hne, hn, zero_smul, one_smul, zero_sub]
+  have h1 : e₀ ⬝ᵥ f = 0 := dot_cross_self n e₀
+  have h2 : f ⬝ᵥ e₀ = 0 := by rw [dotProduct_comm, h1]
+  have h3 : e₀ ⬝ᵥ n = 0 := by rw [dotProduct_comm, hne]
+  have h4 : f ⬝ᵥ n = 0 := by rw [dotProduct_comm, hnf]
+  have c1 : e₀ ⬝ᵥ (n ⨯₃ M) = -(f ⬝ᵥ M) := by rw [dot_cross_eq_neg, ← hf]
+  have c2 : f ⬝ᵥ (n ⨯₃ M) = e₀ ⬝ᵥ M := by
+    rw [dot_cross_eq_neg, hnnf, neg_dotProduct, neg_neg]
+  have c3 : n ⬝ᵥ (n ⨯₃ M) = 0 := dot_self_cross _ _
+  have eμ : indexShift c₁ c₂ n E₀ B₀ e₀ = c₁ * (e₀ ⬝ᵥ effectiveField n E₀ B₀) ^ 2
+      + c₂ * (f ⬝ᵥ effectiveField n E₀ B₀) ^ 2 := rfl
+  rw [eq_sum_dotProduct_smul_of_orthonormal _ (orthonormal_cross_frame hn he
+    ((dotProduct_comm _ _).trans hne)) (P + n ⨯₃ M - (n ⬝ᵥ P) • n
+      - (2 * indexShift c₁ c₂ n E₀ B₀ e₀) • e₀), ← hf]
+  refine Finset.sum_eq_zero fun k _ => ?_
+  refine smul_eq_zero_of_left ?_ _
+  fin_cases k <;>
+    simp only [Fin.isValue, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, cons_val_zero, cons_val_one,
+      cons_val, dotProduct_add, dotProduct_sub, dotProduct_smul, smul_eq_mul, c1, c2, c3, he, hne,
+      hn, h2, h3, h4]
+  · rw [eμ, hP, hM]
+    simp only [dotProduct_add, dotProduct_sub, dotProduct_smul, smul_eq_mul,
+      dotProduct_comm e₀ E₀, dotProduct_comm e₀ B₀, dotProduct_comm f E₀, dotProduct_comm f B₀]
+    rw [hQ1, hQ2]
+    ring
+  · rw [hP, hM]
+    simp only [dotProduct_add, dotProduct_sub, dotProduct_smul, smul_eq_mul,
+      dotProduct_comm e₀ E₀, dotProduct_comm e₀ B₀, dotProduct_comm f E₀, dotProduct_comm f B₀]
+    rw [hQ1, hQ2] at hdiag ⊢
+    linear_combination 2 * hdiag
+  · ring
+
 /-- **The index of refraction**: let for all small `τ ≠ 0` plane waves with the wave vector
 `ν(τ) n`, the frequency `1` and the electric amplitude `e(τ)` solve the linearized equations with
 the constants `τc₁`, `τc₂`, and let `ν → 1` and `e → e₀`, a unit vector across `n`. Then
@@ -85,62 +194,19 @@ theorem tendsto_index_of_isProbeSolution (hn : n ⬝ᵥ n = 1) (he : e₀ ⬝ᵥ
       ∧ (c₁ - c₂) * (e₀ ⬝ᵥ effectiveField n E₀ B₀)
         * ((n ⨯₃ e₀) ⬝ᵥ effectiveField n E₀ B₀) = 0 := by
   set Q := effectiveField n E₀ B₀ with hQ
-  -- the source term for a polarization `v` across `n`, as a function of `(ν, e)`
-  obtain ⟨G, hG⟩ : ∃ G : Space → ℝ × Space → ℝ, G = fun v p =>
-      v ⬝ᵥ ((2 * c₁ * (E₀ ⬝ᵥ p.2 - B₀ ⬝ᵥ (p.1 • (n ⨯₃ p.2)))) • E₀
-          + (2 * c₂ * (E₀ ⬝ᵥ (p.1 • (n ⨯₃ p.2)) + B₀ ⬝ᵥ p.2)) • B₀)
-        - p.1 * ((n ⨯₃ v) ⬝ᵥ ((2 * c₁ * (E₀ ⬝ᵥ p.2 - B₀ ⬝ᵥ (p.1 • (n ⨯₃ p.2)))) • B₀
-          - (2 * c₂ * (E₀ ⬝ᵥ (p.1 • (n ⨯₃ p.2)) + B₀ ⬝ᵥ p.2)) • E₀)) := ⟨_, rfl⟩
-  set F : Space → ℝ → ℝ := fun v τ => G v (ν τ, e τ) with hF
+  set F : Space → ℝ → ℝ := fun v τ => probeSource c₁ c₂ E₀ B₀ n v (ν τ, e τ) with hF
   have hid : ∀ v : Space, n ⬝ᵥ v = 0 → ∀ᶠ τ in 𝓝[≠] (0 : ℝ),
       (1 + 2 * (τ * c₁) * fieldInvariantS E₀ B₀) * (ν τ ^ 2 - 1) * (v ⬝ᵥ e τ) = τ * F v τ := by
     intro v hv
-    filter_upwards [hsol, hν.eventually_ne one_ne_zero] with τ h hν0
-    have hn0 : n ≠ 0 := fun h0 => by
-      rw [h0, zero_dotProduct] at hn
-      exact zero_ne_one hn
-    obtain ⟨-, h2, -, h4⟩ := (isProbeSolution_cosineWave_iff (smul_ne_zero hν0 hn0)).1 h
-    have hb : b τ = ν τ • (n ⨯₃ e τ) := by
-      rw [map_smul, LinearMap.smul_apply, one_smul, sub_eq_zero] at h4
-      exact h4.symm
-    have h5 := congrArg (v ⬝ᵥ ·) h2
-    simp only [map_smul, LinearMap.smul_apply, one_smul, dotProduct_add, dotProduct_smul,
-      dot_cross_eq_neg v n, dotProduct_zero, smul_eq_mul] at h5
-    have a1 : v ⬝ᵥ (n ⨯₃ e τ) = -((n ⨯₃ v) ⬝ᵥ e τ) := dot_cross_eq_neg _ _ _
-    have a2 : (n ⨯₃ v) ⬝ᵥ (n ⨯₃ e τ) = v ⬝ᵥ e τ := by
-      rw [cross_dot_cross, hn, dotProduct_comm v n, hv, one_mul, mul_zero, sub_zero]
-    simp only [hF, hG, ← hb]
-    simp only [probeDisplacement, probeMagnetizing, dotProduct_add, dotProduct_sub,
-      dotProduct_smul, smul_eq_mul] at h5 ⊢
-    have a3 : v ⬝ᵥ b τ = -(ν τ * ((n ⨯₃ v) ⬝ᵥ e τ)) := by
-      rw [hb, dotProduct_smul, a1, smul_eq_mul, mul_neg]
-    have a4 : (n ⨯₃ v) ⬝ᵥ b τ = ν τ * (v ⬝ᵥ e τ) := by
-      rw [hb, dotProduct_smul, a2, smul_eq_mul]
-    rw [a3, a4] at h5
-    linear_combination -h5
+    filter_upwards [hsol] with τ h
+    rw [transverse_component_of_isProbeSolution hn hv h, probeSource_mul]
   -- its limit
   have hFlim : ∀ v : Space, n ⬝ᵥ v = 0 → Tendsto (F v) (𝓝[≠] 0)
       (𝓝 (2 * (c₁ * (e₀ ⬝ᵥ Q) * (v ⬝ᵥ Q)
         + c₂ * ((n ⨯₃ e₀) ⬝ᵥ Q) * ((n ⨯₃ v) ⬝ᵥ Q)))) := by
     intro v hv
-    have hGc : Continuous (G v) := by
-      simp only [hG, dotProduct, Fin.sum_univ_three, cross_apply, Pi.add_apply, Pi.sub_apply,
-        Pi.smul_apply, smul_eq_mul, cons_val_zero, cons_val_one, cons_val]
-      fun_prop
-    have hval : G v (1, e₀) = 2 * (c₁ * (e₀ ⬝ᵥ Q) * (v ⬝ᵥ Q)
-        + c₂ * ((n ⨯₃ e₀) ⬝ᵥ Q) * ((n ⨯₃ v) ⬝ᵥ Q)) := by
-      have q1 := dot_effectiveField e₀ n E₀ B₀
-      have q2 := dot_effectiveField v n E₀ B₀
-      have q3 := cross_dot_effectiveField (E₀ := E₀) (B₀ := B₀) hn hne
-      have q4 := cross_dot_effectiveField (E₀ := E₀) (B₀ := B₀) hn hv
-      rw [← hQ] at q1 q2 q3 q4
-      rw [q1, q2, q3, q4]
-      simp only [hG, dotProduct_add, dotProduct_sub, dotProduct_smul, smul_eq_mul,
-        dotProduct_comm v E₀, dotProduct_comm v B₀, dotProduct_comm (n ⨯₃ v) E₀,
-        dotProduct_comm (n ⨯₃ v) B₀]
-      ring
-    rw [← hval]
-    exact (hGc.tendsto (1, e₀)).comp (hν.prodMk_nhds hlim)
+    rw [← probeSource_one hn hne hv]
+    exact ((continuous_probeSource v).tendsto (1, e₀)).comp (hν.prodMk_nhds hlim)
   have hτ : Tendsto (fun τ : ℝ => τ) (𝓝[≠] 0) (𝓝 0) := nhdsWithin_le_nhds
   have hg : Tendsto (fun τ => 1 + 2 * (τ * c₁) * fieldInvariantS E₀ B₀) (𝓝[≠] 0) (𝓝 1) := by
     have := (((hτ.mul_const c₁).const_mul 2).mul_const (fieldInvariantS E₀ B₀)).const_add 1
@@ -229,8 +295,6 @@ theorem exists_approximate_probeSolution (hn : n ⬝ᵥ n = 1) (he : e₀ ⬝ᵥ
     simp only [hedef, dotProduct_add, dotProduct_smul, hne, hn, smul_eq_mul, zero_add, mul_one]
   have hnnf : n ⨯₃ f = -e₀ := by
     rw [hf, cross_cross_eq_smul_sub_smul', hne, hn, zero_smul, one_smul, zero_sub]
-  have hnne : ∀ τ, n ⨯₃ (n ⨯₃ e τ) = (τ * lam) • n - e τ := fun τ => by
-    rw [cross_cross_eq_smul_sub_smul', hne', hn, one_smul]
   have hd : ∀ τ, probeDisplacement (τ * c₁) (τ * c₂) E₀ B₀ (e τ) (b τ)
       = g τ • e τ + θ τ • b τ + τ • P τ := fun τ => by
     simp only [probeDisplacement, hg, hθ, hP, hδS, hδP]
@@ -257,70 +321,23 @@ theorem exists_approximate_probeSolution (hn : n ⬝ᵥ n = 1) (he : e₀ ⬝ᵥ
     simp only [hbf, map_add, map_sub, map_smul, LinearMap.smul_apply, one_smul, hnnf, hcross, hY]
     simp only [hedef, ν]
     module
-  have hQ1 := dot_effectiveField e₀ n E₀ B₀
-  have hQ2 := cross_dot_effectiveField (E₀ := E₀) (B₀ := B₀) hn hne
-  rw [← hQ, ← hf] at hQ2
-  rw [← hQ, ← hf] at hQ1
   have hν0 : ν 0 = 1 := by simp [ν]
   have he0 : e 0 = e₀ := by simp [hedef]
   have hg0 : g 0 = 1 := by simp [hg]
-  have hS0 : δS 0 = e₀ ⬝ᵥ Q := by simp only [hδS, hbf, he0, hν0, one_smul, hQ1]
-  have hP0 : δP 0 = f ⬝ᵥ Q := by simp only [hδP, hbf, he0, hν0, one_smul, hQ2]
-  have hX0 : X 0 = 0 := by
-    simp only [hX, hP, hg0, hS0, hP0, dotProduct_add, dotProduct_smul, smul_eq_mul, hlam]
+  have hS0 : δS 0 = e₀ ⬝ᵥ Q := by
+    simp only [hδS, hbf, he0, hν0, one_smul, hQ, hf, dot_effectiveField]
+  have hP0 : δP 0 = f ⬝ᵥ Q := by
+    simp only [hδP, hbf, he0, hν0, one_smul, hQ, hf, cross_dot_effectiveField hn hne]
+  have hnP : n ⬝ᵥ P 0 = -lam := by
+    simp only [hP, hS0, hP0, dotProduct_add, dotProduct_smul, smul_eq_mul, hlam]
     ring
+  have hX0 : X 0 = 0 := by simp only [hX, hg0, hnP, one_mul, add_neg_cancel]
   have hY0 : Y 0 = 0 := by
-    have horth : ∀ k l : Fin 3, ![e₀, f, n] k ⬝ᵥ ![e₀, f, n] l = if k = l then 1 else 0 := by
-      have hff : f ⬝ᵥ f = 1 := by
-        rw [hf, cross_dot_cross, hn, he, hne, one_mul, zero_mul, sub_zero]
-      have h1 : e₀ ⬝ᵥ f = 0 := dot_cross_self n e₀
-      have h2 : f ⬝ᵥ e₀ = 0 := by rw [dotProduct_comm, h1]
-      have h3 : e₀ ⬝ᵥ n = 0 := by rw [dotProduct_comm, hne]
-      have h4 : f ⬝ᵥ n = 0 := by rw [dotProduct_comm, hnf]
-      intro k l
-      fin_cases k <;> fin_cases l <;> simp [he, hn, hne, hnf, hff, h1, h2, h3, h4]
-    -- a vector without components along the frame vanishes
-    have hzero : ∀ w : Space, e₀ ⬝ᵥ w = 0 → f ⬝ᵥ w = 0 → n ⬝ᵥ w = 0 → w = 0 := by
-      intro w w1 w2 w3
-      funext i
-      have h : ∀ j : Fin 3, (∑ k, ![e₀, f, n] k i * ![e₀, f, n] k j) = if i = j then 1 else 0 :=
-        fun j => sum_mul_of_orthonormal _ horth i j
-      have h0 := h 0
-      have h1 := h 1
-      have h2 := h 2
-      simp only [Fin.sum_univ_three, cons_val_zero, cons_val_one, cons_val] at h0 h1 h2
-      simp only [dotProduct, Fin.sum_univ_three] at w1 w2 w3
-      have hi : w i = (if i = 0 then 1 else 0) * w 0 + (if i = 1 then 1 else 0) * w 1
-          + (if i = 2 then 1 else 0) * w 2 := by
-        fin_cases i <;> simp
-      rw [Pi.zero_apply, hi, ← h0, ← h1, ← h2]
-      linear_combination e₀ i * w1 + f i * w2 + n i * w3
-    have c1 : e₀ ⬝ᵥ (n ⨯₃ M 0) = -(f ⬝ᵥ M 0) := by rw [dot_cross_eq_neg, ← hf]
-    have c2 : f ⬝ᵥ (n ⨯₃ M 0) = e₀ ⬝ᵥ M 0 := by
-      rw [dot_cross_eq_neg, hnnf, neg_dotProduct, neg_neg]
-    have c3 : n ⬝ᵥ (n ⨯₃ M 0) = 0 := dot_self_cross _ _
-    have hff : f ⬝ᵥ f = 1 := by
-      rw [hf, cross_dot_cross, hn, he, hne, one_mul, zero_mul, sub_zero]
-    have h1 : e₀ ⬝ᵥ f = 0 := dot_cross_self n e₀
-    have h2 : f ⬝ᵥ e₀ = 0 := by rw [dotProduct_comm, h1]
-    have h3 : e₀ ⬝ᵥ n = 0 := by rw [dotProduct_comm, hne]
-    have h4 : f ⬝ᵥ n = 0 := by rw [dotProduct_comm, hnf]
-    have eμ : μ = c₁ * (e₀ ⬝ᵥ Q) ^ 2 + c₂ * (f ⬝ᵥ Q) ^ 2 := rfl
-    refine hzero _ ?_ ?_ ?_ <;>
-      simp only [hY, hg0, hν0, one_smul, zero_mul, add_zero, dotProduct_add, dotProduct_smul,
-        smul_eq_mul, c1, c2, c3, he, hne, hn, h2, h3, h4]
-    · simp only [hP, hM, hS0, hP0, dotProduct_add, dotProduct_sub, dotProduct_smul, smul_eq_mul,
-        dotProduct_comm e₀ E₀, dotProduct_comm e₀ B₀, dotProduct_comm f E₀,
-        dotProduct_comm f B₀]
-      rw [eμ, hQ1, hQ2]
-      ring
-    · simp only [hP, hM, hS0, hP0, dotProduct_add, dotProduct_sub, dotProduct_smul, smul_eq_mul,
-        dotProduct_comm e₀ E₀, dotProduct_comm e₀ B₀, dotProduct_comm f E₀,
-        dotProduct_comm f B₀]
-      rw [hQ1, hQ2] at hdiag ⊢
-      linear_combination 2 * hdiag
-    · simp only [hP, hS0, hP0, dotProduct_add, dotProduct_smul, smul_eq_mul, hlam]
-      ring
+    have h := probe_bracket_eq hn he hne hdiag (P := P 0) (M := M 0)
+      (by simp only [hP, hS0, hP0, hQ, hf]) (by simp only [hM, hS0, hP0, hQ, hf])
+    rw [← h, ← hμ, hnP]
+    simp only [hY, hg0, hν0, one_mul, one_smul, zero_mul, add_zero]
+    module
   have hediff : Differentiable ℝ e := by
     simp only [hedef]
     fun_prop
@@ -331,20 +348,13 @@ theorem exists_approximate_probeSolution (hn : n ⬝ᵥ n = 1) (he : e₀ ⬝ᵥ
     have : b = fun τ => ν τ • f := funext hbf
     rw [this]
     exact hνdiff.smul_const f
-  have hδSd : Differentiable ℝ δS := by
-    have : Differentiable ℝ fun τ => E₀ ⬝ᵥ e τ - B₀ ⬝ᵥ b τ := by
-      simp only [dotProduct]
-      have he' := fun i => differentiable_pi.1 hediff i
-      have hb' := fun i => differentiable_pi.1 hbdiff i
-      fun_prop
-    exact this
-  have hδPd : Differentiable ℝ δP := by
-    have : Differentiable ℝ fun τ => E₀ ⬝ᵥ b τ + B₀ ⬝ᵥ e τ := by
-      simp only [dotProduct]
-      have he' := fun i => differentiable_pi.1 hediff i
-      have hb' := fun i => differentiable_pi.1 hbdiff i
-      fun_prop
-    exact this
+  have hdot : ∀ (a : Space) (u : ℝ → Space), Differentiable ℝ u →
+      Differentiable ℝ fun τ => a ⬝ᵥ u τ := fun a u hu => by
+    have hu' := fun i => differentiable_pi.1 hu i
+    simp only [dotProduct]
+    fun_prop
+  have hδSd : Differentiable ℝ δS := (hdot _ _ hediff).sub (hdot _ _ hbdiff)
+  have hδPd : Differentiable ℝ δP := (hdot _ _ hbdiff).add (hdot _ _ hediff)
   have hPd : Differentiable ℝ P := by
     simp only [hP]
     fun_prop
@@ -354,10 +364,7 @@ theorem exists_approximate_probeSolution (hn : n ⬝ᵥ n = 1) (he : e₀ ⬝ᵥ
   have hgd : Differentiable ℝ g := by
     simp only [hg]
     fun_prop
-  have hXd : Differentiable ℝ X := by
-    have hP' := fun i => differentiable_pi.1 hPd i
-    simp only [hX, dotProduct]
-    fun_prop
+  have hXd : Differentiable ℝ X := (hgd.mul_const lam).add (hdot _ _ hPd)
   have hYd : Differentiable ℝ Y := by
     have hcr : Differentiable ℝ fun τ => n ⨯₃ M τ :=
       (LinearMap.toContinuousLinearMap (crossProduct n)).differentiable.comp hMd
@@ -435,7 +442,7 @@ theorem exists_probeSolution_family {z : Space} (h : IsTransverseFrame n z) (c�
   have hcc : n ⨯₃ (n ⨯₃ z) = -z := by
     rw [cross_cross_eq_smul_sub_smul', h.orth, h.unit_dir, zero_smul, one_smul, zero_sub]
   have hν0 : ν ≠ 0 := (sqrt_pos.2 h2).ne'
-  rw [isProbeSolution_cosineWave_iff (smul_ne_zero hν0 hn0), hd, hm]
+  rw [isProbeSolution_cosineWave_iff, hd, hm]
   refine ⟨?_, ?_, ?_, ?_⟩
   · rw [smul_dotProduct, dotProduct_smul, h.orth, smul_zero, smul_zero]
   · simp only [map_smul, LinearMap.smul_apply, hcc, one_smul]

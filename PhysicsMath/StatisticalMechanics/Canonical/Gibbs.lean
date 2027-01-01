@@ -93,4 +93,23 @@ theorem IsEquilibrium.eq_canonical (h : IsEquilibrium E U p)
   exact le_antisymm (entropy_le_entropy_canonical h.isDistribution hU)
     (h.entropy_le _ (isDistribution_canonical E β) hβ)
 
+omit [Nonempty ι] in
+/-- Gibbs' inequality with positive weights whose sum is at most one. -/
+theorem entropy_le_neg_sum_mul_log_of_sum_le {p w : ι → ℝ} (hp : IsDistribution p)
+    (hw : ∀ i, 0 < w i) (hw1 : ∑ i, w i ≤ 1) : entropy p ≤ -∑ i, p i * Real.log (w i) := by
+  have : Nonempty ι := by
+    by_contra h
+    rw [not_nonempty_iff] at h
+    simpa using hp.sum_eq_one
+  set W := ∑ i, w i with hW
+  have hW0 : 0 < W := Finset.sum_pos (fun i _ => hw i) Finset.univ_nonempty
+  have hq : IsDistribution fun i => w i / W :=
+    ⟨fun i => (div_pos (hw i) hW0).le, by rw [← Finset.sum_div, ← hW, div_self hW0.ne']⟩
+  refine (entropy_le_neg_sum_mul_log hp hq fun i h => absurd h (div_pos (hw i) hW0).ne').trans ?_
+  have h : ∀ i, p i * Real.log (w i / W) = p i * Real.log (w i) - p i * Real.log W := fun i => by
+    rw [Real.log_div (hw i).ne' hW0.ne', mul_sub]
+  simp only [h, Finset.sum_sub_distrib, ← Finset.sum_mul, hp.sum_eq_one, one_mul]
+  have := Real.log_nonpos hW0.le hw1
+  linarith
+
 end PhysicsMath.StatisticalMechanics.Canonical

@@ -1,5 +1,6 @@
 module
 
+public import Mathlib.Analysis.Complex.Trigonometric
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
@@ -73,6 +74,20 @@ theorem oscillation_mul_oscillation (ω ν t : ℝ) :
   congr 1
   push_cast
   ring
+
+theorem conj_oscillation_mul_oscillation (ω t : ℝ) :
+    conj (oscillation ω t) * oscillation ω t = 1 := by
+  rw [Complex.conj_mul', norm_oscillation, Complex.ofReal_one, one_pow]
+
+/-- `|e^{ixt} - e^{iyt}| ≤ |t| |x - y|`. -/
+theorem norm_oscillation_sub_le (x y t : ℝ) :
+    ‖oscillation x t - oscillation y t‖ ≤ |t| * |x - y| := by
+  have h : oscillation x t - oscillation y t
+      = oscillation y t * (oscillation (x - y) t - 1) := by
+    rw [mul_sub, mul_one, oscillation_mul_oscillation, add_sub_cancel]
+  rw [h, norm_mul, norm_oscillation, one_mul, oscillation, mul_comm _ Complex.I]
+  refine Real.norm_exp_I_mul_ofReal_sub_one_le.trans_eq ?_
+  rw [Real.norm_eq_abs, abs_mul, mul_comm]
 
 @[fun_prop]
 theorem continuous_oscillation (ω : ℝ) : Continuous (oscillation ω) := by

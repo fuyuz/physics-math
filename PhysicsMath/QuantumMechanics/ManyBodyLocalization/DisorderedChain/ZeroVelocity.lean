@@ -192,12 +192,12 @@ private theorem comm_zString_le {B : Op (Spins N)} (hB : IsSupportedOn (sitesFro
 private theorem comm_spinLower_le {B : Op (Spins N)} (hB : IsSupportedOn (sitesFrom N y) B)
     (j : Site N) :
     comm B (heisenberg (chainHamiltonian N lam ω) t (spinLower j))
-      ≤ ‖B‖ * (8 * ∑ l ∈ sitesBefore j, reach lam ω t y l + 2 * reach lam ω t y j) := by
+      ≤ ‖B‖ * (8 * ∑ l ∈ leftSites N j.1, reach lam ω t y l + 2 * reach lam ω t y j) := by
   set τ := heisenberg (chainHamiltonian N lam ω) t with hτ
   have hs : ‖jwString j‖ ≤ 1 := by
     rw [jwString, norm_smul, norm_pow, norm_neg, norm_one, one_pow, one_mul]
     exact norm_zString_le _
-  have hstring : comm B (τ (jwString j)) ≤ 8 * ‖B‖ * ∑ l ∈ sitesBefore j, reach lam ω t y l := by
+  have hstring : comm B (τ (jwString j)) ≤ 8 * ‖B‖ * ∑ l ∈ leftSites N j.1, reach lam ω t y l := by
     rw [jwString, map_smul, comm_smul, norm_pow, norm_neg, norm_one, one_pow, one_mul]
     exact comm_zString_le lam ω t y hB _
   rw [spinLower_eq_jwString_mul, map_mul]
@@ -207,38 +207,6 @@ private theorem comm_spinLower_le {B : Op (Spins N)} (hB : IsSupportedOn (sitesF
   rw [← hτ] at h
   linarith
 
-/-- A matrix element of an operator of one site is at most its norm. -/
-private theorem norm_entry_le_norm_onSite (j : Site N) (m : Matrix (Fin 2) (Fin 2) ℂ)
-    (a b : Fin 2) : ‖m a b‖ ≤ ‖onSite (Q := Spins N) j m‖ := by
-  set M := onSite (Q := Spins N) j m with hM
-  set σ : Config (Spins N) := Function.update (fun _ => 0) j a with hσ
-  set τ : Config (Spins N) := Function.update (fun _ => 0) j b with hτ
-  have h : M σ τ = m a b := by
-    rw [hM, onSite_apply, ite_eq_left fun y hy => by
-      rw [hσ, hτ, Function.update_of_ne hy, Function.update_of_ne hy]]
-    rw [hσ, hτ, Function.update_self, Function.update_self]
-  have h1 := (toEuclideanCLM (𝕜 := ℂ) M).le_opNorm (EuclideanSpace.single τ 1)
-  rw [PiLp.norm_single, norm_one, mul_one, l2_opNorm_toEuclideanCLM] at h1
-  refine le_trans ?_ h1
-  have h2 : (toEuclideanCLM (𝕜 := ℂ) M (EuclideanSpace.single τ 1)) σ = m a b := by
-    change (M *ᵥ Pi.single τ 1) σ = _
-    rw [mulVec_single_one, col_apply, h]
-  rw [← h2]
-  exact PiLp.norm_apply_le _ _
-
-/-- An operator of the single site `j` is `onSite j m`. -/
-private theorem exists_onSite_of_isSupportedOn {j : Site N} {A : Op (Spins N)}
-    (hA : IsSupportedOn {j} A) :
-    ∃ m : Matrix (Fin 2) (Fin 2) ℂ, A = onSite (Q := Spins N) j m := by
-  obtain ⟨a, rfl⟩ := hA
-  let : Unique {y // y ∈ ({j} : Finset (Site N))} :=
-    ⟨⟨⟨j, mem_singleton_self j⟩⟩, fun y => Subtype.ext (mem_singleton.1 y.2)⟩
-  let e : Inside (Spins N) {j} ≃ Fin 2 :=
-    Equiv.piUnique fun _ : {y // y ∈ ({j} : Finset (Site N))} => Fin 2
-  refine ⟨a.submatrix e.symm e.symm, ?_⟩
-  change onSites {j} a = onSites {j} ((a.submatrix e.symm e.symm).submatrix e e)
-  rw [submatrix_submatrix, e.symm_comp_self, submatrix_id_id]
-
 /-- **The bound for one configuration of the fields**: for an operator `A` of the site `j` and `B`
 of the sites `≥ y`,
 `‖[τ_t A, B]‖ ≤ 16 ‖A‖ ‖B‖ ∑_{l ≤ j} ∑_{k ≥ y} |a_{lk}(t)|`. -/
@@ -246,11 +214,11 @@ theorem norm_commutator_chain_le {j : Site N} {A B : Op (Spins N)} (hA : IsSuppo
     (hB : IsSupportedOn (sitesFrom N y) B) :
     ‖heisenberg (chainHamiltonian N lam ω) t A * B
         - B * heisenberg (chainHamiltonian N lam ω) t A‖
-      ≤ 16 * ‖A‖ * ‖B‖ * ∑ l ∈ insert j (sitesBefore j), ∑ k ∈ sitesFrom N y,
+      ≤ 16 * ‖A‖ * ‖B‖ * ∑ l ∈ insert j (leftSites N j.1), ∑ k ∈ sitesFrom N y,
           ‖amplitude (chainHopping N) lam 1 ω t l k‖ := by
-  have hj : j ∉ sitesBefore j := fun h => (mem_filter.1 h).2.false
+  have hj : j ∉ leftSites N j.1 := fun h => (mem_filter.1 h).2.false
   change comm B (heisenberg (chainHamiltonian N lam ω) t A)
-    ≤ 16 * ‖A‖ * ‖B‖ * ∑ l ∈ insert j (sitesBefore j), reach lam ω t y l
+    ≤ 16 * ‖A‖ * ‖B‖ * ∑ l ∈ insert j (leftSites N j.1), reach lam ω t y l
   set τ := heisenberg (chainHamiltonian N lam ω) t with hτ
   obtain ⟨m, rfl⟩ := exists_onSite_of_isSupportedOn hA
   have hm : onSite (Q := Spins N) j m
@@ -274,12 +242,12 @@ theorem norm_commutator_chain_le {j : Site N} {A B : Op (Spins N)} (hA : IsSuppo
   have hZ := comm_sigmaZ_le lam ω t y hB j
   have hL := comm_spinLower_le lam ω t y hB j
   have hR : comm B (τ (star (spinLower j)))
-      ≤ ‖B‖ * (8 * ∑ l ∈ sitesBefore j, reach lam ω t y l + 2 * reach lam ω t y j) := by
+      ≤ ‖B‖ * (8 * ∑ l ∈ leftSites N j.1, reach lam ω t y l + 2 * reach lam ω t y j) := by
     rw [map_star, comm_star]
     refine (comm_spinLower_le lam ω t y hB.star j).trans_eq ?_
     rw [norm_star]
   rw [← hτ] at hZ hL
-  have hS : 0 ≤ ∑ l ∈ sitesBefore j, reach lam ω t y l :=
+  have hS : 0 ≤ ∑ l ∈ leftSites N j.1, reach lam ω t y l :=
     sum_nonneg fun _ _ => reach_nonneg _ _ _ _ _
   have hj0 := reach_nonneg lam ω t y j
   rw [sum_insert hj]
@@ -323,7 +291,7 @@ theorem lintegral_iSup_commutator_le (hlam : 0 < lam) (hs : 0 < s) (hs1 : s < 1)
   have hq0 : 0 ≤ q := div_nonneg (mul_nonneg zero_le_two (momentConstant_pos P hs1).le)
     (Real.rpow_nonneg hlam.le _)
   have hK0 : 0 ≤ K := zero_le_one.trans (one_le_localizationConstant P _ hlam le_rfl hB₀)
-  set T := insert j (sitesBefore j) with hT
+  set T := insert j (leftSites N j.1) with hT
   have hTle : ∀ l ∈ T, l.1 ≤ j.1 := fun l hl => by
     rcases mem_insert.1 hl with rfl | h
     · exact le_rfl

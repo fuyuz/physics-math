@@ -70,6 +70,70 @@ theorem tendsto_pow_of_forall_eigenvalue_norm_lt_one (M : Matrix n n ℂ)
 
 end Powers
 
+/-- **The Cayley transform** maps the left half plane into the unit disc: if all eigenvalues of `A`
+have negative real part and `(1 - A) N = 1 + A`, all eigenvalues of `N` have modulus less than
+one. -/
+private theorem norm_eigenvalue_cayley_lt_one {Ac N : Matrix n n ℂ}
+    (hA : ∀ (μ : ℂ) (v : n → ℂ), v ≠ 0 → Ac *ᵥ v = μ • v → μ.re < 0)
+    (h1 : (1 - Ac) * N = 1 + Ac) (ν : ℂ) (w : n → ℂ) (hw : w ≠ 0) (he : N *ᵥ w = ν • w) :
+    ‖ν‖ < 1 := by
+  have h2 := congrArg (fun X => X *ᵥ w) h1
+  simp only [← mulVec_mulVec, he, mulVec_smul, Matrix.sub_mulVec, Matrix.add_mulVec,
+    Matrix.one_mulVec] at h2
+  have h3 : (1 + ν) • (Ac *ᵥ w) = (ν - 1) • w := by
+    have : ν • w - ν • (Ac *ᵥ w) = w + Ac *ᵥ w := by rw [← smul_sub]; exact h2
+    linear_combination (norm := module) -this
+  have hν : 1 + ν ≠ 0 := by
+    intro h0
+    have hν' : ν = -1 := by linear_combination h0
+    rw [h0, zero_smul, hν'] at h3
+    exact hw ((smul_eq_zero.1 h3.symm).resolve_left (by norm_num))
+  have h4 : Ac *ᵥ w = ((ν - 1) / (1 + ν)) • w := by
+    rw [div_eq_inv_mul, mul_smul, ← h3, inv_smul_smul₀ hν]
+  have h5 := hA _ w hw h4
+  rw [Complex.div_re, ← add_div] at h5
+  have h6 : 0 < Complex.normSq (1 + ν) := Complex.normSq_pos.2 hν
+  rw [div_lt_iff₀ h6, zero_mul] at h5
+  simp only [Complex.sub_re, Complex.sub_im, Complex.add_re, Complex.add_im, Complex.one_re,
+    Complex.one_im] at h5
+  have h7 : ‖ν‖ ^ 2 < 1 := by
+    rw [← Complex.normSq_eq_norm_sq, Complex.normSq_apply]
+    nlinarith
+  exact (sq_lt_one_iff₀ (norm_nonneg ν)).1 h7
+
+/-- **Stein's matrix equation**: a symmetric solution of `C = M C Mᵀ + D` with `D ≥ 0` is positive
+semidefinite if the powers of `Mᵀ` tend to zero. -/
+private theorem posSemidef_of_stein {M C D : Matrix n n ℝ}
+    (hM : Tendsto (fun k => Mᵀ ^ k) atTop (𝓝 0))
+    (hC : C.IsSymm) (hD : D.PosSemidef) (hstep : C = M * C * Mᵀ + D) : C.PosSemidef := by
+  have hiter : ∀ (k : ℕ) (x : n → ℝ),
+      ((Mᵀ ^ k) *ᵥ x) ⬝ᵥ (C *ᵥ ((Mᵀ ^ k) *ᵥ x)) ≤ x ⬝ᵥ (C *ᵥ x) := by
+    have hone : ∀ y : n → ℝ, (Mᵀ *ᵥ y) ⬝ᵥ (C *ᵥ (Mᵀ *ᵥ y)) ≤ y ⬝ᵥ (C *ᵥ y) := by
+      intro y
+      have h1 : y ⬝ᵥ (C *ᵥ y) = (Mᵀ *ᵥ y) ⬝ᵥ (C *ᵥ (Mᵀ *ᵥ y)) + y ⬝ᵥ (D *ᵥ y) := by
+        conv_lhs => rw [hstep]
+        rw [add_mulVec, dotProduct_add, ← mulVec_mulVec, ← mulVec_mulVec,
+          dotProduct_mulVec y M, ← mulVec_transpose]
+      have h2 := hD.dotProduct_mulVec_nonneg y
+      rw [star_trivial] at h2
+      linarith
+    intro k x
+    induction k with
+    | zero => simp
+    | succ k ih =>
+      rw [pow_succ', ← mulVec_mulVec]
+      exact (hone _).trans ih
+  refine PosSemidef.of_dotProduct_mulVec_nonneg ?_ fun x => ?_
+  · rw [IsHermitian, conjTranspose_eq_transpose_of_trivial]
+    exact hC
+  rw [star_trivial]
+  have hlim : Tendsto (fun k => ((Mᵀ ^ k) *ᵥ x) ⬝ᵥ (C *ᵥ ((Mᵀ ^ k) *ᵥ x))) atTop (𝓝 0) := by
+    have hcont : Continuous fun X : Matrix n n ℝ => (X *ᵥ x) ⬝ᵥ (C *ᵥ (X *ᵥ x)) := by
+      fun_prop
+    have := (hcont.tendsto 0).comp hM
+    simpa only [Function.comp_def, Matrix.zero_mulVec, zero_dotProduct] using this
+  exact le_of_tendsto' hlim fun k => hiter k x
+
 /-- **Lyapunov's matrix equation**: if every eigenvalue of `Aᵀ` has negative real part, a symmetric
 solution of `A C + C Aᵀ + D = 0` with `D ≥ 0` is positive semidefinite. -/
 theorem posSemidef_of_lyapunov {A C D : Matrix n n ℝ}
@@ -104,58 +168,17 @@ theorem posSemidef_of_lyapunov {A C D : Matrix n n ℝ}
       _ = M * C * Mᵀ + D' := by
         rw [key, hM, hD', transpose_mul, Matrix.mul_add, Matrix.add_mul]
         simp only [Matrix.mul_assoc]
-  have hiter : ∀ (k : ℕ) (x : n → ℝ),
-      ((Mᵀ ^ k) *ᵥ x) ⬝ᵥ (C *ᵥ ((Mᵀ ^ k) *ᵥ x)) ≤ x ⬝ᵥ (C *ᵥ x) := by
-    have hone : ∀ y : n → ℝ, (Mᵀ *ᵥ y) ⬝ᵥ (C *ᵥ (Mᵀ *ᵥ y)) ≤ y ⬝ᵥ (C *ᵥ y) := by
-      intro y
-      have h1 : y ⬝ᵥ (C *ᵥ y) = (Mᵀ *ᵥ y) ⬝ᵥ (C *ᵥ (Mᵀ *ᵥ y)) + y ⬝ᵥ (D' *ᵥ y) := by
-        conv_lhs => rw [hstep]
-        rw [add_mulVec, dotProduct_add, ← mulVec_mulVec, ← mulVec_mulVec,
-          dotProduct_mulVec y M, ← mulVec_transpose]
-      have h2 := hD'psd.dotProduct_mulVec_nonneg y
-      rw [star_trivial] at h2
-      linarith
-    intro k x
-    induction k with
-    | zero => simp
-    | succ k ih =>
-      rw [pow_succ', ← mulVec_mulVec]
-      exact (hone _).trans ih
   have hMc : Tendsto (fun k => (Mᵀ.map Complex.ofRealHom) ^ k) atTop (𝓝 0) := by
-    refine tendsto_pow_of_forall_eigenvalue_norm_lt_one _ fun ν w hw he => ?_
-    set Ac := Aᵀ.map Complex.ofRealHom with hAc
-    have h1 : (1 - Ac) * Mᵀ.map Complex.ofRealHom = 1 + Ac := by
-      have hr : (1 - Aᵀ) * Mᵀ = 1 + Aᵀ := by
-        have hcomm : (1 + A) * (1 - A) = (1 - A) * (1 + A) := by noncomm_ring
-        have : M * (1 - A) = 1 + A := by
-          rw [hM, Matrix.mul_assoc, hcomm, ← Matrix.mul_assoc, hP1, Matrix.one_mul]
-        have := congrArg transpose this
-        rwa [transpose_mul, transpose_sub, transpose_add, transpose_one] at this
-      have := congrArg Complex.ofRealHom.mapMatrix hr
-      simpa only [map_mul, map_sub, map_add, map_one, RingHom.mapMatrix_apply] using this
-    have h2 := congrArg (fun X => X *ᵥ w) h1
-    simp only [← mulVec_mulVec, he, mulVec_smul, Matrix.sub_mulVec, Matrix.add_mulVec,
-      Matrix.one_mulVec] at h2
-    have h3 : (1 + ν) • (Ac *ᵥ w) = (ν - 1) • w := by
-      have : ν • w - ν • (Ac *ᵥ w) = w + Ac *ᵥ w := by rw [← smul_sub]; exact h2
-      linear_combination (norm := module) -this
-    have hν : 1 + ν ≠ 0 := by
-      intro h0
-      have hν' : ν = -1 := by linear_combination h0
-      rw [h0, zero_smul, hν'] at h3
-      exact hw ((smul_eq_zero.1 h3.symm).resolve_left (by norm_num))
-    have h4 : Ac *ᵥ w = ((ν - 1) / (1 + ν)) • w := by
-      rw [div_eq_inv_mul, mul_smul, ← h3, inv_smul_smul₀ hν]
-    have h5 := hA _ w hw h4
-    rw [Complex.div_re, ← add_div] at h5
-    have h6 : 0 < Complex.normSq (1 + ν) := Complex.normSq_pos.2 hν
-    rw [div_lt_iff₀ h6, zero_mul] at h5
-    simp only [Complex.sub_re, Complex.sub_im, Complex.add_re, Complex.add_im, Complex.one_re,
-      Complex.one_im] at h5
-    have h7 : ‖ν‖ ^ 2 < 1 := by
-      rw [← Complex.normSq_eq_norm_sq, Complex.normSq_apply]
-      nlinarith
-    exact (sq_lt_one_iff₀ (norm_nonneg ν)).1 h7
+    refine tendsto_pow_of_forall_eigenvalue_norm_lt_one _
+      (norm_eigenvalue_cayley_lt_one hA ?_)
+    have hr : (1 - Aᵀ) * Mᵀ = 1 + Aᵀ := by
+      have hcomm : (1 + A) * (1 - A) = (1 - A) * (1 + A) := by noncomm_ring
+      have : M * (1 - A) = 1 + A := by
+        rw [hM, Matrix.mul_assoc, hcomm, ← Matrix.mul_assoc, hP1, Matrix.one_mul]
+      have := congrArg transpose this
+      rwa [transpose_mul, transpose_sub, transpose_add, transpose_one] at this
+    have := congrArg Complex.ofRealHom.mapMatrix hr
+    simpa only [map_mul, map_sub, map_add, map_one, RingHom.mapMatrix_apply] using this
   have hMr : Tendsto (fun k => Mᵀ ^ k) atTop (𝓝 0) := by
     have hcont : Continuous fun X : Matrix n n ℂ => X.map Complex.re :=
       continuous_id.matrix_map Complex.continuous_re
@@ -166,16 +189,7 @@ theorem posSemidef_of_lyapunov {A C D : Matrix n n ℝ}
       Matrix.map_map]
     ext i j
     simp
-  refine PosSemidef.of_dotProduct_mulVec_nonneg ?_ fun x => ?_
-  · rw [IsHermitian, conjTranspose_eq_transpose_of_trivial]
-    exact hC
-  rw [star_trivial]
-  have hlim : Tendsto (fun k => ((Mᵀ ^ k) *ᵥ x) ⬝ᵥ (C *ᵥ ((Mᵀ ^ k) *ᵥ x))) atTop (𝓝 0) := by
-    have hcont : Continuous fun X : Matrix n n ℝ => (X *ᵥ x) ⬝ᵥ (C *ᵥ (X *ᵥ x)) := by
-      fun_prop
-    have := (hcont.tendsto 0).comp hMr
-    simpa only [Function.comp_def, Matrix.zero_mulVec, zero_dotProduct] using this
-  exact le_of_tendsto' hlim fun k => hiter k x
+  exact posSemidef_of_stein hMr hC hD'psd hstep
 
 omit [DecidableEq n] in
 /-- If `C ≥ 0` solves `A C + C Aᵀ + D = 0` with `D ≥ 0` and `C v = 0`, then `D v = 0` and

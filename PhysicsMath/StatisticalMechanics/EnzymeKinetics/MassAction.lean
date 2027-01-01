@@ -1,7 +1,7 @@
 module
 
 public import PhysicsMath.Mathematics.LinearDifferentialInequality
-public import PhysicsMath.StatisticalMechanics.EnzymeKinetics.ConservedExistence
+public import PhysicsMath.StatisticalMechanics.SelfOrganization.ReactionNetworks.ConservedExistence
 public import PhysicsMath.StatisticalMechanics.EnzymeKinetics.MichaelisMenten
 public import PhysicsMath.StatisticalMechanics.SelfOrganization.ReactionNetworks.Kinetics
 

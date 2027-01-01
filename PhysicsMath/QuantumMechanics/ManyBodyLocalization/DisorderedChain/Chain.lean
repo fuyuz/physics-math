@@ -120,16 +120,13 @@ theorem star_spinLower (i : Site N) : star (spinLower i) = sigmaPlus i := by
   ext a b
   fin_cases a <;> fin_cases b <;> simp
 
-/-- The sites before `j`. -/
-def sitesBefore (j : Site N) : Finset (Site N) := univ.filter fun l => l.1 < j.1
-
 /-- The **string** of Jordan and Wigner, `∏_{l < j} (-σᶻ_l) = ∏_{l < j} (1 - 2 n_l)`. -/
 noncomputable def jwString (j : Site N) : Op (Spins N) :=
-  (-1 : ℂ) ^ (sitesBefore j).card • zString (sitesBefore j)
+  (-1 : ℂ) ^ (leftSites N j.1).card • zString (leftSites N j.1)
 
 theorem jwString_eq_diagonal (j : Site N) :
     jwString j = diagonal fun σ : Config (Spins N) =>
-      ((∏ l ∈ sitesBefore j, -spinSign (σ l) : ℝ) : ℂ) := by
+      ((∏ l ∈ leftSites N j.1, -spinSign (σ l) : ℝ) : ℂ) := by
   rw [jwString, zString, ← diagonal_smul]
   refine congrArg diagonal (funext fun σ => ?_)
   rw [prod_neg, Pi.smul_apply, smul_eq_mul, zValue]
@@ -146,17 +143,17 @@ theorem star_jwString (j : Site N) : star (jwString j) = jwString j := by
 /-- The sign of Jordan and Wigner is the value of the string. -/
 private theorem jwSign_occupation (j : Site N) (σ : Config (Spins N)) :
     jwSign (siteEquiv N j) (occupation N σ)
-      = ((∏ l ∈ sitesBefore j, -spinSign (σ l) : ℝ) : ℂ) := by
+      = ((∏ l ∈ leftSites N j.1, -spinSign (σ l) : ℝ) : ℂ) := by
   have h : ∀ l, -spinSign (σ l) = if σ l = 0 then -1 else 1 := fun l => by
     unfold spinSign
     split_ifs <;> norm_num
   have hc : ((occupation N σ).filter (· < siteEquiv N j)).card
-      = ((sitesBefore j).filter fun l => σ l = 0).card := by
+      = ((leftSites N j.1).filter fun l => σ l = 0).card := by
     refine card_equiv (siteEquiv N).symm fun k => ?_
     have h1 : k ∈ occupation N σ ↔ σ ((siteEquiv N).symm k) = 0 := by
       rw [← mem_occupation, Equiv.apply_symm_apply]
-    have h2 : (siteEquiv N).symm k ∈ sitesBefore j ↔ k < siteEquiv N j := by
-      rw [sitesBefore, mem_filter]
+    have h2 : (siteEquiv N).symm k ∈ leftSites N j.1 ↔ k < siteEquiv N j := by
+      rw [leftSites, mem_filter]
       exact and_iff_right (mem_univ _)
     rw [mem_filter, mem_filter, h1, h2, and_comm]
   simp only [h, prod_ite, prod_const, one_pow, mul_one, jwSign, hc]
@@ -258,10 +255,10 @@ noncomputable def chainHamiltonian (N : ℕ) (lam : ℝ) (ω : Site N → ℝ) :
 /-- A hopping term of neighbours in the form of the spins: `c†_j c_{j+1} = σ⁺_j σ⁻_{j+1}`. -/
 private theorem conjTranspose_fermion_mul_next {j k : Site N} (h : k.1 = j.1 + 1) :
     (fermion j)ᴴ * fermion k = sigmaPlus j * spinLower k := by
-  have hj : j ∉ sitesBefore j := fun h => (mem_filter.1 h).2.false
-  have hk : sitesBefore k = insert j (sitesBefore j) := by
+  have hj : j ∉ leftSites N j.1 := fun h => (mem_filter.1 h).2.false
+  have hk : leftSites N k.1 = insert j (leftSites N j.1) := by
     ext l
-    simp only [sitesBefore, mem_insert, mem_filter, mem_univ, true_and, Subtype.ext_iff]
+    simp only [leftSites, mem_insert, mem_filter, mem_univ, true_and, Subtype.ext_iff]
     omega
   have hS : jwString k = jwString j * -sigmaZ j := by
     rw [jwString_eq_diagonal, jwString_eq_diagonal, sigmaZ_eq_diagonal_spinSign, diagonal_neg,
@@ -364,37 +361,6 @@ theorem coe_chainHamiltonian_eq_spins (lam : ℝ) (ω : Site N → ℝ) :
     conjTranspose_fermion_mul_fermion]
   rw [smul_smul, neg_mul, inv_mul_cancel₀ (two_ne_zero' ℂ), neg_one_smul]
   abel
-
-/-- An operator that lowers the energy by `E` oscillates with the frequency `E`. -/
-theorem heisenberg_of_commutator_eq_smul (H : selfAdjoint (Op (Spins N))) (d : Op (Spins N))
-    (E : ℝ) (h : (H : Op (Spins N)) * d - d * H = (-E : ℂ) • d) (t : ℝ) :
-    heisenberg H t d = oscillation E (-t) • d := by
-  have hsc : SemiconjBy d ((t : ℂ) • (I • (H : Op (Spins N))) + (-(I * E * t)) • 1)
-      ((t : ℂ) • (I • (H : Op (Spins N)))) := by
-    have h' : (H : Op (Spins N)) * d = d * H - (E : ℂ) • d := by
-      rw [sub_eq_iff_eq_add.1 h, neg_smul, neg_add_eq_sub]
-    change d * _ = _ * d
-    simp only [mul_add, mul_smul_comm, smul_mul_assoc, mul_one, h', smul_sub, smul_smul]
-    rw [sub_eq_add_neg, ← neg_smul]
-    congr 2
-    ring
-  let : NormedAlgebra ℚ (Op (Spins N)) := .restrictScalars ℚ ℂ (Op (Spins N))
-  have hexp := hsc.exp_right
-  have hc : Commute ((t : ℂ) • (I • (H : Op (Spins N)))) ((-(I * E * t)) • 1) :=
-    (Commute.one_right _).smul_right _
-  have h1 : NormedSpace.exp ((-(I * E * t)) • (1 : Op (Spins N)))
-      = oscillation E (-t) • 1 := by
-    rw [← Algebra.algebraMap_eq_smul_one, ← NormedSpace.algebraMap_exp_comm,
-      Algebra.algebraMap_eq_smul_one, ← Complex.exp_eq_exp_ℂ, oscillation]
-    congr 2
-    push_cast
-    ring
-  have hU : (propagator H t : Op (Spins N))
-      = NormedSpace.exp ((t : ℂ) • (I • (H : Op (Spins N)))) := by
-    rw [coe_propagator, Complex.coe_smul]
-  rw [Matrix.exp_add_of_commute _ _ hc, h1, ← hU, mul_smul_comm, mul_one] at hexp
-  rw [heisenberg_apply, ← hexp.eq, mul_smul_comm, smul_mul_assoc, mul_assoc,
-    Unitary.mul_star_self_of_mem (propagator H t).2, mul_one]
 
 /-- The fermion operator of an eigenvector `u` of the one-particle Hamiltonian oscillates with its
 energy. -/

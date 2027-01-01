@@ -38,6 +38,7 @@ phase or two dimensions.
 ## Main definitions
 - `zString Z`: the product `σᶻ_Z`
 - `sigmaPlus i`: `σ⁺` of the site `i`
+- `leftSites N L`: the sites `i < L`
 - `localSpins J`: the interaction with the terms `J_Z σᶻ_Z`; `energy J σ`: the energy of a
   configuration
 
@@ -113,6 +114,9 @@ theorem zValue_congr {Z : Finset (Site N)} {σ τ : Config (Spins N)} (h : ∀ i
     zValue Z σ = zValue Z τ :=
   prod_congr rfl fun i hi => by rw [h i hi]
 
+/-- The sites `i < L`, left of a cut. -/
+def leftSites (N L : ℕ) : Finset (Site N) := univ.filter fun i => i.1 < L
+
 /-- The operator `σᶻ_Z = ∏_{i ∈ Z} σᶻ_i`. -/
 noncomputable def zString (Z : Finset (Site N)) : Op (Spins N) :=
   diagonal fun σ => (zValue Z σ : ℂ)
@@ -187,6 +191,14 @@ noncomputable def localSpins (J : Finset (Site N) → ℝ) : Interaction (Spins 
 
 /-- The energy `E(σ) = ∑_Z J_Z σ_Z` of the configuration `σ`. -/
 def energy (J : Finset (Site N) → ℝ) (σ : Config (Spins N)) : ℝ := ∑ Z, J Z * zValue Z σ
+
+/-- The energy depends only on the values on the sets that have a coupling. -/
+theorem energy_congr {J : Finset (Site N) → ℝ} {σ τ : Config (Spins N)}
+    (h : ∀ Z, J Z ≠ 0 → ∀ i ∈ Z, σ i = τ i) : energy J σ = energy J τ := by
+  refine sum_congr rfl fun Z _ => ?_
+  by_cases hZ : J Z = 0
+  · rw [hZ, zero_mul, zero_mul]
+  · rw [zValue_congr (h Z hZ)]
 
 /-- The Hamiltonian is diagonal in the basis of configurations. -/
 theorem coe_hamiltonian_localSpins (J : Finset (Site N) → ℝ) :
