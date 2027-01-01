@@ -39,6 +39,7 @@ quantum statistics.
 
 ## Main results
 - `IsWeakScattering.amplitude_eq`: `A = S Ā*`
+- `IsWeakScattering.sum_norm_sq_amplitude_eq`: equal total rates
 - `sum_norm_sq_eq_of_relation`, `sum_norm_sq_eq_of_closed`, `norm_eq_of_elastic`,
   `sub_eq_neg_sub_of_two`
 - `exists_strong_phase`: Watson's theorem for one channel
@@ -213,6 +214,11 @@ theorem sub_eq_neg_sub_of_two {S : Matrix (Fin 2) (Fin 2) ℂ} {A Abar : Fin 2 �
   have h' := sum_norm_sq_eq_of_relation hS h
   rw [Fin.sum_univ_two, Fin.sum_univ_two] at h'
   linarith
+
+/-- **`M` and `M̄` have the same total rate** into final states. -/
+theorem IsWeakScattering.sum_norm_sq_amplitude_eq (h : IsWeakScattering c S 𝒮 V) :
+    ∑ f, ‖decayAmplitudeOf V f‖ ^ 2 = ∑ f, ‖conjDecayAmplitudeOf c V f‖ ^ 2 :=
+  sum_norm_sq_eq_of_relation h.unitary_strong h.amplitude_eq
 
 omit [DecidableEq F] in
 /-- **Watson's theorem for one channel**: if the channel `f` scatters only elastically, with the

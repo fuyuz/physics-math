@@ -25,8 +25,10 @@ was `M` or `M̄`, the asymmetry is the same function of `t₁ - t₂`. For `C = 
 integration over both times: the order of the decays has to be measured.
 
 ## Physical assumptions
-The equation of motion `iħ ψ' = (M - iΓ/2) ψ` with CPT symmetry (`NeutralMesons/Mixing.lean`), and
-inputs that describe the decay: the amplitude for the decay into `f` from the state `ψ` is
+The equation of motion `iħ ψ' = (M - iΓ/2) ψ` with CPT symmetry (`NeutralMesons/Mixing.lean`). The
+idealization `|q/p| = 1` with equal widths (which together mean `Γ₀₁ = 0`) is a hypothesis of the
+theorems, approximately true for the `B⁰` mesons. Inputs that describe the decay: the amplitude
+for the decay into `f` from the state `ψ` is
 `A ψ₀ + Ā ψ₁`, and the rate is its squared modulus. For a pair, each meson evolves on its own.
 
 ## Main definitions
@@ -228,7 +230,7 @@ theorem norm_sq_decayAmplitudeFrom_mesonEvolution (hM : M.IsHermitian)
   have hη0 : η ≠ 0 := norm_ne_zero_iff.1 (hη ▸ one_ne_zero)
   set u := exp (-(I * effectiveMatrix M Γ 0 0 * t / ħ)) with hu
   set θ := r.re * t / ħ with hθ
-  have hl : l = η * (Abar / A) := rfl
+  have hl : l = η * (Abar / A) := by simp only [l, hηdef]
   have hΔ : Δm * t / ħ = -(2 * θ) := by
     simp only [Δm, restEnergy, add_re, sub_re, hθ]
     ring
@@ -364,7 +366,7 @@ private theorem norm_sq_pairAmplitude (hM : M.IsHermitian)
   set u₂ := exp (-(I * effectiveMatrix M Γ 0 0 * t₂ / ħ)) with hu₂
   set θ₁ := r.re * t₁ / ħ with hθ₁
   set θ₂ := r.re * t₂ / ħ with hθ₂
-  have hl : l = η * (Abar / A) := rfl
+  have hl : l = η * (Abar / A) := by simp only [l, hηdef]
   have hΔ : Δm * (t₁ - t₂) / ħ = -(2 * (θ₁ - θ₂)) := by
     simp only [Δm, restEnergy, add_re, sub_re, hθ₁, hθ₂]
     ring

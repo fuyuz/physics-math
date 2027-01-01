@@ -157,7 +157,8 @@ theorem psiKsRatio_eq (η : ℝ) (hc : triangleSide V 1 0 2 ≠ 0) (ht : triangl
       rw [← exp_add]
       push_cast
       ring_nf
-    rw [eq_div_iff hz0, show ckmBeta V = arg z from rfl, hc', e]
+    have hβ : ckmBeta V = arg z := by simp only [ckmBeta, hz]
+    rw [eq_div_iff hz0, hβ, hc', e]
     conv_lhs => arg 2; rw [← hp]
     ring
   rw [key, psiKsRatio, hz]
