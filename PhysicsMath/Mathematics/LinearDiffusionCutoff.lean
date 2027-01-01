@@ -1,6 +1,7 @@
 module
 
 public import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
+public import Mathlib.Analysis.Calculus.ContDiff.Bounds
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 
 /-!
@@ -36,6 +37,185 @@ noncomputable def linearDiffusionGenerator (A : E →L[ℝ] E) (v : ι → E) (d
 
 variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
 
+omit [MeasurableSpace E] [BorelSpace E] in
+/-- **Smooth cut-offs**: functions with compact support that are `1` on a ball of radius `r ≥ 1`
+and whose `k`-th derivatives decay like `(1 + |x|)^{-k}`, with a constant independent of `r`. -/
+private theorem exists_cutoff : ∃ C : ℝ, 0 ≤ C ∧ ∀ r : ℝ, 1 ≤ r → ∃ χ : E → ℝ,
+    ContDiff ℝ 2 χ ∧ HasCompactSupport χ ∧ (∀ x, ‖x‖ ≤ r → χ x = 1) ∧ (∀ x, |χ x| ≤ 1)
+      ∧ (∀ x, (1 + ‖x‖) * ‖fderiv ℝ χ x‖ ≤ C)
+      ∧ ∀ x, (1 + ‖x‖) ^ 2 * ‖fderiv ℝ (fderiv ℝ χ) x‖ ≤ C := by
+  let χ : ContDiffBump (0 : E) := ⟨1, 2, one_pos, one_lt_two⟩
+  have hχ : ContDiff ℝ 2 χ := χ.contDiff
+  have hχ' : ContDiff ℝ 1 (fderiv ℝ χ) := hχ.fderiv_right le_rfl
+  obtain ⟨M1, hM1⟩ := (hχ'.continuous).bounded_above_of_compact_support
+    (χ.hasCompactSupport.fderiv ℝ)
+  obtain ⟨M2, hM2⟩ := (hχ'.continuous_fderiv one_ne_zero).bounded_above_of_compact_support
+    ((χ.hasCompactSupport.fderiv ℝ).fderiv ℝ)
+  have hM10 : 0 ≤ M1 := (norm_nonneg _).trans (hM1 0)
+  have hM20 : 0 ≤ M2 := (norm_nonneg _).trans (hM2 0)
+  refine ⟨3 * M1 + 9 * M2, by positivity, fun r hr => ?_⟩
+  have hr0 : 0 < r := one_pos.trans_le hr
+  have hri : ‖r⁻¹‖ = r⁻¹ := Real.norm_of_nonneg (inv_nonneg.2 hr0.le)
+  have hD1 : fderiv ℝ (fun x => χ (r⁻¹ • x)) = fun x => r⁻¹ • fderiv ℝ χ (r⁻¹ • x) :=
+    funext fun x => fderiv_comp_smul _
+  have hD2 : ∀ x, fderiv ℝ (fderiv ℝ fun x => χ (r⁻¹ • x)) x
+      = r⁻¹ • r⁻¹ • fderiv ℝ (fderiv ℝ χ) (r⁻¹ • x) := fun x => by
+    have hd : Differentiable ℝ fun x : E => fderiv ℝ χ (r⁻¹ • x) :=
+      (hχ'.differentiable one_ne_zero).comp (differentiable_id.const_smul r⁻¹)
+    rw [hD1, fderiv_fun_const_smul (hd x), fderiv_comp_smul]
+  -- outside the ball of radius `2r` the derivatives vanish
+  have hout : ∀ x : E, ¬‖x‖ ≤ 2 * r → r⁻¹ • x ∉ tsupport χ := fun x hx hm => by
+    rw [χ.tsupport_eq, mem_closedBall_zero_iff, norm_smul, hri, inv_mul_le_iff₀ hr0,
+      mul_comm] at hm
+    exact hx hm
+  refine ⟨fun x => χ (r⁻¹ • x), hχ.comp (contDiff_const_smul _),
+    χ.hasCompactSupport.comp_smul (inv_ne_zero hr0.ne'), fun x hx => ?_, fun x => ?_,
+    fun x => ?_, fun x => ?_⟩
+  · refine χ.one_of_mem_closedBall (mem_closedBall_zero_iff.2 ?_)
+    rw [norm_smul, hri]
+    exact (inv_mul_le_iff₀ hr0).2 (hx.trans_eq (mul_one _).symm)
+  · exact (abs_of_nonneg χ.nonneg).trans_le χ.le_one
+  · simp only [hD1]
+    by_cases hx : ‖x‖ ≤ 2 * r
+    · rw [norm_smul, hri]
+      refine (mul_le_mul (show 1 + ‖x‖ ≤ 3 * r by linarith)
+        (mul_le_mul_of_nonneg_left (hM1 _) (inv_nonneg.2 hr0.le)) (by positivity)
+        (by positivity)).trans ?_
+      rw [mul_assoc, mul_inv_cancel_left₀ hr0.ne']
+      linarith
+    · rw [fderiv_of_notMem_tsupport ℝ (hout x hx), smul_zero, norm_zero, mul_zero]
+      positivity
+  · rw [hD2]
+    by_cases hx : ‖x‖ ≤ 2 * r
+    · have hsm : ∀ T : E →L[ℝ] E →L[ℝ] ℝ, ‖r⁻¹ • T‖ ≤ r⁻¹ * ‖T‖ := fun T =>
+        (ContinuousLinearMap.opNorm_smul_le _ _).trans_eq (by rw [hri])
+      have hT : ‖r⁻¹ • r⁻¹ • fderiv ℝ (fderiv ℝ χ) (r⁻¹ • x)‖ ≤ r⁻¹ * (r⁻¹ * M2) :=
+        (hsm _).trans (mul_le_mul_of_nonneg_left ((hsm _).trans
+          (mul_le_mul_of_nonneg_left (hM2 _) (inv_nonneg.2 hr0.le))) (inv_nonneg.2 hr0.le))
+      refine (mul_le_mul (pow_le_pow_left₀ (by positivity) (show 1 + ‖x‖ ≤ 3 * r by linarith) 2)
+        hT (ContinuousLinearMap.opNorm_nonneg _) (by positivity)).trans ?_
+      have e : (3 * r) ^ 2 * (r⁻¹ * (r⁻¹ * M2)) = 9 * M2 := by
+        field_simp
+        ring
+      rw [e]
+      linarith
+    · rw [fderiv_of_notMem_tsupport ℝ fun hm => hout x hx (tsupport_fderiv_subset ℝ hm),
+        smul_zero, smul_zero, ContinuousLinearMap.opNorm_zero, mul_zero]
+      positivity
+
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- The functions `|f| ≤ c (1 + |x|²)`, `|Df| ≤ c (1 + |x|)`, `|D²f| ≤ c` stay of this kind under
+the multiplication by a cut-off. -/
+private theorem quadratic_growth_mul_cutoff {f χ : E → ℝ} (hf : ContDiff ℝ 2 f)
+    (hχ : ContDiff ℝ 2 χ) {c C : ℝ} (hC : 0 ≤ C) (h0 : ∀ x, |f x| ≤ c * (1 + ‖x‖ ^ 2))
+    (h1 : ∀ x, ‖fderiv ℝ f x‖ ≤ c * (1 + ‖x‖)) (h2 : ∀ x, ‖fderiv ℝ (fderiv ℝ f) x‖ ≤ c)
+    (k0 : ∀ x, |χ x| ≤ 1) (k1 : ∀ x, (1 + ‖x‖) * ‖fderiv ℝ χ x‖ ≤ C)
+    (k2 : ∀ x, (1 + ‖x‖) ^ 2 * ‖fderiv ℝ (fderiv ℝ χ) x‖ ≤ C) (x : E) :
+    |f x * χ x| ≤ c * (3 * C + 1) * (1 + ‖x‖ ^ 2)
+      ∧ ‖fderiv ℝ (fun y => f y * χ y) x‖ ≤ c * (3 * C + 1) * (1 + ‖x‖)
+      ∧ ‖fderiv ℝ (fderiv ℝ fun y => f y * χ y) x‖ ≤ c * (3 * C + 1) := by
+  have hc : 0 ≤ c := (abs_nonneg _).trans ((h0 0).trans_eq (by simp))
+  have hr := norm_nonneg x
+  have hq : 1 + ‖x‖ ^ 2 ≤ (1 + ‖x‖) ^ 2 := by nlinarith
+  -- the derivative of the cut-off times the function
+  have a1 : |f x| * ‖fderiv ℝ χ x‖ ≤ c * C * (1 + ‖x‖) := by
+    refine (mul_le_mul_of_nonneg_right ((h0 x).trans (mul_le_mul_of_nonneg_left hq hc))
+      (norm_nonneg _)).trans ?_
+    calc c * (1 + ‖x‖) ^ 2 * ‖fderiv ℝ χ x‖
+        = c * (1 + ‖x‖) * ((1 + ‖x‖) * ‖fderiv ℝ χ x‖) := by ring
+      _ ≤ c * (1 + ‖x‖) * C := mul_le_mul_of_nonneg_left (k1 x) (by positivity)
+      _ = _ := by ring
+  have a2 : |f x| * ‖fderiv ℝ (fderiv ℝ χ) x‖ ≤ c * C := by
+    refine (mul_le_mul_of_nonneg_right ((h0 x).trans (mul_le_mul_of_nonneg_left hq hc))
+      (ContinuousLinearMap.opNorm_nonneg _)).trans ?_
+    rw [mul_assoc]
+    exact mul_le_mul_of_nonneg_left (k2 x) hc
+  have a3 : ‖fderiv ℝ f x‖ * ‖fderiv ℝ χ x‖ ≤ c * C := by
+    refine (mul_le_mul_of_nonneg_right (h1 x) (norm_nonneg _)).trans ?_
+    rw [mul_assoc]
+    exact mul_le_mul_of_nonneg_left (k1 x) hc
+  have hcC : 0 ≤ c * C := mul_nonneg hc hC
+  refine ⟨?_, ?_, ?_⟩
+  · rw [abs_mul]
+    refine (mul_le_mul (h0 x) (k0 x) (abs_nonneg _) (by positivity)).trans ?_
+    rw [mul_one]
+    exact mul_le_mul_of_nonneg_right (le_mul_of_one_le_right hc (by linarith)) (by positivity)
+  · rw [← norm_iteratedFDeriv_one]
+    refine (norm_iteratedFDeriv_mul_le hf hχ x (n := 1) one_le_two).trans ?_
+    simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, Nat.choose_zero_right,
+      Nat.choose_self, Nat.cast_one, one_mul, Nat.sub_zero, Nat.reduceSub,
+      norm_iteratedFDeriv_zero, norm_iteratedFDeriv_one, Real.norm_eq_abs]
+    have a4 := mul_le_mul (h1 x) (k0 x) (abs_nonneg _) (by positivity)
+    have : 0 ≤ c * C * (1 + ‖x‖) := mul_nonneg hcC (by positivity)
+    linarith
+  · rw [← norm_iteratedFDeriv_one, norm_iteratedFDeriv_fderiv]
+    refine (norm_iteratedFDeriv_mul_le hf hχ x (n := 2) le_rfl).trans ?_
+    have e : ∀ g : E → ℝ, ‖iteratedFDeriv ℝ 2 g x‖ = ‖fderiv ℝ (fderiv ℝ g) x‖ := fun g => by
+      rw [← norm_iteratedFDeriv_one, norm_iteratedFDeriv_fderiv]
+    simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, Nat.choose_zero_right,
+      Nat.choose_one_right, Nat.choose_self, Nat.cast_one, Nat.cast_ofNat, one_mul, Nat.sub_zero,
+      Nat.reduceSub, norm_iteratedFDeriv_zero, norm_iteratedFDeriv_one, e,
+      Real.norm_eq_abs]
+    have a4 := mul_le_mul (h2 x) (k0 x) (abs_nonneg _) hc
+    linarith
+
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- The operator applied to a function of quadratic growth is of quadratic growth. -/
+private theorem abs_linearDiffusionGenerator_le (A : E →L[ℝ] E) (v : ι → E) (d : ι → ℝ)
+    (R : κ → E →L[ℝ] E) (rate : κ → ℝ) {f : E → ℝ} {c : ℝ} (h0 : ∀ x, |f x| ≤ c * (1 + ‖x‖ ^ 2))
+    (h1 : ∀ x, ‖fderiv ℝ f x‖ ≤ c * (1 + ‖x‖)) (h2 : ∀ x, ‖fderiv ℝ (fderiv ℝ f) x‖ ≤ c) (x : E) :
+    |linearDiffusionGenerator A v d R rate f x|
+      ≤ c * (2 * ‖A‖ + ∑ a, |d a| * ‖v a‖ ^ 2 + ∑ k, |rate k| * (2 + ‖R k‖ ^ 2))
+        * (1 + ‖x‖ ^ 2) := by
+  have hc : 0 ≤ c := (abs_nonneg _).trans ((h0 0).trans_eq (by simp))
+  have hx := norm_nonneg x
+  have hdrift : |fderiv ℝ f x (A x)| ≤ c * (2 * ‖A‖) * (1 + ‖x‖ ^ 2) := by
+    refine ((fderiv ℝ f x).le_opNorm _).trans ?_
+    refine (mul_le_mul (h1 x) (A.le_opNorm x) (norm_nonneg _) (by positivity)).trans ?_
+    have : (1 + ‖x‖) * ‖x‖ ≤ 2 * (1 + ‖x‖ ^ 2) := by nlinarith
+    calc c * (1 + ‖x‖) * (‖A‖ * ‖x‖) = c * ‖A‖ * ((1 + ‖x‖) * ‖x‖) := by ring
+      _ ≤ c * ‖A‖ * (2 * (1 + ‖x‖ ^ 2)) := mul_le_mul_of_nonneg_left this (by positivity)
+      _ = _ := by ring
+  have hsecond : ∀ a, |d a * fderiv ℝ (fderiv ℝ f) x (v a) (v a)|
+      ≤ c * (|d a| * ‖v a‖ ^ 2) * (1 + ‖x‖ ^ 2) := fun a => by
+    rw [abs_mul, sq]
+    have e : |fderiv ℝ (fderiv ℝ f) x (v a) (v a)| ≤ c * ‖v a‖ * ‖v a‖ := by
+      refine ((fderiv ℝ (fderiv ℝ f) x).le_opNorm₂ _ _).trans ?_
+      gcongr
+      exact h2 x
+    refine (mul_le_mul_of_nonneg_left e (abs_nonneg _)).trans ?_
+    have : 0 ≤ c * (|d a| * (‖v a‖ * ‖v a‖)) * ‖x‖ ^ 2 := by positivity
+    linarith
+  have hjump : ∀ k, |rate k * (f (R k x) - f x)|
+      ≤ c * (|rate k| * (2 + ‖R k‖ ^ 2)) * (1 + ‖x‖ ^ 2) := fun k => by
+    rw [abs_mul]
+    have hR : ‖R k x‖ ^ 2 ≤ ‖R k‖ ^ 2 * ‖x‖ ^ 2 := by
+      rw [← mul_pow]
+      exact pow_le_pow_left₀ (norm_nonneg _) ((R k).le_opNorm x) 2
+    have e : |f (R k x) - f x| ≤ c * (2 + ‖R k‖ ^ 2) * (1 + ‖x‖ ^ 2) := by
+      refine (abs_sub _ _).trans ((add_le_add (h0 _) (h0 _)).trans ?_)
+      have u1 := mul_le_mul_of_nonneg_left hR hc
+      have u2 : 0 ≤ c * (‖R k‖ ^ 2 + ‖x‖ ^ 2) := by positivity
+      linarith
+    refine (mul_le_mul_of_nonneg_left e (abs_nonneg _)).trans_eq ?_
+    ring
+  rw [linearDiffusionGenerator, mul_add c, mul_add c, add_mul, add_mul, Finset.mul_sum,
+    Finset.mul_sum, Finset.sum_mul, Finset.sum_mul]
+  exact (abs_add_le _ _).trans (add_le_add ((abs_add_le _ _).trans (add_le_add hdrift
+    ((Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun a _ => hsecond a))))
+    ((Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun k _ => hjump k)))
+
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+private theorem continuous_linearDiffusionGenerator (A : E →L[ℝ] E) (v : ι → E) (d : ι → ℝ)
+    (R : κ → E →L[ℝ] E) (rate : κ → ℝ) {g : E → ℝ} (hg : ContDiff ℝ 2 g) :
+    Continuous (linearDiffusionGenerator A v d R rate g) := by
+  have hg' : ContDiff ℝ 1 (fderiv ℝ g) := hg.fderiv_right le_rfl
+  have c1 := hg'.continuous
+  have c2 := hg'.continuous_fderiv one_ne_zero
+  have c0 := hg.continuous
+  unfold linearDiffusionGenerator
+  fun_prop
+
 /-- **Test functions of quadratic growth**: a measure with finite second moment that satisfies
 `∫ 𝓛φ dμ = 0` for all `C²` functions with compact support satisfies it for all `C²` functions with
 `|f| ≤ c (1 + |x|²)`, `|Df| ≤ c (1 + |x|)` and bounded second derivative. -/
@@ -47,194 +227,23 @@ theorem integral_linearDiffusionGenerator_eq_zero {μ : Measure E} [IsFiniteMeas
     {f : E → ℝ} (hf : ContDiff ℝ 2 f) {c : ℝ} (h0 : ∀ x, |f x| ≤ c * (1 + ‖x‖ ^ 2))
     (h1 : ∀ x, ‖fderiv ℝ f x‖ ≤ c * (1 + ‖x‖)) (h2 : ∀ x, ‖fderiv ℝ (fderiv ℝ f) x‖ ≤ c) :
     ∫ x, linearDiffusionGenerator A v d R rate f x ∂μ = 0 := by
-  have hc : 0 ≤ c := (abs_nonneg _).trans ((h0 0).trans_eq (by simp))
-  let χ : ContDiffBump (0 : E) := ⟨1, 2, one_pos, one_lt_two⟩
-  have hχ : ContDiff ℝ 2 χ := χ.contDiff
-  have hχ' : ContDiff ℝ 1 (fderiv ℝ χ) := hχ.fderiv_right le_rfl
-  obtain ⟨M1, hM1⟩ := (hχ'.continuous).bounded_above_of_compact_support
-    (χ.hasCompactSupport.fderiv ℝ)
-  obtain ⟨M2, hM2⟩ := (hχ'.continuous_fderiv one_ne_zero).bounded_above_of_compact_support
-    ((χ.hasCompactSupport.fderiv ℝ).fderiv ℝ)
-  have hM10 : 0 ≤ M1 := (norm_nonneg _).trans (hM1 0)
-  have hM20 : 0 ≤ M2 := (norm_nonneg _).trans (hM2 0)
-  set l : ℕ → ℝ := fun n => ((n : ℝ) + 1)⁻¹ with hl
-  have hl0 : ∀ n, 0 < l n := fun n => by positivity
-  have hl1 : ∀ n, l n ≤ 1 := fun n => inv_le_one_of_one_le₀ (le_add_of_nonneg_left n.cast_nonneg)
-  set χn : ℕ → E → ℝ := fun n x => χ (l n • x) with hχn
-  have hχnd : ∀ n, ContDiff ℝ 2 (χn n) := fun n => hχ.comp (contDiff_const_smul _)
-  have hD1 : ∀ n x, fderiv ℝ (χn n) x = l n • fderiv ℝ χ (l n • x) := by
-    intro n x
-    have := ((hχ.differentiable two_ne_zero (l n • x)).hasFDerivAt.comp x
-      ((hasFDerivAt_id x).const_smul (l n))).fderiv
-    rw [show χn n = χ ∘ HSMul.hSMul (l n) from rfl, this]
-    ext y
-    simp
-  have hD2 : ∀ n x, fderiv ℝ (fderiv ℝ (χn n)) x
-      = l n • l n • fderiv ℝ (fderiv ℝ χ) (l n • x) := by
-    intro n x
-    have h3 : fderiv ℝ (χn n) = fun y => l n • fderiv ℝ χ (l n • y) := funext (hD1 n)
-    have := (((hχ'.differentiable one_ne_zero (l n • x)).hasFDerivAt.comp x
-      ((hasFDerivAt_id x).const_smul (l n))).const_smul (l n)).fderiv
-    rw [h3, show (fun y => l n • fderiv ℝ χ (l n • y))
-      = l n • (fderiv ℝ χ ∘ HSMul.hSMul (l n)) from rfl, this]
-    ext y z
-    simp
-  -- bounds on the cut-offs
-  have hb0 : ∀ n x, |χn n x| ≤ 1 := fun n x => by
-    rw [abs_of_nonneg χ.nonneg]
-    exact χ.le_one
-  have hb1 : ∀ n x, ‖fderiv ℝ (χn n) x‖ ≤ M1 := by
-    intro n x
-    rw [hD1, norm_smul, Real.norm_of_nonneg (hl0 n).le]
-    exact (mul_le_mul (hl1 n) (hM1 _) (norm_nonneg _) zero_le_one).trans_eq (one_mul _)
-  have hb1' : ∀ n x, ‖fderiv ℝ (χn n) x‖ * ‖x‖ ≤ 2 * M1 := by
-    intro n x
-    rcases le_or_gt ‖l n • x‖ 2 with hx | hx
-    · rw [norm_smul, Real.norm_of_nonneg (hl0 n).le] at hx
-      rw [hD1, norm_smul, Real.norm_of_nonneg (hl0 n).le, mul_right_comm]
-      exact mul_le_mul hx (hM1 _) (norm_nonneg _) zero_le_two
-    · have h3 : fderiv ℝ χ (l n • x) = 0 := by
-        refine fderiv_of_notMem_tsupport ℝ fun hm => ?_
-        rw [χ.tsupport_eq, mem_closedBall_zero_iff] at hm
-        exact absurd hm (not_le.2 hx)
-      rw [hD1, h3, smul_zero, norm_zero, zero_mul]
-      positivity
-  have hb2 : ∀ n x, ‖fderiv ℝ (fderiv ℝ (χn n)) x‖ ≤ M2 := by
-    intro n x
-    have hll : l n * l n ≤ 1 := by nlinarith [hl0 n, hl1 n]
-    refine ContinuousLinearMap.opNorm_le_bound _ hM20 fun y => ?_
-    rw [hD2]
-    simp only [smul_apply, smul_smul]
-    rw [norm_smul, Real.norm_of_nonneg (mul_nonneg (hl0 n).le (hl0 n).le)]
-    refine (mul_le_mul hll ((fderiv ℝ (fderiv ℝ χ) _).le_of_opNorm_le (hM2 _) y)
-      (norm_nonneg _) zero_le_one).trans_eq (one_mul _)
+  obtain ⟨C, hC, hcut⟩ := exists_cutoff (E := E)
+  choose χ hχ hχc hχ1 k0 k1 k2 using fun n : ℕ =>
+    hcut (n + 1) (le_add_of_nonneg_left n.cast_nonneg)
   -- the truncated functions
-  set φ : ℕ → E → ℝ := fun n x => f x * χn n x with hφ
-  have hφd : ∀ n, ContDiff ℝ 2 (φ n) := fun n => hf.mul (hχnd n)
-  have hφc : ∀ n, HasCompactSupport (φ n) := fun n =>
-    (χ.hasCompactSupport.comp_smul (hl0 n).ne').mul_left
-  have hfd : Differentiable ℝ f := hf.differentiable two_ne_zero
-  have hf' : ContDiff ℝ 1 (fderiv ℝ f) := hf.fderiv_right le_rfl
-  have hE1 : ∀ n x, fderiv ℝ (φ n) x = f x • fderiv ℝ (χn n) x + χn n x • fderiv ℝ f x :=
-    fun n x => fderiv_mul (hfd x) ((hχnd n).differentiable two_ne_zero x)
-  have hE2 : ∀ n x (y z : E), fderiv ℝ (fderiv ℝ (φ n)) x y z
-      = f x * fderiv ℝ (fderiv ℝ (χn n)) x y z + fderiv ℝ f x y * fderiv ℝ (χn n) x z
-        + (χn n x * fderiv ℝ (fderiv ℝ f) x y z
-          + fderiv ℝ (χn n) x y * fderiv ℝ f x z) := by
-    intro n x y z
-    have hg' : ContDiff ℝ 1 (fderiv ℝ (χn n)) := (hχnd n).fderiv_right le_rfl
-    have h3 := ((hfd x).hasFDerivAt.smul (hg'.differentiable one_ne_zero x).hasFDerivAt).add
-      (((hχnd n).differentiable two_ne_zero x).hasFDerivAt.smul
-        (hf'.differentiable one_ne_zero x).hasFDerivAt)
-    have h4 : fderiv ℝ (φ n)
-        = f • fderiv ℝ (χn n) + χn n • fderiv ℝ f := funext (hE1 n)
-    rw [h4, h3.fderiv]
-    simp
-  -- the dominating function
-  set K : ℝ := c * (2 * M1 + 1) * ‖A‖ * 2
-      + ∑ a, |d a| * (c * (M2 + 2 * M1 + 1) * ‖v a‖ ^ 2 * 2)
-      + ∑ k, |rate k| * (c * (2 + ‖R k‖ ^ 2)) with hK
+  set φ : ℕ → E → ℝ := fun n x => f x * χ n x with hφ
+  have hφd : ∀ n, ContDiff ℝ 2 (φ n) := fun n => hf.mul (hχ n)
   have hbound : ∀ n x, ‖linearDiffusionGenerator A v d R rate (φ n) x‖
-      ≤ K * (1 + ‖x‖ ^ 2) := by
-    intro n x
-    have hx := norm_nonneg x
-    have hx1 : ‖x‖ ≤ 1 + ‖x‖ ^ 2 := by nlinarith [sq_nonneg (‖x‖ - 1)]
-    have hdrift : |fderiv ℝ (φ n) x (A x)| ≤ c * (2 * M1 + 1) * ‖A‖ * 2 * (1 + ‖x‖ ^ 2) := by
-      have hA : ‖A x‖ ≤ ‖A‖ * ‖x‖ := A.le_opNorm x
-      have e1 : |fderiv ℝ (χn n) x (A x)| ≤ 2 * M1 * ‖A‖ := by
-        refine ((fderiv ℝ (χn n) x).le_opNorm _).trans ?_
-        refine (mul_le_mul_of_nonneg_left hA (norm_nonneg _)).trans ?_
-        rw [mul_left_comm, mul_comm (2 * M1)]
-        exact mul_le_mul_of_nonneg_left (hb1' n x) (norm_nonneg _)
-      have e2 : |fderiv ℝ f x (A x)| ≤ c * ‖A‖ * 2 * (1 + ‖x‖ ^ 2) := by
-        refine ((fderiv ℝ f x).le_opNorm _).trans ?_
-        refine (mul_le_mul (h1 x) hA (norm_nonneg _) (by positivity)).trans ?_
-        have : (1 + ‖x‖) * ‖x‖ ≤ 2 * (1 + ‖x‖ ^ 2) := by nlinarith
-        calc c * (1 + ‖x‖) * (‖A‖ * ‖x‖) = c * ‖A‖ * ((1 + ‖x‖) * ‖x‖) := by ring
-          _ ≤ c * ‖A‖ * (2 * (1 + ‖x‖ ^ 2)) :=
-            mul_le_mul_of_nonneg_left this (by positivity)
-          _ = _ := by ring
-      rw [hE1]
-      simp only [add_apply, smul_apply, smul_eq_mul]
-      refine (abs_add_le _ _).trans ?_
-      rw [abs_mul, abs_mul]
-      refine (add_le_add (mul_le_mul (h0 x) e1 (abs_nonneg _) (by positivity))
-        (mul_le_mul (hb0 n x) e2 (abs_nonneg _) zero_le_one)).trans ?_
-      have : 0 ≤ c * ‖A‖ * (1 + ‖x‖ ^ 2) * (2 * M1) := by positivity
-      nlinarith
-    have hsecond : ∀ a, |fderiv ℝ (fderiv ℝ (φ n)) x (v a) (v a)|
-        ≤ c * (M2 + 2 * M1 + 1) * ‖v a‖ ^ 2 * 2 * (1 + ‖x‖ ^ 2) := by
-      intro a
-      have hv := norm_nonneg (v a)
-      have e1 : |fderiv ℝ (fderiv ℝ (χn n)) x (v a) (v a)| ≤ M2 * ‖v a‖ * ‖v a‖ := by
-        refine (((fderiv ℝ (fderiv ℝ (χn n)) x).le_opNorm₂ _ _)).trans ?_
-        gcongr
-        exact hb2 n x
-      have e2 : |fderiv ℝ f x (v a)| ≤ c * (1 + ‖x‖) * ‖v a‖ :=
-        ((fderiv ℝ f x).le_opNorm _).trans (mul_le_mul_of_nonneg_right (h1 x) hv)
-      have e3 : |fderiv ℝ (χn n) x (v a)| ≤ M1 * ‖v a‖ :=
-        ((fderiv ℝ (χn n) x).le_opNorm _).trans (mul_le_mul_of_nonneg_right (hb1 n x) hv)
-      have e4 : |fderiv ℝ (fderiv ℝ f) x (v a) (v a)| ≤ c * ‖v a‖ * ‖v a‖ := by
-        refine ((fderiv ℝ (fderiv ℝ f) x).le_opNorm₂ _ _).trans ?_
-        gcongr
-        exact h2 x
-      rw [hE2]
-      have t1 : |f x * fderiv ℝ (fderiv ℝ (χn n)) x (v a) (v a)|
-          ≤ c * (1 + ‖x‖ ^ 2) * (M2 * ‖v a‖ * ‖v a‖) := by
-        rw [abs_mul]
-        exact mul_le_mul (h0 x) e1 (abs_nonneg _) (by positivity)
-      have t2 : |fderiv ℝ f x (v a) * fderiv ℝ (χn n) x (v a)|
-          ≤ c * (1 + ‖x‖) * ‖v a‖ * (M1 * ‖v a‖) := by
-        rw [abs_mul]
-        exact mul_le_mul e2 e3 (abs_nonneg _) (by positivity)
-      have t3 : |χn n x * fderiv ℝ (fderiv ℝ f) x (v a) (v a)| ≤ 1 * (c * ‖v a‖ * ‖v a‖) := by
-        rw [abs_mul]
-        exact mul_le_mul (hb0 n x) e4 (abs_nonneg _) zero_le_one
-      have t4 : |fderiv ℝ (χn n) x (v a) * fderiv ℝ f x (v a)|
-          ≤ c * (1 + ‖x‖) * ‖v a‖ * (M1 * ‖v a‖) := by
-        rwa [mul_comm]
-      refine (abs_add_le _ _).trans ((add_le_add ((abs_add_le _ _).trans (add_le_add t1 t2))
-        ((abs_add_le _ _).trans (add_le_add t3 t4))).trans ?_)
-      have hq : 1 + ‖x‖ ≤ 2 * (1 + ‖x‖ ^ 2) := by nlinarith [sq_nonneg ‖x‖]
-      have hq1 : (1 : ℝ) ≤ 1 + ‖x‖ ^ 2 := le_add_of_nonneg_right (sq_nonneg _)
-      have u1 : c * ‖v a‖ ^ 2 * M1 * (1 + ‖x‖) ≤ c * ‖v a‖ ^ 2 * M1 * (2 * (1 + ‖x‖ ^ 2)) :=
-        mul_le_mul_of_nonneg_left hq (by positivity)
-      have u2 : c * ‖v a‖ ^ 2 * 1 ≤ c * ‖v a‖ ^ 2 * (1 + ‖x‖ ^ 2) :=
-        mul_le_mul_of_nonneg_left hq1 (by positivity)
-      have u3 : 0 ≤ c * ‖v a‖ ^ 2 * (1 + ‖x‖ ^ 2) * (M2 + 1) := by positivity
-      nlinarith [u1, u2, u3]
-    have hjump : ∀ k, |φ n (R k x) - φ n x| ≤ c * (2 + ‖R k‖ ^ 2) * (1 + ‖x‖ ^ 2) := by
-      intro k
-      have hφb : ∀ y, |φ n y| ≤ c * (1 + ‖y‖ ^ 2) := fun y => by
-        rw [hφ, abs_mul]
-        exact (mul_le_mul (h0 y) (hb0 n y) (abs_nonneg _) (by positivity)).trans_eq (mul_one _)
-      have hR : ‖R k x‖ ^ 2 ≤ ‖R k‖ ^ 2 * ‖x‖ ^ 2 := by
-        rw [← mul_pow]
-        exact pow_le_pow_left₀ (norm_nonneg _) ((R k).le_opNorm x) 2
-      refine (abs_sub _ _).trans ((add_le_add (hφb _) (hφb _)).trans ?_)
-      have u1 := mul_le_mul_of_nonneg_left hR hc
-      have u2 : 0 ≤ c * (‖R k‖ ^ 2 + ‖x‖ ^ 2) := by positivity
-      nlinarith
-    rw [linearDiffusionGenerator, Real.norm_eq_abs, hK, add_mul, add_mul, Finset.sum_mul,
-      Finset.sum_mul]
-    refine (abs_add_le _ _).trans (add_le_add ((abs_add_le _ _).trans (add_le_add hdrift
-      ((Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun a _ => ?_))))
-      ((Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun k _ => ?_)))
-    · rw [abs_mul, mul_assoc |d a|]
-      exact mul_le_mul_of_nonneg_left (hsecond a) (abs_nonneg _)
-    · rw [abs_mul, mul_assoc |rate k|]
-      exact mul_le_mul_of_nonneg_left (hjump k) (abs_nonneg _)
+      ≤ c * (3 * C + 1) * (2 * ‖A‖ + ∑ a, |d a| * ‖v a‖ ^ 2
+        + ∑ k, |rate k| * (2 + ‖R k‖ ^ 2)) * (1 + ‖x‖ ^ 2) := fun n x => by
+    have H := quadratic_growth_mul_cutoff hf (hχ n) hC h0 h1 h2 (k0 n) (k1 n) (k2 n)
+    exact abs_linearDiffusionGenerator_le A v d R rate (fun y => (H y).1) (fun y => (H y).2.1)
+      (fun y => (H y).2.2) x
   -- the limit
   have hev : ∀ x : E, ∀ᶠ n in atTop, φ n =ᶠ[𝓝 x] f ∧ ∀ k, φ n (R k x) = f (R k x) := by
     intro x
-    have hone : ∀ (n : ℕ) (y : E), ‖y‖ ≤ n + 1 → φ n y = f y := by
-      intro n y hy
-      have : χn n y = 1 := by
-        refine χ.one_of_mem_closedBall (mem_closedBall_zero_iff.2 ?_)
-        rw [norm_smul, Real.norm_of_nonneg (hl0 n).le, hl]
-        exact (inv_mul_le_iff₀ (by positivity)).2 (hy.trans_eq (mul_one _).symm)
-      rw [hφ]
-      simp [this]
+    have hone : ∀ (n : ℕ) (y : E), ‖y‖ ≤ n + 1 → φ n y = f y := fun n y hy => by
+      simp [hφ, hχ1 n y hy]
     have hk : ∀ᶠ n : ℕ in atTop, ∀ k, ‖R k x‖ ≤ n := eventually_all.2 fun k =>
       tendsto_natCast_atTop_atTop.eventually_ge_atTop _
     filter_upwards [hk, tendsto_natCast_atTop_atTop.eventually_ge_atTop ‖x‖] with n hn hx
@@ -242,20 +251,11 @@ theorem integral_linearDiffusionGenerator_eq_zero {μ : Measure E} [IsFiniteMeas
     filter_upwards [(isOpen_lt continuous_norm continuous_const).mem_nhds
       (show ‖x‖ < (n : ℝ) + 1 by linarith)] with y hy
     exact hone n y (le_of_lt hy)
-  have hcont : ∀ g : E → ℝ, ContDiff ℝ 2 g →
-      Continuous (linearDiffusionGenerator A v d R rate g) := by
-    intro g hg
-    have hg' : ContDiff ℝ 1 (fderiv ℝ g) := hg.fderiv_right le_rfl
-    have c1 := hg'.continuous
-    have c2 := hg'.continuous_fderiv one_ne_zero
-    have c0 := hg.continuous
-    unfold linearDiffusionGenerator
-    fun_prop
   have hlim := tendsto_integral_of_dominated_convergence (μ := μ)
     (F := fun n => linearDiffusionGenerator A v d R rate (φ n))
-    (f := linearDiffusionGenerator A v d R rate f) (fun x => K * (1 + ‖x‖ ^ 2))
-    (fun n => (hcont _ (hφd n)).aestronglyMeasurable)
-    (((integrable_const 1).add hμ).const_mul K) (fun n => .of_forall (hbound n))
+    (f := linearDiffusionGenerator A v d R rate f) _
+    (fun n => (continuous_linearDiffusionGenerator A v d R rate (hφd n)).aestronglyMeasurable)
+    (((integrable_const 1).add hμ).const_mul _) (fun n => .of_forall (hbound n))
     (.of_forall fun x => by
       refine tendsto_const_nhds.congr' ?_
       filter_upwards [hev x] with n ⟨hn, hk⟩
@@ -263,6 +263,6 @@ theorem integral_linearDiffusionGenerator_eq_zero {μ : Measure E} [IsFiniteMeas
       have e2 : fderiv ℝ (fderiv ℝ (φ n)) x = fderiv ℝ (fderiv ℝ f) x := hn.fderiv.fderiv_eq
       simp only [linearDiffusionGenerator, e1, e2, hk, hn.eq_of_nhds])
   exact tendsto_nhds_unique hlim
-    (tendsto_const_nhds.congr fun n => (h _ (hφd n) (hφc n)).symm)
+    (tendsto_const_nhds.congr fun n => (h _ (hφd n) ((hχc n).mul_left)).symm)
 
 end PhysicsMath.Mathematics
