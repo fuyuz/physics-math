@@ -16,6 +16,7 @@ cut. Pure mathematics; no physical assumption is used.
 ## Main results
 - `integral_cutTriangle_vectorPoles`, `integral_cutTriangle_scalarPoles`
 - `hasDerivAt_vectorCut_one_sub`, `hasDerivAt_scalarCut_one_sub`
+- `tendsto_vectorThrust_one`, `tendsto_scalarThrust_one`
 - `tendsto_vectorCut_sub_logs`: `2 ln² y + 3 ln y + 5/2 - π²/3 + o(1)`
 -/
 
@@ -386,6 +387,67 @@ theorem continuousOn_scalarThrust : ContinuousOn scalarThrust (Ioo (1 / 2) 1) :=
   exact (continuousOn_const.mul ((ContinuousOn.div (by fun_prop) (by fun_prop)
     fun T hT => (h T hT).1).log fun T hT => (h T hT).2)).add
     (ContinuousOn.div (by fun_prop) (by fun_prop) fun T hT => (h T hT).1)
+
+/-- `vectorThrust T` grows like `-4 ln(1-T)/(1-T)` for `T → 1`. -/
+theorem tendsto_vectorThrust_one :
+    Tendsto (fun T => vectorThrust T * (1 - T) / -log (1 - T)) (𝓝[<] 1) (𝓝 4) := by
+  have hid : Tendsto (fun T : ℝ => T) (𝓝[<] 1) (𝓝 1) := nhdsWithin_le_nhds
+  have hl : Tendsto (fun T : ℝ => -log (1 - T)) (𝓝[<] 1) atTop := by
+    refine tendsto_neg_atBot_atTop.comp (tendsto_log_nhdsGT_zero.comp
+      (tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩))
+    · simpa using hid.const_sub 1
+    · filter_upwards [self_mem_nhdsWithin] with T (hT : T < 1)
+      exact sub_pos.2 hT
+  have hm : Tendsto (fun T : ℝ => log (2 * T - 1)) (𝓝[<] 1) (𝓝 0) := by
+    have := ((hid.const_mul 2).sub_const 1).log (by norm_num)
+    norm_num at this
+    exact this
+  have hA : Tendsto (fun T : ℝ => 2 * (3 * T ^ 2 - 3 * T + 2) / T) (𝓝[<] 1) (𝓝 4) := by
+    have := ((((hid.pow 2).const_mul 3).sub (hid.const_mul 3)).add_const 2 |>.const_mul 2).div
+      hid one_ne_zero
+    norm_num at this
+    exact this
+  have hB : Tendsto (fun T : ℝ => 3 * (3 * T - 2) * (2 - T)) (𝓝[<] 1) (𝓝 3) := by
+    have := (((hid.const_mul 3).sub_const 2).const_mul 3).mul (hid.const_sub 2)
+    norm_num at this
+    exact this
+  have h := (hA.mul ((hm.div_atTop hl).const_add 1)).sub (hB.div_atTop hl)
+  rw [add_zero, mul_one, sub_zero] at h
+  refine h.congr' ?_
+  filter_upwards [Ioo_mem_nhdsLT (show (1 / 2 : ℝ) < 1 by norm_num),
+    hl.eventually_gt_atTop 0] with T hT hpos
+  have h1 : 1 - T ≠ 0 := by linarith [hT.2]
+  have h2 : 2 * T - 1 ≠ 0 := by linarith [hT.1]
+  have h3 : T ≠ 0 := by linarith [hT.1]
+  have h4 : log (1 - T) ≠ 0 := fun e => by
+    rw [e, neg_zero] at hpos
+    exact lt_irrefl _ hpos
+  rw [vectorThrust, log_div h2 h1]
+  field_simp
+  ring
+
+/-- `scalarThrust T` grows like `1/(1-T)` for `T → 1`. -/
+theorem tendsto_scalarThrust_one :
+    Tendsto (fun T => scalarThrust T * (1 - T)) (𝓝[<] 1) (𝓝 1) := by
+  have hid : Tendsto (fun T : ℝ => T) (𝓝[<] 1) (𝓝 1) := nhdsWithin_le_nhds
+  have hm : Tendsto (fun T : ℝ => log (2 * T - 1)) (𝓝[<] 1) (𝓝 0) := by
+    have := ((hid.const_mul 2).sub_const 1).log (by norm_num)
+    norm_num at this
+    exact this
+  have hl : Tendsto (fun T : ℝ => (1 - T) * log (1 - T)) (𝓝[<] 1) (𝓝 0) := by
+    have h1 : Tendsto (fun T : ℝ => 1 - T) (𝓝[<] 1) (𝓝 0) := by
+      simpa using hid.const_sub 1
+    have := (continuous_mul_log.tendsto 0).comp h1
+    rwa [zero_mul] at this
+  have h := ((((hid.const_sub 1).mul hm).sub hl).const_mul 2).add
+    (((hid.const_mul 3).const_sub 4).mul ((hid.const_mul 3).sub_const 2))
+  norm_num at h
+  refine h.congr' ?_
+  filter_upwards [Ioo_mem_nhdsLT (show (1 / 2 : ℝ) < 1 by norm_num)] with T hT
+  have h1 : 1 - T ≠ 0 := by linarith [hT.2]
+  have h2 : 2 * T - 1 ≠ 0 := by linarith [hT.1]
+  rw [scalarThrust, log_div h2 h1]
+  field_simp
 
 /-! ### Small cuts -/
 
