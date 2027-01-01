@@ -130,7 +130,8 @@ private theorem shifted (h : IsAdmissibleBoundary w p γ γ' T) (η : ℝ) :
 /-- **Total force on a wall**: `η` enters only through the shift `η ω` of the pressure. -/
 theorem boundaryForce_eq (h : IsAdmissibleBoundary w p γ γ' T) (μ η : ℝ) (i : Fin 2) :
     boundaryForce (planeFluidStress μ η p w) γ γ' T i
-      = boundaryForce (planeFluidStress μ 0 (fun z => p z + η * planeVorticity w z) w) γ γ' T i := by
+      = boundaryForce (planeFluidStress μ 0 (fun z => p z + η * planeVorticity w z) w)
+        γ γ' T i := by
   have hc := continuous_traction (shifted h η) μ 0 i
   have hv : Continuous fun s => (planeGradient w (γ s) *ᵥ γ' s) i :=
     (continuous_apply i).comp (h.continuous_gradient.matrix_mulVec h.continuous_deriv)

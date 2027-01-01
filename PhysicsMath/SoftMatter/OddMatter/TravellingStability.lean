@@ -1,6 +1,5 @@
 module
 
-public import Mathlib.Analysis.Calculus.ContDiff.Deriv
 public import PhysicsMath.Mathematics.DampedModes
 public import PhysicsMath.SoftMatter.OddMatter.TravellingStates
 
@@ -104,30 +103,6 @@ noncomputable def eckhausMatrix (ρ q k δ : ℝ) : Matrix (Fin 2) (Fin 2) ℂ :
 noncomputable def eckhausPerturbation (q k δ : ℝ) (A B : ℝ → ℂ) : ℝ → ℝ → ℂ :=
   fun t x => A t * cexp (I * ((q + k : ℝ) * x - (δ * q ^ 2 * t : ℝ)))
     + conj (B t) * cexp (I * ((q - k : ℝ) * x - (δ * q ^ 2 * t : ℝ)))
-
-private theorem contDiff_mul_cexp (c : ℂ) (q b : ℝ) :
-    ContDiff ℝ 4 fun x : ℝ => c * cexp (I * (q * x - b)) :=
-  contDiff_const.mul ((contDiff_const.mul
-    ((contDiff_const.mul ofRealCLM.contDiff).sub contDiff_const)).cexp)
-
-/-- The second derivative of a sum of two waves. -/
-private theorem deriv_deriv_two_waves (a c : ℂ) (p r b : ℝ) :
-    (deriv (deriv fun x : ℝ => a * cexp (I * (p * x - b)) + c * cexp (I * (r * x - b))))
-      = fun x : ℝ => -(p : ℂ) ^ 2 * a * cexp (I * (p * x - b))
-        + -(r : ℂ) ^ 2 * c * cexp (I * (r * x - b)) := by
-  have step : ∀ a c : ℂ,
-      (deriv fun x : ℝ => a * cexp (I * (p * x - b)) + c * cexp (I * (r * x - b)))
-        = fun x : ℝ => I * p * a * cexp (I * (p * x - b))
-          + I * r * c * cexp (I * (r * x - b)) := by
-    intro a c
-    funext x
-    rw [deriv_fun_add ((contDiff_mul_cexp a p b).differentiable (by norm_num) x)
-      ((contDiff_mul_cexp c r b).differentiable (by norm_num) x), deriv_mul_cexp,
-      deriv_mul_cexp]
-  rw [step, step]
-  funext x
-  linear_combination ((p : ℂ) ^ 2 * a * cexp (I * (p * x - b))
-    + (r : ℂ) ^ 2 * c * cexp (I * (r * x - b))) * I_sq
 
 /-- **The two coupled modes**: if `(A, B)` obeys the linear equations with `eckhausMatrix`, the
 perturbation solves the linearized field equation. -/

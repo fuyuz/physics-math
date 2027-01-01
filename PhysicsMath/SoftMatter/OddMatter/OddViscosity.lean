@@ -126,8 +126,8 @@ theorem isOddViscous_iff {C : Matrix (Fin 2) (Fin 2) ℝ →ₗ[ℝ] Matrix (Fin
     · rw [h]
       exact oddViscousStress_power η G
 
-/-- **Three dimensions**: an isotropic linear viscous stress that never dissipates vanishes. There is
-no odd viscosity without a preferred direction. -/
+/-- **Three dimensions**: an isotropic linear viscous stress that never dissipates vanishes. There
+is no odd viscosity without a preferred direction. -/
 theorem isotropic_dissipationless_eq_zero
     {C : Matrix (Fin 3) (Fin 3) ℝ →ₗ[ℝ] Matrix (Fin 3) (Fin 3) ℝ} :
     (IsIsotropicResponse C ∧ ∀ G, ∑ i, ∑ j, C G i j * G i j = 0) ↔ C = 0 := by

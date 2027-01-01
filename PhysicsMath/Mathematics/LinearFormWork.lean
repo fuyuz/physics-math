@@ -65,8 +65,8 @@ theorem hasFDerivAt_half_bilinear (h : ∀ x y, β x y = β y x) (x : V) :
   refine h2.congr_fderiv (ContinuousLinearMap.ext fun v => ?_)
   simp only [_root_.smul_apply, _root_.add_apply,
     ContinuousLinearMap.precompR_apply, ContinuousLinearMap.precompL_apply,
-    ContinuousLinearMap.compL_apply, ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_id', id,
-    smul_eq_mul]
+    ContinuousLinearMap.compL_apply, ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_id',
+    id, smul_eq_mul]
   rw [h v x]
   ring
 

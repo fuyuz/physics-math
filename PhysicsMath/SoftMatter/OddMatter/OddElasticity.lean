@@ -4,6 +4,7 @@ public import Mathlib.LinearAlgebra.Matrix.Symmetric
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
 public import PhysicsMath.Mathematics.LinearFormWork
+public import PhysicsMath.Mathematics.PlaneRotationMatrix
 
 /-!
 # Odd elasticity in the plane
@@ -85,36 +86,6 @@ def rotationStress (D E : ℝ) (G : Matrix (Fin 2) (Fin 2) ℝ) : Matrix (Fin 2)
 /-- A linear response without preferred direction: it commutes with the rotations of the plane. -/
 def IsPlaneIsotropic (C : Matrix (Fin 2) (Fin 2) ℝ →ₗ[ℝ] Matrix (Fin 2) (Fin 2) ℝ) : Prop :=
   ∀ R : Matrix (Fin 2) (Fin 2) ℝ, Rᵀ * R = 1 → R.det = 1 → ∀ G, C (R * G * Rᵀ) = R * C G * Rᵀ
-
-/-- A rotation of the plane is `[[c, -s], [s, c]]` with `c² + s² = 1`. -/
-theorem exists_rotation_eq {R : Matrix (Fin 2) (Fin 2) ℝ} (hR : Rᵀ * R = 1) (hd : R.det = 1) :
-    ∃ c s : ℝ, c ^ 2 + s ^ 2 = 1 ∧ R = !![c, -s; s, c] := by
-  have hadj : Rᵀ = R.adjugate := by
-    have h := mul_adjugate R
-    rw [hd, one_smul] at h
-    rw [← Matrix.mul_one Rᵀ, ← h, ← Matrix.mul_assoc, hR, Matrix.one_mul]
-  rw [adjugate_fin_two] at hadj
-  have ha : R 0 0 = R 1 1 := by simpa using congrFun₂ hadj 0 0
-  have hb : R 1 0 = -R 0 1 := by simpa using congrFun₂ hadj 0 1
-  have hb' : R 0 1 = -R 1 0 := by rw [hb, neg_neg]
-  have h00 := congrFun₂ hR 0 0
-  simp only [Matrix.mul_apply, Matrix.transpose_apply, Fin.sum_univ_two,
-    Matrix.one_apply_eq] at h00
-  refine ⟨R 0 0, R 1 0, by linear_combination h00, ?_⟩
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp [← ha, hb']
-
-/-- The conjugation of a matrix by a `2 × 2` matrix, in components. -/
-theorem conj_fin_two (p q r t : ℝ) (H : Matrix (Fin 2) (Fin 2) ℝ) :
-    !![p, q; r, t] * H * !![p, q; r, t]ᵀ
-      = !![p * p * H 0 0 + p * q * (H 0 1 + H 1 0) + q * q * H 1 1,
-          p * r * H 0 0 + p * t * H 0 1 + q * r * H 1 0 + q * t * H 1 1;
-        p * r * H 0 0 + q * r * H 0 1 + p * t * H 1 0 + q * t * H 1 1,
-          r * r * H 0 0 + r * t * (H 0 1 + H 1 0) + t * t * H 1 1] := by
-  ext i j
-  fin_cases i <;> fin_cases j <;>
-    simp only [Matrix.mul_apply, Matrix.transpose_apply, Fin.sum_univ_two, of_apply, cons_val',
-      cons_val_zero, cons_val_fin_one, cons_val_one, Fin.zero_eta, Fin.mk_one] <;> ring
 
 /-- Any response of the form `oddStress + rotationStress` is isotropic. -/
 theorem stress_rotate (B μ K A D E : ℝ) {c s : ℝ} (h : c ^ 2 + s ^ 2 = 1)

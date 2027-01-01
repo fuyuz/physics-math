@@ -2,6 +2,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+public import PhysicsMath.Mathematics.ComplexPhaseDeriv
 public import PhysicsMath.Mathematics.GradientFlowPeriodic
 
 /-!
@@ -85,16 +86,6 @@ structure IsNonreciprocalCahnHilliard (δ : ℝ) (φ : ℝ → ℝ → ℂ) : Pr
 /-- The wave `ρ e^{i(qx - δq²t)}`. -/
 noncomputable def nrWave (ρ q δ : ℝ) : ℝ → ℝ → ℂ :=
   fun t x => ρ * cexp (I * (q * x - δ * q ^ 2 * t))
-
-/-- The derivative of `c e^{i q x}` with respect to `x`. -/
-theorem deriv_mul_cexp (c : ℂ) (q b : ℝ) :
-    (deriv fun x : ℝ => c * cexp (I * (q * x - b)))
-      = fun x : ℝ => I * q * c * cexp (I * (q * x - b)) := by
-  funext x
-  have h : HasDerivAt (fun x : ℝ => I * ((q : ℂ) * x - b)) (I * q) x := by
-    simpa using (((hasDerivAt_id x).ofReal_comp.const_mul (q : ℂ)).sub_const (b : ℂ)).const_mul I
-  rw [(h.cexp.const_mul c).deriv]
-  ring
 
 theorem nrWave_eq (ρ q δ t : ℝ) :
     nrWave ρ q δ t = fun x : ℝ => (ρ : ℂ) * cexp (I * (q * x - (δ * q ^ 2 * t : ℝ))) := by
