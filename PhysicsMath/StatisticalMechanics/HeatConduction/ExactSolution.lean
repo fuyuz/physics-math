@@ -44,7 +44,8 @@ private theorem springMatrix_mul_of {N : ℕ} (k : ℝ) (f : ℕ → ℕ → ℝ
         + (if i.val + 1 = N then f (N + 1) (j + 1) else 0)) := by
   have h : (springMatrix N k * of fun i j : Fin N => f (i + 1) (j + 1)) i j
       = (springMatrix N k *ᵥ fun l : Fin N => f (l + 1) (j + 1)) i := rfl
-  rw [h, springMatrix_mulVec, wall_comp_succ (fun a => f a (j + 1)) (show i.val + 1 ≤ N + 1 by omega),
+  rw [h, springMatrix_mulVec,
+    wall_comp_succ (fun a => f a (j + 1)) (show i.val + 1 ≤ N + 1 by omega),
     wall_comp_succ (fun a => f a (j + 1)) (show i.val ≤ N + 1 by omega),
     wall_comp_succ (fun a => f a (j + 1)) (show i.val + 2 ≤ N + 1 by omega)]
   have h0 : i.val + 1 ≠ 0 := by omega

@@ -199,8 +199,8 @@ theorem tendsto_current_zero :
     Tendsto (fun N => (P.chain N).current (C N) 1) atTop (𝓝 0) := by
   have hden : Tendsto (fun N : ℕ => 4 * P.rate * ((N : ℝ) - 1) + 2 * P.friction) atTop atTop :=
     tendsto_atTop_add_const_right _ _
-      (((tendsto_natCast_atTop_atTop (R := ℝ)).atTop_add (tendsto_const_nhds (x := -1))).const_mul_atTop
-        (mul_pos four_pos hl))
+      (((tendsto_natCast_atTop_atTop (R := ℝ)).atTop_add
+        (tendsto_const_nhds (x := -1))).const_mul_atTop (mul_pos four_pos hl))
   refine squeeze_zero' ?_ ?_
     ((tendsto_const_nhds (x := P.stiffness * (P.hot - P.cold))).div_atTop hden)
   · filter_upwards [eventually_ge_atTop 2] with N hN

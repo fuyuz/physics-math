@@ -136,7 +136,8 @@ private theorem isStationaryMeasure_gaussianLinearLaw
       conv_rhs => rw [← h i]
       exact (integral_map (hflip i).aemeasurable hφ.continuous.aestronglyMeasurable).symm
     rw [hG, integral_const_mul, integral_sub (hφR i) hφi, e, sub_self, mul_zero]
-  rw [integral_congr_ae (.of_forall hgen), integral_add hFi (integrable_finsetSum _ fun i _ => hGi i),
+  rw [integral_congr_ae (.of_forall hgen),
+    integral_add hFi (integrable_finsetSum _ fun i _ => hGi i),
     integral_finsetSum _ fun i _ => hGi i, sum_eq_zero fun i _ => hjump i, add_zero]
   exact integral_drift_add_diffusion_gaussianLinearLaw _ B d hA hφ hφc
 
@@ -183,7 +184,8 @@ theorem energy_eq (z : PhaseSpace N) :
 covariance `T C_eq` is stationary, with or without reversals. -/
 theorem isStationaryMeasure_equilibrium {T : ℝ} (hT0 : 0 ≤ T)
     (hT : ∀ i, 0 < S.friction i → S.temperature i = T) :
-    ∃ μ, S.IsStationaryMeasure μ ∧ Chain.secondMoments μ = T • equilibriumMoments N S.stiffness := by
+    ∃ μ, S.IsStationaryMeasure μ
+      ∧ Chain.secondMoments μ = T • equilibriumMoments N S.stiffness := by
   have hG : (greenMatrix N S.stiffness).PosSemidef := by
     have h := (posDef_equilibriumMoments (N := N) S.stiffness_pos).posSemidef.submatrix
       (Sum.inl : Fin N → Fin N ⊕ Fin N)

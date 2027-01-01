@@ -337,16 +337,16 @@ theorem IsStationaryMeasure.isStationaryMoments {μ : Measure (PhaseSpace N)}
     refine ⟨e ▸ integrable_finsetSum _ fun c _ => (hint c b).const_mul _, ?_⟩
     rw [e, integral_finsetSum _ fun c _ => (hint c b).const_mul _, Matrix.mul_apply]
     exact sum_congr rfl fun c _ => integral_const_mul _ _
+  set σ : Fin N → Fin N ⊕ Fin N → ℝ := fun i => Function.update (1 : PhaseSpace N) (.inr i) (-1)
+    with hσ
   have hflip : ∀ i, Integrable (fun z => (flipMatrix i *ᵥ z) a * (flipMatrix i *ᵥ z) b) μ
       ∧ ∫ z, (flipMatrix i *ᵥ z) a * (flipMatrix i *ᵥ z) b ∂μ
-        = Function.update (1 : PhaseSpace N) (.inr i) (-1) a * Function.update (1 : PhaseSpace N) (.inr i) (-1) b
-          * secondMoments μ a b := by
+        = σ i a * σ i b * secondMoments μ a b := by
     intro i
     have e : (fun z : PhaseSpace N => (flipMatrix i *ᵥ z) a * (flipMatrix i *ᵥ z) b)
-        = fun z => (Function.update (1 : PhaseSpace N) (.inr i) (-1) a * Function.update (1 : PhaseSpace N) (.inr i) (-1) b)
-          * (z a * z b) := by
+        = fun z => σ i a * σ i b * (z a * z b) := by
       funext z
-      simp only [flipMatrix, mulVec_diagonal]
+      simp only [flipMatrix, mulVec_diagonal, hσ]
       ring
     exact ⟨e ▸ (hint a b).const_mul _, by rw [e, integral_const_mul]; rfl⟩
   have hswap : (fun z => z a * (S.driftMatrix *ᵥ z) b) = fun z => (S.driftMatrix *ᵥ z) b * z a :=
@@ -366,8 +366,7 @@ theorem IsStationaryMeasure.isStationaryMoments {μ : Measure (PhaseSpace N)}
     integral_add hi1 hi2, integral_finsetSum _ hi3, integral_const, probReal_univ, one_smul,
     (hlin _ a b).2, hswap, (hlin _ b a).2] at h0
   have h4 : ∀ i, ∫ z, S.rate * ((flipMatrix i *ᵥ z) a * (flipMatrix i *ᵥ z) b - z a * z b) ∂μ
-      = S.rate * (Function.update (1 : PhaseSpace N) (.inr i) (-1) a * Function.update (1 : PhaseSpace N) (.inr i) (-1) b - 1)
-        * secondMoments μ a b := by
+      = S.rate * (σ i a * σ i b - 1) * secondMoments μ a b := by
     intro i
     rw [integral_const_mul, integral_sub (hflip i).1 (hint a b), (hflip i).2,
       show ∫ z, z a * z b ∂μ = secondMoments μ a b from rfl]
@@ -388,20 +387,22 @@ theorem IsStationaryMeasure.isStationaryMoments {μ : Measure (PhaseSpace N)}
   -- the reversals: `∑ᵢ (σᵢ(a) σᵢ(b) - 1)` and the terms on the diagonal
   rcases a with a | a <;> rcases b with b | b
   all_goals
-    simp only [diagonal_apply, Sum.elim_inl, Sum.elim_inr, Function.update_apply, Pi.one_apply,
+    simp only [diagonal_apply, Sum.elim_inl, Sum.elim_inr, hσ, Function.update_apply, Pi.one_apply,
       Pi.single_apply, reduceCtorEq, Sum.inl.injEq, Sum.inr.injEq, ite_false,
       Pi.zero_apply, mul_zero, zero_mul, sum_const_zero, add_zero, sub_zero, sub_self,
       mul_one, one_mul, ite_self] at h0 ⊢
   · linear_combination h0
   · have e : ∑ i : Fin N, S.rate * ((if b = i then (-1 : ℝ) else 1) - 1)
-        * secondMoments μ (.inl a) (.inr b) = -(2 * S.rate * secondMoments μ (.inl a) (.inr b)) := by
+        * secondMoments μ (.inl a) (.inr b)
+        = -(2 * S.rate * secondMoments μ (.inl a) (.inr b)) := by
       rw [sum_eq_single b (fun i _ hi => by rw [ite_eq_right hi.symm]; ring)
         (fun h => absurd (mem_univ _) h), ite_eq_left rfl]
       ring
     rw [e] at h0
     linear_combination h0
   · have e : ∑ i : Fin N, S.rate * ((if a = i then (-1 : ℝ) else 1) - 1)
-        * secondMoments μ (.inr a) (.inl b) = -(2 * S.rate * secondMoments μ (.inr a) (.inl b)) := by
+        * secondMoments μ (.inr a) (.inl b)
+        = -(2 * S.rate * secondMoments μ (.inr a) (.inl b)) := by
       rw [sum_eq_single a (fun i _ hi => by rw [ite_eq_right hi.symm]; ring)
         (fun h => absurd (mem_univ _) h), ite_eq_left rfl]
       ring

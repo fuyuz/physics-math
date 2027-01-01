@@ -156,7 +156,8 @@ theorem tendsto_current (hl : P.rate = 0)
 theorem tendsto_mul_current_atTop (hl : P.rate = 0) (hT : P.cold < P.hot)
     {C : (N : ℕ) → Matrix (Fin N ⊕ Fin N) (Fin N ⊕ Fin N) ℝ}
     (h : ∀ N, 2 ≤ N → (P.chain N).IsStationaryMoments (C N)) :
-    Tendsto (fun N : ℕ => (N : ℝ) * (P.chain N).current (C N) 1 / (P.hot - P.cold)) atTop atTop := by
+    Tendsto (fun N : ℕ => (N : ℝ) * (P.chain N).current (C N) 1 / (P.hot - P.cold))
+      atTop atTop := by
   have hL : 0 < P.stiffness * (P.hot - P.cold) / (2 * P.friction) * exp (-P.decay) :=
     mul_pos (div_pos (mul_pos P.stiffness_pos (sub_pos.2 hT))
       (mul_pos zero_lt_two P.friction_pos)) (exp_pos _)
@@ -224,8 +225,8 @@ theorem abs_temperature_sub_mean_le (h : (P.chain N).IsStationaryMoments C) (hl 
     ring] at hb
   have hc : 0 ≤ P.stiffness / (2 * P.friction ^ 2) :=
     div_nonneg P.stiffness_pos.le (mul_nonneg zero_le_two (sq_nonneg _))
-  rw [temperature_sub_mean h hl hi (by omega), abs_neg, abs_mul, abs_of_nonneg (div_nonneg hx hy.le),
-    abs_div, abs_mul, abs_of_pos P.stiffness_pos,
+  rw [temperature_sub_mean h hl hi (by omega), abs_neg, abs_mul,
+    abs_of_nonneg (div_nonneg hx hy.le), abs_div, abs_mul, abs_of_pos P.stiffness_pos,
     abs_of_pos (mul_pos zero_lt_two (pow_pos P.friction_pos 2))]
   exact mul_le_mul_of_nonneg_left hb (div_nonneg
     (mul_nonneg P.stiffness_pos.le (abs_nonneg _)) (mul_nonneg zero_le_two (sq_nonneg _)))

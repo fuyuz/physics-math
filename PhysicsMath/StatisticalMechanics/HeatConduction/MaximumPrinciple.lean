@@ -10,10 +10,10 @@ exist, are unique, and lie between those of the equilibria at the lowest and at 
 temperature of the baths, as quadratic forms: `m C_eq ≤ C ≤ M C_eq`, where `C_eq` are the second
 moments at temperature `1` (`Equilibrium.lean`).
 
-The proof: by stability (`Stability.lean`), `A N + N Aᵀ + D = 0` with `D ≥ 0` implies `N ≥ 0`. Apply this to `N = M C_eq - C`, where `M` is the
-largest of the temperatures and of the `⟨pᵢ²⟩`. If some `⟨pᵢ²⟩` is above all temperatures, `N`
-has a kernel that is invariant under `Aᵀ` and vanishes at the first velocity, and the chain of
-springs then forces it to be zero.
+The proof: by stability (`Stability.lean`), `A N + N Aᵀ + D = 0` with `D ≥ 0` implies `N ≥ 0`.
+Apply this to `N = M C_eq - C`, where `M` is the largest of the temperatures and of the `⟨pᵢ²⟩`.
+If some `⟨pᵢ²⟩` is above all temperatures, `N` has a kernel that is invariant under `Aᵀ` and
+vanishes at the first velocity, and the chain of springs then forces it to be zero.
 
 ## Physical assumptions
 As in `Basic.lean`.
