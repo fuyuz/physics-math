@@ -13,7 +13,6 @@ For a real frequency `ω` a solution of `χ'' = (V(x) - ω²) χ` may behave lik
 - `IsLineScatteringWave V ω χ χ' A R T`
 
 ## Main results
-- `IsLineMode.current_eq`: the current `Im(χ̄ χ')` is constant
 - `IsLineScatteringWave.normSq_eq`: `|A|² = |R|² + |T|²`
 - `IsLineScatteringWave.unique`: `A` determines `R` and `T`
 - `IsLineScatteringWave.darboux`: the potentials `W² ∓ W' - k²`, `W → k` at both ends, scatter alike
@@ -76,21 +75,6 @@ private theorem tendsto_current {l : Filter ℝ} {a b p q : ℝ → ℂ} {P Q : 
   refine this.congr fun x => ?_
   rw [map_sub]
   ring
-
-/-- **The current `Im(χ̄ χ')` of a solution is constant.** -/
-theorem IsLineMode.current_eq {ω : ℂ} (h : IsLineMode V ω χ χ') (hω : (ω ^ 2).im = 0) (x y : ℝ) :
-    (conj (χ x) * χ' x).im = (conj (χ y) * χ' y).im := by
-  have hd : ∀ x, HasDerivAt (fun x => (conj (χ x) * χ' x).im) 0 x := by
-    intro x
-    have d := imCLM.hasFDerivAt.comp_hasDerivAt x ((h.hasDerivAt x).star.mul (h.equation x))
-    refine d.congr_deriv ?_
-    have e : star (χ' x) * χ' x + star (χ x) * (((V x : ℂ) - ω ^ 2) * χ x)
-        = (normSq (χ' x) : ℂ) + (V x - ω ^ 2) * normSq (χ x) := by
-      rw [normSq_eq_conj_mul_self, normSq_eq_conj_mul_self, starRingEnd_apply, starRingEnd_apply]
-      ring
-    rw [imCLM_apply, e, add_im, mul_im, sub_im, ofReal_im, ofReal_im, ofReal_im, hω]
-    ring
-  exact is_const_of_deriv_eq_zero (fun y => (hd y).differentiableAt) (fun y => (hd y).deriv) x y
 
 /-- A constant current equals the limit of the current of the asymptotic form. -/
 private theorem current_eq_of_tendsto {l : Filter ℝ} [l.NeBot] {a b p q : ℝ → ℂ} {P Q J K : ℝ}

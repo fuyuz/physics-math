@@ -20,6 +20,7 @@ physical assumption is used.
 - `IsOutgoingRight ω χ χ'`, `IsOutgoingLeft ω χ χ'`: the leading term is `e^{iω|x|}`
 
 ## Main results
+- `IsLineMode.current_eq`: the current `Im(χ̄ χ')` is constant if `ω²` is real
 - `IsLineMode.isPotentialWave`: `e^{-iωt} χ` solves `∂_t² u - ∂_x² u + V u = 0`
 - `IsLineMode.eq_zero_of_memLp`: for `V ≥ 0` and `Im ω ≠ 0` there is no solution with `χ` and `χ'`
   square integrable
@@ -201,6 +202,17 @@ private theorem hasDerivAt_flux (h : IsLineMode V ω χ χ') (c : ℂ) (x : ℝ)
     ring
   rw [reCLM_apply, e, add_re, re_mul_ofReal, re_mul_ofReal]
 
+/-- **The current `Im(χ̄ χ')` is constant** if `ω²` is real. -/
+theorem current_eq (h : IsLineMode V ω χ χ') (hω : (ω ^ 2).im = 0) (x y : ℝ) :
+    (starRingEnd ℂ (χ x) * χ' x).im = (starRingEnd ℂ (χ y) * χ' y).im := by
+  have e : ∀ z : ℂ, (-I * z).re = z.im := fun z => by simp
+  have hd : ∀ x, HasDerivAt (fun x => (starRingEnd ℂ (χ x) * χ' x).im) 0 x := fun x => by
+    have d := hasDerivAt_flux h (-I) x
+    simp only [e] at d
+    refine d.congr_deriv ?_
+    rw [sub_im, ofReal_im, hω, neg_re, I_re, neg_zero, zero_mul, sub_zero, zero_mul, add_zero]
+  exact is_const_of_deriv_eq_zero (fun y => (hd y).differentiableAt) (fun y => (hd y).deriv) x y
+
 private theorem eq_zero_of_flux_eq_zero (h : IsLineMode V ω χ χ') (hV0 : ∀ x, 0 ≤ V x)
     (hω : ω.im ≠ 0) (hF : ∀ x, (I * starRingEnd ℂ ω * (starRingEnd ℂ (χ x) * χ' x)).re = 0) :
     χ = 0 := by
@@ -335,17 +347,8 @@ theorem not_outgoing_of_real (h : IsLineMode V ω χ χ') (hω : ω.im = 0) (hω
   obtain ⟨B, hB, b1, b2⟩ := hl
   have hre : ω.re ≠ 0 := fun e => hω0 (Complex.ext e hω)
   set J : ℝ → ℝ := fun x => (starRingEnd ℂ (χ x) * χ' x).im with hJ
-  have hd : ∀ x, HasDerivAt J 0 x := by
-    intro x
-    have d := imCLM.hasFDerivAt.comp_hasDerivAt x ((h.hasDerivAt x).star.mul (h.equation x))
-    refine d.congr_deriv ?_
-    have hr : ω = (ω.re : ℂ) := Complex.ext (by simp) (by simpa using hω)
-    rw [hr, imCLM_apply]
-    simp only [pow_two, add_im, mul_im, mul_re, sub_re, sub_im, ofReal_re, ofReal_im,
-      star_def, conj_re, conj_im]
-    ring
   have hc : ∀ x, J x = J 0 := fun x =>
-    is_const_of_deriv_eq_zero (fun y => (hd y).differentiableAt) (fun y => (hd y).deriv) x 0
+    h.current_eq (by rw [pow_two, mul_im, hω, mul_zero, zero_mul, add_zero]) x 0
   have t1 := tendsto_current_of_real hω a1 a2
   have t2 := tendsto_current_of_real hω b1 b2
   have c1 : J 0 = ω.re * normSq A :=
