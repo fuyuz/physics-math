@@ -20,6 +20,15 @@ Two kinds of literature are recorded in this project.
 - M. Reed, B. Simon, *Methods of Modern Mathematical Physics*
 - S. Friedli, Y. Velenik, *Statistical Mechanics of Lattice Systems*
 
+## Measured numbers
+
+Examples with numbers cite their source in the header of the file. Sources used in several places:
+
+- E. Tiesinga, P. J. Mohr, D. B. Newell, B. N. Taylor, *CODATA recommended values of the fundamental physical constants: 2018*, [Rev. Mod. Phys. 93, 025010 (2021)](https://doi.org/10.1103/RevModPhys.93.025010)
+- S. Navas et al. (Particle Data Group), *Review of Particle Physics*, [Phys. Rev. D 110, 030001 (2024)](https://doi.org/10.1103/PhysRevD.110.030001)
+- A. Prša et al., *Nominal values for selected solar and planetary quantities: IAU 2015 Resolution B3*, [Astron. J. 152, 41 (2016)](https://doi.org/10.3847/0004-6256/152/2/41)
+- For the climate: G. Kopp, J. L. Lean, *A new, lower value of total solar irradiance: Evidence and climate significance*, [Geophys. Res. Lett. 38, L01706 (2011)](https://doi.org/10.1029/2010GL045777); G. L. Stephens et al., *The albedo of Earth*, [Rev. Geophys. 53, 141 (2015)](https://doi.org/10.1002/2014RG000449)
+
 ## Consulted for planning
 
 ### Ising model
