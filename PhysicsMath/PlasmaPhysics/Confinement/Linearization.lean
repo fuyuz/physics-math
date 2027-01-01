@@ -267,27 +267,14 @@ theorem isLinearMotion {ξ : ℝ → (Fin 3 → ℝ) → Fin 3 → ℝ}
       partialDeriv j (fun w => f (event t w)) x = partialDeriv j.succ f (event t x) :=
     fun f hf t j x => partialDeriv_comp_cons (F := f) (t := t) (z := x)
       (hf.differentiable one_ne_zero _) j
-  have hvB : ContDiff ℝ 1 fun y : Event => v₁ y ⨯₃ B₀ (Fin.tail y) := by
-    have h1 := contDiff_pi.1 hv1
-    have h2 := contDiff_pi.1 ((hB0.of_le one_le_two).comp contDiff_tail)
-    refine contDiff_pi.2 fun k => ?_
-    fin_cases k <;> simp only [cross_apply, Fin.reduceFinMk, Matrix.cons_val] <;>
-      exact ((h1 _).mul (h2 _)).sub ((h1 _).mul (h2 _))
+  have hvB : ContDiff ℝ 1 fun y : Event => v₁ y ⨯₃ B₀ (Fin.tail y) :=
+    hv1.crossProduct ((hB0.of_le one_le_two).comp contDiff_tail)
   have hcurlv : ∀ t x, spatialCurl (fun y => v₁ y ⨯₃ B₀ (Fin.tail y)) (event t x)
-      = vecCurl (fun w => v₁ (event t w) ⨯₃ B₀ w) x := by
-    intro t x
-    have h1 : (1 : Fin 4) = (0 : Fin 3).succ := rfl
-    have h2 : (2 : Fin 4) = (1 : Fin 3).succ := rfl
-    have h3 : (3 : Fin 4) = (2 : Fin 3).succ := rfl
-    simp only [vecCurl, spatialCurl, h1, h2, h3, ← hslice _ (contDiff_pi.1 hvB _)]
-    rfl
+      = vecCurl (fun w => v₁ (event t w) ⨯₃ B₀ w) x := fun t x =>
+    spatialCurl_vecCons (hvB.differentiable one_ne_zero _)
   -- the field and the pressure follow the displacement
-  have hcross : ContDiff ℝ 2 fun z : ℝ × (Fin 3 → ℝ) => ξ z.1 z.2 ⨯₃ B₀ z.2 := by
-    have h1 := contDiff_pi.1 hξ
-    have h2 := contDiff_pi.1 (hB0.comp (contDiff_snd (𝕜 := ℝ) (E := ℝ)))
-    refine contDiff_pi.2 fun k => ?_
-    fin_cases k <;> simp only [cross_apply, Fin.reduceFinMk, Matrix.cons_val] <;>
-      exact ((h1 _).mul (h2 _)).sub ((h1 _).mul (h2 _))
+  have hcross : ContDiff ℝ 2 fun z : ℝ × (Fin 3 → ℝ) => ξ z.1 z.2 ⨯₃ B₀ z.2 :=
+    hξ.crossProduct (hB0.comp contDiff_snd)
   have hQ : ∀ t x, (fun j => B₁ (event t x) j) = perturbedField B₀ (ξ t) x := by
     intro t x
     funext i
@@ -296,11 +283,9 @@ theorem isLinearMotion {ξ : ℝ → (Fin 3 → ℝ) → Fin 3 → ℝ}
       intro s
       have h1 := htime _ (contDiff_pi.1 hB1 i) s x
       have h2 := hasDerivAt_pi.1 (hasDerivAt_slice_curl (G := fun s x => ξ s x ⨯₃ B₀ x) hcross
-        (t := s) (g := fun y => v₁ (event s y) ⨯₃ B₀ y) (fun y => by
-          have hy := hasDerivAt_pi.1 (hvel s y)
-          refine hasDerivAt_pi.2 fun k => ?_
-          fin_cases k <;> simp only [cross_apply, Fin.reduceFinMk, Matrix.cons_val] <;>
-            exact ((hy _).mul_const _).sub ((hy _).mul_const _)) x) i
+        (t := s) (g := fun y => v₁ (event s y) ⨯₃ B₀ y) (fun y =>
+          ((hvel s y).crossProduct (hasDerivAt_const s (B₀ y))).congr_deriv
+            (by rw [map_zero, add_zero])) x) i
       refine (h1.sub h2).congr_deriv (sub_eq_zero.2 ?_)
       rw [hB₁, h.linearized_induction (event s x) i, ← hcurlv]
     have := is_const_of_deriv_eq_zero (fun s => (hd s).differentiableAt) (fun s => (hd s).deriv)
@@ -322,7 +307,7 @@ theorem isLinearMotion {ξ : ℝ → (Fin 3 → ℝ) → Fin 3 → ℝ}
         HasDerivAt.fun_sum fun i _ => (hasDerivAt_pi.1 (hvel s x) i).mul_const _
       refine (h1.sub (hdot.neg.sub (hdiv.const_mul (γ * p₀ x)))).congr_deriv (sub_eq_zero.2 ?_)
       have e : spatialDiv v₁ (event s x) = vecDiv (fun y => v₁ (event s y)) x :=
-        Finset.sum_congr rfl fun i _ => (hslice _ (contDiff_pi.1 hv1 i) s i x).symm
+        spatialDiv_vecCons (hv1.differentiable one_ne_zero _)
       rw [h.linearized_adiabatic (event s x), ← hv₁, e]
       rfl
     have := is_const_of_deriv_eq_zero (fun s => (hd s).differentiableAt) (fun s => (hd s).deriv)
@@ -336,11 +321,8 @@ theorem isLinearMotion {ξ : ℝ → (Fin 3 → ℝ) → Fin 3 → ℝ}
   have hm := h.linearized_momentum (event t x) i
   have htail : Fin.tail (event t x) = x := rfl
   have hc : spatialCurl B₁ (event t x) = vecCurl (perturbedField B₀ (ξ t)) x := by
-    have e : perturbedField B₀ (ξ t) = fun w => B₁ (event t w) := funext fun w => (hQ t w).symm
-    have h1 : (1 : Fin 4) = (0 : Fin 3).succ := rfl
-    have h2 : (2 : Fin 4) = (1 : Fin 3).succ := rfl
-    have h3 : (3 : Fin 4) = (2 : Fin 3).succ := rfl
-    simp only [e, vecCurl, spatialCurl, h1, h2, h3, ← hslice _ (contDiff_pi.1 hB1 _)]
+    rw [show perturbedField B₀ (ξ t) = fun w => B₁ (event t w) from funext fun w => (hQ t w).symm]
+    exact spatialCurl_vecCons (hB1.differentiable one_ne_zero _)
   have hg : partialDeriv i.succ (firstOrder p) (event t x)
       = vecGrad (perturbedPressure γ p₀ (ξ t)) x i := by
     have e : perturbedPressure γ p₀ (ξ t) = fun w => firstOrder p (event t w) :=
