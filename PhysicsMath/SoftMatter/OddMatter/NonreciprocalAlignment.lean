@@ -366,11 +366,11 @@ theorem static_symmetric {μ j r : ℝ} :
 
 /-- The matrix of the linearized phase (imaginary) perturbations at a real static state
 `z_a = r_a`, `z_b = r_b`. -/
-def phaseMatrix (μa μb jab jba ra rb : ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
+def alignmentPhaseMatrix (μa μb jab jba ra rb : ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
   !![μa - ra ^ 2, jab; jba, μb - rb ^ 2]
 
-/-- `phaseMatrix` is the linearization: the derivative of the right-hand side at a real state in
-imaginary directions. -/
+/-- `alignmentPhaseMatrix` is the linearization: the derivative of the right-hand side at a real
+state in imaginary directions. -/
 theorem hasDerivAt_alignmentRate_phase (μ j r s y w : ℝ) :
     HasDerivAt (fun ε : ℝ => alignmentRate μ j (r + ε * y * I) (s + ε * w * I))
       ((((μ - r ^ 2) * y + j * w : ℝ) : ℂ) * I) 0 := by
@@ -403,8 +403,8 @@ theorem exceptional_line (hp : jab * jba < 0) (hμ : 0 < μa + μb)
     (hl : (jab * μb + jba * μa) ^ 2 = -(jab * jba) * (jab - jba) ^ 2) :
     ∃ ra rb : ℝ, 0 < ra ∧ rb ≠ 0
       ∧ IsAlignmentMotion μa μb jab jba (fun _ => (ra : ℂ)) (fun _ => (rb : ℂ))
-      ∧ phaseMatrix μa μb jab jba ra rb * phaseMatrix μa μb jab jba ra rb = 0
-      ∧ phaseMatrix μa μb jab jba ra rb ≠ 0 := by
+      ∧ alignmentPhaseMatrix μa μb jab jba ra rb * alignmentPhaseMatrix μa μb jab jba ra rb = 0
+      ∧ alignmentPhaseMatrix μa μb jab jba ra rb ≠ 0 := by
   have hj : jab - jba ≠ 0 := by
     intro h0
     rw [sub_eq_zero.1 h0] at hp
@@ -459,13 +459,13 @@ theorem exceptional_line (hp : jab * jba < 0) (hμ : 0 < μa + μb)
   · have e : μb - rb ^ 2 = -(μa - ra ^ 2) := by linear_combination -hsum
     ext i j
     fin_cases i <;> fin_cases j <;>
-      simp [phaseMatrix, Matrix.mul_apply, Fin.sum_univ_two, e] <;>
+      simp [alignmentPhaseMatrix, Matrix.mul_apply, Fin.sum_univ_two, e] <;>
       first
       | linear_combination h1
       | ring
   · intro h
     have := congrFun₂ h 0 1
-    simp [phaseMatrix] at this
+    simp [alignmentPhaseMatrix] at this
     exact hjab this
 
 end PhysicsMath.SoftMatter.OddMatter

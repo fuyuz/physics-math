@@ -12,7 +12,8 @@ wave numbers `q + k` and `q - k`. For the linearized equation this gives two cou
 differential equations for `A` and `B` with constant coefficients.
 
 **All these modes decay for `k ∉ {0, ±q}` iff `q² ≤ 1/3`**: the Eckhaus boundary of the equilibrium
-model, unchanged by the non-reciprocity `δ`.
+model, unchanged by the non-reciprocity `δ`. (The non-conserved real equation of Ginzburg and Landau
+has the same boundary, `StatisticalMechanics/SelfOrganization/AmplitudeEquations/Eckhaus.lean`.)
 
 ## Physical assumptions
 The equation of `TravellingStates.lean`, linearized around the wave.
@@ -173,13 +174,13 @@ theorem isLinearNonreciprocalCH_perturbation {ρ q : ℝ} (h : ρ ^ 2 = 1 - q ^ 
 
 /-- The growth rates `λ` of the modes: the roots of the characteristic polynomial of
 `eckhausMatrix`. -/
-def IsEckhausRate (ρ q k δ : ℝ) (lam : ℂ) : Prop :=
+def IsTravellingWaveRate (ρ q k δ : ℝ) (lam : ℂ) : Prop :=
   lam ^ 2 - (eckhausMatrix ρ q k δ 0 0 + eckhausMatrix ρ q k δ 1 1) * lam
     + (eckhausMatrix ρ q k δ 0 0 * eckhausMatrix ρ q k δ 1 1
       - eckhausMatrix ρ q k δ 0 1 * eckhausMatrix ρ q k δ 1 0) = 0
 
 /-- For a growth rate `λ` there is a mode `e^{λt}` that is not zero. -/
-theorem exists_eckhaus_mode {ρ q k δ : ℝ} {lam : ℂ} (h : IsEckhausRate ρ q k δ lam) :
+theorem exists_eckhaus_mode {ρ q k δ : ℝ} {lam : ℂ} (h : IsTravellingWaveRate ρ q k δ lam) :
     ∃ a b : ℂ, (a ≠ 0 ∨ b ≠ 0)
       ∧ (∀ t : ℝ, HasDerivAt (fun s : ℝ => cexp (lam * s) * a)
         (eckhausMatrix ρ q k δ 0 0 * (cexp (lam * t) * a)
@@ -189,7 +190,7 @@ theorem exists_eckhaus_mode {ρ q k δ : ℝ} {lam : ℂ} (h : IsEckhausRate ρ 
           + eckhausMatrix ρ q k δ 1 1 * (cexp (lam * t) * b)) t := by
   set M := eckhausMatrix ρ q k δ with hM
   have hd : (M - lam • 1).det = 0 := by
-    unfold IsEckhausRate at h
+    unfold IsTravellingWaveRate at h
     rw [← hM] at h
     rw [Matrix.det_fin_two]
     simp only [Matrix.sub_apply, Matrix.smul_apply, Matrix.one_apply_eq, ne_eq, zero_ne_one,
@@ -224,8 +225,8 @@ private noncomputable def eckE (q k δ : ℝ) : ℝ :=
     + 4 * δ ^ 2 * k ^ 2 * ((1 - q ^ 2 + 2 * q * k + k ^ 2) * (1 - q ^ 2 - 2 * q * k + k ^ 2))
 
 /-- The characteristic equation after the shift `λ = z - 2iδqk`. -/
-private theorem isEckhausRate_shift {q : ℝ} (hq : q ^ 2 ≤ 1) (k δ : ℝ) (z : ℂ) :
-    IsEckhausRate (√(1 - q ^ 2)) q k δ (z - (2 * δ * q * k : ℝ) * I)
+private theorem isTravellingWaveRate_shift {q : ℝ} (hq : q ^ 2 ≤ 1) (k δ : ℝ) (z : ℂ) :
+    IsTravellingWaveRate (√(1 - q ^ 2)) q k δ (z - (2 * δ * q * k : ℝ) * I)
       ↔ z ^ 2 + (eckX (√(1 - q ^ 2)) q k + eckX (√(1 - q ^ 2)) q (-k) : ℝ) * z
         + ⟨eckX (√(1 - q ^ 2)) q k * eckX (√(1 - q ^ 2)) q (-k)
             - (q + k) ^ 2 * (q - k) ^ 2 * (1 - q ^ 2) ^ 2 + δ ^ 2 * k ^ 4,
@@ -239,7 +240,7 @@ private theorem isEckhausRate_shift {q : ℝ} (hq : q ^ 2 ≤ 1) (k δ : ℝ) (z
       - (q + k) ^ 2 * (q - k) ^ 2 * (1 - q ^ 2) ^ 2 + δ ^ 2 * k ^ 4 : ℝ)
       + (δ * k ^ 2 * (eckX (√(1 - q ^ 2)) q (-k) - eckX (√(1 - q ^ 2)) q k) : ℝ) * I :=
     (re_add_im c).symm
-  unfold IsEckhausRate
+  unfold IsTravellingWaveRate
   rw [hc']
   refine Eq.congr_left ?_
   simp only [eckhausMatrix, Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero,
@@ -263,7 +264,7 @@ private theorem eckhaus_routh {q : ℝ} (hq : q ^ 2 ≤ 1) (k δ : ℝ) :
 /-- **Eckhaus stability**: for `q² ≤ 1/3` every mode with `k ≠ 0, ±q` decays, whatever the
 non-reciprocity `δ`. -/
 theorem eckhaus_decay {q k δ : ℝ} (hq : q ^ 2 ≤ 1 / 3) (hk : k ≠ 0) (hkq : k ≠ q)
-    (hkq' : k ≠ -q) {lam : ℂ} (h : IsEckhausRate (√(1 - q ^ 2)) q k δ lam) : lam.re < 0 := by
+    (hkq' : k ≠ -q) {lam : ℂ} (h : IsTravellingWaveRate (√(1 - q ^ 2)) q k δ lam) : lam.re < 0 := by
   have hq1 : q ^ 2 ≤ 1 := by linarith
   have hk2 : 0 < k ^ 2 := by positivity
   have hP : 0 < (q + k) ^ 2 :=
@@ -286,7 +287,7 @@ theorem eckhaus_decay {q k δ : ℝ} (hq : q ^ 2 ≤ 1 / 3) (hk : k ≠ 0) (hkq 
       mul_nonneg (by positivity) (mul_pos hα hβ).le
     have h3 := mul_pos (pow_pos (add_pos hX hY) 2) h1
     linarith
-  have hz := (isEckhausRate_shift hq1 k δ (lam + (2 * δ * q * k : ℝ) * I)).1
+  have hz := (isTravellingWaveRate_shift hq1 k δ (lam + (2 * δ * q * k : ℝ) * I)).1
     (by rwa [add_sub_cancel_right])
   have hroot := (forall_root_re_neg_iff_of_complex (add_pos hX hY) _).2 (show _ < _ by
     have hr := eckhaus_routh hq1 k δ
@@ -300,7 +301,7 @@ theorem eckhaus_decay {q k δ : ℝ} (hq : q ^ 2 ≤ 1 / 3) (hk : k ≠ 0) (hkq 
 whatever the non-reciprocity `δ`. -/
 theorem eckhaus_instability {q : ℝ} (hq : 1 / 3 < q ^ 2) (hq1 : q ^ 2 < 1) (δ : ℝ) :
     ∃ k : ℝ, k ≠ 0 ∧ k ≠ q ∧ k ≠ -q ∧ ∃ lam : ℂ,
-      IsEckhausRate (√(1 - q ^ 2)) q k δ lam ∧ 0 < lam.re := by
+      IsTravellingWaveRate (√(1 - q ^ 2)) q k δ lam ∧ 0 < lam.re := by
   have hq0 : q ≠ 0 := by
     rintro rfl
     norm_num at hq
@@ -358,7 +359,7 @@ theorem eckhaus_instability {q : ℝ} (hq : 1 / 3 < q ^ 2) (hq1 : q ^ 2 < 1) (δ
     lt_asymm hbad ((forall_root_re_neg_iff_of_complex hSk c).1 hall)
   obtain ⟨z, hz⟩ := not_forall.1 hnot
   obtain ⟨hroot, hre⟩ := Classical.not_imp.1 hz
-  refine ⟨z - (2 * δ * q * k : ℝ) * I, (isEckhausRate_shift hq1.le k δ z).2 hroot, ?_⟩
+  refine ⟨z - (2 * δ * q * k : ℝ) * I, (isTravellingWaveRate_shift hq1.le k δ z).2 hroot, ?_⟩
   have hre' : (z - (2 * δ * q * k : ℝ) * I).re = z.re := by simp
   rw [hre']
   refine lt_of_le_of_ne (not_lt.1 hre) fun h0 => ?_

@@ -40,7 +40,8 @@ medium that is not described). Overdamped motion of the chasing pair is an input
 - `ForcedMotion.pseudoMomentum_eq`, `ForcedMotion.pseudoEnergy_eq`: the conservation laws
 - `isStationaryDensity_boltzmann`: **the Boltzmann density of the pseudo-energy is stationary**
 - `velocity_temperature`: the kinetic temperature `w/β`
-- `isPseudoPotential_twoSpecies`: the two species satisfy the hypothesis
+- `isPseudoPotential_twoSpecies`, `sum_speciesForce_div_weight`: the two species satisfy the
+  hypotheses
 - `species_temperature_ratio`: `T_A/T_B = (1 - Δ)/(1 + Δ)`
 - `IsChasingPair.separation`, `IsChasingPair.position`: the solution, at rest together if
   `k_A + k_B > 0`, running with constant speed if `k_A + k_B = 0`, separating if `k_A + k_B < 0`
@@ -195,6 +196,14 @@ theorem isStationaryDensity_boltzmann (hU : IsPseudoPotential F w U) (hm : ∀ k
     field_simp
   · exact Finset.sum_eq_zero fun k _ => add_neg_cancel _
 
+omit [DecidableEq κ] in
+/-- The Boltzmann density of the pseudo-energy is a function of the positions times one Gaussian
+factor for each velocity. -/
+theorem exp_pseudoEnergy_eq (β : ℝ) (y u : κ → ℝ) :
+    exp (-β * pseudoEnergy m w U y u)
+      = exp (-β * U y) * ∏ k, exp (-β * (m k * u k ^ 2 / (2 * w k))) := by
+  rw [pseudoEnergy, mul_add, Real.exp_add, Finset.mul_sum, Real.exp_sum, mul_comm]
+
 /-- **The kinetic temperature** of a degree of freedom with the Boltzmann factor
 `e^{-β m v²/(2w)}` of the pseudo-energy: `m ⟨v²⟩ = w/β`. -/
 theorem velocity_temperature {m w β : ℝ} (hm : 0 < m) (hw : 0 < w) (hβ : 0 < β) :
@@ -255,6 +264,30 @@ private theorem coupling_div_comm {Δ : ℝ} (hA : 1 - Δ ≠ 0) (hB : 1 + Δ �
   · simp only [h, ite_true]
   · simp only [h, Ne.symm h, ite_false, div_self (hw _)]
 
+omit [Fintype ι] [DecidableEq ι] in
+/-- For a pair potential with `φ_ji(r) = φ_ij(-r)` the gradient changes sign with the order of the
+particles: action and reaction of the potential forces. -/
+theorem fderiv_pairPotential_swap {φ : ι → ι → (Fin d → ℝ) → ℝ}
+    (hφ : ∀ i j, Differentiable ℝ (φ i j)) (hs : ∀ i j r, φ j i r = φ i j (-r))
+    (y : ι × Fin d → ℝ) (i j : ι) :
+    fderiv ℝ (φ j i) (relativePosition y j i) = -fderiv ℝ (φ i j) (relativePosition y i j) := by
+  have hfun : φ j i = fun r => φ i j (-r) := funext (hs i j)
+  have hneg : relativePosition y j i = -relativePosition y i j := by
+    funext a
+    simp [relativePosition]
+  have hn : HasFDerivAt (fun r : Fin d → ℝ => -r) (-ContinuousLinearMap.id ℝ (Fin d → ℝ))
+      (-relativePosition y i j) := (hasFDerivAt_id _).neg
+  have ho : HasFDerivAt (φ i j) (fderiv ℝ (φ i j) (relativePosition y i j))
+      (-(-relativePosition y i j)) := by
+    rw [neg_neg]
+    exact (hφ i j _).hasFDerivAt
+  have h : HasFDerivAt (fun r => φ i j (-r))
+      ((fderiv ℝ (φ i j) (relativePosition y i j)).comp (-ContinuousLinearMap.id ℝ (Fin d → ℝ)))
+      (-relativePosition y i j) := ho.comp (-relativePosition y i j) hn
+  rw [hfun, hneg, h.fderiv]
+  ext v
+  simp
+
 /-- The forces divided by the weights of the species come from a potential: **the two species obey
 the third law in disguise**. -/
 theorem isPseudoPotential_twoSpecies {Δ : ℝ} (hA : 1 - Δ ≠ 0) (hB : 1 + Δ ≠ 0) (s : ι → Bool)
@@ -300,23 +333,7 @@ theorem isPseudoPotential_twoSpecies {Δ : ℝ} (hA : 1 - Δ ≠ 0) (hB : 1 + Δ
   -- the derivative of the potential of a pair changes sign with the order of the particles
   have hanti : ∀ i j, g j i = -g i j := by
     intro i j
-    have hfun : φ j i = fun r => φ i j (-r) := funext (hs i j)
-    have hneg : relativePosition y j i = -relativePosition y i j := by
-      funext a
-      simp [relativePosition]
-    have h : HasFDerivAt (fun r => φ i j (-r))
-        ((fderiv ℝ (φ i j) (relativePosition y i j)).comp (-ContinuousLinearMap.id ℝ (Fin d → ℝ)))
-        (-relativePosition y i j) := by
-      have hn : HasFDerivAt (fun r : Fin d → ℝ => -r) (-ContinuousLinearMap.id ℝ (Fin d → ℝ))
-          (-relativePosition y i j) := (hasFDerivAt_id _).neg
-      have ho : HasFDerivAt (φ i j) (fderiv ℝ (φ i j) (relativePosition y i j))
-          (-(-relativePosition y i j)) := by
-        rw [neg_neg]
-        exact (hφ i j _).hasFDerivAt
-      exact ho.comp (-relativePosition y i j) hn
-    simp only [hg]
-    rw [hfun, hneg, h.fderiv]
-    simp
+    simp only [hg, fderiv_pairPotential_swap hφ hs y i j, _root_.neg_apply]
   have hcc : ∀ i j, c i j = c j i := coupling_div_comm hA hB s
   rw [(hder y).fderiv]
   have hsum : ∑ i, ∑ j, (1 / 2) * c i j * (((if i = i₀ then (1 : ℝ) else 0)
@@ -345,6 +362,31 @@ theorem isPseudoPotential_twoSpecies {Δ : ℝ} (hA : 1 - Δ ≠ 0) (hB : 1 + Δ
     smul_eq_mul]
   rw [hsum, speciesForce, neg_div, neg_neg, Finset.sum_div]
   exact Finset.sum_congr rfl fun j _ => (div_mul_eq_mul_div _ _ _).trans rfl
+
+omit [DecidableEq ι] in
+/-- In every direction `a` the forces divided by the weights add to zero, so the pseudo-momentum
+`∑ m/w v` of that direction is conserved (`ForcedMotion.pseudoMomentum_eq`). -/
+theorem sum_speciesForce_div_weight {Δ : ℝ} (hA : 1 - Δ ≠ 0) (hB : 1 + Δ ≠ 0) (s : ι → Bool)
+    {φ : ι → ι → (Fin d → ℝ) → ℝ} (hφ : ∀ i j, Differentiable ℝ (φ i j))
+    (hs : ∀ i j r, φ j i r = φ i j (-r)) (y : ι × Fin d → ℝ) (a : Fin d) :
+    ∑ i, speciesForce Δ s φ y (i, a) / speciesWeight Δ (s i) = 0 := by
+  set T : ι → ι → ℝ := fun i j => speciesCoupling Δ s i j / speciesWeight Δ (s i)
+    * fderiv ℝ (φ i j) (relativePosition y i j) (Pi.single a 1) with hT
+  have hanti : ∀ i j, T j i = -T i j := by
+    intro i j
+    simp only [hT, fderiv_pairPotential_swap hφ hs y i j, coupling_div_comm hA hB s j i,
+      _root_.neg_apply, mul_neg]
+  have h0 : ∑ i, ∑ j, T i j = 0 := by
+    have h : ∑ i, ∑ j, T i j = -∑ i, ∑ j, T i j := by
+      conv_lhs => rw [Finset.sum_comm]
+      simp only [← Finset.sum_neg_distrib]
+      exact Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => hanti i j
+    linarith
+  have h1 : ∀ i, speciesForce Δ s φ y (i, a) / speciesWeight Δ (s i) = -∑ j, T i j := by
+    intro i
+    rw [speciesForce, neg_div, Finset.sum_div]
+    exact congrArg Neg.neg (Finset.sum_congr rfl fun j _ => (div_mul_eq_mul_div _ _ _).symm)
+  simp only [h1, Finset.sum_neg_distrib, h0, neg_zero]
 
 /-- **The two species have different temperatures**: in the stationary state of the pseudo-energy,
 `T_A / T_B = (1 - Δ)/(1 + Δ)` for particles of any masses. -/

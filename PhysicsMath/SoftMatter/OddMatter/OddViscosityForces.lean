@@ -85,10 +85,11 @@ private theorem traction_eq (μ η : ℝ) {x : Fin 2 → ℝ} (hd : planeDiverge
       = (planeFluidStress μ 0 (fun z => p z + η * planeVorticity w z) w x *ᵥ ![τ 1, -τ 0]) i
         - 2 * η * (planeGradient w x *ᵥ τ) i := by
   have h11 : planeGradient w x 1 1 = -planeGradient w x 0 0 := by
-    simp only [planeDivergence, dilation] at hd
+    simp only [planeDivergence, planeDilation] at hd
     linarith
   fin_cases i <;>
-    simp [planeFluidStress, oddViscousStress, oddStress, dilation, shearStraight, shearDiagonal,
+    simp [planeFluidStress, oddViscousStress, oddStress, planeDilation, shearStraight,
+      shearDiagonal,
       planeVorticity, localRotation, mulVec, dotProduct, Fin.sum_univ_two, h11] <;> ring
 
 /-- The odd stress depends continuously on the velocity gradient. -/
@@ -102,7 +103,7 @@ theorem continuous_oddViscousStress (η : ℝ) : Continuous (oddViscousStress η
   have h11 := h 1 1
   fin_cases i <;> fin_cases j <;>
     simp only [oddViscousStress, oddStress, of_apply, cons_val', cons_val_zero, cons_val_fin_one,
-      cons_val_one, dilation, shearStraight, shearDiagonal, Fin.zero_eta, Fin.mk_one] <;>
+      cons_val_one, planeDilation, shearStraight, shearDiagonal, Fin.zero_eta, Fin.mk_one] <;>
     fun_prop
 
 private theorem continuous_traction (h : IsAdmissibleBoundary w p γ γ' T) (μ η : ℝ) (i : Fin 2) :
@@ -308,7 +309,7 @@ theorem torque_growing_cylinder (μ η a q : ℝ) {R : ℝ} (hR : R ≠ 0) :
     · refine continuous_pi fun i => ?_
       fin_cases i <;> simp [hγ'] <;> fun_prop
     · simp [hγ]
-    · simp only [planeDivergence, dilation, hG, Matrix.smul_apply, of_apply, cons_val',
+    · simp only [planeDivergence, planeDilation, hG, Matrix.smul_apply, of_apply, cons_val',
         cons_val_zero, cons_val_fin_one, cons_val_one, smul_eq_mul]
       ring
     · simp only [hG]

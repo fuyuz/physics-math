@@ -60,7 +60,7 @@ open scoped Matrix
 namespace PhysicsMath.SoftMatter.OddMatter
 
 /-- The dilation `θ = G₀₀ + G₁₁`. -/
-def dilation (G : Matrix (Fin 2) (Fin 2) ℝ) : ℝ := G 0 0 + G 1 1
+def planeDilation (G : Matrix (Fin 2) (Fin 2) ℝ) : ℝ := G 0 0 + G 1 1
 
 /-- The local rotation `ω = G₁₀ - G₀₁`. -/
 def localRotation (G : Matrix (Fin 2) (Fin 2) ℝ) : ℝ := G 1 0 - G 0 1
@@ -73,10 +73,10 @@ def shearDiagonal (G : Matrix (Fin 2) (Fin 2) ℝ) : ℝ := G 0 1 + G 1 0
 
 /-- **The stress of an odd elastic solid** with the moduli `B, μ, K, A`. -/
 def oddStress (B μ K A : ℝ) (G : Matrix (Fin 2) (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
-  !![B * dilation G + μ * shearStraight G + K * shearDiagonal G,
-      A * dilation G - K * shearStraight G + μ * shearDiagonal G;
-    -(A * dilation G) - K * shearStraight G + μ * shearDiagonal G,
-      B * dilation G - μ * shearStraight G - K * shearDiagonal G]
+  !![B * planeDilation G + μ * shearStraight G + K * shearDiagonal G,
+      A * planeDilation G - K * shearStraight G + μ * shearDiagonal G;
+    -(A * planeDilation G) - K * shearStraight G + μ * shearDiagonal G,
+      B * planeDilation G - μ * shearStraight G - K * shearDiagonal G]
 
 /-- The further stress `ω (D 1 - E [[0,1],[-1,0]])` that a rotation can cause if the rotation of the
 body is not free. -/
@@ -105,9 +105,9 @@ theorem stress_rotate (B μ K A D E : ℝ) {c s : ℝ} (h : c ^ 2 + s ^ 2 = 1)
     fin_cases i <;> fin_cases j <;>
       simp only [of_apply, cons_val', cons_val_zero, cons_val_fin_one, cons_val_one,
         Fin.zero_eta, Fin.mk_one] <;> ring
-  have e1 : dilation (R * G * Rᵀ) = dilation G := by
+  have e1 : planeDilation (R * G * Rᵀ) = planeDilation G := by
     rw [hRG]
-    simp only [dilation, of_apply, cons_val', cons_val_zero, cons_val_fin_one, cons_val_one]
+    simp only [planeDilation, of_apply, cons_val', cons_val_zero, cons_val_fin_one, cons_val_one]
     linear_combination (G 0 0 + G 1 1) * h
   have e2 : localRotation (R * G * Rᵀ) = localRotation G := by
     rw [hRG]
@@ -130,10 +130,10 @@ theorem stress_rotate (B μ K A D E : ℝ) {c s : ℝ} (h : c ^ 2 + s ^ 2 = 1)
   fin_cases i <;> fin_cases j <;>
     simp only [oddStress, rotationStress, e1, e2, e3, e4, Matrix.add_apply, of_apply, cons_val',
       cons_val_zero, cons_val_fin_one, cons_val_one, Fin.zero_eta, Fin.mk_one]
-  · linear_combination -(B * dilation G + D * localRotation G) * h
-  · linear_combination -(A * dilation G + E * localRotation G) * h
-  · linear_combination (A * dilation G + E * localRotation G) * h
-  · linear_combination -(B * dilation G + D * localRotation G) * h
+  · linear_combination -(B * planeDilation G + D * localRotation G) * h
+  · linear_combination -(A * planeDilation G + E * localRotation G) * h
+  · linear_combination (A * planeDilation G + E * localRotation G) * h
+  · linear_combination -(B * planeDilation G + D * localRotation G) * h
 
 /-- **Isotropic linear responses of the plane** have six moduli. -/
 theorem isPlaneIsotropic_iff
@@ -225,11 +225,11 @@ theorem isPlaneIsotropic_iff
       cons_val_zero, cons_val_fin_one, cons_val_one, hS.1, hS.2] at k00 k01 k10 k11
     refine ⟨?_, ?_, ?_, ?_⟩ <;> linarith
   refine ⟨a 0 0 / 2, b 0 0 / 2, -(b 0 1) / 2, a 0 1 / 2, d 0 0 / 2, d 0 1 / 2, fun G => ?_⟩
-  have hG : G = (dilation G / 2) • 1 + (localRotation G / 2) • !![0, -1; 1, 0]
+  have hG : G = (planeDilation G / 2) • 1 + (localRotation G / 2) • !![0, -1; 1, 0]
       + (shearStraight G / 2) • !![1, 0; 0, -1] + (shearDiagonal G / 2) • !![0, 1; 1, 0] := by
     ext i j
     fin_cases i <;> fin_cases j <;>
-      simp [dilation, localRotation, shearStraight, shearDiagonal] <;> ring
+      simp [planeDilation, localRotation, shearStraight, shearDiagonal] <;> ring
   conv_lhs => rw [hG]
   simp only [map_add, map_smul, ← ha, ← hd, ← hb, ← he]
   ext i j
@@ -253,7 +253,7 @@ theorem isPlaneIsotropic_and_rotationFree_iff
     rw [h] at hr
     have h00 := congrFun₂ hr 0 0
     have h01 := congrFun₂ hr 0 1
-    simp [oddStress, rotationStress, dilation, localRotation, shearStraight,
+    simp [oddStress, rotationStress, planeDilation, localRotation, shearStraight,
       shearDiagonal] at h00 h01
     have hD : D = 0 := by linarith
     have hE : E = 0 := by linarith
@@ -262,7 +262,7 @@ theorem isPlaneIsotropic_and_rotationFree_iff
     refine ⟨isPlaneIsotropic_iff.2 ⟨B, μ, K, A, 0, 0, fun G => by rw [h, h0, add_zero]⟩, ?_⟩
     rw [h]
     ext i j
-    fin_cases i <;> fin_cases j <;> simp [oddStress, dilation, shearStraight, shearDiagonal]
+    fin_cases i <;> fin_cases j <;> simp [oddStress, planeDilation, shearStraight, shearDiagonal]
 
 /-- The four moduli are determined by the response. -/
 theorem oddStress_injective {B μ K A B' μ' K' A' : ℝ}
@@ -274,7 +274,7 @@ theorem oddStress_injective {B μ K A B' μ' K' A' : ℝ}
   have b := congrFun₂ h1 0 1
   have c := congrFun₂ h2 0 0
   have d := congrFun₂ h2 0 1
-  simp [oddStress, dilation, shearStraight, shearDiagonal] at a b c d
+  simp [oddStress, planeDilation, shearStraight, shearDiagonal] at a b c d
   refine ⟨?_, ?_, ?_, ?_⟩ <;> linarith
 
 /-- **No net torque**: the stress is symmetric for every deformation iff `A = 0`. -/
@@ -283,7 +283,7 @@ theorem isSymm_oddStress_iff (B μ K A : ℝ) :
   constructor
   · intro h
     have h1 := (h 1).apply 0 1
-    simp [oddStress, dilation, shearStraight, shearDiagonal] at h1
+    simp [oddStress, planeDilation, shearStraight, shearDiagonal] at h1
     linarith
   · intro h G
     refine IsSymm.ext fun i j => ?_
@@ -308,7 +308,7 @@ theorem oddStress_reflect (B μ K A : ℝ) (G : Matrix (Fin 2) (Fin 2) ℝ) :
   rw [h, h]
   ext i j
   fin_cases i <;> fin_cases j <;>
-    simp [oddStress, dilation, shearStraight, shearDiagonal] <;> ring
+    simp [oddStress, planeDilation, shearStraight, shearDiagonal] <;> ring
 
 /-! ### Work and energy -/
 
@@ -354,12 +354,13 @@ theorem work_eq_zero_iff_symmetric_iff_energy :
 theorem symmetric_oddStress_iff {B μ K A : ℝ} (hC : ∀ G, C G = oddStress B μ K A G) :
     (∀ G H : Fin 2 → Fin 2 → ℝ, powerForm C G H = powerForm C H G) ↔ K = 0 ∧ A = 0 := by
   have key : ∀ G H : Fin 2 → Fin 2 → ℝ, powerForm C G H - powerForm C H G
-      = -A * (dilation (of G) * localRotation (of H) - localRotation (of G) * dilation (of H))
+      = -A * (planeDilation (of G) * localRotation (of H)
+          - localRotation (of G) * planeDilation (of H))
         + 2 * K * (shearDiagonal (of G) * shearStraight (of H)
           - shearStraight (of G) * shearDiagonal (of H)) := by
     intro G H
     simp only [powerForm_apply, hC, oddStress, Fin.sum_univ_two, of_apply, cons_val',
-      cons_val_zero, cons_val_fin_one, cons_val_one, dilation, localRotation, shearStraight,
+      cons_val_zero, cons_val_fin_one, cons_val_one, planeDilation, localRotation, shearStraight,
       shearDiagonal]
     ring
   constructor
@@ -367,7 +368,7 @@ theorem symmetric_oddStress_iff {B μ K A : ℝ} (hC : ∀ G, C G = oddStress B 
     have h1 := key (of.symm !![1, 0; 0, -1]) (of.symm !![0, 1; 1, 0])
     have h2 := key (of.symm (1 : Matrix (Fin 2) (Fin 2) ℝ)) (of.symm !![0, -1; 1, 0])
     rw [h, sub_self] at h1 h2
-    simp [dilation, localRotation, shearStraight, shearDiagonal] at h1 h2
+    simp [planeDilation, localRotation, shearStraight, shearDiagonal] at h1 h2
     exact ⟨by linarith, by linarith⟩
   · rintro ⟨hK, hA⟩ G H
     rw [← sub_eq_zero, key, hK, hA]
@@ -403,7 +404,7 @@ theorem work_shear_cycle {B μ K A : ℝ} (hC : ∀ G, C G = oddStress B μ K A 
       = μ * (a t * a' t + b t * b' t) + -K * (a t * b' t - b t * a' t) := by
     intro t
     simp only [hC, oddStress, shearPath, Fin.sum_univ_two, of_apply, cons_val', cons_val_zero,
-      cons_val_fin_one, cons_val_one, dilation, shearStraight, shearDiagonal]
+      cons_val_fin_one, cons_val_one, planeDilation, shearStraight, shearDiagonal]
     ring
   have hd : ∀ t, HasDerivAt (fun s => μ / 2 * (a s ^ 2 + b s ^ 2))
       (μ * (a t * a' t + b t * b' t)) t := by
@@ -447,7 +448,7 @@ theorem uniaxial_stress {B μ K σ : ℝ} (hd : μ * (B + μ) + K ^ 2 ≠ 0)
   have h01 := congrFun₂ h 0 1
   have h11 := congrFun₂ h 1 1
   simp only [oddStress, of_apply, cons_val', cons_val_zero, cons_val_fin_one, cons_val_one,
-    dilation, shearStraight, shearDiagonal] at h01 h11
+    planeDilation, shearStraight, shearDiagonal] at h01 h11
   have e1 : (μ * (B + μ) + K ^ 2) * G 1 1 = -(μ * (B - μ) - K ^ 2) * G 0 0 := by
     linear_combination μ * h11 + K * h01
   have e2 : (μ * (B + μ) + K ^ 2) * ((G 0 1 + G 1 0) / 2) = B * K * G 0 0 := by
@@ -476,7 +477,7 @@ theorem exists_uniaxial_stress {B μ K : ℝ} (hB : B ≠ 0) (hm : μ ^ 2 + K ^ 
     ring
   ext i j
   fin_cases i <;> fin_cases j <;>
-    simp only [oddStress, dilation, shearStraight, shearDiagonal, of_apply, cons_val',
+    simp only [oddStress, planeDilation, shearStraight, shearDiagonal, of_apply, cons_val',
       cons_val_zero, cons_val_fin_one, cons_val_one, Fin.zero_eta, Fin.mk_one]
   · linear_combination h1 + h2
   · linear_combination -h3

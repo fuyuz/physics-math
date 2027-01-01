@@ -106,7 +106,7 @@ private theorem oddStress_smul (r : ℝ) (G : Matrix (Fin 2) (Fin 2) ℝ) :
     oddStress B μ K A (r • G) = r • oddStress B μ K A G := by
   ext i j
   fin_cases i <;> fin_cases j <;>
-    simp [oddStress, dilation, shearStraight, shearDiagonal] <;> ring
+    simp [oddStress, planeDilation, shearStraight, shearDiagonal] <;> ring
 
 /-- The force on a plane wave. -/
 theorem oddForce_oddWave (h : c ^ 2 + s ^ 2 = 1) (a : ℝ → Fin 2 → ℝ) (t : ℝ)
@@ -161,7 +161,7 @@ theorem oddForce_oddWave (h : c ^ 2 + s ^ 2 = 1) (a : ℝ → Fin 2 → ℝ) (t 
     have hg1 : oddStress B μ K A g *ᵥ ![1, 0] = waveMatrix B μ K A *ᵥ a t := by
       ext i
       fin_cases i <;>
-        simp [oddStress, waveMatrix, dilation, shearStraight, shearDiagonal, hg, mulVec,
+        simp [oddStress, waveMatrix, planeDilation, shearStraight, shearDiagonal, hg, mulVec,
           dotProduct, Fin.sum_univ_two] <;> ring
     have h1 : oddStress B μ K A G₀ *ᵥ ![c, s]
         = !![c, -s; s, c] *ᵥ (waveMatrix B μ K A *ᵥ a t) := by

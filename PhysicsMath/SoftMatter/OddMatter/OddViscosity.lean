@@ -62,13 +62,13 @@ theorem oddViscousStress_eq (η : ℝ) (G : Matrix (Fin 2) (Fin 2) ℝ) (i j : F
       = -η * ((∑ k, !![(0 : ℝ), 1; -1, 0] i k * G j k)
         + ∑ k, !![(0 : ℝ), 1; -1, 0] j k * G k i) := by
   fin_cases i <;> fin_cases j <;>
-    simp [oddViscousStress, oddStress, dilation, shearStraight, shearDiagonal,
+    simp [oddViscousStress, oddStress, planeDilation, shearStraight, shearDiagonal,
       Fin.sum_univ_two] <;> ring
 
 /-- **No dissipation**: the odd stress does no work. -/
 theorem oddViscousStress_power (η : ℝ) (G : Matrix (Fin 2) (Fin 2) ℝ) :
     ∑ i, ∑ j, oddViscousStress η G i j * G i j = 0 := by
-  simp [oddViscousStress, oddStress, dilation, shearStraight, shearDiagonal, Fin.sum_univ_two]
+  simp [oddViscousStress, oddStress, planeDilation, shearStraight, shearDiagonal, Fin.sum_univ_two]
   ring
 
 /-- **All isotropic stresses of a plane fluid that never dissipate**: a linear, isotropic and
@@ -83,31 +83,31 @@ theorem isOddViscous_iff {C : Matrix (Fin 2) (Fin 2) ℝ →ₗ[ℝ] Matrix (Fin
     have hA : A = 0 := by
       have h1 := (hs 1).apply 0 1
       rw [h] at h1
-      simp [oddStress, rotationStress, dilation, localRotation, shearStraight,
+      simp [oddStress, rotationStress, planeDilation, localRotation, shearStraight,
         shearDiagonal] at h1
       linarith
     have hE : E = 0 := by
       have h1 := (hs !![0, -1; 1, 0]).apply 0 1
       rw [h] at h1
-      simp [oddStress, rotationStress, dilation, localRotation, shearStraight,
+      simp [oddStress, rotationStress, planeDilation, localRotation, shearStraight,
         shearDiagonal] at h1
       linarith
     have hB : B = 0 := by
       have h1 := hp 1
       rw [h] at h1
-      simp [oddStress, rotationStress, dilation, localRotation, shearStraight, shearDiagonal,
+      simp [oddStress, rotationStress, planeDilation, localRotation, shearStraight, shearDiagonal,
         Fin.sum_univ_two] at h1
       linarith
     have hμ : μ = 0 := by
       have h1 := hp !![1, 0; 0, -1]
       rw [h] at h1
-      simp [oddStress, rotationStress, dilation, localRotation, shearStraight, shearDiagonal,
+      simp [oddStress, rotationStress, planeDilation, localRotation, shearStraight, shearDiagonal,
         Fin.sum_univ_two] at h1
       linarith
     have hD : D = 0 := by
       have h1 := hp !![1, -1; 1, 1]
       rw [h] at h1
-      simp [oddStress, rotationStress, dilation, localRotation, shearStraight, shearDiagonal,
+      simp [oddStress, rotationStress, planeDilation, localRotation, shearStraight, shearDiagonal,
         Fin.sum_univ_two, hA, hE, hB, hμ] at h1
       linarith
     refine ⟨-K, fun G => ?_⟩
@@ -167,7 +167,7 @@ theorem isotropic_response_symmetric
 
 /-- The divergence `∂_j v_j` of a velocity field in the plane. -/
 noncomputable def planeDivergence (w : (Fin 2 → ℝ) → Fin 2 → ℝ) (x : Fin 2 → ℝ) : ℝ :=
-  dilation (planeGradient w x)
+  planeDilation (planeGradient w x)
 
 /-- The vorticity `ω = ∂_x v_y - ∂_y v_x`. -/
 noncomputable def planeVorticity (w : (Fin 2 → ℝ) → Fin 2 → ℝ) (x : Fin 2 → ℝ) : ℝ :=
@@ -229,25 +229,25 @@ theorem divergence_oddViscousStress (hw : ContDiff ℝ 2 w) (hd : ∀ x, planeDi
       = fun y => -η * d 0 1 y + -η * d 1 0 y := by
     funext y
     simp only [oddViscousStress, oddStress, of_apply, cons_val', cons_val_zero, cons_val_fin_one,
-      dilation, shearStraight, shearDiagonal, planeGradient, hdd]
+      planeDilation, shearStraight, shearDiagonal, planeGradient, hdd]
     ring
   have h01 : (fun y => oddViscousStress η (planeGradient w y) 0 1)
       = fun y => η * d 0 0 y + -η * d 1 1 y := by
     funext y
     simp only [oddViscousStress, oddStress, of_apply, cons_val', cons_val_zero, cons_val_fin_one,
-      cons_val_one, dilation, shearStraight, shearDiagonal, planeGradient, hdd]
+      cons_val_one, planeDilation, shearStraight, shearDiagonal, planeGradient, hdd]
     ring
   have h10 : (fun y => oddViscousStress η (planeGradient w y) 1 0)
       = fun y => η * d 0 0 y + -η * d 1 1 y := by
     funext y
     simp only [oddViscousStress, oddStress, of_apply, cons_val', cons_val_zero, cons_val_fin_one,
-      cons_val_one, dilation, shearStraight, shearDiagonal, planeGradient, hdd]
+      cons_val_one, planeDilation, shearStraight, shearDiagonal, planeGradient, hdd]
     ring
   have h11 : (fun y => oddViscousStress η (planeGradient w y) 1 1)
       = fun y => η * d 0 1 y + η * d 1 0 y := by
     funext y
     simp only [oddViscousStress, oddStress, of_apply, cons_val', cons_val_fin_one,
-      cons_val_one, dilation, shearStraight, shearDiagonal, planeGradient, hdd]
+      cons_val_one, planeDilation, shearStraight, shearDiagonal, planeGradient, hdd]
     ring
   rw [Fin.sum_univ_two, hvort]
   fin_cases i
@@ -279,7 +279,7 @@ theorem divergence_planeFluidStress {p : (Fin 2 → ℝ) → ℝ} (hp : ContDiff
     have h11 := hG 1 1
     fin_cases i <;> fin_cases j <;>
       simp only [oddViscousStress, oddStress, of_apply, cons_val', cons_val_zero, cons_val_fin_one,
-        cons_val_one, dilation, shearStraight, shearDiagonal, Fin.zero_eta, Fin.mk_one] <;>
+        cons_val_one, planeDilation, shearStraight, shearDiagonal, Fin.zero_eta, Fin.mk_one] <;>
       fun_prop
   set e : Fin 2 → ℝ := fun j => (1 : Matrix (Fin 2) (Fin 2) ℝ) i j with he
   have hvisc : ∀ j, DifferentiableAt ℝ
