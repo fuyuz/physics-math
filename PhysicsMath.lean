@@ -1090,6 +1090,7 @@ public import PhysicsMath.Mathematics.ArsinhGrowth
 public import PhysicsMath.Mathematics.ArtanhTail
 public import PhysicsMath.Mathematics.AsymptoticOscillation
 public import PhysicsMath.Mathematics.AutonomousUniqueness
+public import PhysicsMath.Mathematics.AxialMatrix
 public import PhysicsMath.Mathematics.BallOverlap
 public import PhysicsMath.Mathematics.BallotBulk
 public import PhysicsMath.Mathematics.BallotNumbers
@@ -1144,6 +1145,7 @@ public import PhysicsMath.Mathematics.CircularVectors
 public import PhysicsMath.Mathematics.CliffordPairs
 public import PhysicsMath.Mathematics.ClockComparison
 public import PhysicsMath.Mathematics.CoexistingMaxima
+public import PhysicsMath.Mathematics.CofactorSquares
 public import PhysicsMath.Mathematics.CoinAveraging
 public import PhysicsMath.Mathematics.CoinEvents
 public import PhysicsMath.Mathematics.CoinParity
@@ -1253,6 +1255,7 @@ public import PhysicsMath.Mathematics.DenseSpanLimit
 public import PhysicsMath.Mathematics.DerivativeBoundFromZero
 public import PhysicsMath.Mathematics.DerivativeSandwich
 public import PhysicsMath.Mathematics.DetDerivative
+public import PhysicsMath.Mathematics.DeterminantRows
 public import PhysicsMath.Mathematics.DiagonalPhase
 public import PhysicsMath.Mathematics.DiagonalScaling
 public import PhysicsMath.Mathematics.DiagonalSums
@@ -1261,6 +1264,7 @@ public import PhysicsMath.Mathematics.DifferentiableAngle
 public import PhysicsMath.Mathematics.DifferentiableLinearSystem
 public import PhysicsMath.Mathematics.Dilation
 public import PhysicsMath.Mathematics.Dilogarithm
+public import PhysicsMath.Mathematics.DipoleEulerEquation
 public import PhysicsMath.Mathematics.DipoleHarmonic
 public import PhysicsMath.Mathematics.DirichletIntegral
 public import PhysicsMath.Mathematics.DiscIntegrals
@@ -1768,6 +1772,7 @@ public import PhysicsMath.Mathematics.RandomTimes
 public import PhysicsMath.Mathematics.RandomUnitVectors
 public import PhysicsMath.Mathematics.RankOneSmooth
 public import PhysicsMath.Mathematics.RapidDecay
+public import PhysicsMath.Mathematics.RationalRadialIntegrals
 public import PhysicsMath.Mathematics.RayleighIdentity
 public import PhysicsMath.Mathematics.RealRootedWinding
 public import PhysicsMath.Mathematics.RealStructure
@@ -1886,6 +1891,8 @@ public import PhysicsMath.Mathematics.SphereMomentsFour
 public import PhysicsMath.Mathematics.SphereQuadraticForm
 public import PhysicsMath.Mathematics.SphereShell
 public import PhysicsMath.Mathematics.SphereThree
+public import PhysicsMath.Mathematics.SphereThreeCasimir
+public import PhysicsMath.Mathematics.SphereThreeFrame
 public import PhysicsMath.Mathematics.SphereZonal
 public import PhysicsMath.Mathematics.SphericalBesselLimit
 public import PhysicsMath.Mathematics.SphericalWave
@@ -2358,6 +2365,16 @@ public import PhysicsMath.ParticlePhysics.ScatteringBounds.PartialWaveSums
 public import PhysicsMath.ParticlePhysics.ScatteringMatrix.KMatrix
 public import PhysicsMath.ParticlePhysics.ScatteringMatrix.Resonance
 public import PhysicsMath.ParticlePhysics.ScatteringMatrix.Watson
+public import PhysicsMath.ParticlePhysics.Skyrmions.BaryonNumber
+public import PhysicsMath.ParticlePhysics.Skyrmions.ConformalField
+public import PhysicsMath.ParticlePhysics.Skyrmions.Energy
+public import PhysicsMath.ParticlePhysics.Skyrmions.EnergyBound
+public import PhysicsMath.ParticlePhysics.Skyrmions.FarApart
+public import PhysicsMath.ParticlePhysics.Skyrmions.Hedgehog
+public import PhysicsMath.ParticlePhysics.Skyrmions.HedgehogEquation
+public import PhysicsMath.ParticlePhysics.Skyrmions.IsospinRotation
+public import PhysicsMath.ParticlePhysics.Skyrmions.Rotor
+public import PhysicsMath.ParticlePhysics.Skyrmions.RotorSpectrum
 public import PhysicsMath.ParticlePhysics.SoftTheorems.HigherSpin
 public import PhysicsMath.ParticlePhysics.SoftTheorems.PhotonAndGraviton
 public import PhysicsMath.ParticlePhysics.StrongFields.HeisenbergEuler

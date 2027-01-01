@@ -34,7 +34,8 @@ the expansion is a Taylor expansion with a remainder.
 - `sigmaLagrangian_expansion`: the expansion with a remainder of sixth order
 
 ## Not covered
-Loops and the terms of higher order of chiral perturbation theory; solitons (Skyrme).
+Loops and the terms of higher order of chiral perturbation theory. The solitons of Skyrme are in
+`ParticlePhysics/Skyrmions/`.
 
 ## References
 - M. Gell-Mann, M. Lévy, *The axial vector current in beta decay*, Nuovo Cimento 16, 705 (1960)
