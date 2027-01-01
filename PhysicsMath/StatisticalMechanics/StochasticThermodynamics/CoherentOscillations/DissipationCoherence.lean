@@ -13,6 +13,11 @@ periods produces at least the entropy `4π² 𝒩` in every period. This is the 
 Oberreiter, Seifert and Barato conjectured in 2022, for a single cycle with any number of states.
 The constant cannot be improved (`UniformRing.lean`).
 
+For networks with several cycles the conjecture is false (Shiraishi 2026), and Gu (2026) proved a
+weaker inequality with a factor that depends on the mode. Kolchinsky (2026) states the conjecture in
+the form used here and calls it unproven. A proof for a single cycle with arbitrary rates was not
+found in the literature in a search in January 2027.
+
 The mode is a polygon that turns once around the origin (`Winding.lean`). In its slopes and weights
 the inequality is an integral inequality over one turn. It follows from Wirtinger's inequality for a
 function of the weight that vanishes at two antipodal points, and from a pointwise comparison of the
@@ -31,18 +36,18 @@ stationary state.
   `4|W| ≤ N` states
 - `SingleCycle.sq_im_le_of_le_seven`: the inequality for every mode of a cycle with `N ≤ 7` states
 
-A proof of the inequality for a single cycle with arbitrary rates was not found in the literature in
-a search in January 2027.
-
 ## Not covered
 Modes that are not the slowest and wind more than once around a cycle with at least eight states.
-For networks that are not a single cycle the conjecture is false (Shiraishi).
 
 ## References
 - L. Oberreiter, U. Seifert, A. C. Barato, *Universal minimal cost of coherent biochemical
   oscillations*, Phys. Rev. E **106**, 014106 (2022)
 - N. Shiraishi, *Second largest eigenvalue does not bound stationary entropy production*,
   arXiv:2609.34352 (2026)
+- J. Gu, *Dissipation-coherence tradeoff for stochastic oscillations*, Phys. Rev. E **113**, 064130
+  (2026)
+- A. Kolchinsky, *Elementary derivation of the dissipation-coherence bound for stochastic
+  oscillators*, Phys. Rev. E **114**, L012104 (2026)
 -/
 
 @[expose] public section

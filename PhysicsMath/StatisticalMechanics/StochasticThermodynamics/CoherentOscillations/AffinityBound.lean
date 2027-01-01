@@ -27,8 +27,9 @@ The system is a Markov jump process on a single cycle with arbitrary positive ra
 - `SingleCycle.two_pi_mul_winding_le`: `2πW λ_I ≤ λ_R |A|`
 - `SingleCycle.coherentPeriods_le_affinity`: **`4π² 𝒩 ≤ |A|`**
 
-The bound follows from the sharper `λ_I/λ_R ≤ tanh(A/2N) cot(π/N)`, which was conjectured by
-Barato and Seifert and proved by Ohga, Ito and Kolchinsky. Not covered: this sharper form.
+The bound `4π² 𝒩 ≤ |A|` follows from the sharper `λ_I/λ_R ≤ tanh(|A|/2N) cot(π/N)`, which was
+conjectured by Barato and Seifert and proved by Ohga, Ito and Kolchinsky. Not covered: this sharper
+form.
 
 ## References
 - A. C. Barato, U. Seifert, *Coherence of biochemical oscillations is bounded by driving force and
