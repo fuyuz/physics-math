@@ -1114,6 +1114,7 @@ public import PhysicsMath.Mathematics.AntisymmetricSquare
 public import PhysicsMath.Mathematics.AntisymmetricSum
 public import PhysicsMath.Mathematics.AntisymmetricSumPoint
 public import PhysicsMath.Mathematics.Antiunitary
+public import PhysicsMath.Mathematics.ApolarContraction
 public import PhysicsMath.Mathematics.ApproximateEigenvector
 public import PhysicsMath.Mathematics.ArccosEndpoint
 public import PhysicsMath.Mathematics.ArccosExpansion
@@ -1564,6 +1565,7 @@ public import PhysicsMath.Mathematics.LatticeFourierSmooth
 public import PhysicsMath.Mathematics.LatticeGaussianIntegral
 public import PhysicsMath.Mathematics.LatticeGreen
 public import PhysicsMath.Mathematics.LatticeHeatDisplacement
+public import PhysicsMath.Mathematics.LatticePointsBall
 public import PhysicsMath.Mathematics.LatticeRecurrence
 public import PhysicsMath.Mathematics.LatticeRowSums
 public import PhysicsMath.Mathematics.LatticeSums
@@ -1587,6 +1589,10 @@ public import PhysicsMath.Mathematics.LetterCount
 public import PhysicsMath.Mathematics.LevelSetChart
 public import PhysicsMath.Mathematics.LiebPositivity
 public import PhysicsMath.Mathematics.LightConeFarField
+public import PhysicsMath.Mathematics.LimitZerosDerivative
+public import PhysicsMath.Mathematics.LimitZerosLeNegOne
+public import PhysicsMath.Mathematics.LimitZerosLogDeriv
+public import PhysicsMath.Mathematics.LimitZonalConvolution
 public import PhysicsMath.Mathematics.LineGraphMatrix
 public import PhysicsMath.Mathematics.LineModes
 public import PhysicsMath.Mathematics.LineScattering
@@ -1774,6 +1780,7 @@ public import PhysicsMath.Mathematics.PoissonMeasureBound
 public import PhysicsMath.Mathematics.PoissonMoments
 public import PhysicsMath.Mathematics.PoissonWeightLimit
 public import PhysicsMath.Mathematics.PolarCoordinatesThree
+public import PhysicsMath.Mathematics.PolarDerivative
 public import PhysicsMath.Mathematics.PoleDisplacement
 public import PhysicsMath.Mathematics.PolygonLengths
 public import PhysicsMath.Mathematics.PolynomialConstant
@@ -1992,6 +1999,7 @@ public import PhysicsMath.Mathematics.SphereBilliardMeasure
 public import PhysicsMath.Mathematics.SphereBilliardShadow
 public import PhysicsMath.Mathematics.SphereDoppler
 public import PhysicsMath.Mathematics.SphereFunkHecke
+public import PhysicsMath.Mathematics.SphereGaussianMoments
 public import PhysicsMath.Mathematics.SphereHarmonicExpansion
 public import PhysicsMath.Mathematics.SphereMeasure
 public import PhysicsMath.Mathematics.SphereMoments
@@ -2002,6 +2010,7 @@ public import PhysicsMath.Mathematics.SphereThree
 public import PhysicsMath.Mathematics.SphereThreeCasimir
 public import PhysicsMath.Mathematics.SphereThreeFrame
 public import PhysicsMath.Mathematics.SphereZonal
+public import PhysicsMath.Mathematics.SphereZonalConvolution
 public import PhysicsMath.Mathematics.SphereZonalMoments
 public import PhysicsMath.Mathematics.SphericalBesselLimit
 public import PhysicsMath.Mathematics.SphericalWave
@@ -2137,6 +2146,11 @@ public import PhysicsMath.Mathematics.YukawaFourier
 public import PhysicsMath.Mathematics.ZModCharacters
 public import PhysicsMath.Mathematics.ZeroInInteriorHull
 public import PhysicsMath.Mathematics.ZeroWeakGradient
+public import PhysicsMath.Mathematics.ZerosLeNegOne
+public import PhysicsMath.Mathematics.ZonalConvolution
+public import PhysicsMath.Mathematics.ZonalConvolutionInterlacing
+public import PhysicsMath.Mathematics.ZonalConvolutionThree
+public import PhysicsMath.Mathematics.ZonalConvolutionTwo
 public import PhysicsMath.NuclearPhysics.AlphaDecay
 public import PhysicsMath.NuclearPhysics.BetaDecay.Correlations
 public import PhysicsMath.NuclearPhysics.BetaDecay.Kurie
@@ -3792,6 +3806,8 @@ public import PhysicsMath.StatisticalMechanics.SpinGlasses.RandomEnergyLimit
 public import PhysicsMath.StatisticalMechanics.SpinGlasses.SherringtonKirkpatrick
 public import PhysicsMath.StatisticalMechanics.SpinGlasses.SherringtonKirkpatrickGuerra
 public import PhysicsMath.StatisticalMechanics.SpinGlasses.SherringtonKirkpatrickHighTemperature
+public import PhysicsMath.StatisticalMechanics.SpinNetworks.Basic
+public import PhysicsMath.StatisticalMechanics.SpinNetworks.Zeros
 public import PhysicsMath.StatisticalMechanics.StochasticResetting.Diffusion
 public import PhysicsMath.StatisticalMechanics.StochasticResetting.OptimalRate
 public import PhysicsMath.StatisticalMechanics.StochasticResetting.RenewalFormula
