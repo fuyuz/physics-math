@@ -244,8 +244,6 @@ theorem isLinearMotion {ξ : ℝ → (Fin 3 → ℝ) → Fin 3 → ℝ}
   have hB1 : ContDiff ℝ 1 B₁ :=
     contDiff_pi.2 fun j => contDiff_firstOrder (contDiff_pi.1 h.contDiff_field j)
   have hp1 : ContDiff ℝ 1 (firstOrder p) := contDiff_firstOrder h.contDiff_pressure
-  have hevent : ∀ x : Fin 3 → ℝ, ContDiff ℝ 2 fun t : ℝ => event t x := fun x =>
-    contDiff_pi.2 fun μ => Fin.cases contDiff_id (fun _ => contDiff_const) μ
   have hspace : ∀ t : ℝ, ContDiff ℝ 2 fun x : Fin 3 → ℝ => event t x := fun t =>
     contDiff_pi.2 fun μ => Fin.cases contDiff_const (fun i => contDiff_pi.1 contDiff_id i) μ
   have hB0 : ContDiff ℝ 2 B₀ := by
@@ -271,9 +269,7 @@ theorem isLinearMotion {ξ : ℝ → (Fin 3 → ℝ) → Fin 3 → ℝ}
       (hf.differentiable one_ne_zero _) j
   have hvB : ContDiff ℝ 1 fun y : Event => v₁ y ⨯₃ B₀ (Fin.tail y) := by
     have h1 := contDiff_pi.1 hv1
-    have htl : ContDiff ℝ 1 fun y : Event => Fin.tail y :=
-      contDiff_pi.2 fun i => contDiff_pi.1 contDiff_id (Fin.succ i)
-    have h2 := contDiff_pi.1 ((hB0.of_le one_le_two).comp htl)
+    have h2 := contDiff_pi.1 ((hB0.of_le one_le_two).comp contDiff_tail)
     refine contDiff_pi.2 fun k => ?_
     fin_cases k <;> simp only [cross_apply, Fin.reduceFinMk, Matrix.cons_val] <;>
       exact ((h1 _).mul (h2 _)).sub ((h1 _).mul (h2 _))
