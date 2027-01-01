@@ -1045,6 +1045,18 @@ The inequality proved in `DissipationCoherence.lean` was conjectured for all net
 | D. J. Gross, F. Wilczek, *Asymptotically free gauge theories. II*, [Phys. Rev. D 9, 980 (1974)](https://doi.org/10.1103/PhysRevD.9.980) | The violation of scaling | bibliographic data only |
 | M. Gell-Mann, *Symmetries of Baryons and Mesons*, [Phys. Rev. 125, 1067 (1962)](https://doi.org/10.1103/PhysRev.125.1067) | The eight matrices of the colour factor | bibliographic data only |
 
+### Jets in electron–positron annihilation
+
+| Source | Used for | Read |
+|---|---|---|
+| J. Ellis, M. K. Gaillard, G. G. Ross, *Search for gluons in e⁺e⁻ annihilation*, [Nucl. Phys. B 111, 253 (1976)](https://doi.org/10.1016/0550-3213%2876%2990542-3) | The distribution of the energies of three partons; `ParticlePhysics/Jets/AmplitudeSquare.lean`, `ThreePartonRate.lean` | bibliographic data only |
+| E. Farhi, *Quantum chromodynamics test for jets*, [Phys. Rev. Lett. 39, 1587 (1977)](https://doi.org/10.1103/PhysRevLett.39.1587); A. De Rújula, J. Ellis, E. G. Floratos, M. K. Gaillard, *QCD predictions for hadronic final states in e⁺e⁻ annihilation*, [Nucl. Phys. B 138, 387 (1978)](https://doi.org/10.1016/0550-3213%2878%2990388-7) | Thrust and its distribution; `ParticlePhysics/Jets/Thrust.lean`, `ThrustDistribution.lean` | bibliographic data only |
+| J. Ellis, I. Karliner, *Measuring the spin of the gluon in e⁺e⁻ annihilation*, [Nucl. Phys. B 148, 141 (1979)](https://doi.org/10.1016/0550-3213%2879%2990019-1); R. Brandelik et al. (TASSO), *Evidence for planar events in e⁺e⁻ annihilation at high energies*, [Phys. Lett. B 86, 243 (1979)](https://doi.org/10.1016/0370-2693%2879%2990830-X); R. Brandelik et al. (TASSO), *Evidence for a spin-1 gluon in three-jet events*, [Phys. Lett. B 97, 453 (1980)](https://doi.org/10.1016/0370-2693%2880%2990639-5) | The gluon of spin zero for comparison, and the experiments | bibliographic data only |
+| G. Sterman, S. Weinberg, *Jets from quantum chromodynamics*, [Phys. Rev. Lett. 39, 1436 (1977)](https://doi.org/10.1103/PhysRevLett.39.1436); T. Kinoshita, *Mass singularities of Feynman amplitudes*, [J. Math. Phys. 3, 650 (1962)](https://doi.org/10.1063/1.1724268); T. D. Lee, M. Nauenberg, *Degenerate systems and mass singularities*, [Phys. Rev. 133, B1549 (1964)](https://doi.org/10.1103/PhysRev.133.B1549) | Infrared safety and the cancellation of the divergences; `ParticlePhysics/Jets/InfraredSafety.lean`, `JetRates.lean` | bibliographic data only |
+| W. Bartel et al. (JADE), *Experimental studies on multijet production in e⁺e⁻ annihilation at PETRA energies*, [Z. Phys. C 33, 23 (1986)](https://doi.org/10.1007/BF01410449); G. Kramer, B. Lampe, *Jet cross sections in e⁺e⁻ annihilation*, [Fortschr. Phys. 37, 161 (1989)](https://doi.org/10.1002/prop.2190370302) | The criterion for three jets and their rate; `ParticlePhysics/Jets/JetRates.lean` | bibliographic data only |
+| R. D. Field, *Applications of Perturbative QCD* (Addison-Wesley, 1989) | The calculation with a massive gluon, and the virtual correction that enters `ParticlePhysics/Jets/JetRates.lean` as an input | cited from memory, the formulas were not compared with the book |
+| R. K. Ellis, W. J. Stirling, B. R. Webber, *QCD and Collider Physics*, [Cambridge University Press (1996)](https://doi.org/10.1017/CBO9780511628788) | General reference | bibliographic data only |
+
 ### Radiative corrections
 
 | Source | Used for | Read |

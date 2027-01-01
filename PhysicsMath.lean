@@ -1238,6 +1238,7 @@ public import PhysicsMath.Mathematics.DiagonalizingFrame
 public import PhysicsMath.Mathematics.DifferentiableAngle
 public import PhysicsMath.Mathematics.DifferentiableLinearSystem
 public import PhysicsMath.Mathematics.Dilation
+public import PhysicsMath.Mathematics.Dilogarithm
 public import PhysicsMath.Mathematics.DipoleHarmonic
 public import PhysicsMath.Mathematics.DirichletIntegral
 public import PhysicsMath.Mathematics.DiscIntegrals
@@ -1748,6 +1749,7 @@ public import PhysicsMath.Mathematics.ReducedResolvent
 public import PhysicsMath.Mathematics.ReflectionIntegral
 public import PhysicsMath.Mathematics.RegulatedLimits
 public import PhysicsMath.Mathematics.RegulatedRadialIntegrals
+public import PhysicsMath.Mathematics.RegulatedTwoPole
 public import PhysicsMath.Mathematics.RelativisticRadialIntegrals
 public import PhysicsMath.Mathematics.RenewalEquation
 public import PhysicsMath.Mathematics.ResolventBounds
@@ -1898,6 +1900,7 @@ public import PhysicsMath.Mathematics.TensorMatrix
 public import PhysicsMath.Mathematics.TensorPowerOperators
 public import PhysicsMath.Mathematics.ThooftSymbols
 public import PhysicsMath.Mathematics.ThreeMomentumPhaseSpace
+public import PhysicsMath.Mathematics.ThreeShellFractions
 public import PhysicsMath.Mathematics.TiltedGaussianMoments
 public import PhysicsMath.Mathematics.TimeAverage
 public import PhysicsMath.Mathematics.TimeSpaceSplit
@@ -1928,6 +1931,7 @@ public import PhysicsMath.Mathematics.TwistedWirtinger
 public import PhysicsMath.Mathematics.TwoCentreIntegral
 public import PhysicsMath.Mathematics.TwoDenominators
 public import PhysicsMath.Mathematics.TwoLevelHeat
+public import PhysicsMath.Mathematics.TwoPoleTriangle
 public import PhysicsMath.Mathematics.UhrigTimes
 public import PhysicsMath.Mathematics.UniformAverage
 public import PhysicsMath.Mathematics.UniformAverageBounded
@@ -2243,6 +2247,15 @@ public import PhysicsMath.ParticlePhysics.InfraredPhotons.FormFactorDivergence
 public import PhysicsMath.ParticlePhysics.InfraredPhotons.PhotonNumber
 public import PhysicsMath.ParticlePhysics.InfraredPhotons.SoftFactor
 public import PhysicsMath.ParticlePhysics.InfraredPhotons.SoftPhotonProbability
+public import PhysicsMath.ParticlePhysics.Jets.Amplitude
+public import PhysicsMath.ParticlePhysics.Jets.AmplitudeSquare
+public import PhysicsMath.ParticlePhysics.Jets.InfraredSafety
+public import PhysicsMath.ParticlePhysics.Jets.JetRates
+public import PhysicsMath.ParticlePhysics.Jets.ThreePartonLimits
+public import PhysicsMath.ParticlePhysics.Jets.ThreePartonRate
+public import PhysicsMath.ParticlePhysics.Jets.ThreePartons
+public import PhysicsMath.ParticlePhysics.Jets.Thrust
+public import PhysicsMath.ParticlePhysics.Jets.ThrustDistribution
 public import PhysicsMath.ParticlePhysics.LatticeFermions.Doubling
 public import PhysicsMath.ParticlePhysics.LatticeFermions.GinspargWilson
 public import PhysicsMath.ParticlePhysics.LatticeFermions.Wilson
