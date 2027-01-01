@@ -18,8 +18,8 @@ The states are `0, 1, 2` and all prefactors are `1`.
 | 2 | `log 2 / 6` | `0, 0, 0` | `-log 2, -log 2, -log 5` |
 
 The rates are constant in each stage and switch at once, so a solution consists of one solution of
-the master equation in each stage, joined continuously. The periodic state is unique, and over one
-period the integrated current from each state to the next one is `1/126`.
+the master equation in each stage, joined continuously. In every periodic state the integrated
+current from each state to the next one over one period is `1/126`.
 
 ## Physical assumptions
 Those of `NoPumping.lean`. The protocol is an input.
@@ -55,11 +55,13 @@ noncomputable def pumpRatesTwo : Fin 3 → Fin 3 → ℝ :=
   trapBarrierRates pumpPrefactor ![0, 0, 0]
     ![![0, -log 2, -log 2], ![-log 2, 0, -log 5], ![-log 2, -log 5, 0]]
 
+/-- The rates of the first stage as numbers. -/
 theorem pumpRatesOne_eq : pumpRatesOne = ![![0, 2, 1], ![1, 0, 1], ![1, 2, 0]] := by
   have h : exp (log 2) = 2 := exp_log two_pos
   funext i j
   fin_cases i <;> fin_cases j <;> simp [pumpRatesOne, trapBarrierRates, pumpPrefactor, h]
 
+/-- The rates of the second stage as numbers. -/
 theorem pumpRatesTwo_eq : pumpRatesTwo = ![![0, 2, 2], ![2, 0, 5], ![2, 5, 0]] := by
   have h : exp (log 2) = 2 := exp_log two_pos
   have h5 : exp (log 5) = 5 := exp_log (by norm_num)

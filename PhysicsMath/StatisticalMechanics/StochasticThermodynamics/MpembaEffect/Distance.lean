@@ -42,10 +42,12 @@ positive weights `π`. -/
 noncomputable def sqDistance (π p : ι → ℝ) : ℝ := ∑ i, (p i - π i) ^ 2 / π i
 
 omit [DecidableEq ι] in
+/-- The squared distance is nonnegative. -/
 theorem sqDistance_nonneg (hπ : ∀ i, 0 < π i) (p : ι → ℝ) : 0 ≤ sqDistance π p :=
   Finset.sum_nonneg fun i _ => div_nonneg (sq_nonneg _) (hπ i).le
 
 omit [DecidableEq ι] in
+/-- The squared distance vanishes only at `π`. -/
 theorem sqDistance_eq_zero_iff (hπ : ∀ i, 0 < π i) : sqDistance π p = 0 ↔ p = π := by
   rw [sqDistance, Finset.sum_eq_zero_iff_of_nonneg fun i _ => div_nonneg (sq_nonneg _) (hπ i).le,
     funext_iff]
