@@ -1130,6 +1130,7 @@ public import PhysicsMath.Mathematics.CommutatorEquality
 public import PhysicsMath.Mathematics.CommutatorEquation
 public import PhysicsMath.Mathematics.CommutingEigenbasis
 public import PhysicsMath.Mathematics.CommutingProjections
+public import PhysicsMath.Mathematics.CompactConvexFixedPoint
 public import PhysicsMath.Mathematics.CompactGroupHaar
 public import PhysicsMath.Mathematics.CompactMatrixGroups
 public import PhysicsMath.Mathematics.CompactParametricDeriv
@@ -1258,6 +1259,7 @@ public import PhysicsMath.Mathematics.ExpAbsDoubleIntegral
 public import PhysicsMath.Mathematics.ExpExpansion
 public import PhysicsMath.Mathematics.ExpGram
 public import PhysicsMath.Mathematics.ExpRemainder
+public import PhysicsMath.Mathematics.ExpSubOneDivSq
 public import PhysicsMath.Mathematics.ExpTaylorBound
 public import PhysicsMath.Mathematics.ExponentialBounds
 public import PhysicsMath.Mathematics.ExponentialCoulomb
@@ -1267,6 +1269,7 @@ public import PhysicsMath.Mathematics.ExponentialHalfLine
 public import PhysicsMath.Mathematics.ExponentialIntegral
 public import PhysicsMath.Mathematics.ExponentialIntegralLog
 public import PhysicsMath.Mathematics.ExponentialLaw
+public import PhysicsMath.Mathematics.ExponentialMinimum
 public import PhysicsMath.Mathematics.ExponentialMoments
 public import PhysicsMath.Mathematics.ExponentialMomentsVanishing
 public import PhysicsMath.Mathematics.ExponentialOrbit
@@ -1404,6 +1407,7 @@ public import PhysicsMath.Mathematics.HyperboloidAffine
 public import PhysicsMath.Mathematics.ImaginaryRatio
 public import PhysicsMath.Mathematics.ImplicitDerivative
 public import PhysicsMath.Mathematics.ImplicitMonotone
+public import PhysicsMath.Mathematics.InfinitePiCons
 public import PhysicsMath.Mathematics.InfraredIntegrals
 public import PhysicsMath.Mathematics.IntegralExponentials
 public import PhysicsMath.Mathematics.IntegralSquareEquation
@@ -3521,6 +3525,12 @@ public import PhysicsMath.StatisticalMechanics.SpinGlasses.RandomEnergyLimit
 public import PhysicsMath.StatisticalMechanics.SpinGlasses.SherringtonKirkpatrick
 public import PhysicsMath.StatisticalMechanics.SpinGlasses.SherringtonKirkpatrickGuerra
 public import PhysicsMath.StatisticalMechanics.SpinGlasses.SherringtonKirkpatrickHighTemperature
+public import PhysicsMath.StatisticalMechanics.StochasticResetting.Diffusion
+public import PhysicsMath.StatisticalMechanics.StochasticResetting.OptimalRate
+public import PhysicsMath.StatisticalMechanics.StochasticResetting.RenewalFormula
+public import PhysicsMath.StatisticalMechanics.StochasticResetting.SecondMoment
+public import PhysicsMath.StatisticalMechanics.StochasticResetting.SmallRate
+public import PhysicsMath.StatisticalMechanics.StochasticResetting.StationaryDensity
 public import PhysicsMath.StatisticalMechanics.StochasticResonance.Optimum
 public import PhysicsMath.StatisticalMechanics.StochasticResonance.Spectrum
 public import PhysicsMath.StatisticalMechanics.StochasticResonance.TwoState
@@ -3543,12 +3553,20 @@ public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.Examples
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.Examples.TwoForces
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.Expectations
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.MasterEquation
+public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.MpembaEffect.RelativeEntropy
+public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.MpembaEffect.SlowestMode
+public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.MpembaEffect.ThreeStates
+public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.MpembaEffect.TwoStates
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.NearEquilibrium
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.NearEquilibrium.Onsager
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.Postulates
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.Relaxation
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.SpeedLimit
+public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.SquaredDistance
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.Stationary
+public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.StochasticPumps.NoPumping
+public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.StochasticPumps.PeriodicState
+public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.StochasticPumps.ThreeStatePump
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.Uncertainty
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.Uncertainty.Poisson
 public import PhysicsMath.StatisticalMechanics.Traffic.Automaton
