@@ -1,6 +1,7 @@
 module
 
 public import PhysicsMath.CondensedMatter.Ferroelectrics.CoerciveField
+public import PhysicsMath.Mathematics.DecayBound
 public import PhysicsMath.Mathematics.GlobalFlow
 public import PhysicsMath.Mathematics.QuasimonotoneComparison
 
@@ -118,6 +119,57 @@ theorem exists_isRelaxation (α E P₀ : ℝ) (hb : 0 < b) :
   simp only [hv, hc] at h
   exact h
 
+/-- Above the coercive field `2 b s³`, `α = -3 b s²`, Landau's force takes the value `E` at a
+polarization beyond `±2s`. -/
+private theorem exists_equilibrium_beyond {s : ℝ} (hs : 0 < s) (hα : α = -(3 * b * s ^ 2))
+    (hb : 0 < b) (hE : 2 * b * s ^ 3 < |E|) :
+    ∃ Ps, landauForceField α b Ps = E ∧ (2 * s) ^ 2 < Ps ^ 2 := by
+  -- by oddness it suffices to reach `|E|` above `2s`
+  obtain ⟨x, hx, hxE⟩ : ∃ x, 2 * s < x ∧ landauForceField α b x = |E| := by
+    set M := 2 * s + |E| / (b * s ^ 2) + 1 with hM
+    have hq : 0 ≤ |E| / (b * s ^ 2) := div_nonneg (abs_nonneg _) (by positivity)
+    have hM2 : 2 * s ≤ M := by linarith
+    have hbig : |E| ≤ landauForceField α b M := by
+      have h1 : |E| ≤ M * (b * s ^ 2) := by
+        rw [← div_le_iff₀ (by positivity)]
+        linarith
+      have e : landauForceField α b M - M * (b * s ^ 2) = b * M * (M ^ 2 - (2 * s) ^ 2) := by
+        rw [landauForceField, hα]
+        ring
+      have h2 : 0 ≤ b * M * (M ^ 2 - (2 * s) ^ 2) :=
+        mul_nonneg (mul_nonneg hb.le (by linarith))
+          (sub_nonneg.mpr (pow_le_pow_left₀ (by positivity) hM2 2))
+      linarith
+    have h2s : landauForceField α b (2 * s) = 2 * b * s ^ 3 := by rw [landauForceField, hα]; ring
+    have hc : Continuous (landauForceField α b) :=
+      continuous_iff_continuousAt.mpr fun x =>
+        (hasStrictDerivAt_landauForceField α b x).hasDerivAt.continuousAt
+    obtain ⟨x, hx, hxE⟩ := intermediate_value_Icc hM2 hc.continuousOn
+      (⟨h2s.symm ▸ hE.le, hbig⟩ : |E| ∈ Icc _ _)
+    refine ⟨x, lt_of_le_of_ne hx.1 fun e => ?_, hxE⟩
+    rw [← e, h2s] at hxE
+    exact hE.ne hxE
+  have hsq : (2 * s) ^ 2 < x ^ 2 := pow_lt_pow_left₀ hx (by positivity) two_ne_zero
+  rcases le_or_gt 0 E with h | h
+  · exact ⟨x, hxE.trans (abs_of_nonneg h), hsq⟩
+  · refine ⟨-x, ?_, (neg_sq x).symm ▸ hsq⟩
+    have hodd : landauForceField α b (-x) = -landauForceField α b x := by
+      rw [landauForceField, landauForceField]
+      ring
+    rw [hodd, hxE, abs_of_neg h, neg_neg]
+
+/-- Seen from an equilibrium `Ps` beyond `±2s` the force is monotone, with at least the slope
+`α + 3 b Ps²/4 > 0`. -/
+private theorem mul_sq_le_mul_landauForceField_sub {Ps : ℝ} (hb : 0 < b) (hPs : landauForceField α b Ps = E) (x : ℝ) :
+    (α + 3 / 4 * b * Ps ^ 2) * (x - Ps) ^ 2 ≤ (x - Ps) * (landauForceField α b x - E) := by
+  have e : (x - Ps) * (landauForceField α b x - E) - (α + 3 / 4 * b * Ps ^ 2) * (x - Ps) ^ 2
+      = b * (x - Ps) ^ 2 * (x + Ps / 2) ^ 2 := by
+    rw [← hPs, landauForceField, landauForceField]
+    ring
+  have h : 0 ≤ b * (x - Ps) ^ 2 * (x + Ps / 2) ^ 2 :=
+    mul_nonneg (mul_nonneg hb.le (sq_nonneg _)) (sq_nonneg _)
+  linarith
+
 /-- **Switching**: in a field above the coercive field there is a single equilibrium, and every
 relaxing polarization tends to it. -/
 theorem IsRelaxation.tendsto_switched (hα : α < 0) (hb : 0 < b)
@@ -126,53 +178,8 @@ theorem IsRelaxation.tendsto_switched (hα : α < 0) (hb : 0 < b)
       ∀ P, IsRelaxation α b E P → Tendsto P atTop (𝓝 Ps) := by
   obtain ⟨s, hs, hα', hc⟩ := exists_turning_point hα hb
   rw [hc] at hE
-  -- an equilibrium beyond `±2s`
-  have hcont : Continuous (landauForceField α b) :=
-    continuous_iff_continuousAt.mpr fun x =>
-      (hasStrictDerivAt_landauForceField α b x).hasDerivAt.continuousAt
-  obtain ⟨Ps, hPs, hbig⟩ : ∃ Ps, landauForceField α b Ps = E ∧ (2 * s) ^ 2 < Ps ^ 2 := by
-    set M := 2 * s + |E| / (b * s ^ 2) + 1 with hM
-    have hq : 0 ≤ |E| / (b * s ^ 2) := div_nonneg (abs_nonneg _) (by positivity)
-    have hM2 : 2 * s ≤ M := by linarith
-    have hbig : |E| ≤ landauForceField α b M := by
-      have h1 : |E| ≤ M * (b * s ^ 2) := by
-        rw [← div_le_iff₀ (by positivity)]
-        linarith
-      have h2 : M * (b * s ^ 2) ≤ landauForceField α b M := by
-        have e : landauForceField α b M - M * (b * s ^ 2) = b * M * (M ^ 2 - (2 * s) ^ 2) := by
-          rw [landauForceField, hα']
-          ring
-        have h3 : 0 ≤ b * M * (M ^ 2 - (2 * s) ^ 2) :=
-          mul_nonneg (mul_nonneg hb.le (by linarith))
-            (sub_nonneg.mpr (pow_le_pow_left₀ (by positivity) hM2 2))
-        linarith
-      exact h1.trans h2
-    have h4 : landauForceField α b (2 * s) = 2 * b * s ^ 3 := by rw [landauForceField, hα']; ring
-    have h5 : landauForceField α b (-(2 * s)) = -(2 * b * s ^ 3) := by
-      rw [landauForceField, hα']; ring
-    have hodd : landauForceField α b (-M) = -landauForceField α b M := by
-      rw [landauForceField, landauForceField]
-      ring
-    rcases lt_abs.mp hE with h | h
-    · rw [abs_of_pos (lt_trans (by positivity) h)] at hbig
-      obtain ⟨x, hx, hxE⟩ := intermediate_value_Icc hM2 hcont.continuousOn
-        (⟨h4.symm ▸ h.le, hbig⟩ : E ∈ Icc _ _)
-      refine ⟨x, hxE, pow_lt_pow_left₀ (lt_of_le_of_ne hx.1 fun e => ?_) (by positivity)
-        two_ne_zero⟩
-      rw [← e, h4] at hxE
-      exact h.ne hxE
-    · have hneg : E < 0 := by
-        have : 0 < 2 * b * s ^ 3 := by positivity
-        linarith
-      rw [abs_of_neg hneg] at hbig
-      obtain ⟨x, hx, hxE⟩ := intermediate_value_Icc (neg_le_neg hM2) hcont.continuousOn
-        (⟨by rw [hodd]; linarith, h5.symm ▸ (by linarith)⟩ : E ∈ Icc _ _)
-      refine ⟨x, hxE, ?_⟩
-      have hx2 : x < -(2 * s) := lt_of_le_of_ne hx.2 fun e => by
-        rw [e, h5] at hxE
-        linarith
-      rw [← neg_sq x]
-      exact pow_lt_pow_left₀ (by linarith) (by positivity) two_ne_zero
+  obtain ⟨Ps, hPs, hbig⟩ := exists_equilibrium_beyond hs hα' hb hE
+  have hslope := mul_sq_le_mul_landauForceField_sub hb hPs
   set c := α + 3 / 4 * b * Ps ^ 2 with hcdef
   have hc0 : 0 < c := by
     have e : c = 3 / 4 * b * (Ps ^ 2 - (2 * s) ^ 2) := by
@@ -180,45 +187,25 @@ theorem IsRelaxation.tendsto_switched (hα : α < 0) (hb : 0 < b)
       ring
     rw [e]
     exact mul_pos (by positivity) (sub_pos.mpr hbig)
-  -- the force is monotone towards this equilibrium, at least with the slope `c`
-  have hslope : ∀ x, c * (x - Ps) ^ 2 ≤ (x - Ps) * (landauForceField α b x - E) := fun x => by
-    have e : (x - Ps) * (landauForceField α b x - E) - c * (x - Ps) ^ 2
-        = b * (x - Ps) ^ 2 * (x + Ps / 2) ^ 2 := by
-      rw [← hPs, hcdef, landauForceField, landauForceField]
-      ring
-    have h : 0 ≤ b * (x - Ps) ^ 2 * (x + Ps / 2) ^ 2 :=
-      mul_nonneg (mul_nonneg hb.le (sq_nonneg _)) (sq_nonneg _)
-    linarith
   refine ⟨Ps, hPs, fun x hx => ?_, fun P hP => ?_⟩
   · have h := hslope x
     rw [hx, sub_self, mul_zero] at h
     have h1 : (x - Ps) ^ 2 = 0 :=
       le_antisymm (nonpos_of_mul_nonpos_right h hc0) (sq_nonneg _)
     exact sub_eq_zero.mp ((pow_eq_zero_iff two_ne_zero).mp h1)
-  set W : ℝ → ℝ := fun t => (P t - Ps) ^ 2 * exp (2 * c * t) with hW
-  have hWd : ∀ t, 0 ≤ t → HasDerivAt W (2 * exp (2 * c * t) *
-      (c * (P t - Ps) ^ 2 - (P t - Ps) * (landauForceField α b (P t) - E))) t := fun t ht => by
-    have h1 := ((hP t ht).sub_const Ps).fun_pow 2
-    have h2 : HasDerivAt (fun t => exp (2 * c * t)) (exp (2 * c * t) * (2 * c)) t := by
-      simpa using ((hasDerivAt_id t).const_mul (2 * c)).exp
-    refine (h1.mul h2).congr_deriv ?_
-    push_cast
-    ring
-  have hanti : AntitoneOn W (Ici 0) := by
-    refine antitoneOn_of_hasDerivWithinAt_nonpos (convex_Ici 0)
-      (fun t ht => (hWd t ht).continuousAt.continuousWithinAt)
-      (fun t ht => (hWd t (interior_subset ht)).hasDerivWithinAt) fun t _ => ?_
-    exact mul_nonpos_of_nonneg_of_nonpos (by positivity) (sub_nonpos.mpr (hslope _))
-  have h0 : Tendsto (fun t => W 0 * exp (-(2 * c * t))) atTop (𝓝 0) := by
-    have h := Real.tendsto_exp_neg_atTop_nhds_zero.comp
-      (tendsto_id.const_mul_atTop (mul_pos two_pos hc0))
-    simpa using h.const_mul (W 0)
-  have hsq : Tendsto (fun t => (P t - Ps) ^ 2) atTop (𝓝 0) := by
-    refine squeeze_zero' (Eventually.of_forall fun _ => sq_nonneg _) ?_ h0
-    filter_upwards [eventually_ge_atTop 0] with t ht
-    have h := hanti self_mem_Ici ht ht
-    rw [Real.exp_neg, ← div_eq_mul_inv, le_div_iff₀ (exp_pos _)]
-    exact h
+  -- the squared distance decays exponentially
+  have hdecay : ∀ t, 0 ≤ t → (P t - Ps) ^ 2 ≤ (P 0 - Ps) ^ 2 * exp (-(2 * c) * t) := fun t ht =>
+    le_mul_exp_neg_of_hasDerivAt (E := fun t => (P t - Ps) ^ 2)
+      (E' := fun t => 2 * ((P t - Ps) * (E - landauForceField α b (P t)))) (T := t)
+      (fun u hu => (((hP u hu.1).sub_const Ps).fun_pow 2).congr_deriv (by push_cast; ring))
+      (fun u _ => by linear_combination 2 * hslope (P u)) (right_mem_Icc.2 ht)
+  have h0 : Tendsto (fun t => (P 0 - Ps) ^ 2 * exp (-(2 * c) * t)) atTop (𝓝 0) := by
+    have h := tendsto_exp_atBot.comp
+      (tendsto_id.const_mul_atTop_of_neg (neg_neg_of_pos (mul_pos two_pos hc0)))
+    simpa using h.const_mul ((P 0 - Ps) ^ 2)
+  have hsq : Tendsto (fun t => (P t - Ps) ^ 2) atTop (𝓝 0) :=
+    squeeze_zero' (Eventually.of_forall fun _ => sq_nonneg _)
+      ((eventually_ge_atTop 0).mono hdecay) h0
   have h := hsq.sqrt
   simp only [Real.sqrt_sq_eq_abs, Real.sqrt_zero] at h
   exact tendsto_sub_nhds_zero_iff.mp ((tendsto_zero_iff_abs_tendsto_zero _).mpr h)
