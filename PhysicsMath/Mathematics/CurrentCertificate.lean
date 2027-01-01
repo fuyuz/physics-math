@@ -79,6 +79,62 @@ theorem hasDerivAt_excess {w₀ w : ℝ} (h0 : 0 < w₀) (hw : 0 < w) :
     exact hr.congr_of_eventuallyEq
       ((eventually_gt_nhds h).mono fun x hx => excess_of_ge h0 hx.le)
 
+/-- The estimate for small `s`, with `v = (1 + y) s²/2`. -/
+private theorem sq_sub_div_add_le {y v s : ℝ} (hy : 0 < y) (hy1 : y ≤ 1) (hs : 0 < s)
+    (hs1 : s ≤ 1) (hv : v = (1 + y) * s ^ 2 / 2) (hvy : v ≤ y) :
+    (y - v) ^ 2 / (y + v) ≤ (1 + y) * (1 - s) ^ 2 := by
+  have hv0 : 0 < v := by rw [hv]; positivity
+  rw [div_le_iff₀ (by positivity)]
+  have h9 : 0 ≤ (1 + y) * (1 - s ^ 2) / 2 - (y - v) := by
+    rw [hv]
+    linarith
+  have h10 : 0 ≤ y - v := sub_nonneg.2 hvy
+  have h11 := mul_nonneg h10 h9
+  have hs2 := sub_nonneg.2 hs1
+  have h12 : 0 ≤ (1 + y) ^ 2 * (1 - s) ^ 2 * s ^ 2
+      + (y - v) * ((1 + y) * (1 - s)) * (1 - 3 * s) / 2 := by
+    rcases le_total (3 * s) 1 with h13 | h13
+    · have := sub_nonneg.2 h13
+      positivity
+    · have h14 := mul_nonneg (mul_nonneg h9 (by positivity : 0 ≤ (1 + y) * (1 - s)))
+        (sub_nonneg.2 h13)
+      have h15 : 0 ≤ (1 + y) ^ 2 * (1 - s) ^ 4 := by positivity
+      linarith
+  have h13 : y + v = y - v + (1 + y) * s ^ 2 := by
+    rw [hv]
+    ring
+  rw [h13]
+  linarith
+
+/-- The first condition of the certificate for small `s`. -/
+private theorem small_log_bound {y v s w : ℝ} (hy : 0 < y) (hy1 : y ≤ 1) (hs : 0 < s)
+    (hs1 : s ≤ 1) (hv : v = (1 + y) * s ^ 2 / 2) (hvy : v ≤ y) (hw : v ≤ w) :
+    0 ≤ (1 + y) * (1 - s) ^ 2 + v * log (w / v) - y * (1 - v / w) := by
+  have hv0 : 0 < v := by rw [hv]; positivity
+  have hw0 := hv0.trans_le hw
+  have e1 : log (w / v) = log (y / v) + log (w / y) := by
+    rw [log_div hw0.ne' hv0.ne', log_div hy.ne' hv0.ne', log_div hw0.ne' hy.ne']
+    ring
+  have h2 := one_sub_inv_le_log_of_pos (div_pos hw0 hy)
+  have h3 := le_log_one_add_of_nonneg (sub_nonneg.2 ((one_le_div hv0).2 hvy))
+  rw [add_sub_cancel] at h3
+  have h4 : v * (1 - (w / y)⁻¹) = v - y * (v / w) := by
+    rw [inv_div]
+    ring
+  have h5 : v * (2 * (y / v - 1) / (y / v - 1 + 2)) = 2 * v * (y - v) / (y + v) := by
+    field_simp
+    ring
+  have h6 := mul_le_mul_of_nonneg_left h2 hv0.le
+  have h7 := mul_le_mul_of_nonneg_left h3 hv0.le
+  have h8 := sq_sub_div_add_le hy hy1 hs hs1 hv hvy
+  have h9 : 2 * v * (y - v) / (y + v) = y - v - (y - v) ^ 2 / (y + v) := by
+    field_simp
+    ring
+  rw [e1]
+  rw [h4] at h6
+  rw [h5, h9] at h7
+  linarith
+
 /-- **The parameters of the certificate.** -/
 theorem exists_turn_parameters {ρ s : ℝ} (hρ : 0 < ρ) (hρ1 : ρ ≤ 1) (hs : 0 < s) (hs1 : s ≤ 1) :
     ∃ w₀ κ : ℝ, 0 < w₀ ∧ 0 ≤ κ
@@ -100,50 +156,7 @@ theorem exists_turn_parameters {ρ s : ℝ} (hρ : 0 < ρ) (hρ1 : ρ ≤ 1) (hs
     have hv0 : 0 < v := by rw [hv]; positivity
     have hvy : v ≤ y := by rw [hv]; linarith
     refine ⟨v, (1 - s) ^ 2, hv0, sq_nonneg _, fun w hw => ?_, ?_, fun w hw0 hw => ?_⟩
-    · have hw0 := hv0.trans_le hw
-      have e1 : log (w / v) = log (y / v) + log (w / y) := by
-        rw [log_div hw0.ne' hv0.ne', log_div hy.ne' hv0.ne', log_div hw0.ne' hy.ne']
-        ring
-      have h2 := one_sub_inv_le_log_of_pos (div_pos hw0 hy)
-      have h3 := le_log_one_add_of_nonneg (sub_nonneg.2 ((one_le_div hv0).2 hvy))
-      rw [add_sub_cancel] at h3
-      have h4 : v * (1 - (w / y)⁻¹) = v - y * (v / w) := by
-        rw [inv_div]
-        ring
-      have h5 : v * (2 * (y / v - 1) / (y / v - 1 + 2)) = 2 * v * (y - v) / (y + v) := by
-        field_simp
-        ring
-      have h6 := mul_le_mul_of_nonneg_left h2 hv0.le
-      have h7 := mul_le_mul_of_nonneg_left h3 hv0.le
-      have h8 : (y - v) ^ 2 / (y + v) ≤ (1 + y) * (1 - s) ^ 2 := by
-        rw [div_le_iff₀ (by positivity)]
-        have h9 : 0 ≤ (1 + y) * (1 - s ^ 2) / 2 - (y - v) := by
-          rw [hv]
-          linarith
-        have h10 : 0 ≤ y - v := sub_nonneg.2 hvy
-        have h11 := mul_nonneg h10 h9
-        have hs2 := sub_nonneg.2 hs1
-        have h12 : 0 ≤ (1 + y) ^ 2 * (1 - s) ^ 2 * s ^ 2
-            + (y - v) * ((1 + y) * (1 - s)) * (1 - 3 * s) / 2 := by
-          rcases le_total (3 * s) 1 with h13 | h13
-          · have := sub_nonneg.2 h13
-            positivity
-          · have h14 := mul_nonneg (mul_nonneg h9 (by positivity : 0 ≤ (1 + y) * (1 - s)))
-              (sub_nonneg.2 h13)
-            have h15 : 0 ≤ (1 + y) ^ 2 * (1 - s) ^ 4 := by positivity
-            linarith
-        have h13 : y + v = y - v + (1 + y) * s ^ 2 := by
-          rw [hv]
-          ring
-        rw [h13]
-        linarith
-      have h9 : 2 * v * (y - v) / (y + v) = y - v - (y - v) ^ 2 / (y + v) := by
-        field_simp
-        ring
-      rw [e1]
-      rw [h4] at h6
-      rw [h5, h9] at h7
-      linarith
+    · exact small_log_bound hy hy1 hs hs1 hv hvy hw
     · rw [hv]
       exact le_of_eq (by ring)
     · have h2 := mul_nonneg (sub_nonneg.2 (hw.trans hvy)) (sub_nonneg.2 hw)
