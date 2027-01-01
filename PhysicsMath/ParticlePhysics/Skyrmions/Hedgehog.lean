@@ -4,7 +4,7 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 public import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 public import PhysicsMath.Mathematics.AxialMatrix
 public import PhysicsMath.Mathematics.RadialIntegralThree
-public import PhysicsMath.ParticlePhysics.Skyrmions.Energy
+public import PhysicsMath.ParticlePhysics.Skyrmions.EnergyBound
 
 /-!
 # The hedgehog
