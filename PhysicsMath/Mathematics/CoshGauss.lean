@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.HyperbolicBounds
 public import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
@@ -19,6 +20,7 @@ With `u = (1 + tanh x)/2` the function `χ = cosh^{iω} x F(u)` solves `χ'' = (
 
 ## Main results
 - `hasDerivAt_wave_deriv`, `isLineMode_wave`, `isLineMode_series`
+- `gauss_equation_of_isLineMode`: the converse
 -/
 
 @[expose] public section
@@ -52,6 +54,11 @@ theorem tanhCoordinate_mem (x : ℝ) : tanhCoordinate x ∈ Ioo (0 : ℝ) 1 := b
   have h2 := Real.tanh_lt_one x
   rw [tanhCoordinate]
   constructor <;> linarith
+
+theorem strictMono_tanhCoordinate : StrictMono tanhCoordinate := fun x y h => by
+  have := strictMono_tanh' h
+  rw [tanhCoordinate, tanhCoordinate]
+  linarith
 
 /-- `u = e^{2x}/(1 + e^{2x})`. -/
 theorem tanhCoordinate_eq (x : ℝ) :
@@ -214,6 +221,32 @@ theorem isLineMode_series (hs : s * (s + 1) = -v) {F : ℝ → ℂ}
       (fun x => coshPhase ω x * F (tanhCoordinate x)) χ' :=
   ⟨_, isLineMode_wave hs (fun u hu => (hF u hu).differentiableAt.hasDerivAt)
     (fun u hu => (hF u hu).deriv.differentiableAt.hasDerivAt) heq⟩
+
+/-- **The converse**: if a solution of the equation with `v/cosh² x` is `cosh^{iω} x G(u)` near
+`x`, then `G` solves Gauss's equation at `u`. -/
+theorem gauss_equation_of_isLineMode (hs : s * (s + 1) = -v) {χ χ' : ℝ → ℂ} {G : ℝ → ℂ}
+    (h : IsLineMode (fun x => v / Real.cosh x ^ 2) ω χ χ') {x : ℝ}
+    (hG : AnalyticAt ℝ G (tanhCoordinate x))
+    (he : χ =ᶠ[𝓝 x] fun z => coshPhase ω z * G (tanhCoordinate z)) :
+    (tanhCoordinate x * (1 - tanhCoordinate x) : ℂ) * deriv (deriv G) (tanhCoordinate x)
+      + ((1 - I * ω) - ((-(I * ω) - s) + (-(I * ω) + s + 1) + 1) * tanhCoordinate x)
+        * deriv G (tanhCoordinate x)
+      - (-(I * ω) - s) * (-(I * ω) + s + 1) * G (tanhCoordinate x) = 0 := by
+  have near : ∀ᶠ y in 𝓝 x, AnalyticAt ℝ G (tanhCoordinate y) :=
+    (hasDerivAt_tanhCoordinate x).continuousAt.tendsto.eventually hG.eventually_analyticAt
+  have d1 : χ' =ᶠ[𝓝 x] fun y => coshPhase ω y
+      * (I * ω * (2 * tanhCoordinate y - 1 : ℝ) * G (tanhCoordinate y)
+      + (2 * tanhCoordinate y * (1 - tanhCoordinate y) : ℝ) * deriv G (tanhCoordinate y)) := by
+    filter_upwards [near, he.eventuallyEq_nhds] with y hy e
+    exact (h.hasDerivAt y).unique
+      ((hasDerivAt_wave ω hy.differentiableAt.hasDerivAt).congr_of_eventuallyEq e)
+  have D := hasDerivAt_wave_deriv (ω := ω) hs (F := G) (F1 := deriv G)
+    hG.differentiableAt.hasDerivAt hG.deriv.differentiableAt.hasDerivAt
+  have E := (h.equation x).unique (D.congr_of_eventuallyEq d1)
+  rw [he.self_of_nhds, eq_comm, add_eq_left] at E
+  have hu := tanhCoordinate_mem x
+  refine (mul_eq_zero.1 E).resolve_left (mul_ne_zero (exp_ne_zero _) (ofReal_ne_zero.2 ?_))
+  exact mul_ne_zero (mul_ne_zero four_ne_zero hu.1.ne') (sub_pos.2 hu.2).ne'
 
 /-- `(2(1-u))^{iω}` is analytic for `u < 1`. -/
 theorem analyticAt_log_two_mul {u : ℝ} (hu : u < 1) (ω : ℂ) :

@@ -31,6 +31,8 @@ Pure analysis; no physical assumption is used.
 - `recurrence_of_gauss_equation`: a solution that is analytic at `0` has
   `(c + k) F⁽ᵏ⁺¹⁾(0) = (a + k)(b + k) F⁽ᵏ⁾(0)`
 - `eventuallyEq_gaussSeries_of_equation`: such a solution is `F(0) ₂F₁`
+- `eq_zero_of_gauss_equation_of_neg_nat`: at `c ∈ -ℕ` such a solution vanishes at `0`
+- `gaussSeries_one_ne_zero`: a symmetric polynomial solution does not vanish at `u = 1`
 -/
 
 @[expose] public section
@@ -403,5 +405,75 @@ theorem eventuallyEq_gaussSeries_of_equation {F : ℝ → ℂ} (hc : ∀ k : ℕ
       (natCast_le_analyticOrderAt_iff_iteratedDeriv_eq_zero hd).2 fun k _ => zero k
   filter_upwards [analyticOrderAt_eq_top.1 top] with u hu
   exact sub_eq_zero.1 hu
+
+/-- At `c = -m` a regular solution vanishes at `0`, unless `(a)_{m+1} (b)_{m+1} = 0`. -/
+theorem eq_zero_of_gauss_equation_of_neg_nat {F : ℝ → ℂ} (hF : AnalyticAt ℝ F 0)
+    (heq : ∀ᶠ u : ℝ in 𝓝[>] 0, (u * (1 - u) : ℂ) * deriv (deriv F) u
+      + (c - (a + b + 1) * u) * deriv F u - a * b * F u = 0) {m : ℕ} (hc : c + m = 0)
+    (ha : ∀ j ≤ m, a + j ≠ 0) (hb : ∀ j ≤ m, b + j ≠ 0) : F 0 = 0 := by
+  have rec' := recurrence_of_gauss_equation hF heq
+  have zero : ∀ j, j ≤ m → iteratedDeriv j F 0 = 0 → F 0 = 0 := by
+    intro j
+    induction j with
+    | zero => simp
+    | succ j ih =>
+      intro hj h0
+      have e := rec' j
+      rw [h0, mul_zero, eq_comm, mul_eq_zero] at e
+      have hj' := Nat.le_of_succ_le hj
+      exact ih hj' (e.resolve_left (mul_ne_zero (ha j hj') (hb j hj')))
+  have e := rec' m
+  rw [hc, zero_mul, eq_comm, mul_eq_zero] at e
+  exact zero m le_rfl (e.resolve_left (mul_ne_zero (ha m le_rfl) (hb m le_rfl)))
+
+/-- A series that stops is a polynomial, hence analytic everywhere. -/
+theorem analyticAt_gaussSeries_of_eq_neg_nat {n : ℕ} (h : a = -n ∨ b = -n) (u : ℝ) :
+    AnalyticAt ℝ (gaussSeries a b c) u := by
+  have hpoly : gaussSeries a b c
+      = fun u : ℝ => ∑ k ∈ range (n + 1), gaussCoeff a b c k * (u : ℂ) ^ k := by
+    funext u
+    refine tsum_eq_sum fun k hk => ?_
+    rw [Finset.mem_range, not_lt, Nat.succ_le_iff] at hk
+    rw [gaussCoeff_eq_zero h hk, zero_mul]
+  rw [hpoly]
+  exact Finset.analyticAt_fun_sum _ fun k _ =>
+    analyticAt_const.mul ((ofRealCLM.analyticAt u).pow k)
+
+/-- If `a + b + 1 = 2c`, so that the equation is symmetric under `u ↦ 1 - u`, a series that is
+analytic everywhere does not vanish at `u = 1`. -/
+theorem gaussSeries_one_ne_zero (hc : ∀ k : ℕ, c + k ≠ 0) (habc : a + b + 1 = 2 * c)
+    (han : ∀ u : ℝ, AnalyticAt ℝ (gaussSeries a b c) u) : gaussSeries a b c 1 ≠ 0 := by
+  intro h1
+  set S := gaussSeries a b c with hS
+  set T : ℝ → ℂ := fun v => S (1 - v) with hT
+  have hTa : AnalyticAt ℝ T 0 :=
+    (han _).comp (f := fun v : ℝ => 1 - v) (analyticAt_const.sub analyticAt_id)
+  have dT : deriv T = fun v => -deriv S (1 - v) := funext fun v => deriv_comp_const_sub _ _ _
+  have ddT : deriv (deriv T) = fun v => deriv (deriv S) (1 - v) := by
+    funext v
+    rw [dT, deriv.fun_neg, deriv_comp_const_sub, neg_neg]
+  have hTode : ∀ᶠ v : ℝ in 𝓝[>] 0, (v * (1 - v) : ℂ) * deriv (deriv T) v
+      + (c - (a + b + 1) * v) * deriv T v - a * b * T v = 0 := by
+    filter_upwards [Ioo_mem_nhdsGT zero_lt_one] with v hv
+    have e := gaussSeries_equation (a := a) (b := b) hc (u := 1 - v)
+      (abs_lt.2 ⟨by linarith [hv.2], sub_lt_self _ hv.1⟩)
+    rw [ddT, dT]
+    simp only [hT]
+    rw [habc] at e ⊢
+    rw [← hS] at e
+    push_cast at e
+    linear_combination e
+  have h := eventuallyEq_gaussSeries_of_equation hc hTa hTode
+  have hT0 : T 0 = 0 := by rw [hT]; simpa using h1
+  have zero : S =ᶠ[𝓝 1] 0 := by
+    have h2 : Tendsto (fun u : ℝ => 1 - u) (𝓝 1) (𝓝 0) := by
+      simpa using (tendsto_id (x := 𝓝 (1 : ℝ))).const_sub 1
+    filter_upwards [h2.eventually h] with u hu
+    rw [hT0, zero_mul, hT] at hu
+    simpa using hu
+  have := AnalyticOnNhd.eqOn_zero_of_preconnected_of_eventuallyEq_zero
+    (fun u _ => han u) isPreconnected_univ (mem_univ 1) zero (mem_univ 0)
+  rw [hS, gaussSeries_zero] at this
+  exact one_ne_zero this
 
 end PhysicsMath.Mathematics

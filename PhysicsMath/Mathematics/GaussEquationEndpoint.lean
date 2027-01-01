@@ -13,6 +13,8 @@ bounded as `u → 1⁻`. So a solution of Gauss's equation that is regular at `0
 
 ## Main results
 - `tendsto_norm_gaussSeries_atTop`
+- `not_eventuallyEq_gaussSeries_comp_one_sub`: the series agrees near `1` with no function that is
+  analytic in `1 - u`
 -/
 
 @[expose] public section
@@ -256,5 +258,45 @@ theorem tendsto_norm_gaussSeries_atTop (ha : ∀ k : ℕ, a + k ≠ 0) (hb : ∀
   filter_upwards [Ioo_mem_nhdsLT zero_lt_one] with u hu
   rw [← sub_eq_add_neg]
   exact bound u hu
+/-- **The solution that is regular at `0` is not regular at `1`**: if none of `a`, `b`, `c` is in
+`-ℕ`, the series agrees near `u = 1` with no function that is analytic in `1 - u`. -/
+theorem not_eventuallyEq_gaussSeries_comp_one_sub (ha : ∀ k : ℕ, a + k ≠ 0)
+    (hb : ∀ k : ℕ, b + k ≠ 0) (hc : ∀ k : ℕ, c + k ≠ 0) {H : ℝ → ℂ} (hH : AnalyticAt ℝ H 0) :
+    ¬ gaussSeries a b c =ᶠ[𝓝[<] 1] fun u => H (1 - u) := by
+  intro near1
+  -- a high derivative of the series is not bounded at `1`
+  obtain ⟨m, hm⟩ := exists_nat_gt (-(a + b - c).re)
+  have shift : ∀ {x : ℂ}, (∀ k : ℕ, x + k ≠ 0) → ∀ k : ℕ, x + m + k ≠ 0 := fun hx k e =>
+    hx (m + k) (by rw [Nat.cast_add, ← add_assoc]; exact e)
+  have unbounded := tendsto_norm_gaussSeries_atTop (a := a + m) (b := b + m) (c := c + m)
+    (shift ha) (shift hb) (shift hc) (by
+      have e : a + m + (b + m) - (c + m) = a + b - c + m := by ring
+      rw [e, add_re, natCast_re]
+      linarith)
+  set κ := ∏ j ∈ range m, (a + j) * (b + j) / (c + j) with hκ
+  have hκ0 : κ ≠ 0 := prod_ne_zero_iff.2 fun j _ =>
+    div_ne_zero (mul_ne_zero (ha j) (hb j)) (hc j)
+  have bounded : Tendsto (fun u => iteratedDeriv m (gaussSeries a b c) u) (𝓝[<] 1)
+      (𝓝 ((-1 : ℝ) ^ m • iteratedDeriv m H 0)) := by
+    have h2 : Tendsto (fun u : ℝ => 1 - u) (𝓝[<] 1) (𝓝 0) := by
+      have : Tendsto (fun u : ℝ => 1 - u) (𝓝 1) (𝓝 0) := by
+        simpa using (tendsto_id (x := 𝓝 (1 : ℝ))).const_sub 1
+      exact this.mono_left nhdsWithin_le_nhds
+    have hc' : ContinuousAt (iteratedDeriv m H) 0 := by
+      rw [iteratedDeriv_eq_iterate]
+      exact (hH.iterated_deriv m).continuousAt
+    refine ((hc'.tendsto.comp h2).const_smul ((-1 : ℝ) ^ m)).congr' ?_
+    obtain ⟨δ, hδ, hsub⟩ := mem_nhdsLT_iff_exists_Ioo_subset.1 near1
+    filter_upwards [Ioo_mem_nhdsLT (show δ < 1 from hδ)] with u hu
+    have e : gaussSeries a b c =ᶠ[𝓝 u] fun u => H (1 - u) := by
+      filter_upwards [isOpen_Ioo.mem_nhds hu] with w hw using hsub hw
+    rw [e.iteratedDeriv_eq, iteratedDeriv_comp_const_sub]
+    rfl
+  have : Tendsto (fun u => ‖iteratedDeriv m (gaussSeries a b c) u‖) (𝓝[<] 1) atTop := by
+    refine (unbounded.const_mul_atTop (norm_pos_iff.2 hκ0)).congr' ?_
+    filter_upwards [Ioo_mem_nhdsLT zero_lt_one] with u hu
+    rw [iteratedDeriv_gaussSeries hc m u (abs_lt.2 ⟨neg_one_lt_zero.trans hu.1, hu.2⟩),
+      norm_mul, ← hκ]
+  exact not_tendsto_atTop_of_tendsto_nhds bounded.norm this
 
 end PhysicsMath.Mathematics

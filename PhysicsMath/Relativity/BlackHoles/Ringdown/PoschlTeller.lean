@@ -108,68 +108,26 @@ private theorem exists_eq_neg_of_mode (hs : s * (s + 1) = -v) (hs0 : ∀ m : ℤ
   have hode : ∀ᶠ u : ℝ in 𝓝[>] 0, (u * (1 - u) : ℂ) * deriv (deriv G) u
       + (c - (a + b + 1) * u) * deriv G u - a * b * G u = 0 := by
     obtain ⟨X, hX⟩ := eventually_atBot.1 left
-    have han : ∀ᶠ u : ℝ in 𝓝[>] 0, AnalyticAt ℝ G u :=
-      nhdsWithin_le_nhds hGa.eventually_analyticAt
-    have hxu : Tendsto (fun u : ℝ => Real.log (u / (1 - u)) / 2) (𝓝[>] 0) atBot := by
-      have h1 : Tendsto (fun u : ℝ => u / (1 - u)) (𝓝[>] 0) (𝓝[>] 0) := by
-        refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
-        · have : ContinuousAt (fun u : ℝ => u / (1 - u)) 0 :=
-            continuousAt_id.div (continuousAt_const.sub continuousAt_id) (by norm_num)
-          simpa using this.tendsto.mono_left nhdsWithin_le_nhds
-        · filter_upwards [Ioo_mem_nhdsGT zero_lt_one] with u hu
-          exact div_pos hu.1 (sub_pos.2 hu.2)
-      exact (Real.tendsto_log_nhdsGT_zero.comp h1).atBot_div_const two_pos
-    filter_upwards [Ioo_mem_nhdsGT zero_lt_one, han, hxu.eventually (eventually_lt_atBot X)]
-      with u hu hua hux
-    set x := Real.log (u / (1 - u)) / 2 with hx
-    have eu : tanhCoordinate x = u := tanhCoordinate_half_log hu
-    have near : ∀ᶠ y in 𝓝 x, y < X ∧ AnalyticAt ℝ G (tanhCoordinate y) := by
-      refine (eventually_lt_nhds hux).and ?_
-      have := (hasDerivAt_tanhCoordinate x).continuousAt.tendsto
-      rw [eu] at this
-      exact this.eventually hua.eventually_analyticAt
-    have d1 : χ' =ᶠ[𝓝 x] fun y => coshPhase ω y
-        * (I * ω * (2 * tanhCoordinate y - 1 : ℝ) * G (tanhCoordinate y)
-        + (2 * tanhCoordinate y * (1 - tanhCoordinate y) : ℝ) * deriv G (tanhCoordinate y)) := by
-      filter_upwards [near.eventually_nhds] with y hy
-      have e : χ =ᶠ[𝓝 y] fun z => coshPhase ω z * G (tanhCoordinate z) := by
-        filter_upwards [hy] with z hz using hX z hz.1.le
-      exact (h.hasDerivAt y).unique ((hasDerivAt_wave ω
-        hy.self_of_nhds.2.differentiableAt.hasDerivAt).congr_of_eventuallyEq e)
-    have hGx : AnalyticAt ℝ G (tanhCoordinate x) := near.self_of_nhds.2
-    have D := hasDerivAt_wave_deriv (ω := ω) hs (F := G) (F1 := deriv G)
-      hGx.differentiableAt.hasDerivAt hGx.deriv.differentiableAt.hasDerivAt
-    have E := (h.equation x).unique (D.congr_of_eventuallyEq d1)
-    have eχ : χ x = coshPhase ω x * G (tanhCoordinate x) := hX x hux.le
-    have eV : poschlTellerPotential 1 v x = v / Real.cosh x ^ 2 := by
-      rw [poschlTellerPotential, one_mul]
-    rw [eV, eχ, eq_comm, add_eq_left, ← ha, ← hb, ← hc, eu] at E
-    refine (mul_eq_zero.1 E).resolve_left (mul_ne_zero (exp_ne_zero _) (ofReal_ne_zero.2 ?_))
-    exact mul_ne_zero (mul_ne_zero four_ne_zero hu.1.ne') (sub_pos.2 hu.2).ne'
+    filter_upwards [Ioo_mem_nhdsGT zero_lt_one, nhdsWithin_le_nhds hGa.eventually_analyticAt,
+      Ioo_mem_nhdsGT (tanhCoordinate_mem X).1] with u hu hua huX
+    have eu := tanhCoordinate_half_log hu
+    have hux : Real.log (u / (1 - u)) / 2 < X :=
+      strictMono_tanhCoordinate.lt_iff_lt.1 (by rw [eu]; exact huX.2)
+    rw [poschlTellerPotential_one] at h
+    have E := gauss_equation_of_isLineMode hs h.toIsLineMode (G := G)
+      (x := Real.log (u / (1 - u)) / 2) (by rwa [eu])
+      (by filter_upwards [eventually_lt_nhds hux] with y hy using hX y hy.le)
+    rwa [eu] at E
   -- `c` is not in `-ℕ`
   have hcn : ∀ k : ℕ, c + k ≠ 0 := by
     intro m hm
     have hI : I * ω = 1 + m := by linear_combination -hm - hc
-    have an : ∀ j : ℕ, a + j ≠ 0 := fun j e => hs0 ((j : ℤ) - m - 1) (by
-      push_cast
-      linear_combination -e + ha - hI)
-    have bn : ∀ j : ℕ, j ≤ m → b + j ≠ 0 := fun j _ e => hs0 ((m : ℤ) - j) (by
-      push_cast
-      linear_combination e - hb + hI)
-    have rec' := recurrence_of_gauss_equation hGa hode
-    have zero : ∀ j, j ≤ m → iteratedDeriv j G 0 = 0 → G 0 = 0 := by
-      intro j
-      induction j with
-      | zero => simp
-      | succ j ih =>
-        intro hj h0
-        have e := rec' j
-        rw [h0, mul_zero, eq_comm, mul_eq_zero] at e
-        exact ih (Nat.le_of_succ_le hj) (e.resolve_left
-          (mul_ne_zero (an j) (bn j (Nat.le_of_succ_le hj))))
-    have e := rec' m
-    rw [hm, zero_mul, eq_comm, mul_eq_zero] at e
-    exact hG0 (zero m le_rfl (e.resolve_left (mul_ne_zero (an m) (bn m le_rfl))))
+    refine hG0 (eq_zero_of_gauss_equation_of_neg_nat hGa hode hm
+      (fun j _ e => hs0 ((j : ℤ) - m - 1) ?_) fun j _ e => hs0 ((m : ℤ) - j) ?_)
+    · push_cast
+      linear_combination -e + ha - hI
+    · push_cast
+      linear_combination e - hb + hI
   by_contra hne
   push Not at hne
   have an : ∀ k : ℕ, a + k ≠ 0 := fun k e => (hne k).1 (eq_neg_of_add_eq_zero_left e)
@@ -204,63 +162,19 @@ private theorem exists_eq_neg_of_mode (hs : s * (s + 1) = -v) (hs0 : ∀ m : ℤ
   have same := (h.toIsLineMode.ext_of_eq hη (continuous_poschlTellerPotential 1 v)
     (x₀ := X - 1) eq0.self_of_nhds
     ((h.hasDerivAt _).unique ((hη.hasDerivAt _).congr_of_eventuallyEq eq0))).1
-  -- near `u = 1` the series is then `H(1-u)/G(0)`
-  have near1 : ∀ᶠ u : ℝ in 𝓝[<] 1, S u = (G 0)⁻¹ * H (1 - u) := by
-    obtain ⟨Y, hY⟩ := eventually_atTop.1 right
-    have hxu : Tendsto (fun u : ℝ => Real.log (u / (1 - u)) / 2) (𝓝[<] 1) atTop := by
-      have h1 : Tendsto (fun u : ℝ => u / (1 - u)) (𝓝[<] 1) atTop := by
-        have h2 : Tendsto (fun u : ℝ => 1 - u) (𝓝[<] 1) (𝓝[>] 0) := by
-          refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
-          · have : Tendsto (fun u : ℝ => 1 - u) (𝓝 1) (𝓝 0) := by
-              simpa using (tendsto_id (x := 𝓝 (1 : ℝ))).const_sub 1
-            exact this.mono_left nhdsWithin_le_nhds
-          · filter_upwards [self_mem_nhdsWithin] with u hu
-            exact sub_pos.2 hu
-        exact Tendsto.pos_mul_atTop one_pos
-          (tendsto_id.mono_left nhdsWithin_le_nhds) (tendsto_inv_nhdsGT_zero.comp h2)
-      exact (Real.tendsto_log_atTop.comp h1).atTop_div_const two_pos
-    filter_upwards [Ioo_mem_nhdsLT zero_lt_one, hxu.eventually (eventually_ge_atTop Y)]
-      with u hu hux
-    have e := (congrFun same (Real.log (u / (1 - u)) / 2)).symm.trans (hY _ hux)
-    rw [tanhCoordinate_half_log hu] at e
-    rw [eq_inv_mul_iff_mul_eq₀ hG0]
-    exact mul_left_cancel₀ (exp_ne_zero _) e
-  -- a high derivative of the series is not bounded there
-  obtain ⟨m, hm⟩ := exists_nat_gt (-ω.im)
-  have unbounded := tendsto_norm_gaussSeries_atTop (a := a + m) (b := b + m) (c := c + m)
-    (fun k e => an (m + k) (by rw [Nat.cast_add, ← add_assoc]; exact e))
-    (fun k e => bn (m + k) (by rw [Nat.cast_add, ← add_assoc]; exact e))
-    (fun k e => hcn (m + k) (by rw [Nat.cast_add, ← add_assoc]; exact e)) (by
-      have e : a + m + (b + m) - (c + m) = -(I * ω) + m := by
-        rw [ha, hb, hc]
-        ring
-      rw [e, add_re, neg_re, I_mul_re, natCast_re, neg_neg]
-      linarith)
-  set κ := ∏ j ∈ Finset.range m, (a + j) * (b + j) / (c + j) with hκ
-  have hκ0 : κ ≠ 0 := Finset.prod_ne_zero_iff.2 fun j _ =>
-    div_ne_zero (mul_ne_zero (an j) (bn j)) (hcn j)
-  have bounded : Tendsto (fun u => iteratedDeriv m S u) (𝓝[<] 1)
-      (𝓝 ((G 0)⁻¹ * ((-1 : ℝ) ^ m • iteratedDeriv m H 0))) := by
-    have h2 : Tendsto (fun u : ℝ => 1 - u) (𝓝[<] 1) (𝓝 0) := by
-      have : Tendsto (fun u : ℝ => 1 - u) (𝓝 1) (𝓝 0) := by
-        simpa using (tendsto_id (x := 𝓝 (1 : ℝ))).const_sub 1
-      exact this.mono_left nhdsWithin_le_nhds
-    have hc' : ContinuousAt (iteratedDeriv m H) 0 := by
-      rw [iteratedDeriv_eq_iterate]
-      exact (hHa.iterated_deriv m).continuousAt
-    refine (((hc'.tendsto.comp h2).const_smul ((-1 : ℝ) ^ m)).const_mul (G 0)⁻¹).congr' ?_
-    obtain ⟨δ, hδ, hsub⟩ := mem_nhdsLT_iff_exists_Ioo_subset.1 near1
-    filter_upwards [Ioo_mem_nhdsLT (show δ < 1 from hδ)] with u hu
-    have e : S =ᶠ[𝓝 u] fun u => (G 0)⁻¹ * H (1 - u) := by
-      filter_upwards [isOpen_Ioo.mem_nhds hu] with w hw using hsub hw
-    rw [e.iteratedDeriv_eq, iteratedDeriv_const_mul_field, iteratedDeriv_comp_const_sub]
-    rfl
-  have : Tendsto (fun u => ‖iteratedDeriv m S u‖) (𝓝[<] 1) atTop := by
-    refine (unbounded.const_mul_atTop (norm_pos_iff.2 hκ0)).congr' ?_
-    filter_upwards [Ioo_mem_nhdsLT zero_lt_one] with u hu
-    rw [hS, iteratedDeriv_gaussSeries hcn m u (abs_lt.2 ⟨neg_one_lt_zero.trans hu.1, hu.2⟩),
-      norm_mul, ← hκ]
-  exact not_tendsto_atTop_of_tendsto_nhds bounded.norm this
+  -- near `u = 1` the series is then `H(1-u)/G(0)`, which is impossible
+  refine not_eventuallyEq_gaussSeries_comp_one_sub an bn hcn
+    (H := fun u => (G 0)⁻¹ * H u) (analyticAt_const.mul hHa) ?_
+  obtain ⟨Y, hY⟩ := eventually_atTop.1 right
+  filter_upwards [Ioo_mem_nhdsLT zero_lt_one, Ioo_mem_nhdsLT (tanhCoordinate_mem Y).2]
+    with u hu huY
+  have eu := tanhCoordinate_half_log hu
+  have hux : Y ≤ Real.log (u / (1 - u)) / 2 :=
+    (strictMono_tanhCoordinate.lt_iff_lt.1 (by rw [eu]; exact huY.1)).le
+  have e := (congrFun same (Real.log (u / (1 - u)) / 2)).symm.trans (hY _ hux)
+  rw [eu] at e
+  rw [← hS, eq_inv_mul_iff_mul_eq₀ hG0]
+  exact mul_left_cancel₀ (exp_ne_zero _) e
 
 /-! ### The modes -/
 
@@ -289,57 +203,12 @@ private theorem isQuasinormalMode_one (hs : s * (s + 1) = -v) (hs0 : ∀ m : ℤ
     · exact hs0 ((k : ℤ) - n) (by
         push_cast
         linear_combination h - hb + hI)
+  have han := analyticAt_gaussSeries_of_eq_neg_nat (c := c) hn
+  have hS1 := gaussSeries_one_ne_zero hcn (by rw [ha, hb, hc]; ring) han
   set S := gaussSeries a b c with hS
-  -- the series is a polynomial
-  have hpoly : S = fun u : ℝ => ∑ k ∈ Finset.range (n + 1), gaussCoeff a b c k * (u : ℂ) ^ k := by
-    funext u
-    refine tsum_eq_sum fun k hk => ?_
-    rw [Finset.mem_range, not_lt, Nat.succ_le_iff] at hk
-    rw [gaussCoeff_eq_zero hn hk, zero_mul]
-  have han : ∀ u : ℝ, AnalyticAt ℝ S u := fun u => by
-    rw [hpoly]
-    exact Finset.analyticAt_fun_sum _ fun k _ =>
-      analyticAt_const.mul ((ofRealCLM.analyticAt u).pow k)
-  have hode : ∀ u ∈ Ioo (0 : ℝ) 1, (u * (1 - u) : ℂ) * deriv (deriv S) u
-      + (c - (a + b + 1) * u) * deriv S u - a * b * S u = 0 := fun u hu =>
+  obtain ⟨χ', hχ⟩ := isLineMode_series (ω := ω) hs (F := S) (fun u _ => han u) fun u hu =>
     gaussSeries_equation hcn (abs_lt.2 ⟨neg_one_lt_zero.trans hu.1, hu.2⟩)
-  obtain ⟨χ', hχ⟩ := isLineMode_series (ω := ω) hs (fun u _ => han u) hode
   rw [← poschlTellerPotential_one] at hχ
-  -- the series does not vanish at `u = 1`
-  have hS1 : S 1 ≠ 0 := by
-    intro h1
-    set T : ℝ → ℂ := fun v => S (1 - v) with hT
-    have hTa : AnalyticAt ℝ T 0 :=
-      (han _).comp (f := fun v : ℝ => 1 - v) (analyticAt_const.sub analyticAt_id)
-    have dT : deriv T = fun v => -deriv S (1 - v) :=
-      funext fun v => deriv_comp_const_sub _ _ _
-    have ddT : deriv (deriv T) = fun v => deriv (deriv S) (1 - v) := by
-      funext v
-      rw [dT, deriv.fun_neg, deriv_comp_const_sub, neg_neg]
-    have hTode : ∀ᶠ v : ℝ in 𝓝[>] 0, (v * (1 - v) : ℂ) * deriv (deriv T) v
-        + (c - (a + b + 1) * v) * deriv T v - a * b * T v = 0 := by
-      filter_upwards [Ioo_mem_nhdsGT zero_lt_one] with v hv
-      have e := hode (1 - v) ⟨sub_pos.2 hv.2, sub_lt_self _ hv.1⟩
-      have habc : a + b + 1 = 2 * c := by
-        rw [ha, hb, hc]
-        ring
-      rw [ddT, dT]
-      simp only [hT]
-      rw [habc] at e ⊢
-      push_cast at e
-      linear_combination e
-    have h := eventuallyEq_gaussSeries_of_equation hcn hTa hTode
-    have hT0 : T 0 = 0 := by rw [hT]; simpa using h1
-    have zero : S =ᶠ[𝓝 1] 0 := by
-      have h2 : Tendsto (fun u : ℝ => 1 - u) (𝓝 1) (𝓝 0) := by
-        simpa using (tendsto_id (x := 𝓝 (1 : ℝ))).const_sub 1
-      filter_upwards [h2.eventually h] with u hu
-      rw [hT0, zero_mul, hT] at hu
-      simpa using hu
-    have := AnalyticOnNhd.eqOn_zero_of_preconnected_of_eventuallyEq_zero
-      (fun u _ => han u) isPreconnected_univ (mem_univ 1) zero (mem_univ 0)
-    rw [hS, gaussSeries_zero] at this
-    exact one_ne_zero this
   have hfac : AnalyticAt ℝ (fun w : ℝ => exp (I * ω * Real.log ((1 + w) / 2))) 0 := by
     have h1 : AnalyticAt ℝ (fun w : ℝ => Real.log ((1 + w) / 2)) 0 :=
       (analyticAt_log (by norm_num)).comp (f := fun w : ℝ => (1 + w) / 2)
