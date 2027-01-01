@@ -298,6 +298,7 @@ private theorem summable_atomForce (hκ : 0 ≤ κ) (ha : 0 < a) (hd : 0 < d) (x
     fun _ => norm_atomForce_le hκ ha x _
 
 omit [CompleteSpace E] in
+/-- The clamped force is bounded. -/
 theorem norm_clampedRowForce_le (hκ : 0 ≤ κ) (ha : 0 < a) (hd : 0 < d) :
     ∃ B, ∀ (x : E) (z : ℝ), ‖clampedRowForce κ d A a x z‖ ≤ B := by
   obtain ⟨C, hC⟩ := exists_forall_tsum_inv_sq_add_sq_le ha hd
@@ -307,6 +308,7 @@ theorem norm_clampedRowForce_le (hκ : 0 ≤ κ) (ha : 0 < a) (hd : 0 < d) :
   rw [tsum_mul_left]
   exact mul_le_mul_of_nonneg_left (hC z) hκ
 
+/-- The clamped force is Lipschitz in the transverse position, uniformly along the row. -/
 theorem lipschitzWith_clampedRowForce (hκ : 0 ≤ κ) (ha : 0 < a) (hd : 0 < d) :
     ∃ K : ℝ≥0, ∀ z, LipschitzWith K fun x : E => clampedRowForce κ d A a x z := by
   obtain ⟨C, hC⟩ := exists_forall_tsum_inv_sq_add_sq_le ha hd
@@ -319,6 +321,7 @@ theorem lipschitzWith_clampedRowForce (hκ : 0 ≤ κ) (ha : 0 < a) (hd : 0 < d)
   exact mul_le_mul_of_nonneg_right ((mul_le_mul_of_nonneg_left (hC z)
     (div_nonneg (mul_nonneg zero_le_four hκ) ha.le)).trans (le_coe_toNNReal _)) (norm_nonneg _)
 
+/-- The clamped force is continuous. -/
 theorem continuous_clampedRowForce (hκ : 0 ≤ κ) (ha : 0 < a) (hd : 0 < d) :
     Continuous fun p : E × ℝ => clampedRowForce κ d A a p.1 p.2 := by
   refine continuous_iff_continuousAt.2 fun p => ?_

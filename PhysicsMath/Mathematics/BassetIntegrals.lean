@@ -20,9 +20,6 @@ into Macdonald's integral. The sine transform is the derivative.
 - `integral_mul_sin_mul_algebraicWeight`
 - `integral_cexp_mul_mul_algebraicWeight`: the Fourier transform of `u (1 + u²)^(-3/2)`
 
-## References
-- A. B. Basset, *A Treatise on Hydrodynamics*, vol. 2 (1888)
-- NIST Digital Library of Mathematical Functions, §10.32
 -/
 
 @[expose] public section
@@ -105,8 +102,9 @@ theorem algebraicCosine_eq_integral_exp (ξ : ℝ) :
       rw [sqrt_eq_rpow, Complex.ofReal_cpow (div_nonneg pi_pos.le hs.le)]
       norm_num
     have h4 : Complex.exp (-(ξ : ℂ) ^ 2 / (4 * s)) = ((exp (-ξ ^ 2 / (4 * s)) : ℝ) : ℂ) := by
+      rw [Complex.ofReal_exp]
       push_cast
-      rfl
+      ring_nf
     have h5 : √s * exp (-s) * (√(π / s) * exp (-ξ ^ 2 / (4 * s)))
         = √π * exp (-s - ξ ^ 2 / (4 * s)) := by
       rw [sub_eq_add_neg, exp_add, ← neg_div, ← hgauss s hs]

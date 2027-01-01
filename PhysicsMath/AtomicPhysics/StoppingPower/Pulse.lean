@@ -118,7 +118,7 @@ theorem IsPulseMotion.tendsto_pulseEnergy (h : IsPulseMotion m ω F x v) (hm : m
     rw [Complex.ofReal_zero, mul_zero, add_zero, norm_zero] at h0
     refine squeeze_zero_norm (fun t => ?_) h0
     rw [hz, norm_mul, norm_cexp_freq, mul_one]
-    rfl
+    simp only [Function.comp_apply, le_refl]
   have htop : ∀ i, Tendsto (z i) atTop (𝓝 (∫ t, g i t)) := by
     intro i
     have h1 := (aecover_Iic (μ := volume) (l := atTop) (b := fun t : ℝ => t)
@@ -185,7 +185,8 @@ private theorem exists_scalar {f : ℝ → ℝ} (hf : Continuous f) (hfi : Integ
   have hyd : ∀ t, HasDerivAt y (((m⁻¹ * f t : ℝ) : ℂ) + Complex.I * ω * y t) t := by
     intro t
     refine ((hzd t).mul (hasDerivAt_cexp_freq ω t)).congr_deriv ?_
-    have e : Complex.exp (Complex.I * (-ω * t : ℝ)) * Complex.exp (Complex.I * (ω * t : ℝ)) = 1 := by
+    have e : Complex.exp (Complex.I * (-ω * t : ℝ)) * Complex.exp (Complex.I * (ω * t : ℝ))
+        = 1 := by
       rw [← Complex.exp_add, ← mul_add, ← Complex.ofReal_add, neg_mul, neg_add_cancel,
         Complex.ofReal_zero, mul_zero, Complex.exp_zero]
     simp only [hg, hy]

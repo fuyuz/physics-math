@@ -8,7 +8,8 @@ public import PhysicsMath.Mathematics.FirstExit
 
 An ion of mass `M` moves across a row of atoms in Lindhard's averaged potential
 `U(ρ) = (κ/d) log(1 + A²/ρ²)`: `M x'' = -∇U(‖x‖)`, where `x` is the transverse position, a vector
-of a plane (or a number, if the motion stays in a plane that contains the row and on one side of it).
+of a plane (or a number, if the motion stays in a plane that contains the row and on one side of
+it).
 The transverse energy `M‖x'‖²/2 + U(‖x‖)` is conserved, and so an ion with little transverse energy
 cannot come close to the row. With the speed `v`, the small angle `ψ` to the row (transverse speed
 `v sin ψ`), the energy `E = Mv²/2` and **Lindhard's angle** `ψ₁ = √(2κ/(Ed))`, an ion that starts

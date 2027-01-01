@@ -11,12 +11,11 @@ public import PhysicsMath.Mathematics.ExponentialIntegralLog
 `K₀ + log(x/2) + γ → 0`. Here `K₀ = macdonaldIm 0` and `K₁ = macdonaldMoment 0 1`.
 
 ## Main results
-- `one_sub_le_mul_macdonaldMoment_one`, `mul_macdonaldMoment_one_le`, `mul_macdonaldMoment_one_le_exp`
+- `one_sub_le_mul_macdonaldMoment_one`, `mul_macdonaldMoment_one_le`,
+  `mul_macdonaldMoment_one_le_exp`
 - `tendsto_macdonaldIm_zero_add_log`
 - `integral_Ioi_mul_macdonaldIm_sq`, `integral_Ioi_mul_macdonald_sq_add_sq`
 
-## References
-- NIST Digital Library of Mathematical Functions, §10.29, §10.31
 -/
 
 @[expose] public section
