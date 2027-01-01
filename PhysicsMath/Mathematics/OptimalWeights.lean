@@ -56,27 +56,27 @@ section moments
 
 variable (v : ι → ℂ) (μ : ι → ℝ)
 
-private theorem re_sum_mul : (∑ k, (μ k : ℂ) * v k).re = ∑ k, μ k * (v k).re := by
+theorem re_sum_mul : (∑ k, (μ k : ℂ) * v k).re = ∑ k, μ k * (v k).re := by
   simp only [re_sum, re_ofReal_mul]
 
-private theorem im_sum_mul : (∑ k, (μ k : ℂ) * v k).im = ∑ k, μ k * (v k).im := by
+theorem im_sum_mul : (∑ k, (μ k : ℂ) * v k).im = ∑ k, μ k * (v k).im := by
   simp only [im_sum, im_ofReal_mul]
 
-private theorem re_sum_mul_sq : (∑ k, (μ k : ℂ) * v k ^ 2).re
+theorem re_sum_mul_sq : (∑ k, (μ k : ℂ) * v k ^ 2).re
     = ∑ k, μ k * (v k).re ^ 2 - ∑ k, μ k * (v k).im ^ 2 := by
   rw [re_sum_mul, ← sum_sub_distrib]
   exact sum_congr rfl fun k _ => by
     rw [pow_two, mul_re]
     ring
 
-private theorem im_sum_mul_sq :
+theorem im_sum_mul_sq :
     (∑ k, (μ k : ℂ) * v k ^ 2).im = 2 * ∑ k, μ k * ((v k).re * (v k).im) := by
   rw [im_sum_mul, mul_sum]
   exact sum_congr rfl fun k _ => by
     rw [pow_two, mul_im]
     ring
 
-private theorem sum_mul_normSq_eq : ∑ k, μ k * normSq (v k)
+theorem sum_mul_normSq_eq : ∑ k, μ k * normSq (v k)
     = ∑ k, μ k * (v k).re ^ 2 + ∑ k, μ k * (v k).im ^ 2 := by
   rw [← sum_add_distrib]
   exact sum_congr rfl fun k _ => by
