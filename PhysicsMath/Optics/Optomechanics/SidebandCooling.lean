@@ -171,7 +171,7 @@ theorem heating_div_damping (hg : g2 ≠ 0) (hκ : 0 < κ) (hδ : δ ≠ 0) (hΩ
     forceSpectrum g2 κ δ (-Ω) / opticalDamping g2 κ δ Ω = occupationLimit κ δ Ω := by
   have h1 : 0 < κ ^ 2 / 4 + (δ + Ω) ^ 2 := by positivity
   have h2 : 0 < κ ^ 2 / 4 + (δ - Ω) ^ 2 := by positivity
-  rw [opticalDamping_eq_div hκ, forceSpectrum, occupationLimit,
+  rw [opticalDamping_eq_div hκ.ne', forceSpectrum, occupationLimit,
     show (-Ω + δ) ^ 2 = (δ - Ω) ^ 2 by ring]
   have hκ' := hκ.ne'
   field_simp
