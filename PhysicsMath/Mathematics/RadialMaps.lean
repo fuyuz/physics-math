@@ -1,7 +1,7 @@
 module
 
+public import PhysicsMath.Mathematics.PathSpeed
 public import PhysicsMath.Mathematics.PiolaTransforms
-public import PhysicsMath.Mathematics.Radius
 
 /-!
 # Radial maps and matrices with a radial and a tangential eigenvalue
@@ -146,9 +146,6 @@ theorem radialMap_radialMap {g h : ℝ → ℝ} (hy : y ≠ 0) (hg : 0 < g (radi
   have hr := radius_pos hy
   rw [radialMap, radius_radialMap hy hg.le, hgh, radialMap, smul_smul,
     div_mul_div_cancel₀ hg.ne', div_self hr.ne', one_smul]
-
-theorem contDiffAt_radius {m : ℕ∞ω} (hy : y ≠ 0) : ContDiffAt ℝ m radius y :=
-  (contDiff_radiusSq.contDiffAt).sqrt (radiusSq_pos hy).ne'
 
 theorem contDiffAt_radialMap {g : ℝ → ℝ} {m : ℕ∞ω} (hy : y ≠ 0)
     (hg : ContDiffAt ℝ m g (radius y)) : ContDiffAt ℝ m (radialMap g) y :=
