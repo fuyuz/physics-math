@@ -19,7 +19,7 @@ which is not derived here; for `X_∞` the inputs of `Examples/Neutrons.lean`.
 
 ## References
 - S. Navas et al. (Particle Data Group), *Review of Particle Physics*, Phys. Rev. D 110, 030001
-  (2024): the measured numbers
+  (2024): the measured numbers; the lifetime of the neutron, `878.4 s` there, is rounded
 -/
 
 @[expose] public section
