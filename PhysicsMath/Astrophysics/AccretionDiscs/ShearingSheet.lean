@@ -19,8 +19,8 @@ has the shear flow `-q Ω x ŷ` (`x` radial, `y` azimuthal, `z` vertical; `q = -
 ## Physical assumptions
 - Ideal magnetohydrodynamics (`PlasmaPhysics/Magnetohydrodynamics/Basic.lean`) with a constant
   density `ρ`, incompressible, in the rotating frame with the Coriolis force and the **tidal force**
-  `2 q Ω² x x̂` of gravity and the centrifugal force, expanded at one radius (an input). The vertical
-  component of gravity is left out. Heaviside–Lorentz units.
+  `2 q Ω² x x̂` of gravity and the centrifugal force, expanded at one radius (an input).
+  The vertical component of gravity is left out. Heaviside–Lorentz units.
 
 ## Main definitions
 - `SolvesShearingSheetMHD ρ Ω q v B p`: the full nonlinear equations

@@ -182,7 +182,8 @@ theorem tendsto_spectralSlope (hc : c ≠ 0) (hr : r ≠ 1) :
     have h := (((hasDerivAt_id' (0 : ℝ)).const_mul 4).div_const c).const_sub 1
     refine (h.log (by simp)).neg.congr_deriv ?_
     simp only [mul_zero, zero_div, sub_zero, div_one, mul_one, neg_neg]
-  have hg : HasDerivAt (fun u => log (1 + 4 * (r * u - u) / (3 * c))) (4 * (r - 1) / (3 * c)) 0 := by
+  have hg : HasDerivAt (fun u => log (1 + 4 * (r * u - u) / (3 * c)))
+      (4 * (r - 1) / (3 * c)) 0 := by
     have h := (((((hasDerivAt_id' (0 : ℝ)).const_mul r).sub (hasDerivAt_id' 0)).const_mul 4
       ).div_const (3 * c)).const_add 1
     refine (h.log (by simp)).congr_deriv ?_
