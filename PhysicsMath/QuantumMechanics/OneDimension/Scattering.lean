@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.LineScattering
 public import Mathlib.Analysis.Complex.Norm
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import PhysicsMath.Mathematics.WaveAsymptotics
@@ -35,6 +36,8 @@ a wave of amplitude `1` comes from the left, a part `r` is reflected and a part 
 - `Scatterer.transmission_pos`, `Scatterer.transmission_le_one`: `0 < T ≤ 1`
 - `Scatterer.IsScattering.transmission_reciprocity`: the amplitude `t` is the same for a wave
   from the right
+- `Scatterer.IsScatteringFromRight.isLineScatteringWave`: for a continuous potential this is a
+  scattering wave of `Mathematics/LineScattering.lean`
 
 ## Not covered
 Wave packets and the scattering operator in `L²(ℝ)`; potentials with tails; resonances in the
@@ -525,6 +528,45 @@ theorem IsScattering.transmission_reciprocity {ψ φ η ξ : ℝ → ℂ} {r t r
   have hI : I * (k : ℂ) ≠ 0 := S.I_mul_wavenumber_ne_zero hħ hE
   refine mul_left_cancel₀ (mul_ne_zero two_ne_zero hI) ?_
   linear_combination w + 2 * I * k * t' * ea - 2 * I * k * t * eb
+
+omit hħ hE in
+/-- **Relation to the scattering on a line** (`Mathematics/LineScattering.lean`): for a continuous
+potential, a wave from the right is a scattering wave in the potential `2mV/ħ²` at the frequency
+`k`, with the incoming amplitude `1`. There the potential need not have a bounded range; here it
+may jump. -/
+theorem IsScatteringFromRight.isLineScatteringWave {ψ φ : ℝ → ℂ} {r t : ℂ}
+    (h : S.IsScatteringFromRight ħ E ψ φ r t) (hV : Continuous S.potential) (hE : 0 ≤ E) :
+    IsLineScatteringWave (fun x => 2 * S.mass / ħ ^ 2 * S.potential x) (S.wavenumber ħ E)
+      ψ φ 1 r t := by
+  set k := S.wavenumber ħ E with hk
+  have eq : ∀ x, HasDerivAt φ
+      ((((2 * S.mass / ħ ^ 2 * S.potential x : ℝ) : ℂ) - (k : ℂ) ^ 2) * ψ x) x := fun x => by
+    refine (IsSecondOrderSolution.hasDerivAt_deriv h.state
+      (continuous_waveCoefficient hV _ _ _) x).congr_deriv ?_
+    rw [real_smul, waveCoefficient, ← ofReal_pow, ← ofReal_sub, hk, S.wavenumber_sq hE]
+    congr 2
+    ring
+  have dl : ∀ x ≤ S.left, φ x = -(I * k * (t * exp (-(I * k * x)))) := fun x hx => by
+    have d := S.deriv_of_eqOn_planeWaves h.state (k := k) (α := 0) (β := t)
+      (uniqueDiffOn_Iic S.left _ hx) hx
+      (fun y hy => by rw [zero_mul, zero_add]; exact h.left_eq y hy)
+    rw [d, zero_mul, zero_sub, mul_neg]
+  have dr : ∀ x, S.right ≤ x → φ x = I * k * (r * exp (I * k * x) - exp (-(I * k * x))) :=
+    fun x hx => by
+      have d := S.deriv_of_eqOn_planeWaves h.state (k := k) (α := r) (β := 1)
+        (uniqueDiffOn_Ici S.right _ hx) hx
+        (fun y hy => by rw [one_mul, add_comm]; exact h.right_eq y hy)
+      rw [d, one_mul]
+  refine ⟨⟨h.state.hasDerivAt, eq⟩, ?_, ?_, ?_, ?_⟩
+  all_goals refine tendsto_const_nhds.congr' ?_
+  · filter_upwards [Filter.eventually_ge_atTop S.right] with x hx
+    rw [h.right_eq x hx, ← hk, one_mul, sub_self]
+  · filter_upwards [Filter.eventually_ge_atTop S.right] with x hx
+    rw [dr x hx, one_mul, sub_self]
+  · filter_upwards [Filter.eventually_le_atBot S.left] with x hx
+    rw [h.left_eq x hx, ← hk, sub_self]
+  · filter_upwards [Filter.eventually_le_atBot S.left] with x hx
+    rw [dl x hx, neg_add_cancel]
 
 end Scatterer
 
