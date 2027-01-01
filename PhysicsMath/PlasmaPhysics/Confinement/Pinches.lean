@@ -138,7 +138,7 @@ theorem isStaticEquilibrium_pinch_iff (hf : ContDiff ℝ 1 f) (hg : ContDiff ℝ
 /-- The equilibrium condition in the distance `r` from the axis:
 `d/dr (p + B_z²/2) + (B_θ/r) d(r B_θ)/dr = 0` with `B_θ = r f(r²)`, `B_z = g(r²)`, `p = P(r²)`. -/
 theorem pinch_equilibrium_radial_iff (hf : Differentiable ℝ f) (hg : Differentiable ℝ g)
-    (hP : Differentiable ℝ P) {r : ℝ} (hr : 0 < r) :
+    (hP : Differentiable ℝ P) {r : ℝ} (hr : r ≠ 0) :
     deriv (fun r => P (r ^ 2) + g (r ^ 2) ^ 2 / 2) r
         + r * f (r ^ 2) / r * deriv (fun r => r * (r * f (r ^ 2))) r = 0
       ↔ deriv P (r ^ 2) + g (r ^ 2) * deriv g (r ^ 2)
@@ -158,9 +158,9 @@ theorem pinch_equilibrium_radial_iff (hf : Differentiable ℝ f) (hg : Different
     refine ((hasDerivAt_id' r).mul ((hasDerivAt_id' r).mul (comp hf))).congr_deriv ?_
     simp only [Pi.mul_apply]
     ring
-  rw [h1.deriv, h2.deriv, mul_div_cancel_left₀ _ hr.ne',
+  rw [h1.deriv, h2.deriv, mul_div_cancel_left₀ _ hr,
     show ∀ a b c d : ℝ, a * b + c * (a * d) = a * (b + c * d) from fun a b c d => by ring,
-    mul_eq_zero, or_iff_right (mul_ne_zero two_ne_zero hr.ne')]
+    mul_eq_zero, or_iff_right (mul_ne_zero two_ne_zero hr)]
 
 /-! ### Bennett's relation -/
 
