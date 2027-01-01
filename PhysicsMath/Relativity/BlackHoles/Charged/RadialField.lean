@@ -10,8 +10,9 @@ public import PhysicsMath.Relativity.General.Electromagnetism.Field
 
 The field `F_01 = -F_10 = E(t, r)` in the coordinates `(t, r, θ, φ)` of `SphericalMetric.lean`. Its
 stress-energy tensor is `(E² e^(-(ν+λ)) / 2) diag(e^ν, -e^λ, r², r² sin² θ)`, and it solves
-Maxwell's equations without charges exactly if `r² E e^(-(ν+λ)/2)` is constant: this constant is the
-charge inside the sphere divided by `4π` (Gauss's law).
+Maxwell's equations without charges if `r² E e^(-(ν+λ)/2)` is constant, and only if it is, for
+times and radii that form intervals: this constant is the charge inside the sphere divided by `4π`
+(Gauss's law).
 
 ## Physical assumptions
 - Maxwell's equations without charges, `SolvesVacuumMaxwell`. For a field with a potential they

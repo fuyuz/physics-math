@@ -233,6 +233,7 @@ theorem kerr_penrose_process :
           ∧ k ⬝ᵥ (kerrMatrix 1 1 (y 1) (y 2) *ᵥ k) = 0)
       ∧ (p 1 < 0 ∧ q 1 < 0 ∧ 0 < k 1)
       ∧ (kerrEnergy 1 1 y q < 0 ∧ kerrEnergy 1 1 y p < kerrEnergy 1 1 y k)
+      ∧ (kerrEnergy 1 1 y p = 1133 ∧ kerrEnergy 1 1 y q = -21 ∧ kerrEnergy 1 1 y k = 1154)
       ∧ (∀ r, 4 / 3 ≤ r → 0 < kerrRadialPotential 1 1 (kerrEnergy 1 1 y p)
           (kerrAngularMomentum 1 1 y p) (p ⬝ᵥ (kerrMatrix 1 1 (y 1) (y 2) *ᵥ p)) r)
       ∧ (∀ r, 4 / 3 ≤ r → 0 < kerrRadialPotential 1 1 (kerrEnergy 1 1 y k)
@@ -275,7 +276,7 @@ theorem kerr_penrose_process :
     rw [e]
     exact div_pos h (pow_pos hr 3)
   refine ⟨y, p, q, k, ⟨by simp [hy, kerrSigma], by simp [hy]⟩, hy1, hy2, ?_, ?_,
-    ⟨?_, ?_, ?_⟩, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    ⟨?_, ?_, ?_⟩, ?_, ?_, ?_, ⟨ep.1, eq.1, ek.1⟩, ?_, ?_, ?_⟩
   · norm_num [hy1, hy2, kerrMatrix, kerrSigma]
   · ext i
     fin_cases i <;> norm_num [hp, hq, hk]
