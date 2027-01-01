@@ -11,10 +11,10 @@ The graph is given as in `Mathematics/EulerianOrientations.lean`: edge ends `D`,
 with `s x = true` if the edge points into `v x`.
 
 A directed path is a list of ends, each the outgoing end of its edge, the edge of each one leading
-to the vertex of the next. Reversing the edges of a directed path from `a` to `b` changes the net inflow
-(ingoing minus outgoing ends) by `+2` at `a` and by `-2` at `b`, whatever the length of the path.
-Two orientations have the same net inflow everywhere if and only if one is obtained from the other by
-reversing directed closed paths one after the other.
+to the vertex of the next. Reversing the edges of a directed path from `a` to `b` changes the net
+inflow (ingoing minus outgoing ends) by `+2` at `a` and by `-2` at `b`, whatever the length of the
+path. Two orientations have the same net inflow everywhere if and only if one is obtained from the
+other by reversing directed closed paths one after the other.
 
 ## Main results
 - `netInflow_reversePath`: the net inflow after reversing a path
@@ -117,8 +117,8 @@ section Excess
 
 variable [Fintype D] [DecidableEq V]
 
-/-- Reversing one edge which points away from `v x` raises the net inflow there by `2` and lowers it
-by `2` at the other end. -/
+/-- Reversing one edge which points away from `v x` raises the net inflow there by `2` and lowers
+it by `2` at the other end. -/
 theorem netInflow_reverseEdge (hε : IsPairing ε) (hs : IsAlternating ε s) {x : D} (hx : s x = false)
     (a : V) :
     netInflow v (reverseEdge ε s x) a
@@ -135,8 +135,8 @@ theorem netInflow_reverseEdge (hε : IsPairing ε) (hs : IsAlternating ε s) {x 
   rw [netInflow, netInflow, sum_congr rfl fun y _ => h y, sum_add_distrib, ← mul_sum, sum_sub_distrib]
   simp only [sum_ite_eq', mem_filter, mem_univ, true_and]
 
-/-- **Reversing a directed path** from `a` to `b` raises the net inflow at `a` by `2` and lowers it at
-`b` by `2`: the change does not depend on the length or the course of the path. -/
+/-- **Reversing a directed path** from `a` to `b` raises the net inflow at `a` by `2` and lowers
+it at `b` by `2`: the change does not depend on the length or the course of the path. -/
 theorem netInflow_reversePath (hε : IsPairing ε) (hs : IsAlternating ε s) {p : List D}
     (hd : DistinctEdges ε p) {a b : V} (hp : IsDirectedPath ε v s a b p) (c : V) :
     netInflow v (reversePath ε s p) c
