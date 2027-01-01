@@ -64,6 +64,16 @@ theorem sum_config_split {M : Type*} [AddCommMonoid M] (X : Finset Λ) (f : Conf
     ∑ σ, f σ = ∑ p, ∑ a, f ((splitConfig X).symm (a, p)) := by
   rw [← Equiv.sum_comp (splitConfig X).symm f, Fintype.sum_prod_type_right]
 
+omit [(x : Λ) → DecidableEq (Q x)] in
+/-- The reduced matrix of a normalized state has trace one. -/
+theorem trace_reducedMatrix (χ : State (EuclideanSpace ℂ (Config Q))) (X : Finset Λ) :
+    (reducedMatrix (⇑χ.vec) X).trace = 1 := by
+  have h : ∑ σ, ‖χ.vec σ‖ ^ 2 = 1 := by
+    rw [← EuclideanSpace.norm_sq_eq, χ.norm_vec, one_pow]
+  rw [sum_config_split X, sum_comm] at h
+  simp only [Matrix.trace, diag_apply, reducedMatrix_apply, Complex.mul_conj']
+  exact_mod_cast h
+
 /-- The reduced matrix gives the expectation values of all operators of the sites in `X`, for any
 amplitude `ψ`. -/
 theorem dotProduct_onSites_mulVec (ψ : Config Q → ℂ) (X : Finset Λ)
@@ -98,13 +108,6 @@ theorem dotProduct_onSites_mulVec (ψ : Config Q → ℂ) (X : Finset Λ)
   exact sum_congr rfl fun b _ => sum_congr rfl fun p _ => by
     rw [← starRingEnd_apply]
     ring
-
-theorem trace_reducedMatrix (χ : State (EuclideanSpace ℂ (Config Q))) (X : Finset Λ) :
-    (reducedMatrix (⇑χ.vec) X).trace = 1 := by
-  rw [← mul_one (reducedMatrix (⇑χ.vec) X), ← dotProduct_onSites_mulVec, map_one, one_mulVec,
-    dotProduct_comm, ← EuclideanSpace.inner_eq_star_dotProduct, inner_self_eq_norm_sq_to_K,
-    χ.norm_vec]
-  simp
 
 /-- The **state of the sites in `X`** when the whole system is in the state `χ`. -/
 noncomputable def reducedState (χ : State (EuclideanSpace ℂ (Config Q))) (X : Finset Λ) :
