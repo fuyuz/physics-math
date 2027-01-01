@@ -3,7 +3,7 @@ module
 public import Mathlib.Analysis.Calculus.Deriv.Comp
 public import Mathlib.Analysis.Calculus.Deriv.Prod
 public import Mathlib.Analysis.Calculus.FDeriv.Pow
-public import PhysicsMath.Mathematics.PartialDeriv
+public import PhysicsMath.Mathematics.ProductRule
 
 /-!
 # Functions of the distance from an axis
@@ -45,11 +45,6 @@ theorem partialDeriv_comp_radSq (hf : DifferentiableAt ℝ f (radSq x)) (i : Fin
   have e : fderiv ℝ (fun y => f (radSq y)) x = _ := h.fderiv
   rw [partialDeriv, e]
   fin_cases i <;> simp
-
-theorem partialDeriv_coordinate (i j : Fin 3) (x : Fin 3 → ℝ) :
-    partialDeriv i (fun y : Fin 3 → ℝ => y j) x = if i = j then 1 else 0 := by
-  rw [partialDeriv, (hasFDerivAt_apply (𝕜 := ℝ) j x).fderiv]
-  simp [Pi.single_apply, eq_comm]
 
 /-- A function of `s` and `z` is as smooth in the position. -/
 theorem contDiff_profile (h : ContDiff ℝ n (Function.uncurry α)) :

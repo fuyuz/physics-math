@@ -76,12 +76,12 @@ theorem vecDiv_axisymmetric (hα : Differentiable ℝ (Function.uncurry α))
     fun ha _ j => (hx j).mul (hc ha)
   have hpm : ∀ {a : ℝ → ℝ → ℝ}, Differentiable ℝ (Function.uncurry a) → ∀ i j : Fin 3,
       partialDeriv i (fun y => y j * a (radSq y) (y 2)) x
-        = (if i = j then 1 else 0) * a (radSq x) (x 2)
+        = (Pi.single i 1 : Fin 3 → ℝ) j * a (radSq x) (x 2)
           + x j * (deriv (fun s => a s (x 2)) (radSq x) * ![2 * x 0, 2 * x 1, 0] i
             + deriv (a (radSq x)) (x 2) * ![0, 0, 1] i) := by
     intro a ha i j
     rw [partialDeriv_mul (f := fun y : Fin 3 → ℝ => y j) (hx j) (hc ha),
-      partialDeriv_coordinate, partialDeriv_profile ha]
+      partialDeriv_coord, partialDeriv_profile ha]
   rw [vecDiv, Fin.sum_univ_three, h0, h1, h2,
     partialDeriv_sub (hm hα 0 0) (hm hβ 0 1), partialDeriv_add (hm hα 1 1) (hm hβ 1 0),
     hpm hα, hpm hα, hpm hβ, hpm hβ, partialDeriv_profile hζ]
@@ -128,12 +128,12 @@ theorem energyDensity_axisymmetric (hf : ContDiff ℝ 1 f) (hP : ContDiff ℝ 1 
       (ha _).comp x (((contDiff_radSq (n := 1)).differentiable one_ne_zero x).prodMk
         (differentiableAt_apply 2 x))
     have hpm : ∀ i j : Fin 3, partialDeriv i (fun y => -(y j * F (radSq y) (y 2))) x
-        = -((if i = j then 1 else 0) * F s (x 2)
+        = -((Pi.single i 1 : Fin 3 → ℝ) j * F s (x 2)
           + x j * (deriv (fun s => F s (x 2)) s * ![2 * x 0, 2 * x 1, 0] i
             + deriv (F s) (x 2) * ![0, 0, 1] i)) := by
       intro i j
       rw [partialDeriv_neg, partialDeriv_mul (f := fun y : Fin 3 → ℝ => y j)
-        (differentiableAt_apply j x) (hc hFd), partialDeriv_coordinate,
+        (differentiableAt_apply j x) (hc hFd), partialDeriv_coord,
         partialDeriv_profile hFd]
     have h0 : (fun y => ![-(y 0 * F (radSq y) (y 2)), -(y 1 * F (radSq y) (y 2)),
         G (radSq y) (y 2)] 0) = fun y => -(y 0 * F (radSq y) (y 2)) := rfl

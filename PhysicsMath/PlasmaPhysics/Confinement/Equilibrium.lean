@@ -6,10 +6,10 @@ public import PhysicsMath.PlasmaPhysics.Magnetohydrodynamics.Basic
 /-!
 # Static equilibria of a magnetized plasma
 
-A plasma at rest in a magnetic field: the force of the pressure is balanced by the force of the field
-on the currents, `∇p = (∇ × B) × B`, with `∇·B = 0`. The pressure is then constant along the lines of
-the field and of the current. A force-free field, `∇ × B = α B`, is in equilibrium with a constant
-pressure, and `α` is constant along the lines of the field.
+A plasma at rest in a magnetic field: the force of the pressure is balanced by the force of the
+field on the currents, `∇p = (∇ × B) × B`, with `∇·B = 0`. The pressure is then constant along the
+lines of the field and of the current. A force-free field, `∇ × B = α B`, is in equilibrium with a
+constant pressure, and `α` is constant along the lines of the field.
 
 ## Physical assumptions
 Those of `SolvesIdealMHD` (ideal magnetohydrodynamics, Heaviside–Lorentz units, `c = 1`), for fields

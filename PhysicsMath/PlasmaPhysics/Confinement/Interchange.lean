@@ -16,10 +16,11 @@ waves along the field are stable only if they are short.
 
 ## Physical assumptions
 Ideal magnetohydrodynamics, **incompressible** and **linearized** about the static state
-(`IsSupportedPlasmaMotion`): in the plasma `ρ ∂²ξ/∂t² = -∇Ptot + (B_p·∇)² ξ` and `∇·ξ = 0`, with `Ptot`
-the change of the total pressure `p + B²/2`; below, the change of the field is `∇χ` with `Δχ = 0`.
-On the boundary the field stays tangent to the displaced surface, `∂χ/∂z = (B_v·∇) ξ_z`, and the
-total pressure is continuous on it, `Ptot - ρ g ξ_z = B_v·∇χ`. The linearization and these boundary
+(`IsSupportedPlasmaMotion`): in the plasma `ρ ∂²ξ/∂t² = -∇Π + (B_p·∇)² ξ` and `∇·ξ = 0`, with `Π`
+(`Ptot` in the code) the change of the total pressure `p + B²/2`; below, the change of the field is
+`∇χ` with `Δχ = 0`. On the boundary the field stays tangent to the displaced surface,
+`∂χ/∂z = (B_v·∇) ξ_z`, and the
+total pressure is continuous on it, `Π - ρ g ξ_z = B_v·∇χ`. The linearization and these boundary
 conditions are inputs and are not derived here.
 
 ## Main definitions

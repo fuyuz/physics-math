@@ -19,7 +19,7 @@ The equations `SolvesIdealMHD` and the **adiabatic law** `(∂/∂t + v·∇) p 
 and the position jointly.
 
 ## Main definitions
-- `IsAdiabaticFamily γ ρ v p B`
+- `IsAdiabaticFamily γ ρ₀ p₀ B₀ ρ v p B`
 - `firstOrder f`: `∂f/∂ε` at `ε = 0`
 
 ## Main results
@@ -120,7 +120,8 @@ theorem linearized_momentum (x : Event) (i : Fin 3) :
   -- the left side
   have hmat : HasDerivAt (fun ε => materialDeriv (v ε) (fun y => v ε y i) x)
       (partialDeriv 0 (firstOrder fun ε y => v ε y i) x) 0 := by
-    have hs : HasDerivAt (fun ε => ∑ j, v ε x j * partialDeriv j.succ (fun y => v ε y i) x) 0 0 := by
+    have hs : HasDerivAt
+        (fun ε => ∑ j, v ε x j * partialDeriv j.succ (fun y => v ε y i) x) 0 0 := by
       have : ∀ j ∈ Finset.univ, HasDerivAt
           (fun ε => v ε x j * partialDeriv j.succ (fun y => v ε y i) x) 0 0 := by
         intro j _
@@ -129,7 +130,8 @@ theorem linearized_momentum (x : Event) (i : Fin 3) :
         rw [hv0 i, partialDeriv_const, mul_zero, zero_add,
           show v 0 x j = 0 from congrFun (hv0 j) x, zero_mul]
       exact (HasDerivAt.fun_sum this).congr_deriv Finset.sum_const_zero
-    refine ((hasDerivAt_firstOrder_partial (f := fun ε y => v ε y i) (hv i) 0 x).add hs).congr_deriv (add_zero _)
+    refine ((hasDerivAt_firstOrder_partial (f := fun ε y => v ε y i) (hv i) 0 x).add
+      hs).congr_deriv (add_zero _)
   have hlhs : HasDerivAt (fun ε => ρ ε x * materialDeriv (v ε) (fun y => v ε y i) x)
       (ρ₀ (Fin.tail x) * partialDeriv 0 (firstOrder fun ε y => v ε y i) x) 0 := by
     have h0 : materialDeriv (v 0) (fun y => v 0 y i) x = 0 := by
@@ -209,7 +211,8 @@ theorem linearized_adiabatic (x : Event) :
     rw [hp0, show v 0 x j = 0 from congrFun (hv0 j) x, zero_mul, add_zero]
   have hdiv : HasDerivAt (fun ε => spatialDiv (v ε) x)
       (spatialDiv (fun y j => firstOrder (fun ε y => v ε y j) y) x) 0 :=
-    HasDerivAt.fun_sum fun j _ => hasDerivAt_firstOrder_partial (f := fun ε y => v ε y j) (hv j) j.succ x
+    HasDerivAt.fun_sum fun j _ =>
+      hasDerivAt_firstOrder_partial (f := fun ε y => v ε y j) (hv j) j.succ x
   have hall : HasDerivAt
       (fun ε => materialDeriv (v ε) (p ε) x + γ * p ε x * spatialDiv (v ε) x)
       (partialDeriv 0 (firstOrder p) x

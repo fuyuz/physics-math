@@ -9,8 +9,8 @@ public import PhysicsMath.PlasmaPhysics.Confinement.Equilibrium
 For a static equilibrium the stress `σ_ij = -(p + B²/2) δ_ij + B_i B_j` has no divergence, so that
 `∂_j (x_i σ_ij) = σ_ii = -(3p + B²/2)`. Integrated over the cube `[-R, R]³` this says that
 `∫ (3p + B²/2)` is a surface term. If the pressure is nonnegative and the stress falls off faster
-than `1/|x|³`, the surface term vanishes in the limit and there is neither plasma pressure nor field:
-an equilibrium needs something outside, such as coils, walls or gravity.
+than `1/|x|³`, the surface term vanishes in the limit and there is neither plasma pressure nor
+field: an equilibrium needs something outside, such as coils, walls or gravity.
 
 ## Physical assumptions
 Those of `IsStaticEquilibrium` (`Equilibrium.lean`): ideal magnetohydrodynamics without gravity.
@@ -66,7 +66,7 @@ theorem contDiff_equilibriumStress (hp : ContDiff ℝ 1 p) (hB : ContDiff ℝ 1 
   simp only [equilibriumStress_apply]
   refine ContDiff.add ?_ ((hB' i).mul (hB' j))
   split
-  · exact (hp.add ((contDiff_dotProduct_field hB hB).div_const _)).neg
+  · exact (hp.add ((ContDiff.dotProduct_three hB hB).div_const _)).neg
   · exact contDiff_const
 
 /-- **The stress of an equilibrium has no divergence.** -/
@@ -150,7 +150,7 @@ theorem IsStaticEquilibrium.virial_identity (h : IsStaticEquilibrium p B) {R : �
   have hF := contDiff_virialField h
   have hc : Continuous fun x => 3 * p x + B x ⬝ᵥ B x / 2 :=
     (continuous_const.mul h.contDiff_pressure.continuous).add
-      ((contDiff_dotProduct_field h.contDiff_field h.contDiff_field).continuous.div_const _)
+      ((ContDiff.dotProduct_three h.contDiff_field h.contDiff_field).continuous.div_const _)
   have e : ∀ x, ∑ j, fderiv ℝ (virialField p B j) x (Pi.single j 1)
       = 3 * p x + B x ⬝ᵥ B x / 2 := sum_partialDeriv_virialField h
   have key := integral_divergence_of_hasFDerivAt_off_countable' (n := 2)
@@ -227,7 +227,7 @@ theorem IsStaticEquilibrium.eq_zero_of_stress_decay (h : IsStaticEquilibrium p B
     add_nonneg (mul_nonneg (by norm_num) (hp x)) (div_nonneg (hBB x) (by norm_num))
   have hc : Continuous e :=
     (continuous_const.mul h.contDiff_pressure.continuous).add
-      ((contDiff_dotProduct_field h.contDiff_field h.contDiff_field).continuous.div_const _)
+      ((ContDiff.dotProduct_three h.contDiff_field h.contDiff_field).continuous.div_const _)
   -- the integral over every cube vanishes
   have hzero : ∀ R₀ : ℝ, 0 ≤ R₀ →
       ∫ x in Icc (fun _ : Fin 3 => -R₀) (fun _ => R₀), e x ≤ 0 := by

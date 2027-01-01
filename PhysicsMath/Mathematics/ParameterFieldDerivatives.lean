@@ -25,8 +25,8 @@ namespace PhysicsMath.Mathematics
 
 /-- A partial derivative in space of a `C²` family is `C¹` jointly. -/
 theorem contDiff_slice_partialDeriv {G : ℝ × (Fin 3 → ℝ) → ℝ} (hG : ContDiff ℝ 2 G)
-    (i : Fin 3) : ContDiff ℝ 1 fun z : ℝ × (Fin 3 → ℝ) => partialDeriv i (fun y => G (z.1, y)) z.2 :=
-    by
+    (i : Fin 3) :
+    ContDiff ℝ 1 fun z : ℝ × (Fin 3 → ℝ) => partialDeriv i (fun y => G (z.1, y)) z.2 := by
   have e : (fun z : ℝ × (Fin 3 → ℝ) => partialDeriv i (fun y => G (z.1, y)) z.2)
       = fun z => fderiv ℝ G z (0, Pi.single i 1) := by
     funext z
@@ -64,11 +64,5 @@ theorem hasDerivAt_slice_curl {G : ℝ → (Fin 3 → ℝ) → Fin 3 → ℝ}
       (fun y => hasDerivAt_pi.1 (hg y) j) i x
   refine hasDerivAt_pi.2 fun i => ?_
   fin_cases i <;> exact (h _ _).sub (h _ _)
-
-theorem hasDerivAt_dotProduct {a b : ℝ → Fin 3 → ℝ} {a' b' : Fin 3 → ℝ} {t : ℝ}
-    (ha : HasDerivAt a a' t) (hb : HasDerivAt b b' t) :
-    HasDerivAt (fun s => a s ⬝ᵥ b s) (a' ⬝ᵥ b t + a t ⬝ᵥ b') t := by
-  simp only [dotProduct, ← Finset.sum_add_distrib]
-  exact HasDerivAt.fun_sum fun i _ => (hasDerivAt_pi.1 ha i).mul (hasDerivAt_pi.1 hb i)
 
 end PhysicsMath.Mathematics

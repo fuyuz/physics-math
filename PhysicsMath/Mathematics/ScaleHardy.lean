@@ -148,7 +148,8 @@ theorem exists_hardy_sq_weight_lt {D a : ℝ} (hD : 1 / 4 < D) (ha : 0 < a) :
   have hwd' : Continuous (deriv w) := hw1.continuous_deriv le_rfl
   have e1 : ∫ x, u x ^ 2 = ∫ t, w t ^ 2 := by
     rw [integral_eq_integral_exp fun x hx => by
-      simp only [hu, ite_eq_right hx.not_gt, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow]]
+      simp only [hu, ite_eq_right hx.not_gt, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true,
+        zero_pow]]
     refine integral_congr_ae (ae_of_all _ fun t => ?_)
     simp only [hu, ite_eq_left (exp_pos t), log_exp, div_pow, sq_sqrt (exp_pos t).le]
     have := (exp_pos t).ne'

@@ -66,12 +66,12 @@ theorem contDiff_pinchField (hf : ContDiff ℝ n f) (hg : ContDiff ℝ n g) :
 
 private theorem partialDeriv_coordinate_mul (hf : DifferentiableAt ℝ f (radSq x)) (i j : Fin 3) :
     partialDeriv i (fun y => y j * f (radSq y)) x
-      = (if i = j then 1 else 0) * f (radSq x)
+      = (Pi.single i 1 : Fin 3 → ℝ) j * f (radSq x)
         + x j * (deriv f (radSq x) * ![2 * x 0, 2 * x 1, 0] i) := by
   have hc : DifferentiableAt ℝ (fun y => f (radSq y)) x :=
     hf.comp x ((contDiff_radSq (n := 1)).differentiable one_ne_zero x)
   rw [partialDeriv_mul (f := fun y : Fin 3 → ℝ => y j) (differentiableAt_apply j x) hc,
-    partialDeriv_coordinate, partialDeriv_comp_radSq hf]
+    partialDeriv_coord, partialDeriv_comp_radSq hf]
 
 /-- The current of a straight pinch. -/
 theorem vecCurl_pinchField (hf : Differentiable ℝ f) (hg : Differentiable ℝ g) (x : Fin 3 → ℝ) :

@@ -82,11 +82,11 @@ variable {γ : ℝ} {p : (Fin 3 → ℝ) → ℝ} {B ξ η : (Fin 3 → ℝ) →
 
 theorem contDiff_perturbedField {n : ℕ∞ω} (hB : ContDiff ℝ (n + 1) B)
     (hξ : ContDiff ℝ (n + 1) ξ) : ContDiff ℝ n (perturbedField B ξ) :=
-  contDiff_vecCurl (contDiff_cross_field hξ hB)
+  contDiff_vecCurl (ContDiff.crossProduct hξ hB)
 
 theorem contDiff_perturbedPressure (hp : ContDiff ℝ 2 p) (hξ : ContDiff ℝ 2 ξ) :
     ContDiff ℝ 1 (perturbedPressure γ p ξ) :=
-  (contDiff_dotProduct_field (hξ.of_le one_le_two) (contDiff_vecGrad (n := 1) hp)).neg.sub
+  (ContDiff.dotProduct_three (hξ.of_le one_le_two) (contDiff_vecGrad (n := 1) hp)).neg.sub
     ((contDiff_const.mul (hp.of_le one_le_two)).mul (contDiff_vecDiv (n := 1) hξ))
 
 theorem continuous_mhdForce (hp : ContDiff ℝ 2 p) (hB : ContDiff ℝ 2 B) (hξ : ContDiff ℝ 2 ξ) :
@@ -97,7 +97,7 @@ theorem continuous_mhdForce (hp : ContDiff ℝ 2 p) (hB : ContDiff ℝ 2 B) (hξ
   have h3 := (contDiff_vecGrad (n := 0) (contDiff_perturbedPressure (γ := γ) hp hξ)).continuous
   have hc : ∀ {a b : (Fin 3 → ℝ) → Fin 3 → ℝ}, Continuous a → Continuous b →
       Continuous fun x => a x ⨯₃ b x := fun ha hb =>
-    (contDiff_cross_field (n := 0) (contDiff_zero.2 ha) (contDiff_zero.2 hb)).continuous
+    (ContDiff.crossProduct (n := 0) (contDiff_zero.2 ha) (contDiff_zero.2 hb)).continuous
   exact ((hc h1 hB.continuous).add (hc h2 hQ.continuous)).sub h3
 
 theorem continuous_energyDensity (hp : ContDiff ℝ 1 p) (hB : ContDiff ℝ 2 B)
@@ -111,10 +111,10 @@ theorem continuous_energyDensity (hp : ContDiff ℝ 1 p) (hB : ContDiff ℝ 2 B)
     fun hξ => contDiff_vecDiv (hξ.of_le (by norm_num))
   have h0 : (0 : ℕ∞ω) ≤ 1 := by norm_num
   have : ContDiff ℝ 0 (energyDensity γ p B ξ η) :=
-    (((contDiff_dotProduct_field (hQ hξ) (hQ hη)).add
+    (((ContDiff.dotProduct_three (hQ hξ) (hQ hη)).add
       ((contDiff_const.mul (hp.of_le h0)).mul ((hd hξ).mul (hd hη)))).add
-      ((contDiff_dotProduct_field (hξ.of_le h0) hg).mul (hd hη))).add
-      (contDiff_dotProduct_field (hQ hξ) (contDiff_cross_field hj (hη.of_le h0)))
+      ((ContDiff.dotProduct_three (hξ.of_le h0) hg).mul (hd hη))).add
+      (ContDiff.dotProduct_three (hQ hξ) (ContDiff.crossProduct hj (hη.of_le h0)))
   exact this.continuous
 
 theorem perturbedField_eq_zero_of_notMem_tsupport (hx : x ∉ tsupport ξ) :
@@ -123,7 +123,8 @@ theorem perturbedField_eq_zero_of_notMem_tsupport (hx : x ∉ tsupport ξ) :
     closure_mono (show Function.support (fun y => ξ y ⨯₃ B y) ⊆ Function.support ξ from
       fun y hy h0 => Function.mem_support.1 hy <| by rw [h0, map_zero, LinearMap.zero_apply]) h
 
-private theorem energyDensity_eq_zero_left (hx : x ∉ tsupport ξ) : energyDensity γ p B ξ η x = 0 := by
+private theorem energyDensity_eq_zero_left (hx : x ∉ tsupport ξ) :
+    energyDensity γ p B ξ η x = 0 := by
   simp only [energyDensity, perturbedField_eq_zero_of_notMem_tsupport hx,
     vecDiv_eq_zero_of_notMem_tsupport hx, image_eq_zero_of_notMem_tsupport hx, zero_dotProduct,
     zero_mul, mul_zero, add_zero]
@@ -184,7 +185,11 @@ theorem energyDensity_sub_swap (h : IsStaticEquilibrium p B) (hp : ContDiff ℝ 
           + vecCurl B x ⨯₃ fun i => partialDeriv k (fun y => η y i) x) ⬝ᵥ ξ x
         + (vecCurl B x ⨯₃ η x) ⬝ᵥ fun i => partialDeriv k (fun y => ξ y i) x := by
     funext k
-    rw [vecGrad, partialDeriv_dotProduct hjη hξ, partialDeriv_cross hjd hη]
+    have hc : ∀ {a : (Fin 3 → ℝ) → Fin 3 → ℝ}, DifferentiableAt ℝ a x →
+        partialDeriv k a x = fun i => partialDeriv k (fun y => a y i) x :=
+      fun ha => funext fun i => partialDeriv_apply_coord ha k i
+    rw [vecGrad, partialDeriv_dotProduct hjη hξ, partialDeriv_crossProduct hjd hη, hc hjd, hc hη,
+      hc hξ]
   rw [hder]
   simp only [energyDensity, hQ hξ, hQ hη, hgrad]
   simp only [vecDiv, vecAdvect, Fin.sum_univ_three] at hdiv h0 h1 h2 ⊢
@@ -206,7 +211,7 @@ theorem energyForm_comm (h : IsStaticEquilibrium p B) (hp : ContDiff ℝ 2 p)
   have hj : ContDiff ℝ 1 (vecCurl B) := contDiff_vecCurl (n := 1) hB
   set F : (Fin 3 → ℝ) → Fin 3 → ℝ := fun y => ((vecCurl B y ⨯₃ η y) ⬝ᵥ ξ y) • B y
   have hF : ContDiff ℝ 1 F :=
-    (contDiff_dotProduct_field (contDiff_cross_field hj hη) hξ).smul h.contDiff_field
+    (ContDiff.dotProduct_three (ContDiff.crossProduct hj hη) hξ).smul h.contDiff_field
   have hFs : HasCompactSupport F := hξs.mono fun y hy h0 => hy <| by
     show ((vecCurl B y ⨯₃ η y) ⬝ᵥ ξ y) • B y = 0
     rw [h0, dotProduct_zero, zero_smul]
@@ -228,7 +233,7 @@ theorem integral_dotProduct_mhdForce (hp : ContDiff ℝ 2 p) (hB : ContDiff ℝ 
   have hP1 : ContDiff ℝ 1 P := contDiff_perturbedPressure hp hξ
   have hB1 : ContDiff ℝ 1 B := hB.of_le one_le_two
   have hj : ContDiff ℝ 1 (vecCurl B) := contDiff_vecCurl (n := 1) hB
-  have hbη : ContDiff ℝ 1 fun y => B y ⨯₃ η y := contDiff_cross_field hB1 hη
+  have hbη : ContDiff ℝ 1 fun y => B y ⨯₃ η y := ContDiff.crossProduct hB1 hη
   have hbηs : HasCompactSupport fun y => B y ⨯₃ η y := hηs.mono fun y hy h0 => hy <| by
     show B y ⨯₃ η y = 0
     rw [h0, map_zero]
@@ -240,10 +245,10 @@ theorem integral_dotProduct_mhdForce (hp : ContDiff ℝ 2 p) (hB : ContDiff ℝ 
     hf.integrable_of_hasCompactSupport (HasCompactSupport.intro hηs h0)
   have hdot : ∀ {a b : (Fin 3 → ℝ) → Fin 3 → ℝ}, Continuous a → Continuous b →
       Continuous fun x => a x ⬝ᵥ b x := fun ha hb =>
-    (contDiff_dotProduct_field (n := 0) (contDiff_zero.2 ha) (contDiff_zero.2 hb)).continuous
+    (ContDiff.dotProduct_three (n := 0) (contDiff_zero.2 ha) (contDiff_zero.2 hb)).continuous
   have hcr : ∀ {a b : (Fin 3 → ℝ) → Fin 3 → ℝ}, Continuous a → Continuous b →
       Continuous fun x => a x ⨯₃ b x := fun ha hb =>
-    (contDiff_cross_field (n := 0) (contDiff_zero.2 ha) (contDiff_zero.2 hb)).continuous
+    (ContDiff.crossProduct (n := 0) (contDiff_zero.2 ha) (contDiff_zero.2 hb)).continuous
   have hcQ : Continuous (vecCurl Q) := (contDiff_vecCurl (n := 0) hQ1).continuous
   have i1 : Integrable fun x => η x ⬝ᵥ (vecCurl Q x ⨯₃ B x) :=
     int _ (hdot hη.continuous (hcr hcQ hB.continuous)) fun x hx => by
@@ -335,7 +340,7 @@ theorem im_sq_eq_zero_of_normal_mode (h : IsStaticEquilibrium p B) (hp : ContDif
   have hint : ∀ {u v : (Fin 3 → ℝ) → Fin 3 → ℝ}, ContDiff ℝ 2 u → ContDiff ℝ 2 v →
       HasCompactSupport u → Integrable fun x => ρ x * (u x ⬝ᵥ v x) := by
     intro u v hu hv hus
-    refine (hρ.mul (contDiff_dotProduct_field (n := 0) (hu.of_le (by norm_num))
+    refine (hρ.mul (ContDiff.dotProduct_three (n := 0) (hu.of_le (by norm_num))
       (hv.of_le (by norm_num))).continuous).integrable_of_hasCompactSupport
       (HasCompactSupport.intro hus fun x hx => ?_)
     rw [Pi.mul_apply, image_eq_zero_of_notMem_tsupport hx, zero_dotProduct, mul_zero]
@@ -362,7 +367,7 @@ theorem im_sq_eq_zero_of_normal_mode (h : IsStaticEquilibrium p B) (hp : ContDif
     refine ⟨integral_nonneg h0, fun hne => ?_⟩
     obtain ⟨x, hx⟩ := Function.ne_iff.1 hne
     refine integral_pos_of_integrable_nonneg_ne_zero (x := x)
-      (hρ.mul (contDiff_dotProduct_field (n := 0) (hu.of_le (by norm_num))
+      (hρ.mul (ContDiff.dotProduct_three (n := 0) (hu.of_le (by norm_num))
         (hu.of_le (by norm_num))).continuous) (hint hu hu hus) h0 ?_
     exact mul_ne_zero (hρ0 x).ne' fun h => hx (dotProduct_self_eq_zero.1 h)
   have hb : b * ((∫ x, ρ x * (ξ x ⬝ᵥ ξ x)) + ∫ x, ρ x * (η x ⬝ᵥ η x)) = 0 := by

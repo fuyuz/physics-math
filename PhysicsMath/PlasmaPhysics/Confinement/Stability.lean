@@ -4,6 +4,7 @@ public import PhysicsMath.Mathematics.CompactParametricDeriv
 public import PhysicsMath.Mathematics.LogConvexGrowth
 public import PhysicsMath.Mathematics.ParameterFieldDerivatives
 public import PhysicsMath.Mathematics.WeightedFieldNorm
+public import PhysicsMath.Mathematics.PathSpeed
 public import PhysicsMath.PlasmaPhysics.Confinement.EnergyPrinciple
 
 /-!
@@ -115,7 +116,7 @@ theorem hasDerivAt_normSq (hρ : ContDiff ℝ 1 ρ) (t : ℝ) :
   rw [← integral_const_mul]
   refine integral_congr_ae (ae_of_all _ fun x => ?_)
   have h1 : HasDerivAt (fun s => ρ x * (ξ s x ⬝ᵥ ξ s x)) (2 * (ρ x * (ξ t x ⬝ᵥ w t x))) t :=
-    ((hasDerivAt_dotProduct (h.velocity t x) (h.velocity t x)).const_mul (ρ x)).congr_deriv
+    ((HasDerivAt.dotProduct_fin (h.velocity t x) (h.velocity t x)).const_mul (ρ x)).congr_deriv
       (by rw [dotProduct_comm (w t x)]; ring)
   exact (((hF.differentiable one_ne_zero (t, x)).hasFDerivAt).comp_hasDerivAt
     (f := fun s : ℝ => (s, x)) t ((hasDerivAt_id t).prodMk (hasDerivAt_const t x))).unique h1
@@ -173,7 +174,7 @@ private theorem hasDerivAt_integral_rho (hρ : ContDiff ℝ 1 ρ) (hp : ContDiff
       funext s
       rw [dotProduct_smul, smul_eq_mul]
     rw [e]
-    refine (hasDerivAt_dotProduct (hu' t x) (h.momentum t x)).congr_deriv ?_
+    refine (HasDerivAt.dotProduct_fin (hu' t x) (h.momentum t x)).congr_deriv ?_
     rw [dotProduct_smul, smul_eq_mul]
   exact (((hF.differentiable one_ne_zero (t, x)).hasFDerivAt).comp_hasDerivAt
     (f := fun s : ℝ => (s, x)) t ((hasDerivAt_id t).prodMk (hasDerivAt_const t x))).unique h1
@@ -219,7 +220,8 @@ private theorem hasDerivAt_energyForm (he : IsStaticEquilibrium p B) (hp : ContD
       ((hdot hξ1 hg).mul hD)).add (hdot hQ hjx)
   have hd := hasDerivAt_integral_prod (μ := volume) hF hK (t := t) one_pos fun s _ x hx => by
     have hx' : x ∉ tsupport (ξ s) := fun hc =>
-      hx (closure_minimal (fun y hy => by_contra fun hyK => Function.mem_support.1 hy (h0 s y hyK)) hK.isClosed hc)
+      hx (closure_minimal (fun y hy => by_contra fun hyK => Function.mem_support.1 hy (h0 s y hyK))
+        hK.isClosed hc)
     simp only [energyDensity, perturbedField_eq_zero_of_notMem_tsupport hx',
       vecDiv_eq_zero_of_notMem_tsupport hx', h0 s x hx, zero_dotProduct, mul_zero,
       add_zero]
@@ -246,12 +248,12 @@ private theorem hasDerivAt_energyForm (he : IsStaticEquilibrium p B) (hp : ContD
       fin_cases i <;> simp only [cross_apply, Fin.reduceFinMk, Matrix.cons_val] <;>
         exact ((h1 _).const_mul _).sub ((h1 _).const_mul _)
     have hgt : HasDerivAt (fun s => ξ s x ⬝ᵥ vecGrad p x) (w t x ⬝ᵥ vecGrad p x) t :=
-      (hasDerivAt_dotProduct (h.velocity t x) (hasDerivAt_const t _)).congr_deriv
+      (HasDerivAt.dotProduct_fin (h.velocity t x) (hasDerivAt_const t _)).congr_deriv
         (by rw [dotProduct_zero, add_zero])
     have h1 : HasDerivAt (fun s => energyDensity γ p B (ξ s) (ξ s) x)
         (energyDensity γ p B (w t) (ξ t) x + energyDensity γ p B (ξ t) (w t) x) t := by
-      refine ((((hasDerivAt_dotProduct hQt hQt).add ((hDt.mul hDt).const_mul (γ * p x))).add
-        (hgt.mul hDt)).add (hasDerivAt_dotProduct hQt hjt)).congr_deriv ?_
+      refine ((((HasDerivAt.dotProduct_fin hQt hQt).add ((hDt.mul hDt).const_mul (γ * p x))).add
+        (hgt.mul hDt)).add (HasDerivAt.dotProduct_fin hQt hjt)).congr_deriv ?_
       simp only [energyDensity]
       ring
     exact (((hF.differentiable one_ne_zero (t, x)).hasFDerivAt).comp_hasDerivAt
@@ -311,7 +313,8 @@ theorem energy_conserved (he : IsStaticEquilibrium p B) (hp : ContDiff ℝ 2 p)
         (hwx.hasDerivAt.const_smul (ρ x)).unique (h.momentum r x)
       have h1 : HasDerivAt (fun s => ρ x * (w s x ⬝ᵥ w s x))
           (2 * (w r x ⬝ᵥ mhdForce γ p B (ξ r) x)) r := by
-        refine ((hasDerivAt_dotProduct hwx.hasDerivAt hwx.hasDerivAt).const_mul (ρ x)).congr_deriv ?_
+        refine ((HasDerivAt.dotProduct_fin hwx.hasDerivAt
+          hwx.hasDerivAt).const_mul (ρ x)).congr_deriv ?_
         rw [← hm, dotProduct_smul, smul_eq_mul, dotProduct_comm (deriv _ _)]
         ring
       exact hF1.unique h1
@@ -338,7 +341,8 @@ theorem sqrt_norm_le (he : IsStaticEquilibrium p B) (hp : ContDiff ℝ 2 p)
       + √(displacementNormSq ρ (w 0) + energyForm γ p B (ξ 0) (ξ 0)) * t := by
   refine sqrt_le_of_nonneg_potential (I := fun s => displacementNormSq ρ (ξ s))
     (K := fun s => displacementNormSq ρ (w s)) (U := fun s => energyForm γ p B (ξ s) (ξ s))
-    (h.hasDerivAt_normSq hρc) (fun s => integral_weight_dotProduct_self_nonneg hρ _) (fun s => integral_weight_dotProduct_self_nonneg hρ _)
+    (h.hasDerivAt_normSq hρc) (fun s => integral_weight_dotProduct_self_nonneg hρ _)
+    (fun s => integral_weight_dotProduct_self_nonneg hρ _)
     (fun s => ?_) (fun s => h.energy_conserved he hp hB hρc 0 s) (fun s => ?_) ht
   · have := hW _ (h.contDiff_slice s) (h.hasCompactSupport_displacement s)
     unfold potentialEnergy at this
@@ -386,7 +390,8 @@ theorem exponential_growth (he : IsStaticEquilibrium p B) (hp : ContDiff ℝ 2 p
   have := mul_exp_le_of_nonpos_energy (I := fun s => displacementNormSq ρ (ξ s))
     (J := fun s => 2 * ∫ x, ρ x * (ξ s x ⬝ᵥ w s x))
     (K := fun s => displacementNormSq ρ (w s)) (U := fun s => energyForm γ p B (ξ s) (ξ s))
-    (h.hasDerivAt_normSq hρc) (h.hasDerivAt_cross hρc hp hB) (fun s => integral_weight_dotProduct_self_nonneg hρ _)
+    (h.hasDerivAt_normSq hρc) (h.hasDerivAt_cross hρc hp hB)
+    (fun s => integral_weight_dotProduct_self_nonneg hρ _)
     (fun s => h.energy_conserved he hp hB hρc 0 s) hE.le
     (fun s => sq_two_mul_integral_weight_le hρc.continuous hρ (h.contDiff_slice s).continuous
       (h.contDiff_velocity_slice s).continuous (h.hasCompactSupport_displacement s)
@@ -416,7 +421,8 @@ theorem exponential_growth_of_rest (he : IsStaticEquilibrium p B) (hp : ContDiff
     simp only [hJ, hw, Pi.zero_apply, dotProduct_zero, mul_zero, integral_zero]
   have hrest := add_mul_sq_le_of_nonpos_energy (I := I) (J := J)
     (K := fun s => displacementNormSq ρ (w s)) (U := fun s => energyForm γ p B (ξ s) (ξ s))
-    (h.hasDerivAt_normSq hρc) (h.hasDerivAt_cross hρc hp hB) (fun s => integral_weight_dotProduct_self_nonneg hρ _)
+    (h.hasDerivAt_normSq hρc) (h.hasDerivAt_cross hρc hp hB)
+    (fun s => integral_weight_dotProduct_self_nonneg hρ _)
     hE hJ0.ge (t := 1) zero_le_one
   have hI1 : 0 < I 1 := by
     have h1 := hrest.1
@@ -430,8 +436,10 @@ theorem exponential_growth_of_rest (he : IsStaticEquilibrium p B) (hp : ContDiff
   refine ⟨Γ, I 1 * exp (-(2 * Γ)), hΓ0, mul_pos hI1 (exp_pos _), fun t ht => ?_⟩
   have := mul_exp_le_of_nonpos_energy (I := I) (J := J)
     (K := fun s => displacementNormSq ρ (w s)) (U := fun s => energyForm γ p B (ξ s) (ξ s))
-    (h.hasDerivAt_normSq hρc) (h.hasDerivAt_cross hρc hp hB) (fun s => integral_weight_dotProduct_self_nonneg hρ _)
-    hE hE0.le (fun s => sq_two_mul_integral_weight_le hρc.continuous hρ (h.contDiff_slice s).continuous
+    (h.hasDerivAt_normSq hρc) (h.hasDerivAt_cross hρc hp hB)
+    (fun s => integral_weight_dotProduct_self_nonneg hρ _)
+    hE hE0.le (fun s => sq_two_mul_integral_weight_le hρc.continuous hρ
+      (h.contDiff_slice s).continuous
       (h.contDiff_velocity_slice s).continuous (h.hasCompactSupport_displacement s)
       (h.hasCompactSupport_velocity s)) hΓ0.le hI1
     (le_of_eq (show 2 * Γ * I 1 = J 1 by

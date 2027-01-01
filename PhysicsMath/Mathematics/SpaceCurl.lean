@@ -1,7 +1,7 @@
 module
 
 public import Mathlib.Analysis.Calculus.Deriv.Comp
-public import Mathlib.LinearAlgebra.CrossProduct
+public import PhysicsMath.Mathematics.CrossProductCalculus
 public import PhysicsMath.Mathematics.IntegrationByParts
 public import PhysicsMath.Mathematics.ProductRule
 public import PhysicsMath.Mathematics.SpacetimeOperators
@@ -9,10 +9,10 @@ public import PhysicsMath.Mathematics.SpacetimeOperators
 /-!
 # Gradient, divergence and curl of fields on `ℝ³`
 
-The operators for fields that depend on the position only, as functions on `Fin 3 → ℝ`. The operators
-of `Mathematics/SpacetimeOperators` act on fields on spacetime; `spatialCurl_comp_tail` and its
-companions say that for a field that does not depend on the time they agree with these. Pure
-analysis; no physical assumption is used.
+The operators for fields that depend on the position only, as functions on `Fin 3 → ℝ`. The
+operators of `Mathematics/SpacetimeOperators` act on fields on spacetime; `spatialCurl_comp_tail`
+and its companions say that for a field that does not depend on the time they agree with these.
+Pure analysis; no physical assumption is used.
 
 ## Main definitions
 - `vecGrad f`, `vecDiv F`, `vecCurl F`
@@ -53,18 +53,6 @@ noncomputable def vecCurl (F : (Fin 3 → ℝ) → Fin 3 → ℝ) (x : Fin 3 →
 /-- The derivative `(a·∇) F` of `F` along the field `a`. -/
 noncomputable def vecAdvect (a F : (Fin 3 → ℝ) → Fin 3 → ℝ) (x : Fin 3 → ℝ) : Fin 3 → ℝ :=
   fun i => ∑ j, a x j * partialDeriv j (fun y => F y i) x
-
-theorem contDiff_cross_field (ha : ContDiff ℝ n a) (hb : ContDiff ℝ n b) :
-    ContDiff ℝ n fun x => a x ⨯₃ b x := by
-  have ha' := contDiff_pi.1 ha
-  have hb' := contDiff_pi.1 hb
-  refine contDiff_pi.2 fun i => ?_
-  fin_cases i <;> simp only [cross_apply, Fin.reduceFinMk, Matrix.cons_val] <;>
-    exact ((ha' _).mul (hb' _)).sub ((ha' _).mul (hb' _))
-
-theorem contDiff_dotProduct_field (ha : ContDiff ℝ n a) (hb : ContDiff ℝ n b) :
-    ContDiff ℝ n fun x => a x ⬝ᵥ b x :=
-  ContDiff.sum fun i _ => (contDiff_pi.1 ha i).mul (contDiff_pi.1 hb i)
 
 theorem contDiff_vecGrad (hf : ContDiff ℝ (n + 1) f) : ContDiff ℝ n (vecGrad f) :=
   contDiff_pi.2 fun _ => contDiff_partialDeriv hf
@@ -213,7 +201,7 @@ theorem integral_dotProduct_vecCurl (ha : ContDiff ℝ 1 a) (hb : ContDiff ℝ 1
     show a x ⬝ᵥ vecCurl b x = 0
     rw [vecCurl_eq_zero_of_notMem_tsupport hx, dotProduct_zero]
   have h : ∫ x, vecDiv (fun y => b y ⨯₃ a y) x = 0 :=
-    integral_vecDiv_eq_zero (contDiff_cross_field hb ha) (hasCompactSupport_cross hbs a)
+    integral_vecDiv_eq_zero (ContDiff.crossProduct hb ha) (hasCompactSupport_cross hbs a)
   simp only [vecDiv_cross (hb.differentiable one_ne_zero _) (ha.differentiable one_ne_zero _)] at h
   rw [integral_sub h2 h1] at h
   exact sub_eq_zero.1 h
@@ -222,38 +210,6 @@ theorem vecCurl_vecGrad (hf : ContDiff ℝ 2 f) (x : Fin 3 → ℝ) : vecCurl (v
   funext i
   fin_cases i <;> simp only [vecCurl, vecGrad, Fin.reduceFinMk, Matrix.cons_val, Pi.zero_apply,
     sub_eq_zero] <;> exact partialDeriv_comm hf _ _ _
-
-/-- The product rule for a scalar product of fields. -/
-theorem partialDeriv_dotProduct (ha : DifferentiableAt ℝ a x) (hb : DifferentiableAt ℝ b x)
-    (k : Fin 3) :
-    partialDeriv k (fun y => a y ⬝ᵥ b y) x
-      = (fun i => partialDeriv k (fun y => a y i) x) ⬝ᵥ b x
-        + a x ⬝ᵥ fun i => partialDeriv k (fun y => b y i) x := by
-  have ha' := differentiableAt_pi.1 ha
-  have hb' := differentiableAt_pi.1 hb
-  simp only [dotProduct, ← Finset.sum_add_distrib]
-  rw [partialDeriv_sum (f := fun i y => a y i * b y i) fun i _ => (ha' i).mul (hb' i)]
-  exact Finset.sum_congr rfl fun i _ => partialDeriv_mul (ha' i) (hb' i)
-
-/-- The product rule for a cross product of fields. -/
-theorem partialDeriv_cross (ha : DifferentiableAt ℝ a x) (hb : DifferentiableAt ℝ b x)
-    (k : Fin 3) :
-    (fun i => partialDeriv k (fun y => (a y ⨯₃ b y) i) x)
-      = (fun i => partialDeriv k (fun y => a y i) x) ⨯₃ b x
-        + a x ⨯₃ fun i => partialDeriv k (fun y => b y i) x := by
-  have ha' := differentiableAt_pi.1 ha
-  have hb' := differentiableAt_pi.1 hb
-  have h : ∀ i j : Fin 3, partialDeriv k (fun y => a y i * b y j - a y j * b y i) x
-      = partialDeriv k (fun y => a y i) x * b x j + a x i * partialDeriv k (fun y => b y j) x
-        - (partialDeriv k (fun y => a y j) x * b x i
-          + a x j * partialDeriv k (fun y => b y i) x) := by
-    intro i j
-    rw [partialDeriv_sub (f := fun y => a y i * b y j) (g := fun y => a y j * b y i)
-      ((ha' i).mul (hb' j)) ((ha' j).mul (hb' i)),
-      partialDeriv_mul (ha' i) (hb' j), partialDeriv_mul (ha' j) (hb' i)]
-  funext i
-  fin_cases i <;> simp only [cross_apply, Fin.reduceFinMk, Matrix.cons_val, h, Pi.add_apply] <;>
-    ring
 
 /-! ### Fields on spacetime that do not depend on the time -/
 
