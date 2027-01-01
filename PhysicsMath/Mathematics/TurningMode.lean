@@ -168,8 +168,14 @@ theorem ne_zero_apply (h : IsPeriodicMode ℓ 1 k M lam u v) (him : 0 < lam.im) 
   have := h.angular_pos him x
   simp [h0] at this
 
+/-- The quotient `v/u` of an oscillating mode lies in the upper half-plane. -/
+theorem im_quotient_pos (h : IsPeriodicMode ℓ 1 k M lam u v) (him : 0 < lam.im) (x : ℝ) :
+    0 < (v x / u x).im := by
+  rw [div_im, ← sub_div]
+  exact div_pos (by linarith [h.angular_pos him x]) (normSq_pos.2 (h.ne_zero_apply him x))
+
 /-- The logarithmic derivative of an oscillating mode in the time `y`, and its equation. -/
-private theorem hasDerivAt_quotient (h : IsPeriodicMode ℓ 1 k M lam u v) (him : 0 < lam.im)
+theorem hasDerivAt_quotient (h : IsPeriodicMode ℓ 1 k M lam u v) (him : 0 < lam.im)
     (x : ℝ) : HasDerivAt (fun x => v x / u x)
       (-(k x * (v x / u x + (v x / u x) ^ 2)) + lam * M x) x := by
   have h0 := h.ne_zero_apply him x
@@ -220,11 +226,7 @@ theorem isTurningCurve (h : IsPeriodicMode ℓ 1 k M lam u v) (him : 0 < lam.im)
   have hz := h.continuous_quotient him
   have hzre : Continuous fun x => (v x / u x).re := continuous_re.comp hz
   have hzim : Continuous fun x => (v x / u x).im := continuous_im.comp hz
-  have hΩ : ∀ x, 0 < (v x / u x).im := fun x => by
-    have h1 := h.angular_pos him x
-    have h2 := normSq_pos.2 (h.ne_zero_apply him x)
-    rw [div_im, ← sub_div]
-    exact div_pos (by linarith) h2
+  have hΩ := h.im_quotient_pos him
   have hq := fun x => h.hasDerivAt_quotient him x
   have hdw : ∀ x, HasDerivAt (fun x => (v x / u x).re + ρ * (v x / u x).im)
       (k x * ((1 + ρ ^ 2) * (v x / u x).im ^ 2 - ((v x / u x).re + ρ * (v x / u x).im)
