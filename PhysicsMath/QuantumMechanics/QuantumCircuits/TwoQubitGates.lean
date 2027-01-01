@@ -287,8 +287,8 @@ theorem traceSnd_qubitGate_conj (J : Fin 3 → ℝ) (k : Fin 3) :
     traceSnd (star (qubitGate J) * (pauliSigma k ⊗ₖ 1) * qubitGate J)
       = (2 * Real.cos (2 * J (k + 1)) * Real.cos (2 * J (k + 2)) : ℂ) • pauliSigma k := by
   rw [star_qubitGate_conj_expand]
-  simp only [traceSnd_add, traceSnd_smul, traceSnd_kronecker, trace_one, trace_pauliSigma, zero_smul, smul_zero, add_zero,
-    Fintype.card_fin, smul_smul]
+  simp only [traceSnd_add, traceSnd_smul, traceSnd_kronecker, trace_one, trace_pauliSigma,
+    zero_smul, smul_zero, add_zero, Fintype.card_fin, smul_smul]
   congr 1
   push_cast
   ring
@@ -309,8 +309,8 @@ theorem lightConeMap_qubitGate (J : Fin 3 → ℝ) (k : Fin 3) :
   have h2 : (pauliSigma k * pauliSigma (k + 2)).trace = 0 :=
     (h _).resolve_right (add_two_ne k)
   rw [lightConeMap_apply, star_qubitGate_conj_expand]
-  simp only [traceFst_add, traceFst_smul, traceFst_kronecker, trace_one, trace_pauliSigma, h1, h2, zero_smul, smul_zero,
-    zero_add, Fintype.card_fin, smul_smul]
+  simp only [traceFst_add, traceFst_smul, traceFst_kronecker, trace_one, trace_pauliSigma,
+    h1, h2, zero_smul, smul_zero, zero_add, Fintype.card_fin, smul_smul]
   congr 1
   push_cast
   ring

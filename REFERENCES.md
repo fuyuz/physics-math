@@ -600,6 +600,19 @@ The inequality proved in `DissipationCoherence.lean` was conjectured for all net
 | M. Srednicki, *Chaos and quantum thermalization*, [Phys. Rev. E 50, 888 (1994)](https://doi.org/10.1103/PhysRevE.50.888) | The same | bibliographic data only |
 | P. Mazur, *Non-ergodicity of phase functions in certain systems*, [Physica 43, 533 (1969)](https://doi.org/10.1016/0031-8914(69)90185-2) | Conserved quantities: `StatisticalMechanics/ClosedQuantumSystems/Mazur.lean` | bibliographic data only |
 
+### Quantum circuits
+
+| Source | Used for | Read |
+|---|---|---|
+| B. Bertini, P. Kos, T. Prosen, *Exact correlation functions for dual-unitary lattice models in 1+1 dimensions*, [Phys. Rev. Lett. 123, 210601 (2019)](https://doi.org/10.1103/PhysRevLett.123.210601) | Dual-unitary gates, correlations on the light cone, the gates of two qubits; `QuantumMechanics/QuantumCircuits/{DualUnitary,SitePartialTrace,LightConeCorrelations,LightConeChannel,TwoQubitGates,TwoQubitExamples}.lean` | bibliographic data only |
+| B. Bertini, P. Kos, T. Prosen, *Entanglement spreading in a minimal model of maximal many-body quantum chaos*, [Phys. Rev. X 9, 021033 (2019)](https://doi.org/10.1103/PhysRevX.9.021033) | The kicked Ising chain at its self-dual point and the growth of its entropy; `QuantumMechanics/QuantumCircuits/{TwoQubitExamples,ExactThermalization}.lean` | bibliographic data only |
+| S. Gopalakrishnan, A. Lamacraft, *Unitary circuits of finite depth and infinite width from quantum channels*, [Phys. Rev. B 100, 064309 (2019)](https://doi.org/10.1103/PhysRevB.100.064309) | Dual-unitary gates and channels; `QuantumMechanics/QuantumCircuits/{DualUnitary,LightConeChannel}.lean` | bibliographic data only |
+| L. Piroli, B. Bertini, J. I. Cirac, T. Prosen, *Exact dynamics in dual-unitary quantum circuits*, [Phys. Rev. B 101, 094304 (2020)](https://doi.org/10.1103/PhysRevB.101.094304) | Solvable initial states, exact thermalization; `QuantumMechanics/QuantumCircuits/{BellPairs,ExactThermalization}.lean` | bibliographic data only |
+| A. Nahum, J. Ruhman, S. Vijay, J. Haah, *Quantum entanglement growth under random unitary dynamics*, [Phys. Rev. X 7, 031016 (2017)](https://doi.org/10.1103/PhysRevX.7.031016); H. Araki, E. H. Lieb, *Entropy inequalities*, [Commun. Math. Phys. 18, 160 (1970)](https://doi.org/10.1007/BF01646092) | Growth of the entanglement; `QuantumMechanics/QuantumCircuits/{EntanglementGrowth,SubsystemEntropy}.lean` | bibliographic data only |
+| A. Nahum, S. Vijay, J. Haah, *Operator spreading in random unitary circuits*, [Phys. Rev. X 8, 021014 (2018)](https://doi.org/10.1103/PhysRevX.8.021014) | The rule for the strings and the motion of the front; `QuantumMechanics/QuantumCircuits/{Brickwork,OperatorSpreading}.lean` | bibliographic data only |
+| E. H. Lieb, D. W. Robinson, *The finite group velocity of quantum spin systems*, [Commun. Math. Phys. 28, 251 (1972)](https://doi.org/10.1007/BF01645779) | The light cone; `QuantumMechanics/QuantumCircuits/{Gates,Brickwork}.lean`, `QuantumMechanics/ManyBody/` | bibliographic data only |
+| R. A. Horn, C. R. Johnson, *Matrix Analysis* (Cambridge University Press, 1985), §5.6 | Powers of a linear map inside the unit disc; `Mathematics/PowerDecay.lean` | bibliographic data only |
+
 ### Random matrices and quantum chaos
 
 | Source | Used for | Read |

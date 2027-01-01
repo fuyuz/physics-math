@@ -1597,6 +1597,7 @@ public import PhysicsMath.Mathematics.MatrixExp
 public import PhysicsMath.Mathematics.MatrixFieldCalculus
 public import PhysicsMath.Mathematics.MatrixGaussianEnergy
 public import PhysicsMath.Mathematics.MatrixOperatorDerivative
+public import PhysicsMath.Mathematics.MatrixPartialTraces
 public import PhysicsMath.Mathematics.MatrixSiteMeasure
 public import PhysicsMath.Mathematics.MaximumPrinciple
 public import PhysicsMath.Mathematics.MeanSquareLimit
@@ -1740,6 +1741,7 @@ public import PhysicsMath.Mathematics.PositivePowers
 public import PhysicsMath.Mathematics.PositiveRecurrence
 public import PhysicsMath.Mathematics.PositiveSpectrum
 public import PhysicsMath.Mathematics.PotentialWell
+public import PhysicsMath.Mathematics.PowerDecay
 public import PhysicsMath.Mathematics.PowerExponentialIntegrals
 public import PhysicsMath.Mathematics.PowerSeriesAtOne
 public import PhysicsMath.Mathematics.PowerSumLike
@@ -2860,6 +2862,19 @@ public import PhysicsMath.QuantumMechanics.QuantumChaos.ResolventMoments
 public import PhysicsMath.QuantumMechanics.QuantumChaos.ResolventVariance
 public import PhysicsMath.QuantumMechanics.QuantumChaos.SemicircleLaw
 public import PhysicsMath.QuantumMechanics.QuantumChaos.SymmetryClasses
+public import PhysicsMath.QuantumMechanics.QuantumCircuits.BellPairs
+public import PhysicsMath.QuantumMechanics.QuantumCircuits.Brickwork
+public import PhysicsMath.QuantumMechanics.QuantumCircuits.DualUnitary
+public import PhysicsMath.QuantumMechanics.QuantumCircuits.EntanglementGrowth
+public import PhysicsMath.QuantumMechanics.QuantumCircuits.ExactThermalization
+public import PhysicsMath.QuantumMechanics.QuantumCircuits.Gates
+public import PhysicsMath.QuantumMechanics.QuantumCircuits.LightConeChannel
+public import PhysicsMath.QuantumMechanics.QuantumCircuits.LightConeCorrelations
+public import PhysicsMath.QuantumMechanics.QuantumCircuits.OperatorSpreading
+public import PhysicsMath.QuantumMechanics.QuantumCircuits.SitePartialTrace
+public import PhysicsMath.QuantumMechanics.QuantumCircuits.SubsystemEntropy
+public import PhysicsMath.QuantumMechanics.QuantumCircuits.TwoQubitExamples
+public import PhysicsMath.QuantumMechanics.QuantumCircuits.TwoQubitGates
 public import PhysicsMath.QuantumMechanics.QuantumCodes.Basic
 public import PhysicsMath.QuantumMechanics.QuantumCodes.Bounds.Decoupling
 public import PhysicsMath.QuantumMechanics.QuantumCodes.Bounds.EastinKnill
