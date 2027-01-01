@@ -12,6 +12,10 @@ In equilibrium at temperature `T` the velocities at two times have the correlati
 `⟨(x(t) - x(0))²⟩ = (2T/γ) (t - (1 - e^{-κt})/κ)`. For short times this is `(T/m) t²`, free flight;
 for long times it is `2Dt`, diffusion, with **Einstein's relation** `D = T/γ`.
 
+The exponential decay of `C` is that of a friction without memory. A particle that moves with the
+fluctuating velocity of the fluid around it has a correlation that decays only as `t^{-d/2}`, and
+in two dimensions no diffusion constant: `FluctuatingHydrodynamics/`.
+
 ## Physical assumptions
 The Langevin equation (`Postulates.lean`) without external force, the Maxwell distribution of the
 initial velocity and, for the displacement, `σ² = 2γT` (`FluctuationDissipation.lean`).
