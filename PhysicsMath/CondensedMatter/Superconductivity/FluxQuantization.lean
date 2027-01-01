@@ -346,10 +346,8 @@ theorem flux_rectangle (hA : ContDiff ℝ 1 A) :
       ((hAx y₀).intervalIntegrable _ _), rectangleCirculation]
   ring
 
-/-- Along a side of the rectangle without supercurrent the phase follows the potential: from one
-end to the other the phase of `ψ` changes by `(q/ħ) ∫ A_i`; the second term of the exponent is the
-change of the modulus. -/
-theorem order_eq_mul_exp_of_supercurrent_eq_zero {c : ℝ → Space} {i : Fin 3} {a b : ℝ}
+/-- The case `a ≤ b`. -/
+private theorem order_eq_mul_exp_of_le {c : ℝ → Space} {i : Fin 3} {a b : ℝ}
     (hψ : ContDiff ℝ 1 ψ) (hA : Continuous A) (hc : ∀ s, HasDerivAt c (Pi.single i 1) s)
     (hab : a ≤ b) (h0 : ∀ s ∈ Icc a b, ψ (c s) ≠ 0)
     (hj : ∀ s ∈ Icc a b, supercurrent M ψ A (c s) i = 0) :
@@ -406,27 +404,48 @@ theorem order_eq_mul_exp_of_supercurrent_eq_zero {c : ℝ → Space} {i : Fin 3}
     · exact ⟨hre.1.ofReal, hre.2.ofReal⟩
   rwa [hint] at h
 
+
+/-- Along a side of the rectangle without supercurrent the phase follows the potential: from one
+end to the other the phase of `ψ` changes by `(q/ħ) ∫ A_i`; the second term of the exponent is the
+change of the modulus. -/
+theorem order_eq_mul_exp_of_supercurrent_eq_zero {c : ℝ → Space} {i : Fin 3} {a b : ℝ}
+    (hψ : ContDiff ℝ 1 ψ) (hA : Continuous A) (hc : ∀ s, HasDerivAt c (Pi.single i 1) s)
+    (h0 : ∀ s ∈ uIcc a b, ψ (c s) ≠ 0)
+    (hj : ∀ s ∈ uIcc a b, supercurrent M ψ A (c s) i = 0) :
+    ψ (c b) = ψ (c a)
+      * Complex.exp ((M.q / M.ħ * ∫ s in a..b, A (c s) i : ℝ) * Complex.I
+        + (∫ s in a..b, (partialDeriv i ψ (c s) / ψ (c s)).re : ℝ)) := by
+  rcases le_total a b with hab | hab
+  · rw [uIcc_of_le hab] at h0 hj
+    exact order_eq_mul_exp_of_le hψ hA hc hab h0 hj
+  · rw [uIcc_of_ge hab] at h0 hj
+    rw [order_eq_mul_exp_of_le hψ hA hc hab h0 hj, mul_assoc, ← Complex.exp_add,
+      intervalIntegral.integral_symm b a,
+      intervalIntegral.integral_symm (f := fun s => (partialDeriv i ψ (c s) / ψ (c s)).re) b a]
+    push_cast
+    ring_nf
+    rw [Complex.exp_zero, mul_one]
+
 /-- **Flux quantization through a rectangle**: if `ψ ≠ 0` and the supercurrent vanishes on its
 boundary, the flux of `∇×A` through it is `2πħ n/q`. -/
 theorem flux_quantization_rectangle (hψ : ContDiff ℝ 1 ψ) (hA : ContDiff ℝ 1 A)
-    (hx : x₀ ≤ x₁) (hy : y₀ ≤ y₁)
-    (h0x : ∀ x ∈ Icc x₀ x₁, ψ ![x, y₀, z] ≠ 0 ∧ ψ ![x, y₁, z] ≠ 0)
-    (h0y : ∀ y ∈ Icc y₀ y₁, ψ ![x₀, y, z] ≠ 0 ∧ ψ ![x₁, y, z] ≠ 0)
-    (hjx : ∀ x ∈ Icc x₀ x₁, supercurrent M ψ A ![x, y₀, z] 0 = 0
+    (h0x : ∀ x ∈ uIcc x₀ x₁, ψ ![x, y₀, z] ≠ 0 ∧ ψ ![x, y₁, z] ≠ 0)
+    (h0y : ∀ y ∈ uIcc y₀ y₁, ψ ![x₀, y, z] ≠ 0 ∧ ψ ![x₁, y, z] ≠ 0)
+    (hjx : ∀ x ∈ uIcc x₀ x₁, supercurrent M ψ A ![x, y₀, z] 0 = 0
       ∧ supercurrent M ψ A ![x, y₁, z] 0 = 0)
-    (hjy : ∀ y ∈ Icc y₀ y₁, supercurrent M ψ A ![x₀, y, z] 1 = 0
+    (hjy : ∀ y ∈ uIcc y₀ y₁, supercurrent M ψ A ![x₀, y, z] 1 = 0
       ∧ supercurrent M ψ A ![x₁, y, z] 1 = 0) :
     ∃ n : ℤ, ∫ y in y₀..y₁, ∫ x in x₀..x₁, curl A ![x, y, z] 2 = 2 * π * M.ħ * n / M.q := by
   have hAc := hA.continuous
   have bottom := order_eq_mul_exp_of_supercurrent_eq_zero (M := M) hψ hAc
-    (hasDerivAt_along_first z y₀) hx (fun x h => (h0x x h).1) fun x h => (hjx x h).1
+    (hasDerivAt_along_first z y₀) (fun x h => (h0x x h).1) fun x h => (hjx x h).1
   have right := order_eq_mul_exp_of_supercurrent_eq_zero (M := M) hψ hAc
-    (hasDerivAt_along_second z x₁) hy (fun y h => (h0y y h).2) fun y h => (hjy y h).2
+    (hasDerivAt_along_second z x₁) (fun y h => (h0y y h).2) fun y h => (hjy y h).2
   have top := order_eq_mul_exp_of_supercurrent_eq_zero (M := M) hψ hAc
-    (hasDerivAt_along_first z y₁) hx (fun x h => (h0x x h).2) fun x h => (hjx x h).2
+    (hasDerivAt_along_first z y₁) (fun x h => (h0x x h).2) fun x h => (hjx x h).2
   have left := order_eq_mul_exp_of_supercurrent_eq_zero (M := M) hψ hAc
-    (hasDerivAt_along_second z x₀) hy (fun y h => (h0y y h).1) fun y h => (hjy y h).1
-  have h00 : ψ ![x₀, y₀, z] ≠ 0 := (h0x x₀ (left_mem_Icc.2 hx)).1
+    (hasDerivAt_along_second z x₀) (fun y h => (h0y y h).1) fun y h => (hjy y h).1
+  have h00 : ψ ![x₀, y₀, z] ≠ 0 := (h0x x₀ (left_mem_uIcc)).1
   rw [flux_rectangle z x₀ x₁ y₀ y₁ hA]
   rw [right, bottom] at top
   rw [left] at top

@@ -145,6 +145,44 @@ private theorem integrable_fermiSea (hħ : ħ ≠ 0) (hm : 0 < m) {s : ℝ} (hs 
   refine mul_le_mul (hM _) ((norm_le_pi_norm k j).trans (mem_closedBall_zero_iff.1 hk))
     (norm_nonneg _) ((abs_nonneg _).trans (hM 0))
 
+private theorem ellipticVelocity_add (s t : ℝ) (k a : Fin 2 → ℝ) :
+    ellipticVelocity ħ m α s (k + t • a)
+      = ellipticVelocity ħ m α s k + t • ellipticVelocity ħ m α s a := by
+  funext j
+  fin_cases j <;> simp [ellipticVelocity] <;> ring
+
+/-- The current of the Fermi sea shifted by `t a`: the sea itself carries none. -/
+private theorem integral_fermiSea_smul_velocity_shift {s : ℝ}
+    (i0 : Integrable (F ∘ ellipticBand ħ m α s) (stateMeasure (Fin 2 → ℝ) 2))
+    (i1 : Integrable (fun k => F (ellipticBand ħ m α s k) • ellipticVelocity ħ m α s k)
+      (stateMeasure (Fin 2 → ℝ) 2))
+    (a : Fin 2 → ℝ) (t : ℝ) :
+    ∫ k, F (ellipticBand ħ m α s k) • ellipticVelocity ħ m α s (driftFlow a t k)
+        ∂stateMeasure (Fin 2 → ℝ) 2
+      = (t * spinCarrierDensity ħ m α s F) • ellipticVelocity ħ m α s a := by
+  set μ := stateMeasure (Fin 2 → ℝ) 2 with hμ
+  set f₀ : (Fin 2 → ℝ) → ℝ := F ∘ ellipticBand ħ m α s with hf₀
+  set v := ellipticVelocity ħ m α s with hv
+  change ∫ k, f₀ k • v (k + t • a) ∂μ = _
+  change Integrable (fun k => f₀ k • v k) μ at i1
+  have odd : ∫ k, f₀ k • v k ∂μ = 0 := by
+    have h : ∀ k, f₀ (-k) • v (-k) = -(f₀ k • v k) := by
+      intro k
+      have e1 : f₀ (-k) = f₀ k := by simp [hf₀, ellipticBand]
+      have e2 : v (-k) = -v k := by
+        funext j
+        fin_cases j <;> simp [hv, ellipticVelocity]
+      rw [e1, e2, smul_neg]
+    have i := integral_neg_eq_self (fun k => f₀ k • v k) (volume : Measure (Fin 2 → ℝ))
+    simp only [h, integral_neg] at i
+    rw [hμ, stateMeasure, integral_smul_measure, self_eq_neg.1 i.symm, smul_zero]
+  have e1 : (fun k => f₀ k • v (k + t • a)) = fun k => f₀ k • v k + f₀ k • t • v a := by
+    funext k
+    rw [hv, ellipticVelocity_add, smul_add]
+  rw [e1, integral_add i1 (i0.smul_const _), odd, zero_add, integral_smul_const, smul_smul,
+    mul_comm]
+  simp only [spinCarrierDensity, hf₀, hμ, Function.comp_def]
+
 /-- **The current of one spin**: `j_x = n e²τ (1 + sα) E_x/m`, `j_y = n e²τ (1 - sα) E_y/m`. -/
 theorem oneSpinCurrent_eq (hħ : ħ ≠ 0) (hm : 0 < m) (hτ : 0 < τ) {s : ℝ} (hs : |s * α| < 1)
     (hF : Measurable F) {M Emax : ℝ} (hM : ∀ x, |F x| ≤ M) (hE : ∀ x, Emax < x → F x = 0)
@@ -171,11 +209,8 @@ theorem oneSpinCurrent_eq (hħ : ħ ≠ 0) (hm : 0 < m) (hτ : 0 < τ) {s : ℝ}
         (ħ / m * (1 - s * α))).congr (ae_of_all _ fun k => ?_)
       simp [hf₀, hv, ellipticVelocity]
       ring
-  have add : ∀ (t : ℝ) (k : Fin 2 → ℝ), v (driftFlow a t k) = v k + t • v a := by
-    intro t k
-    change v (k + t • a) = _
-    funext j
-    fin_cases j <;> simp [hv, ellipticVelocity] <;> ring
+  have add : ∀ (t : ℝ) (k : Fin 2 → ℝ), v (driftFlow a t k) = v k + t • v a := fun t k =>
+    ellipticVelocity_add s t k a
   have pres : ∀ t, MeasurePreserving (driftFlow a t) μ μ := fun t => by
     rw [hμ, stateMeasure]
     exact (measurePreserving_add_right volume (t • a)).smul_measure _
@@ -192,28 +227,9 @@ theorem oneSpinCurrent_eq (hħ : ħ ≠ 0) (hm : 0 < m) (hτ : 0 < τ) {s : ℝ}
     simp only [split]
     exact ((integrableOn_exp_div hτ).smul_prod i1).add
       (((integrableOn_mul_exp_div hτ).mul_prod i0).smul_const (v a))
-  -- the Fermi sea carries no current
-  have odd : ∫ k, f₀ k • v k ∂μ = 0 := by
-    have h : ∀ k, f₀ (-k) • v (-k) = -(f₀ k • v k) := by
-      intro k
-      have e1 : f₀ (-k) = f₀ k := by simp [hf₀, ellipticBand]
-      have e2 : v (-k) = -v k := by
-        funext j
-        fin_cases j <;> simp [hv, ellipticVelocity]
-      rw [e1, e2, smul_neg]
-    have i := integral_neg_eq_self (fun k => f₀ k • v k) (volume : Measure (Fin 2 → ℝ))
-    simp only [h, integral_neg] at i
-    rw [hμ, stateMeasure, integral_smul_measure, self_eq_neg.1 i.symm, smul_zero]
   have inner : ∀ t : ℝ, ∫ k, f₀ k • v (driftFlow a t k) ∂μ
-      = (t * spinCarrierDensity ħ m α s F) • v a := by
-    intro t
-    have e1 : (fun k => f₀ k • v (driftFlow a t k))
-        = fun k => f₀ k • v k + f₀ k • t • v a := by
-      funext k
-      rw [add, smul_add]
-    rw [e1, integral_add i1 (i0.smul_const _), odd, zero_add, integral_smul_const, smul_smul,
-      mul_comm]
-    simp only [spinCarrierDensity, hf₀, hμ, Function.comp_def]
+      = (t * spinCarrierDensity ħ m α s F) • v a :=
+    integral_fermiSea_smul_velocity_shift i0 i1 a
   have cur : ∫ k, chambers τ (driftFlow a) f₀ k • v k ∂μ
       = (τ * spinCarrierDensity ħ m α s F) • v a := by
     rw [integral_chambers_smul pres int]

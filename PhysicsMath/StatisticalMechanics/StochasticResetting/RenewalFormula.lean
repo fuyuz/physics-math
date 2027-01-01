@@ -1,6 +1,6 @@
 module
 
-public import PhysicsMath.Mathematics.ExponentialMinimum
+public import PhysicsMath.Mathematics.ExponentialDistribution
 public import PhysicsMath.Mathematics.InfinitePiCons
 
 /-!
@@ -177,7 +177,7 @@ theorem lintegral_resetRoundTime :
   · simp [searchLaplace]
   simp only [resetRoundTime]
   rw [lintegral_expMeasure_min hr (g := fun s => s) continuous_id (fun _ h => h) ht,
-    integral_rate_mul_exp_one hr]
+    integral_rate_mul_exp_one]
   congr 1
   field_simp
   ring

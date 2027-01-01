@@ -123,7 +123,7 @@ theorem continuum_approximation (hκ : 0 < κ) (hd : 0 < d) (hA : A ≠ 0) (hM :
         ∀ t ∈ Icc 0 τ, ρc < ‖x t‖ ∧ ‖x t - y t‖ + ‖u t - q t‖ ≤ C / s := by
   obtain ⟨ρ₁, hρ1, hE1⟩ := exists_margin hρc hE
   -- the force with distances below `ρc` counted as `ρc`
-  obtain ⟨B₀, hB₀⟩ := norm_clampedRowForce_le (E := E) (A := A) hκ.le hρc hd
+  obtain ⟨B₀, hB₀⟩ := norm_clampedRowForce_le (E := E) (κ := κ) (A := A) hρc hd
   obtain ⟨K₀, hK₀⟩ := lipschitzWith_clampedRowForce (E := E) (A := A) hκ.le hρc hd
   obtain ⟨f, hf⟩ : ∃ f : E → ℝ → E, f = fun x z => M⁻¹ • clampedRowForce κ d A ρc x z :=
     ⟨_, rfl⟩

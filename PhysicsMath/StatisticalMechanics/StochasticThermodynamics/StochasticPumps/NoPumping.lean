@@ -4,6 +4,7 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 public import PhysicsMath.Mathematics.FiniteChainPoincare
 public import PhysicsMath.StatisticalMechanics.Canonical.Distribution
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.EntropyProduction
+public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.DetailedBalance
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.SquaredDistance
 
 /-!
@@ -173,11 +174,13 @@ theorem eq_canonical_of_periodic {B : ℝ → ι → ι → ℝ} {E : ι → ℝ
     Relation.ReflTransGen.mono (fun _ _ h => ⟨h.1, mul_pos h.2 (exp_pos _)⟩) _ _ (hirr i j)
   have hrev : ∀ t i j, w i * r t i j = w j * r t j i := fun t =>
     canonical_mul_trapBarrierRates hks (hB t) E
+  have hst : ∀ t, IsStationaryDistribution (r t) w := fun t => by
+    simpa using isStationaryDistribution_of_detailedBalance (hrev t) 1
   set g : ℝ → ι → ℝ := fun t j => p t j / w j - 1 with hg
   set V : ℝ → ℝ := fun t => sqDistance w (p t) with hV
   have hd : ∀ t ∈ Icc 0 τ, HasDerivWithinAt V
       (-2 * chainDirichletForm (r t) w (g t)) (Icc 0 τ) t := fun t ht =>
-    hasDerivWithinAt_sqDistance (fun i => (hpos i).ne') (hrev t) (hp t ht)
+    hasDerivWithinAt_sqDistance (fun i => (hpos i).ne') (hst t) (hp t ht)
   have hD : ∀ t, 0 ≤ chainDirichletForm (r t) w (g t) := fun t =>
     chainDirichletForm_nonneg (fun i => (hpos i).le) (hrate t) _
   have hanti : AntitoneOn V (Icc 0 τ) :=

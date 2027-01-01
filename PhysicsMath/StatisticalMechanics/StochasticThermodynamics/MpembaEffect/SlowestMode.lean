@@ -1,6 +1,8 @@
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
+public import PhysicsMath.Mathematics.DecayBound
+public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.DetailedBalance
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.SquaredDistance
 
 /-!
@@ -175,7 +177,9 @@ private theorem exists_orthogonal_part (h : IsSlowestMode r π f l)
     simp only [hW, hsq t ht, add_sub_cancel_left]
   have hWd : ∀ t ∈ Ici (0 : ℝ),
       HasDerivWithinAt W (-2 * chainDirichletForm r π (g t)) (Ici 0) t := fun t ht => by
-    have hV := hasDerivWithinAt_sqDistance (fun i => (hπ i).ne') hrev (p := p) (s := Ici 0)
+    have hst : IsStationaryDistribution r π := by
+      simpa using isStationaryDistribution_of_detailedBalance hrev 1
+    have hV := hasDerivWithinAt_sqDistance (fun i => (hπ i).ne') hst (p := p) (s := Ici 0)
       (t := t) (hp t ht)
     have he : HasDerivWithinAt (fun u => (exp (-(l * u)) * c) ^ 2 / N)
         (2 * (exp (-(l * t)) * c) * (exp (-(l * t)) * -l * c) / N) (Ici 0) t := by
@@ -184,61 +188,26 @@ private theorem exists_orthogonal_part (h : IsSlowestMode r π f l)
       refine (((h0.fun_pow 2).div_const N).congr_deriv ?_).hasDerivWithinAt
       norm_num
     refine (hV.sub he).congr_deriv ?_
-    -- The Dirichlet form splits into the parts of `g` and of the mode.
-    have hLf : ∀ i, chainGenerator r (fun j => g t j + a t * f j) i
-        = chainGenerator r (g t) i - a t * (l * f i) := fun i => by
-      rw [show a t * (l * f i) = -(a t * chainGenerator r f i) by rw [h.eigen]; ring,
-        sub_neg_eq_add, chainGenerator, chainGenerator, chainGenerator, Finset.mul_sum,
-        ← Finset.sum_add_distrib]
-      exact Finset.sum_congr rfl fun j _ => by ring
-    have hD : chainDirichletForm r π (fun j => g t j + a t * f j)
-        = chainDirichletForm r π (g t) + a t ^ 2 * (l * N) := by
-      have hcross : ∑ i, π i * f i * chainGenerator r (g t) i = 0 := by
-        rw [sum_mul_chainGenerator_comm hrev]
-        have e : ∀ i, π i * g t i * chainGenerator r f i = -l * (π i * f i * g t i) :=
-          fun i => by rw [h.eigen]; ring
-        simp only [e, ← Finset.mul_sum, horth t ht, mul_zero]
-      have e : ∀ i, π i * (g t i + a t * f i) * chainGenerator r (fun j => g t j + a t * f j) i
-          = π i * g t i * chainGenerator r (g t) i
-            + a t * (π i * f i * chainGenerator r (g t) i)
-            - a t * l * (π i * f i * g t i) - a t ^ 2 * l * (π i * f i ^ 2) := fun i => by
-        rw [hLf]
-        ring
-      have h2 := sum_mul_chainGenerator_self hrev (fun j => g t j + a t * f j)
-      rw [Finset.sum_congr rfl fun i _ => e i] at h2
-      simp only [Finset.sum_sub_distrib, Finset.sum_add_distrib, ← Finset.mul_sum, hcross,
-        horth t ht, ← hN, mul_zero, add_zero, sub_zero,
-        sum_mul_chainGenerator_self hrev (g t)] at h2
-      linear_combination h2
-    rw [funext (hdecomp t), hD]
+    rw [funext (hdecomp t),
+      chainDirichletForm_add_mul_eigenfunction hrev h.eigen (horth t ht), ← hN]
     simp only [ha]
     field_simp
     ring
-  have hanti : AntitoneOn (fun t => W t * exp (2 * μ * t)) (Ici 0) := by
-    have hd : ∀ t ∈ Ici (0 : ℝ), HasDerivWithinAt (fun t => W t * exp (2 * μ * t))
-        (-2 * (chainDirichletForm r π (g t) - μ * W t) * exp (2 * μ * t)) (Ici 0) t :=
-      fun t ht => by
-        have he : HasDerivWithinAt (fun u => exp (2 * μ * u)) (exp (2 * μ * t) * (2 * μ))
-            (Ici 0) t := by
-          simpa using ((hasDerivAt_id t).const_mul (2 * μ)).exp.hasDerivWithinAt
-        refine ((hWd t ht).mul he).congr_deriv ?_
-        ring
-    refine antitoneOn_of_hasDerivWithinAt_nonpos (convex_Ici 0)
-      (fun t ht => (hd t ht).continuousWithinAt)
-      (fun t ht => (hd t (interior_subset ht)).mono interior_subset) fun t ht => ?_
-    have ht0 : 0 ≤ t := interior_subset ht
-    have h2 := hgap (g t) (hmean t ht0) (horth t ht0)
-    rw [← hWg t ht0] at h2
-    exact mul_nonpos_of_nonpos_of_nonneg (by linarith) (exp_pos _).le
+  have hdecay : ∀ t, 0 ≤ t → W t ≤ W 0 * exp (-(2 * μ) * t) := fun t ht => by
+    refine le_mul_exp_neg_of_hasDerivAt_Ioo (T := t)
+      (E' := fun s => -2 * chainDirichletForm r π (g s))
+      (fun s hs => (hWd s hs.1).continuousWithinAt.mono Icc_subset_Ici_self)
+      (fun s hs => (hWd s hs.1.le).hasDerivAt (Ici_mem_nhds hs.1)) (fun s hs => ?_) ⟨ht, le_rfl⟩
+    have h2 := hgap (g s) (hmean s hs.1.le) (horth s hs.1.le)
+    rw [← hWg s hs.1.le] at h2
+    linarith
   refine ⟨g, W 0, μ, hμ, fun t _ i => ?_, hsq, fun t ht => ?_⟩
   · have e := hdecomp t i
     have := (hπ i).ne'
     rw [show exp (-(l * t)) * c / N = a t from rfl, ← e]
     field_simp
-  · have h2 := hanti (mem_Ici.mpr le_rfl) ht ht
-    simp only [mul_zero, exp_zero, mul_one] at h2
-    rw [← hWg t ht, exp_neg, ← div_eq_mul_inv, le_div_iff₀ (exp_pos _)]
-    exact h2
+  · rw [← hWg t ht, ← neg_mul]
+    exact hdecay t ht
 
 /-- **At late times the distance is given by the slowest mode**:
 `e^{2lt} ∑ (p i - π i)²/π i → (∑ f p(0))² / ∑ π f²`. -/

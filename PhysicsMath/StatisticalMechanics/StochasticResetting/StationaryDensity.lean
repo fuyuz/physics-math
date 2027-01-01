@@ -62,6 +62,29 @@ private theorem continuous_resetDensity : Continuous (resetDensity α x₀) := b
   unfold resetDensity
   fun_prop
 
+/-- The half line: `∫₀^∞ e^{-αy} (ψ'' - α² ψ) = -ψ'(0) - α ψ(0)` for `ψ` of compact support. -/
+private theorem integral_Ioi_exp_mul_sub (α : ℝ) {ψ ψ' ψ'' : ℝ → ℝ}
+    (hd1 : ∀ y, HasDerivAt ψ (ψ' y) y) (hd2 : ∀ y, HasDerivAt ψ' (ψ'' y) y)
+    (hcψ'' : Continuous ψ'') (hsψ : HasCompactSupport ψ) (hsψ' : HasCompactSupport ψ')
+    (hsψ'' : HasCompactSupport ψ'') :
+    ∫ y in Ioi 0, exp (-α * y) * (ψ'' y - α ^ 2 * ψ y) = -ψ' 0 - α * ψ 0 := by
+  have hcψ : Continuous ψ := continuous_iff_continuousAt.2 fun y => (hd1 y).continuousAt
+  set G : ℝ → ℝ := fun y => exp (-α * y) * (ψ' y + α * ψ y) with hG
+  have hGd : ∀ y, HasDerivAt G (exp (-α * y) * (ψ'' y - α ^ 2 * ψ y)) y := fun y => by
+    refine (((hasDerivAt_id y).const_mul (-α)).exp.mul
+      ((hd2 y).add ((hd1 y).const_mul α))).congr_deriv ?_
+    simp only [Pi.add_apply, id_eq]
+    ring
+  have hGs : HasCompactSupport G :=
+    (hsψ'.add (hsψ.mul_left (f := fun _ => α))).mul_left
+  have hGi : IntegrableOn (fun y => exp (-α * y) * (ψ'' y - α ^ 2 * ψ y)) (Ioi 0) :=
+    (Continuous.integrable_of_hasCompactSupport (by fun_prop)
+      (hsψ''.sub (hsψ.mul_left (f := fun _ => α ^ 2))).mul_left).integrableOn
+  rw [integral_Ioi_of_hasDerivAt_of_tendsto' (fun y _ => hGd y) hGi
+    (hGs.is_zero_at_infty.mono_left atTop_le_cocompact)]
+  simp only [hG, mul_zero, exp_zero, one_mul]
+  ring
+
 /-- **The density is stationary**: for every test function `φ`,
 `∫ p (D φ'' - r φ) + r φ(x₀) = 0` with `r = D α²`. This is the weak form of
 `D p'' - r p + r δ(x - x₀) = 0`. -/
@@ -89,40 +112,20 @@ theorem integral_resetDensity_mul_generator (α D : ℝ) {φ : ℝ → ℝ}
   have hint : ∀ c : ℝ, Integrable fun y => exp (c * |y|) * F y := fun c => by
     refine Continuous.integrable_of_hasCompactSupport (by fun_prop) ?_
     exact (hsψ''.sub (hsψ.mul_left (f := fun _ => α ^ 2))).mul_left
-  -- The two half lines, each with an antiderivative.
-  have hzero : ∀ {g : ℝ → ℝ}, HasCompactSupport g → Tendsto g (cocompact ℝ) (𝓝 0) :=
-    fun h => h.is_zero_at_infty
-  have hright : ∫ y in Ioi 0, exp (-α * y) * F y = -ψ' 0 - α * ψ 0 := by
-    set G : ℝ → ℝ := fun y => exp (-α * y) * (ψ' y + α * ψ y) with hG
-    have hGd : ∀ y, HasDerivAt G (exp (-α * y) * F y) y := fun y => by
-      refine (((hasDerivAt_id y).const_mul (-α)).exp.mul
-        ((hd2 y).add ((hd1 y).const_mul α))).congr_deriv ?_
-      simp only [Pi.add_apply, id_eq, hF]
-      ring
-    have hGs : HasCompactSupport G :=
-      (hsψ'.add (hsψ.mul_left (f := fun _ => α))).mul_left
-    have hGi : IntegrableOn (fun y => exp (-α * y) * F y) (Ioi 0) :=
-      (Continuous.integrable_of_hasCompactSupport (by fun_prop)
-        (hsψ''.sub (hsψ.mul_left (f := fun _ => α ^ 2))).mul_left).integrableOn
-    rw [integral_Ioi_of_hasDerivAt_of_tendsto' (fun y _ => hGd y) hGi
-      ((hzero hGs).mono_left atTop_le_cocompact)]
-    simp only [hG, mul_zero, exp_zero, one_mul]
-    ring
+  -- The two half lines.
+  have hright : ∫ y in Ioi 0, exp (-α * y) * F y = -ψ' 0 - α * ψ 0 :=
+    integral_Ioi_exp_mul_sub α hd1 hd2 hcψ'' hsψ hsψ' hsψ''
   have hleft : ∫ y in Iic 0, exp (α * y) * F y = ψ' 0 - α * ψ 0 := by
-    set G : ℝ → ℝ := fun y => exp (α * y) * (ψ' y - α * ψ y) with hG
-    have hGd : ∀ y, HasDerivAt G (exp (α * y) * F y) y := fun y => by
-      refine (((hasDerivAt_id y).const_mul α).exp.mul
-        ((hd2 y).sub ((hd1 y).const_mul α))).congr_deriv ?_
-      simp only [Pi.sub_apply, id_eq, hF]
-      ring
-    have hGs : HasCompactSupport G :=
-      (hsψ'.sub (hsψ.mul_left (f := fun _ => α))).mul_left
-    have hGi : IntegrableOn (fun y => exp (α * y) * F y) (Iic 0) :=
-      (Continuous.integrable_of_hasCompactSupport (by fun_prop)
-        (hsψ''.sub (hsψ.mul_left (f := fun _ => α ^ 2))).mul_left).integrableOn
-    rw [integral_Iic_of_hasDerivAt_of_tendsto' (fun y _ => hGd y) hGi
-      ((hzero hGs).mono_left atBot_le_cocompact)]
-    simp only [hG, mul_zero, exp_zero, one_mul, sub_zero]
+    have h := integral_Ioi_exp_mul_sub α (ψ := fun y => ψ (-y)) (ψ' := fun y => -ψ' (-y))
+      (ψ'' := fun y => ψ'' (-y))
+      (fun y => ((hd1 (-y)).comp y (hasDerivAt_neg y)).congr_deriv (mul_neg_one _))
+      (fun y => (((hd2 (-y)).comp y (hasDerivAt_neg y)).fun_neg).congr_deriv (by ring))
+      (hcψ''.comp continuous_neg)
+      (hsψ.comp_homeomorph (Homeomorph.neg ℝ)) (hsψ'.comp_homeomorph (Homeomorph.neg ℝ)).neg
+      (hsψ''.comp_homeomorph (Homeomorph.neg ℝ))
+    rw [neg_zero, neg_neg] at h
+    rw [← h, ← neg_zero, ← integral_comp_neg_Iic]
+    simp only [neg_neg, neg_mul_neg, hF, neg_zero]
   have hwhole : ∫ y, exp (-α * |y|) * F y = -(2 * α * ψ 0) := by
     rw [← intervalIntegral.integral_Iic_add_Ioi (b := 0) (hint (-α)).integrableOn
       (hint (-α)).integrableOn]

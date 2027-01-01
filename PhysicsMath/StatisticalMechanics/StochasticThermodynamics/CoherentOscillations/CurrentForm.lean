@@ -86,28 +86,35 @@ theorem meanPhaseVelocity_eq {d : ZMod N → ZMod N → ℝ} (hd : ∀ i, d (i +
 /-- **The cost of a clock in terms of its current**: if the phase of a mode with `λ_R ≤ λ_I` turns
 `W` times around the ring, then `(2πW)² |J| ≤ λ_R |A|`, for any number of states and arbitrary
 rates. -/
-theorem sq_winding_mul_abs_current_le (h : IsRelaxationMode S.rates lam v) (him : 0 < lam.im)
-    (hρ : -lam.re ≤ lam.im) :
+theorem sq_winding_mul_abs_current_le (h : IsRelaxationMode S.rates lam v) (him : lam.im ≠ 0)
+    (hρ : -lam.re ≤ |lam.im|) :
     (2 * Real.pi * |windingNumber v|) ^ 2 * |S.current| ≤ -lam.re * |S.affinity| := by
-  obtain ⟨F, G, m, u, hw, hm, hA, hΘ⟩ := S.exists_isCyclicWave h him
-  obtain ⟨⟨W, hW1, hW⟩, -⟩ := S.exists_slopeCycle h him
-  have hc := hw.isSlopeCycle
-  rw [hΘ] at hc
-  have h1 := hc.sq_angle_le ((div_le_one him).2 hρ)
-    (by rw [hW]; exact mul_pos Real.two_pi_pos (Nat.cast_pos.2 hW1))
-    fun i => (hw.startSlope_succ_lt i).le
-  rw [← hw.sum_log_eq, hA] at h1
-  have h2 := hw.im_mul_sum_eq
-  rw [hm, mul_one] at h2
-  refine (mul_le_mul_of_nonneg_right h1 (abs_nonneg S.current)).trans_eq ?_
-  calc _ = waveRho lam * (|S.current| * ∑ i, (slopeWeight F |S.current| lam u i / startSlope lam u i
-        - slopeWeight F |S.current| lam u (i + 1) / endSlope lam u i)) * |S.affinity| := by ring
-    _ = -lam.re * |S.affinity| := by rw [← h2, waveRho, div_mul_cancel₀ _ him.ne']
+  have key : ∀ {lam : ℂ} {v : ZMod N → ℂ}, IsRelaxationMode S.rates lam v → 0 < lam.im →
+      -lam.re ≤ lam.im →
+      (2 * Real.pi * |windingNumber v|) ^ 2 * |S.current| ≤ -lam.re * |S.affinity| :=
+    fun {lam v} h him hρ => by
+      obtain ⟨F, G, m, u, hw, hm, hA, hΘ, -⟩ := S.exists_isCyclicWave h him
+      have hc := hw.isSlopeCycle
+      rw [hΘ] at hc
+      have h1 := hc.sq_angle_le ((div_le_one him).2 hρ) fun i => (hw.startSlope_succ_lt i).le
+      rw [← hw.sum_log_eq, hA] at h1
+      have h2 := hw.im_mul_sum_eq
+      rw [hm, mul_one] at h2
+      refine (mul_le_mul_of_nonneg_right h1 (abs_nonneg S.current)).trans_eq ?_
+      calc _ = waveRho lam * (|S.current| * ∑ i, (slopeWeight F |S.current| lam u i
+              / startSlope lam u i - slopeWeight F |S.current| lam u (i + 1) / endSlope lam u i))
+            * |S.affinity| := by ring
+        _ = -lam.re * |S.affinity| := by rw [← h2, waveRho, div_mul_cancel₀ _ him.ne']
+  rcases lt_or_gt_of_ne him with h1 | h1
+  · have h2 := key h.conj (by rw [Complex.conj_im]; exact neg_pos.2 h1)
+      (by rwa [Complex.conj_re, Complex.conj_im, ← abs_of_neg h1])
+    rwa [Complex.conj_re, S.windingNumber_conj h h1, abs_neg] at h2
+  · exact key h h1 (by rwa [abs_of_pos h1] at hρ)
 
 /-- **The current form of the dissipation-coherence bound for every mode**: `(2πWJ)² ≤ λ_R σ` for a
 mode with the winding number `W` and `λ_R ≤ λ_I`, for any number of states and arbitrary rates. -/
-theorem sq_winding_mul_current_le (h : IsRelaxationMode S.rates lam v) (him : 0 < lam.im)
-    (hρ : -lam.re ≤ lam.im) :
+theorem sq_winding_mul_current_le (h : IsRelaxationMode S.rates lam v) (him : lam.im ≠ 0)
+    (hρ : -lam.re ≤ |lam.im|) :
     (2 * Real.pi * windingNumber v * S.current) ^ 2 ≤ -lam.re * S.entropyRate := by
   have h1 := mul_le_mul_of_nonneg_right (S.sq_winding_mul_abs_current_le h him hρ)
     (abs_nonneg S.current)
@@ -121,21 +128,11 @@ rounds in the relaxation time, `4π² |J| ≤ λ_R |A|`, for every oscillating m
 `λ_R ≤ |λ_I|`. -/
 theorem four_pi_sq_mul_current_le_affinity (h : IsRelaxationMode S.rates lam v) (him : lam.im ≠ 0)
     (hρ : -lam.re ≤ |lam.im|) : 4 * Real.pi ^ 2 * |S.current| ≤ -lam.re * |S.affinity| := by
-  have key : ∀ {lam : ℂ} {v : ZMod N → ℂ}, IsRelaxationMode S.rates lam v → 0 < lam.im →
-      -lam.re ≤ lam.im → 4 * Real.pi ^ 2 * |S.current| ≤ -lam.re * |S.affinity| :=
-    fun {lam v} h him hρ => by
-      obtain ⟨⟨W, hW1, hW⟩, -⟩ := S.exists_slopeCycle h him
-      have h1 : (1 : ℝ) ≤ W := by exact_mod_cast hW1
-      refine le_trans ?_ (S.sq_winding_mul_abs_current_le h him hρ)
-      rw [hW, mul_pow, mul_pow]
-      have h2 := mul_le_mul_of_nonneg_left (one_le_pow₀ h1 : 1 ≤ (W : ℝ) ^ 2)
-        (by positivity : 0 ≤ 4 * Real.pi ^ 2 * |S.current|)
-      linarith
-  rcases lt_or_gt_of_ne him with h1 | h1
-  · have h2 := key h.conj (by rw [Complex.conj_im]; exact neg_pos.2 h1)
-      (by rwa [Complex.conj_re, Complex.conj_im, ← abs_of_neg h1])
-    rwa [Complex.conj_re] at h2
-  · exact key h h1 (by rwa [abs_of_pos h1] at hρ)
+  refine le_trans ?_ (S.sq_winding_mul_abs_current_le h him hρ)
+  have h2 := mul_le_mul_of_nonneg_left
+    (one_le_pow₀ (S.one_le_abs_windingNumber h him) : 1 ≤ |windingNumber v| ^ 2)
+    (by positivity : 0 ≤ 4 * Real.pi ^ 2 * |S.current|)
+  linear_combination h2
 
 /-- **The current form of the dissipation-coherence bound**: if a mode, for example the slowest one,
 has the exponent `-λ_R ± i λ_I` with `λ_R ≤ λ_I`, then the entropy production is at least

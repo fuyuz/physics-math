@@ -36,7 +36,7 @@ which describe the system.
 - `posSemidef_rkHamiltonian`, `rkHamiltonian_mulVec_eq_zero_iff`
 - `finrank_ker_rkHamiltonian`: **as many ground states as classes**
 - `classState_expectation`: correlations are averages over the class
-- `exp_rkHamiltonian_mem_doublyStochastic`, `hasDerivWithinAt_exp_rkHamiltonian`
+- `exp_rkHamiltonian_mem_doublyStochastic`, `hasDerivAt_exp_rkHamiltonian`
 - `preconnected_moveGraph_classRates`, `rkHamiltonian_mulVec_of_vanishes`: a class by itself
 - `exists_gap_rkHamiltonian`: the lowest energy above zero is the spectral gap of the process and
   its rate of relaxation
@@ -288,11 +288,10 @@ theorem exp_rkHamiltonian_mem_doublyStochastic (hw : ∀ c d, 0 ≤ w c d) {t : 
 
 open scoped Matrix.Norms.Operator in
 /-- `u t = e^(-tH) u₀` solves the master equation `u' = L u` of the process. -/
-theorem hasDerivWithinAt_exp_rkHamiltonian (hs : ∀ c d, w c d = w d c) (u₀ : C → ℝ) (t : ℝ)
+theorem hasDerivAt_exp_rkHamiltonian (hs : ∀ c d, w c d = w d c) (u₀ : C → ℝ) (t : ℝ)
     (i : C) :
-    HasDerivWithinAt (fun s => (exp (-s • rkHamiltonian w) *ᵥ u₀) i)
-      (chainGenerator w (exp (-t • rkHamiltonian w) *ᵥ u₀) i) (Set.Ici 0) t := by
-  refine HasDerivAt.hasDerivWithinAt ?_
+    HasDerivAt (fun s => (exp (-s • rkHamiltonian w) *ᵥ u₀) i)
+      (chainGenerator w (exp (-t • rkHamiltonian w) *ᵥ u₀) i) t := by
   have : NormedAlgebra ℚ (Matrix C C ℝ) := NormedAlgebra.restrictScalars ℚ ℝ _
   let f : Matrix C C ℝ →ₗ[ℝ] ℝ :=
     { toFun := fun M => (M *ᵥ u₀) i

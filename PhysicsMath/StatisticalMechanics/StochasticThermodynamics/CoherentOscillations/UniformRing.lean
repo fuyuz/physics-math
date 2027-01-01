@@ -1,6 +1,7 @@
 module
 
 public import Mathlib.Analysis.Fourier.ZMod
+public import PhysicsMath.Mathematics.CyclicCosine
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.CoherentOscillations.DissipationCoherence
 
 /-!
@@ -136,23 +137,6 @@ theorem exists_eq_waveExponent {mu : ℂ} {x : ZMod N → ℂ}
   rw [h3]
   ring
 
-/-- Among the waves that are not constant, the longest ones have the largest cosine. -/
-private theorem cos_le_cos_of_ne_zero {k : ZMod N} (hk : k ≠ 0) :
-    cos (2 * π * k.val / N) ≤ cos (2 * π / N) := by
-  have hN0 : (0 : ℝ) < N := Nat.cast_pos.2 (NeZero.pos N)
-  have h1 : (1 : ℝ) ≤ k.val := by
-    exact_mod_cast Nat.pos_of_ne_zero fun c => hk ((ZMod.val_eq_zero k).1 c)
-  have h2 : (k.val : ℝ) + 1 ≤ N := by exact_mod_cast Nat.succ_le_of_lt (ZMod.val_lt k)
-  have hπ := pi_pos
-  rcases le_total (2 * π * k.val / N) π with h3 | h3
-  · exact cos_le_cos_of_nonneg_of_le_pi (by positivity) h3
-      (div_le_div_of_nonneg_right (le_mul_of_one_le_right two_pi_pos.le h1) hN0.le)
-  · rw [← cos_two_pi_sub]
-    have h4 : 2 * π / N ≤ 2 * π - 2 * π * k.val / N := by
-      rw [le_sub_iff_add_le, ← add_div, div_le_iff₀ hN0]
-      nlinarith
-    exact cos_le_cos_of_nonneg_of_le_pi (by positivity) (by linarith) h4
-
 /-- **The longest wave is the slowest mode.** -/
 theorem isSlowestMode_uniform :
     IsSlowestMode (uniform hN ha hb).rates (waveExponent a b (2 * π / N))
@@ -175,8 +159,8 @@ theorem isSlowestMode_uniform :
     have hk : k ≠ 0 := fun hk => hmu (by
       rw [hk, ZMod.val_zero]
       apply Complex.ext <;> simp [waveExponent])
-    exact neg_le_neg (mul_le_mul_of_nonneg_left (sub_le_sub_left (cos_le_cos_of_ne_zero hk) 1)
-      (add_pos ha hb).le)
+    exact neg_le_neg (mul_le_mul_of_nonneg_left
+      (sub_le_sub_left (Mathematics.cos_two_pi_mul_val_le hk) 1) (add_pos ha hb).le)
 
 /-- **The entropy production of a uniform ring**: `σ = (a - b) log (a / b)`. -/
 theorem entropyRate_uniform : (uniform hN ha hb).entropyRate = (a - b) * log (a / b) := by

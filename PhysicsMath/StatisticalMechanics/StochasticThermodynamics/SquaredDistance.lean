@@ -7,14 +7,14 @@ public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.MasterEq
 /-!
 # The squared distance to equilibrium
 
-For rates in detailed balance with positive weights `π`, the distance
+For rates with a stationary distribution `π` without zeros, the distance
 `V = ∑ i, (p i - π i)² / π i` of a solution of the master equation changes at the rate
-`dV/dt = -2 D(p/π)`, where `D` is the Dirichlet form of the chain. The identity holds at every
+`dV/dt = -2 D(p/π - 1)`, where `D` is the Dirichlet form of the chain. The identity holds at every
 time, also for rates that depend on time, if `π` does not.
 
 ## Physical assumptions
 The master equation of a Markov jump process (`StochasticThermodynamics/Postulates.lean`). Detailed
-balance is a hypothesis on the rates.
+balance is a hypothesis of `masterRHS_eq_mul_chainGenerator` only.
 
 ## Main definitions
 - `sqDistance`
@@ -71,27 +71,70 @@ theorem masterRHS_eq_mul_chainGenerator (hπ : ∀ i, π i ≠ 0)
   rw [ite_eq_right h, ite_eq_right h.symm, ← h1, ← h2]
   ring
 
-/-- **`dV/dt = -2 D`**: the change of the squared distance is given by the Dirichlet form of
-`p/π - 1`. -/
-theorem hasDerivWithinAt_sqDistance (hπ : ∀ i, π i ≠ 0) (hrev : ∀ i j, π i * r i j = π j * r j i)
+/-- The change of `∑ w² / π` for stationary `π`, in terms of the ratios `g = w/π`. -/
+private theorem sum_mul_masterRHS (hπ : ∀ i, π i ≠ 0) (hst : IsStationaryDistribution r π)
+    (w : ι → ℝ) : ∑ i, 2 * w i * masterRHS r w i / π i
+      = -2 * chainDirichletForm r π (fun i => w i / π i) := by
+  set g : ι → ℝ := fun i => w i / π i with hg
+  have hflux : ∀ i j, flux r w i j = flux r π i j * g i := fun i j => by
+    unfold flux
+    split_ifs
+    · rw [zero_mul]
+    · rw [hg]
+      field_simp [hπ i]
+  have h1 : ∑ i, 2 * w i * masterRHS r w i / π i
+      = ∑ i, ∑ j, flux r π i j * (2 * g i * (g j - g i)) := by
+    have h : ∀ i, 2 * w i * masterRHS r w i / π i
+        = ∑ j, (flux r π j i * (2 * g i * g j) - flux r π i j * (2 * g i * g i)) := fun i => by
+      rw [masterRHS, show 2 * w i * (∑ j, (flux r w j i - flux r w i j)) / π i
+        = 2 * g i * ∑ j, (flux r w j i - flux r w i j) by rw [hg]; ring, Finset.mul_sum]
+      exact Finset.sum_congr rfl fun j _ => by rw [hflux, hflux]; ring
+    simp only [h, Finset.sum_sub_distrib]
+    rw [Finset.sum_comm, ← Finset.sum_sub_distrib]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [← Finset.sum_sub_distrib]
+    exact Finset.sum_congr rfl fun j _ => by ring
+  have h2 : ∑ i, ∑ j, flux r π i j * (g j ^ 2 - g i ^ 2) = 0 := by
+    have h : ∑ i, ∑ j, flux r π i j * (g j ^ 2 - g i ^ 2)
+        = ∑ j, g j ^ 2 * masterRHS r π j := by
+      simp only [masterRHS, Finset.mul_sum, mul_sub, Finset.sum_sub_distrib]
+      congr 1
+      · rw [Finset.sum_comm]
+        exact Finset.sum_congr rfl fun j _ => Finset.sum_congr rfl fun i _ => mul_comm _ _
+      · exact Finset.sum_congr rfl fun j _ => Finset.sum_congr rfl fun i _ => mul_comm _ _
+    rw [h]
+    exact Finset.sum_eq_zero fun j _ => by rw [hst j, mul_zero]
+  have h3 : ∑ i, ∑ j, flux r π i j * (2 * g i * (g j - g i))
+      = (∑ i, ∑ j, flux r π i j * (g j ^ 2 - g i ^ 2))
+        - ∑ i, ∑ j, flux r π i j * (g i - g j) ^ 2 := by
+    rw [← Finset.sum_sub_distrib]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [← Finset.sum_sub_distrib]
+    exact Finset.sum_congr rfl fun j _ => by simp only [hg]; ring
+  rw [h1, h3, h2, zero_sub, chainDirichletForm, neg_mul, mul_div_cancel₀ _ two_ne_zero, neg_inj]
+  refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
+  unfold flux
+  split_ifs with h
+  · simp [h]
+  · ring
+
+/-- **`dV/dt = -2 D`**: the change of the squared distance from a stationary distribution is given
+by the Dirichlet form of `p/π - 1`. Detailed balance is not needed. -/
+theorem hasDerivWithinAt_sqDistance (hπ : ∀ i, π i ≠ 0) (hst : IsStationaryDistribution r π)
     {p : ℝ → ι → ℝ} {s : Set ℝ} {t : ℝ}
     (hp : ∀ i, HasDerivWithinAt (fun u => p u i) (masterRHS r (p t) i) s t) :
     HasDerivWithinAt (fun u => sqDistance π (p u))
       (-2 * chainDirichletForm r π (fun j => p t j / π j - 1)) s t := by
-  set g : ι → ℝ := fun j => p t j / π j - 1 with hg
   have h := HasDerivWithinAt.fun_sum (u := Finset.univ) fun i _ =>
     (((hp i).sub_const (π i)).fun_pow 2).div_const (π i)
   refine h.congr_deriv ?_
-  have e : -2 * chainDirichletForm r π g = 2 * ∑ i, π i * g i * chainGenerator r g i := by
-    rw [sum_mul_chainGenerator_self hrev]
-    ring
-  rw [e, Finset.mul_sum]
+  have e : (fun j => p t j / π j - 1) = fun j => (p t j - π j) / π j := funext fun j => by
+    rw [sub_div, div_self (hπ j)]
+  rw [e, ← sum_mul_masterRHS hπ hst]
   refine Finset.sum_congr rfl fun i _ => ?_
-  rw [masterRHS_eq_mul_chainGenerator hπ hrev]
-  have := hπ i
-  simp only [hg]
-  field_simp
+  have hm : masterRHS r (fun j => p t j - π j) i = masterRHS r (p t) i := by
+    rw [masterRHS_sub, hst i, sub_zero]
+  rw [hm]
   norm_num
-  ring
 
 end PhysicsMath.StatisticalMechanics.StochasticThermodynamics

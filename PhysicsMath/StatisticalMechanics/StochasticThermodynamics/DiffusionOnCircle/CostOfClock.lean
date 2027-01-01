@@ -99,12 +99,25 @@ theorem modeWinding_ne_zero (hq : IsDiffusionMode f T ℓ lam q c) (h : IsRatche
   have := hc.angle_pos
   simp [h2, h0] at this
 
-/-- **The inequality for all oscillating modes**: `2π |W J λ_I| ≤ λ_R σ`. The entropy that is
+private theorem entropyProduction_nonneg (h : IsRatchetLandscape f T ℓ)
+    (hP : IsStationaryRatchet f T ℓ P J) (h1 : ∫ x in 0..ℓ, P x = 1) :
+    0 ≤ entropyProduction T P J ℓ :=
+  intervalIntegral.integral_nonneg h.period_pos.le fun x _ =>
+    div_nonneg (sq_nonneg J) (mul_pos (h.temperature_pos x) (hP.pos h h1 x)).le
+
+/-- **The inequality for all modes**: `2π |W J λ_I| ≤ λ_R σ`. The entropy that is
 produced in one relaxation time is at least the product of the angles `|λ_I|/λ_R` and
 `2π |W J|/λ_R` by which the mode oscillates and a phase with `W` turns advances in this time. -/
 theorem two_pi_mul_le (hq : IsDiffusionMode f T ℓ lam q c) (h : IsRatchetLandscape f T ℓ)
-    (hP : IsStationaryRatchet f T ℓ P J) (h1 : ∫ x in 0..ℓ, P x = 1) (him : lam.im ≠ 0) :
+    (hP : IsStationaryRatchet f T ℓ P J) (h1 : ∫ x in 0..ℓ, P x = 1) :
     2 * π * |modeWinding ℓ q * J * lam.im| ≤ -lam.re * entropyProduction T P J ℓ := by
+  rcases eq_or_ne lam.im 0 with him | him
+  · have hre : 0 ≤ -lam.re := by
+      rcases eq_or_ne lam 0 with h0 | h0
+      · simp [h0]
+      · exact (neg_pos.2 (hq.re_neg h h0)).le
+    rw [him, mul_zero, abs_zero, mul_zero]
+    exact mul_nonneg hre (entropyProduction_nonneg h hP h1)
   obtain ⟨hJ, -, k, M, w, Ω, hc, h2, -, h4⟩ := hq.exists_curve h hP h1 him
   have h5 := mul_le_mul_of_nonneg_left hc.angle_le
     (mul_pos (abs_pos.2 hJ) (abs_pos.2 him)).le
@@ -138,12 +151,6 @@ private theorem div_re_eq_zero (hq : IsDiffusionMode f T ℓ lam q c) (h : IsRat
   by_cases h0 : lam = 0
   · simp [h0]
   · exact absurd (hq.re_neg h h0) hρ.not_gt
-
-private theorem entropyProduction_nonneg (h : IsRatchetLandscape f T ℓ)
-    (hP : IsStationaryRatchet f T ℓ P J) (h1 : ∫ x in 0..ℓ, P x = 1) :
-    0 ≤ entropyProduction T P J ℓ :=
-  intervalIntegral.integral_nonneg h.period_pos.le fun x _ =>
-    div_nonneg (sq_nonneg J) (mul_pos (h.temperature_pos x) (hP.pos h h1 x)).le
 
 /-- **The entropy production of a diffusion on a circle is at least `(2πJ)² / λ_R`**, for every
 mode with `λ_R ≤ λ_I`. (For the stationary mode, `λ = 0`, the quotient is zero by convention.) -/

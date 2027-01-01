@@ -68,7 +68,7 @@ theorem turnPhase_deriv_pos {ρ κ t : ℝ} (hρ : 0 < ρ) (ht : 0 < t) (hκ : t
   positivity
 
 /-- The derivative of the difference of the two sides along a bond, in terms of `θ̇`. -/
-private theorem turn_identity {ρ x Q C H τ l : ℝ} (hρ : 0 < ρ) (hx : 0 < x) (hQ : 0 < Q)
+theorem turn_identity {ρ x Q C H τ l : ℝ} (hρ : 0 < ρ) (hx : 0 < x) (hQ : 0 < Q)
     (hC : 1 < C) :
     (1 + ρ ^ 2 + 2 * (C ^ 2 - 1)) * (ρ / x - 1) / Q
       - (ρ / 2 / (C ^ 2 - 1) + ρ / (1 + ρ ^ 2) - l / (2 * ρ) / C ^ 2)

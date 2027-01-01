@@ -93,7 +93,7 @@ theorem lintegral_exp_stayTime (hμ : 0 < μ) (hτ₀ : 0 < τ₀) (hs : 0 < s) 
     ∫⁻ z, ENNReal.ofReal (exp (-(s * stayTime τ₀ z))) ∂stepLaw μ
       = ENNReal.ofReal (1 - oneSubLaplace μ τ₀ s) := by
   have := isProbabilityMeasure_trapMeasure hμ
-  have := isProbabilityMeasure_expMeasure_one
+  have := isProbabilityMeasure_expMeasure one_pos
   have hinner : ∀ v ∈ Ioc (0 : ℝ) 1,
       ∫⁻ y, ENNReal.ofReal (exp (-(s * stayTime τ₀ (v, y)))) ∂expMeasure 1
         = ENNReal.ofReal (1 - s / (s + v / τ₀)) := by
@@ -101,7 +101,8 @@ theorem lintegral_exp_stayTime (hμ : 0 < μ) (hτ₀ : 0 < τ₀) (hs : 0 < s) 
     have hv0 := hv.1
     set b : ℝ := 1 + s * τ₀ / v with hb
     have hb0 : 0 < b := by positivity
-    rw [lintegral_expMeasure_one _ (by unfold stayTime; fun_prop)]
+    rw [lintegral_expMeasure _ (by unfold stayTime; fun_prop)]
+    simp only [one_mul]
     have h1 : ∀ y : ℝ, ENNReal.ofReal (exp (-y))
           * ENNReal.ofReal (exp (-(s * stayTime τ₀ (v, y))))
         = ENNReal.ofReal (exp (-b * y)) := fun y => by
@@ -251,7 +252,7 @@ private theorem stepLaw_stay (hμ : 0 < μ) (hτ₀ : 0 < τ₀) (ht : 0 ≤ t) 
     (hA : MeasurableSet A) :
     stepLaw μ {z | z.1 ∈ A ∧ t < stayTime τ₀ z} = ENNReal.ofReal (survivalOn μ τ₀ A t) := by
   have := isProbabilityMeasure_trapMeasure hμ
-  have := isProbabilityMeasure_expMeasure_one
+  have := isProbabilityMeasure_expMeasure one_pos
   have hm : MeasurableSet {z : ℝ × ℝ | z.1 ∈ A ∧ t < stayTime τ₀ z} :=
     (measurable_fst hA).inter (measurableSet_lt measurable_const (measurable_stayTime τ₀))
   have h : ∀ᵐ v ∂trapMeasure μ,
@@ -264,7 +265,7 @@ private theorem stepLaw_stay (hμ : 0 < μ) (hτ₀ : 0 < τ₀) (ht : 0 ≤ t) 
         simp only [mem_preimage, mem_ofPred_eq, hvA, true_and, stayTime, mem_Ioi]
         rw [lt_div_iff₀ hv.1, div_lt_iff₀ hτ₀, mul_comm t, mul_comm y]
       have := hv.1
-      rw [h1, indicator_of_mem hvA, expMeasure_one_Ioi (by positivity)]
+      rw [h1, indicator_of_mem hvA, expMeasure_Ioi one_pos (by positivity), one_mul]
     · have h1 : Prod.mk v ⁻¹' {z : ℝ × ℝ | z.1 ∈ A ∧ t < stayTime τ₀ z} = ∅ :=
         eq_empty_of_forall_notMem fun y hy => hvA hy.1
       rw [h1, measure_empty, indicator_of_notMem hvA]

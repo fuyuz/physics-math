@@ -128,27 +128,121 @@ noncomputable def layerH (σ : Polarization) (ω β : ℝ) (u v : ℝ → ℂ) (
   | .s => ![-(v (y 2)) * exp (I * β * y 0), 0, (β / ω : ℝ) * u (y 2) * exp (I * β * y 0)]
   | .p => ![0, u (y 2) * exp (I * β * y 0), 0]
 
-private theorem hasFDerivAt_profile (c : ℂ) {f : ℝ → ℂ} {f' : ℂ} {y : Space}
-    (hf : HasDerivAt f f' (y 2)) :
-    DifferentiableAt ℝ (fun y : Space => c * f (y 2) * exp (I * β * y 0)) y ∧
-      partialDeriv 0 (fun y : Space => c * f (y 2) * exp (I * β * y 0)) y
-        = I * β * (c * f (y 2) * exp (I * β * y 0)) ∧
-      partialDeriv 1 (fun y : Space => c * f (y 2) * exp (I * β * y 0)) y = 0 ∧
-      partialDeriv 2 (fun y : Space => c * f (y 2) * exp (I * β * y 0)) y
-        = c * f' * exp (I * β * y 0) := by
-  have h2 : HasFDerivAt (fun y : Space => c * f (y 2))
-      (c • (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 3 => ℝ) 2).smulRight f') y := by
-    have h := (hf.hasFDerivAt.comp y (hasFDerivAt_apply (𝕜 := ℝ) 2 y)).const_mul c
+/-- The partial derivatives of a field `f(z) e^{iβx}`. -/
+private theorem hasFDerivAt_profile {f : ℝ → ℂ} {f' : ℂ} {y : Space} (hf : HasDerivAt f f' (y 2)) :
+    DifferentiableAt ℝ (fun y : Space => f (y 2) * exp (I * β * y 0)) y ∧
+      partialDeriv 0 (fun y : Space => f (y 2) * exp (I * β * y 0)) y
+        = I * β * (f (y 2) * exp (I * β * y 0)) ∧
+      partialDeriv 1 (fun y : Space => f (y 2) * exp (I * β * y 0)) y = 0 ∧
+      partialDeriv 2 (fun y : Space => f (y 2) * exp (I * β * y 0)) y
+        = f' * exp (I * β * y 0) := by
+  have h2 : HasFDerivAt (fun y : Space => f (y 2))
+      ((ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 3 => ℝ) 2).smulRight f') y := by
+    have h := hf.hasFDerivAt.comp y (hasFDerivAt_apply (𝕜 := ℝ) 2 y)
     exact h
   have h0 : HasFDerivAt (fun y : Space => exp (I * β * y 0))
       (exp (I * β * y 0) • (I * β) • ofRealCLM.comp
         (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 3 => ℝ) 0)) y :=
     ((ofRealCLM.comp (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 3 => ℝ) 0)
       ).hasFDerivAt.const_mul (I * β)).cexp
-  have h : HasFDerivAt (fun y : Space => c * f (y 2) * exp (I * β * y 0)) _ y := h2.mul h0
+  have h : HasFDerivAt (fun y : Space => f (y 2) * exp (I * β * y 0)) _ y := h2.mul h0
   refine ⟨h.differentiableAt, ?_, ?_, ?_⟩ <;>
     rw [partialDeriv, h.fderiv] <;>
     simp <;> ring
+
+/-- The layer with the electric field along it. -/
+private theorem materialAt_layer_s (hω : ω ≠ 0) {u v : ℝ → ℂ} {y : Space}
+    (hu : HasDerivAt u (I * (ω : ℝ) * v (y 2)) (y 2))
+    (hv : HasDerivAt v (I * (layerKappa ω β ε / ω : ℝ) * u (y 2)) (y 2)) :
+    MaterialAt ω (fun _ => diagonal fun _ => ε) (fun _ => diagonal fun _ => 1)
+      (layerE .s ω β ε u v) (layerH .s ω β u v) y := by
+  have hω' : (ω : ℂ) ≠ 0 := ofReal_ne_zero.2 hω
+  have z : DifferentiableAt ℝ (fun _ : Space => (0 : ℂ)) y := differentiableAt_const _
+  obtain ⟨du, au, bu, cu⟩ := hasFDerivAt_profile (β := β) hu
+  obtain ⟨dv, av, bv, -⟩ := hasFDerivAt_profile (β := β) hv.neg
+  obtain ⟨dw, aw, bw, cw⟩ :=
+    hasFDerivAt_profile (β := β) (hu.const_mul ((β / ω : ℝ) : ℂ))
+  simp only [Pi.neg_apply, neg_mul _ (cexp _)] at av bv
+  refine materialAt_diagonal (fun i => ?_) (fun i => ?_) ?_ ?_ ?_ ?_
+  · fin_cases i
+    exacts [z, du, z]
+  · fin_cases i
+    exacts [dv, z, dw]
+  · funext i
+    fin_cases i <;> simp only [fieldCurl, layerE, layerH, neg_mul _ (cexp _), Fin.zero_eta,
+      Fin.mk_one, Fin.reduceFinMk, Matrix.cons_val, partialDeriv_const, au, cu, Pi.smul_apply,
+      smul_eq_mul]
+    · push_cast
+      ring
+    · simp
+    · push_cast
+      field_simp
+      ring
+  · funext i
+    have c := (hasFDerivAt_profile (β := β) hv.neg).2.2.2
+    simp only [Pi.neg_apply, neg_mul _ (cexp _)] at c
+    fin_cases i <;> simp only [fieldCurl, layerE, layerH, neg_mul _ (cexp _), Fin.zero_eta,
+      Fin.mk_one, Fin.reduceFinMk, Matrix.cons_val, partialDeriv_const, bv, c, aw, bw,
+      Pi.smul_apply, Pi.neg_apply, smul_eq_mul]
+    · simp
+    · simp only [layerKappa]
+      push_cast
+      field_simp
+      ring
+    · simp
+  · simp only [Fin.sum_univ_three, layerE, Matrix.cons_val, partialDeriv_const, bu, mul_zero,
+      add_zero]
+  · simp only [Fin.sum_univ_three, layerH, neg_mul _ (cexp _), Matrix.cons_val,
+      partialDeriv_const, av, cw, mul_zero, add_zero]
+    push_cast
+    field_simp
+    ring
+
+/-- The layer with the magnetic field along it. -/
+private theorem materialAt_layer_p (hω : ω ≠ 0) (hw : ε ≠ 0) {u v : ℝ → ℂ} {y : Space}
+    (hu : HasDerivAt u (I * (ω * ε : ℝ) * v (y 2)) (y 2))
+    (hv : HasDerivAt v (I * (layerKappa ω β ε / (ω * ε) : ℝ) * u (y 2)) (y 2)) :
+    MaterialAt ω (fun _ => diagonal fun _ => ε) (fun _ => diagonal fun _ => 1)
+      (layerE .p ω β ε u v) (layerH .p ω β u v) y := by
+  have hω' : (ω : ℂ) ≠ 0 := ofReal_ne_zero.2 hω
+  have z : DifferentiableAt ℝ (fun _ : Space => (0 : ℂ)) y := differentiableAt_const _
+  obtain ⟨du, au, bu, cu⟩ := hasFDerivAt_profile (β := β) hu
+  obtain ⟨dv, av, bv, cv⟩ := hasFDerivAt_profile (β := β) hv
+  have hε : (ε : ℂ) ≠ 0 := ofReal_ne_zero.2 hw
+  obtain ⟨dw, aw, bw, cw⟩ :=
+    hasFDerivAt_profile (β := β) (hu.const_mul (-((β / (ω * ε) : ℝ) : ℂ)))
+  refine materialAt_diagonal (fun i => ?_) (fun i => ?_) ?_ ?_ ?_ ?_
+  · fin_cases i
+    exacts [dv, z, dw]
+  · fin_cases i
+    exacts [z, du, z]
+  · funext i
+    fin_cases i <;> simp only [fieldCurl, layerE, layerH, Fin.zero_eta,
+      Fin.mk_one, Fin.reduceFinMk, Matrix.cons_val, partialDeriv_const, cv, bv, aw, bw,
+      Pi.smul_apply, smul_eq_mul]
+    · simp
+    · simp only [layerKappa]
+      push_cast
+      field_simp
+      ring
+    · simp
+  · funext i
+    fin_cases i <;> simp only [fieldCurl, layerE, layerH, Fin.zero_eta,
+      Fin.mk_one, Fin.reduceFinMk, Matrix.cons_val, partialDeriv_const, au, cu,
+      Pi.smul_apply, Pi.neg_apply, smul_eq_mul]
+    · push_cast
+      ring
+    · simp
+    · push_cast
+      field_simp
+      ring
+  · simp only [Fin.sum_univ_three, layerE, Matrix.cons_val, partialDeriv_const, av, cw, mul_zero,
+      add_zero]
+    push_cast
+    field_simp
+    ring
+  · simp only [Fin.sum_univ_three, layerH, Matrix.cons_val, partialDeriv_const, bu, mul_zero,
+      add_zero]
 
 /-- **The fields of a solution of `u' = iωw v`, `v' = i(κ/(ωw)) u` solve Maxwell's equations** in
 the layer `J` with the permittivity `ε` and `μ = 1`. -/
@@ -158,141 +252,11 @@ theorem solvesMaterial_layer (hω : ω ≠ 0) (hw : layerWeight σ ε ≠ 0) {J 
     SolvesMaterial ω (fun _ => ε • 1) (fun _ => 1) {y | y 2 ∈ J} (layerE σ ω β ε u v)
       (layerH σ ω β u v) := by
   intro y hy
-  have hω' : (ω : ℂ) ≠ 0 := ofReal_ne_zero.2 hω
-  have hD : ∀ E : Space → Fin 3 → ℂ, (fun y => matVec (ε • (1 : Matrix (Fin 3) (Fin 3) ℝ)) (E y))
-      = fun y i => (ε : ℂ) * E y i := by
-    intro E
-    funext y i
-    simp [matVec_smul]
-  have hm : ∀ v : Fin 3 → ℂ, matVec (ε • (1 : Matrix (Fin 3) (Fin 3) ℝ)) v
-      = fun i => (ε : ℂ) * v i := fun v => by
-    funext i
-    simp [matVec_smul]
-  have hz : ∀ j : Fin 3, partialDeriv j (fun _ : Space => (0 : ℂ)) y = 0 := fun j =>
-    partialDeriv_const j 0 y
-  have vec : ∀ F : Space → Fin 3 → ℂ, (∀ i, DifferentiableAt ℝ (fun y => F y i) y) →
-      DifferentiableAt ℝ F y := fun F h => differentiableAt_pi.2 h
-  have eps : ∀ F : Space → Fin 3 → ℂ, (∀ i, DifferentiableAt ℝ (fun y => F y i) y) →
-      DifferentiableAt ℝ (fun y i => (ε : ℂ) * F y i) y := fun F h =>
-    differentiableAt_pi.2 fun i => (h i).const_mul (ε : ℂ)
-  have pu := fun c : ℂ => hasFDerivAt_profile (β := β) c (hu _ hy)
-  have pv := fun c : ℂ => hasFDerivAt_profile (β := β) c (hv _ hy)
-  have curl : ∀ F : Space → Fin 3 → ℂ, fieldCurl F y
-      = ![partialDeriv 1 (fun y => F y 2) y - partialDeriv 2 (fun y => F y 1) y,
-        partialDeriv 2 (fun y => F y 0) y - partialDeriv 0 (fun y => F y 2) y,
-        partialDeriv 0 (fun y => F y 1) y - partialDeriv 1 (fun y => F y 0) y] := fun _ => rfl
-  have hdiv : ∀ F : Space → Fin 3 → ℂ, fieldDiv F y
-      = partialDeriv 0 (fun y => F y 0) y + partialDeriv 1 (fun y => F y 1) y
-        + partialDeriv 2 (fun y => F y 2) y := fun F => Fin.sum_univ_three _
-  have dD : ∀ (F : Space → Fin 3 → ℂ), (∀ i, DifferentiableAt ℝ (fun y => F y i) y) →
-      ∀ i : Fin 3, partialDeriv i (fun y => (ε : ℂ) * F y i) y
-        = (ε : ℂ) * partialDeriv i (fun y => F y i) y := fun F h i => by
-    rw [partialDeriv, partialDeriv, fderiv_const_mul (h i), _root_.smul_apply, smul_eq_mul]
-  have key : ∀ E H : Space → Fin 3 → ℂ, (∀ i, DifferentiableAt ℝ (fun y => E y i) y) →
-      (∀ i, DifferentiableAt ℝ (fun y => H y i) y) →
-      fieldCurl E y = (I * ω) • H y → fieldCurl H y = -((I * ω) • fun i => (ε : ℂ) * E y i) →
-      fieldDiv E y = 0 → fieldDiv H y = 0 →
-      MaterialAt ω (fun _ => ε • 1) (fun _ => 1) E H y := by
-    intro E H hE hH far amp gE gH
-    refine ⟨vec _ hE, vec _ hH, ?_, ?_, ?_, ?_, ?_, ?_⟩
-    · rw [hD]
-      exact eps _ hE
-    · simp only [matVec_one]
-      exact vec _ hH
-    · rw [matVec_one]
-      exact far
-    · rw [hm]
-      exact amp
-    · rw [hD, hdiv]
-      simp only [dD E hE]
-      rw [← mul_add, ← mul_add, ← hdiv, gE, mul_zero]
-    · simp only [matVec_one]
-      exact gH
-  have pu := fun c : ℂ => hasFDerivAt_profile (β := β) c (hu _ hy)
-  have pv := fun c : ℂ => hasFDerivAt_profile (β := β) c (hv _ hy)
-  have z : DifferentiableAt ℝ (fun _ : Space => (0 : ℂ)) y := differentiableAt_const _
+  rw [smul_one_eq_diagonal, ← diagonal_one]
   cases σ
-  · simp only [layerWeight, mul_one] at hu hv pu pv
-    have E0 : (fun y => layerE .s ω β ε u v y 0) = fun _ => 0 := rfl
-    have E1 : (fun y => layerE .s ω β ε u v y 1)
-        = fun y => 1 * u (y 2) * exp (I * β * y 0) := by
-      funext y
-      simp [layerE]
-    have E2 : (fun y => layerE .s ω β ε u v y 2) = fun _ => 0 := rfl
-    have H0 : (fun y => layerH .s ω β u v y 0)
-        = fun y => -1 * v (y 2) * exp (I * β * y 0) := by
-      funext y
-      simp [layerH]
-    have H1 : (fun y => layerH .s ω β u v y 1) = fun _ => 0 := rfl
-    have H2 : (fun y => layerH .s ω β u v y 2)
-        = fun y => ((β / ω : ℝ) : ℂ) * u (y 2) * exp (I * β * y 0) := rfl
-    obtain ⟨d1, a1, b1, c1⟩ := pu 1
-    obtain ⟨d2, a2, b2, c2⟩ := pv (-1)
-    obtain ⟨d3, a3, b3, c3⟩ := pu ((β / ω : ℝ) : ℂ)
-    refine key _ _ (fun i => ?_) (fun i => ?_) ?_ ?_ ?_ ?_
-    · fin_cases i
-      exacts [E0 ▸ z, E1 ▸ d1, E2 ▸ z]
-    · fin_cases i
-      exacts [H0 ▸ d2, H1 ▸ z, H2 ▸ d3]
-    · rw [curl, E0, E1, E2]
-      simp only [partialDeriv_const, a1, c1]
-      funext i
-      fin_cases i <;> simp [layerH] <;> field_simp
-    · rw [curl, H0, H1, H2]
-      simp only [partialDeriv_const, b3, c2, a3, b2]
-      funext i
-      fin_cases i <;> simp [layerE, layerKappa]
-      field_simp
-      ring
-    · rw [hdiv, E0, E1, E2]
-      simp only [partialDeriv_const, b1, add_zero]
-    · rw [hdiv, H0, H1, H2]
-      simp only [partialDeriv_const, a2, c3]
-      push_cast
-      field_simp
-      ring
-  · simp only [layerWeight] at hw hu hv pu pv
-    have hε : (ε : ℂ) ≠ 0 := ofReal_ne_zero.2 hw
-    have E0 : (fun y => layerE .p ω β ε u v y 0)
-        = fun y => 1 * v (y 2) * exp (I * β * y 0) := by
-      funext y
-      simp [layerE]
-    have E1 : (fun y => layerE .p ω β ε u v y 1) = fun _ => 0 := rfl
-    have E2 : (fun y => layerE .p ω β ε u v y 2)
-        = fun y => -((β / (ω * ε) : ℝ) : ℂ) * u (y 2) * exp (I * β * y 0) := rfl
-    have H0 : (fun y => layerH .p ω β u v y 0) = fun _ => 0 := rfl
-    have H1 : (fun y => layerH .p ω β u v y 1)
-        = fun y => 1 * u (y 2) * exp (I * β * y 0) := by
-      funext y
-      simp [layerH]
-    have H2 : (fun y => layerH .p ω β u v y 2) = fun _ => 0 := rfl
-    obtain ⟨d1, a1, b1, c1⟩ := pu 1
-    obtain ⟨d2, a2, b2, c2⟩ := pv 1
-    obtain ⟨d3, a3, b3, c3⟩ := pu (-((β / (ω * ε) : ℝ) : ℂ))
-    refine key _ _ (fun i => ?_) (fun i => ?_) ?_ ?_ ?_ ?_
-    · fin_cases i
-      exacts [E0 ▸ d2, E1 ▸ z, E2 ▸ d3]
-    · fin_cases i
-      exacts [H0 ▸ z, H1 ▸ d1, H2 ▸ z]
-    · rw [curl, E0, E1, E2]
-      simp only [partialDeriv_const, b3, c2, a3, b2]
-      funext i
-      fin_cases i <;> simp [layerH, layerKappa]
-      field_simp
-      ring
-    · rw [curl, H0, H1, H2]
-      simp only [partialDeriv_const, a1, c1]
-      funext i
-      fin_cases i <;> simp [layerE] <;> field_simp
-    · rw [hdiv, E0, E1, E2]
-      simp only [partialDeriv_const, a2, c3]
-      push_cast
-      field_simp
-      ring
-    · rw [hdiv, H0, H1, H2]
-      simp only [partialDeriv_const, b1, add_zero]
-
-/-! ### The period of two layers -/
+  · simp only [layerWeight, mul_one] at hu hv
+    exact materialAt_layer_s hω (hu _ hy) (hv _ hy)
+  · exact materialAt_layer_p hω hw (hu _ hy) (hv _ hy)
 
 /-- The half trace `C₁C₂ - ½(w₂κ₁/w₁ + w₁κ₂/w₂) S₁S₂` of the transfer matrix of a period with
 two layers of thickness `d₁` and `d₂`. -/

@@ -107,17 +107,39 @@ private theorem adjugate_eq_of_mul {M N : Matrix (Fin n) (Fin n) ℝ} (h : M.det
     Matrix.mul_one] at h1
   exact (smul_right_injective _ h h1).symm
 
-theorem adjugate_radialMatrix_two {y : Fin 2 → ℝ} (hy : y ≠ 0) (ha : a ≠ 0) (hb : b ≠ 0) :
-    (radialMatrix a b y).adjugate = radialMatrix b a y := by
-  have hd := det_radialMatrix_two hy a b
-  refine adjugate_eq_of_mul (by rw [hd]; exact mul_ne_zero ha hb) ?_
-  rw [hd, radialMatrix_mul hy, mul_comm b, radialMatrix_self]
+private theorem continuous_radialMatrix (y : Fin n → ℝ) :
+    Continuous fun p : ℝ × ℝ => radialMatrix p.1 p.2 y := by
+  unfold radialMatrix
+  fun_prop
 
-theorem adjugate_radialMatrix_three {y : Fin 3 → ℝ} (hy : y ≠ 0) (ha : a ≠ 0) (hb : b ≠ 0) :
-    (radialMatrix a b y).adjugate = radialMatrix (b ^ 2) (a * b) y := by
-  have hd := det_radialMatrix_three hy a b
-  refine adjugate_eq_of_mul (by rw [hd]; exact mul_ne_zero ha (pow_ne_zero 2 hb)) ?_
-  rw [hd, radialMatrix_mul hy, show b * (a * b) = a * b ^ 2 by ring, radialMatrix_self]
+/-- An identity of matrices in the two eigenvalues holds everywhere if it holds for all nonzero
+ones. -/
+private theorem adjugate_radialMatrix_of_ne_zero {y : Fin n → ℝ} {f g : ℝ × ℝ → ℝ × ℝ}
+    (hf : Continuous f) (hg : Continuous g)
+    (h : ∀ a b : ℝ, a ≠ 0 → b ≠ 0 → (radialMatrix (f (a, b)).1 (f (a, b)).2 y).adjugate
+      = radialMatrix (g (a, b)).1 (g (a, b)).2 y) (a b : ℝ) :
+    (radialMatrix (f (a, b)).1 (f (a, b)).2 y).adjugate
+      = radialMatrix (g (a, b)).1 (g (a, b)).2 y :=
+  congrFun (Continuous.ext_on ((dense_compl_singleton (0 : ℝ)).prod (dense_compl_singleton 0))
+    ((continuous_radialMatrix y).comp hf).matrix_adjugate ((continuous_radialMatrix y).comp hg)
+    fun p hp => h p.1 p.2 hp.1 hp.2) (a, b)
+
+theorem adjugate_radialMatrix_two {y : Fin 2 → ℝ} (hy : y ≠ 0) (a b : ℝ) :
+    (radialMatrix a b y).adjugate = radialMatrix b a y :=
+  adjugate_radialMatrix_of_ne_zero continuous_id continuous_swap (fun a b ha hb => by
+    have hd := det_radialMatrix_two hy a b
+    simp only [id_eq, Prod.fst_swap, Prod.snd_swap]
+    refine adjugate_eq_of_mul (by rw [hd]; exact mul_ne_zero ha hb) ?_
+    rw [hd, radialMatrix_mul hy, mul_comm b, radialMatrix_self]) a b
+
+theorem adjugate_radialMatrix_three {y : Fin 3 → ℝ} (hy : y ≠ 0) (a b : ℝ) :
+    (radialMatrix a b y).adjugate = radialMatrix (b ^ 2) (a * b) y :=
+  adjugate_radialMatrix_of_ne_zero (g := fun p => (p.2 ^ 2, p.1 * p.2)) continuous_id
+    (by fun_prop) (fun a b ha hb => by
+    have hd := det_radialMatrix_three hy a b
+    simp only [id_eq]
+    refine adjugate_eq_of_mul (by rw [hd]; exact mul_ne_zero ha (pow_ne_zero 2 hb)) ?_
+    rw [hd, radialMatrix_mul hy, show b * (a * b) = a * b ^ 2 by ring, radialMatrix_self]) a b
 
 theorem ne_zero_of_radius_pos (h : 0 < radius y) : y ≠ 0 := by
   rintro rfl

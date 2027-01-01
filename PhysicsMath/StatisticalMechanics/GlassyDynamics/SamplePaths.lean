@@ -1,7 +1,7 @@
 module
 
 public import Mathlib.Probability.Independence.InfinitePi
-public import PhysicsMath.Mathematics.ExponentialLaw
+public import PhysicsMath.Mathematics.ExponentialDistribution
 public import PhysicsMath.StatisticalMechanics.GlassyDynamics.TrapDistribution
 
 /-!
@@ -77,7 +77,7 @@ theorem jumpTime_succ (τ₀ : ℝ) (n : ℕ) (ω : ℕ → ℝ × ℝ) :
 
 theorem isProbabilityMeasure_stepLaw (hμ : 0 < μ) : IsProbabilityMeasure (stepLaw μ) := by
   have := isProbabilityMeasure_trapMeasure hμ
-  have := isProbabilityMeasure_expMeasure_one
+  have := isProbabilityMeasure_expMeasure one_pos
   unfold stepLaw
   infer_instance
 
@@ -88,10 +88,10 @@ theorem isProbabilityMeasure_walkLaw (hμ : 0 < μ) : IsProbabilityMeasure (walk
 
 /-- Almost surely the trap has `v ∈ (0, 1]` and the time spent there is positive. -/
 theorem ae_stepLaw (μ : ℝ) : ∀ᵐ z ∂stepLaw μ, z.1 ∈ Ioc (0 : ℝ) 1 ∧ 0 < z.2 := by
-  have := isProbabilityMeasure_expMeasure_one
+  have := isProbabilityMeasure_expMeasure one_pos
   unfold stepLaw
   exact (Measure.quasiMeasurePreserving_fst.ae (ae_trapMeasure_mem μ)).and
-    (Measure.quasiMeasurePreserving_snd.ae ae_pos_expMeasure_one)
+    (Measure.quasiMeasurePreserving_snd.ae (ae_pos_expMeasure one_pos))
 
 /-- Almost surely every visit takes a positive time. -/
 theorem ae_walkLaw (hμ : 0 < μ) :

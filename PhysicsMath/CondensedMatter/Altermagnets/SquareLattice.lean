@@ -130,10 +130,15 @@ theorem hopZ_eq_mul_sinc (td : ℝ) (k : Fin 2 → ℝ) :
 
 /-- **Near `Γ`** the splitting divided by `k_x² - k_y²` tends to `2 t_d J/√(16t² + J²)` in the
 upper band and to its negative in the lower band. -/
-theorem tendsto_square_splitting_div (hJ : J ≠ 0) (i : Fin (Fintype.card (Fin 2))) :
+theorem tendsto_square_splitting_div (i : Fin (Fintype.card (Fin 2))) :
     Tendsto (fun k => squareSplitting t td t' J k i / (k 0 ^ 2 - k 1 ^ 2))
       (𝓝[{k : Fin 2 → ℝ | k 0 ^ 2 ≠ k 1 ^ 2}] 0)
       (𝓝 ((if i.val = 0 then 1 else -1) * (2 * td * J / √(16 * t ^ 2 + J ^ 2)))) := by
+  rcases eq_or_ne J 0 with rfl | hJ
+  · have h0 : ∀ k, squareSplitting t td t' 0 k i = 0 := fun k => by
+      rw [squareSplitting, splitting_blockFamily]
+      simp
+    simpa [h0] using tendsto_const_nhds
   set s : ℝ := if i.val = 0 then 1 else -1
   set S : (Fin 2 → ℝ) → ℝ := fun k => sinc ((k 0 + k 1) / 2) * sinc ((k 0 - k 1) / 2)
   set N : (Fin 2 → ℝ) → ℝ := fun k =>

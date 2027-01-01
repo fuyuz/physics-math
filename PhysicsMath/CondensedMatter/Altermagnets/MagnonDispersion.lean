@@ -92,12 +92,41 @@ private theorem one_sub_cos (x : ℝ) : 1 - Real.cos x = x ^ 2 / 2 * Real.sinc (
   rw [c, ← h]
   ring
 
-/-- **The dispersion near `k = 0` is linear**: if `J₂ + J₂' < J₁`, the frequencies near `k = 0`
-are real and `ω/|k| → ±2S√(J₁ (J₁ - J₂ - J₂'))`. -/
-theorem tendsto_magnonFreq_div (h1 : 0 < J₁) (h2 : J₂ + J₂' < J₁) (hS : 0 < S) (s : ℝ) :
-    (∀ᶠ k in 𝓝[≠] 0, magnonB J₁ S k ^ 2 ≤ magnonA J₁ J₂ J₂' S k ^ 2) ∧
-    Tendsto (fun k => magnonFreq J₁ J₂ J₂' S s k / √(k 0 ^ 2 + k 1 ^ 2)) (𝓝[≠] 0)
-      (𝓝 (s * (2 * S * √(J₁ * (J₁ - J₂ - J₂'))))) := by
+private theorem eventually_normSq_pos :
+    ∀ᶠ k : Fin 2 → ℝ in 𝓝[≠] 0, 0 < k 0 ^ 2 + k 1 ^ 2 := by
+  filter_upwards [self_mem_nhdsWithin] with k hk
+  refine lt_of_le_of_ne (by positivity) fun h => hk ?_
+  obtain ⟨a, b⟩ := (add_eq_zero_iff_of_nonneg (sq_nonneg _) (sq_nonneg _)).1 h.symm
+  funext i
+  fin_cases i
+  · exact pow_eq_zero_iff two_ne_zero |>.1 a
+  · exact pow_eq_zero_iff two_ne_zero |>.1 b
+
+/-- `(p k₀² + q k₁²)/k² → L` if both coefficients tend to `L`. -/
+private theorem tendsto_weighted_sq_div {p q : (Fin 2 → ℝ) → ℝ} {L : ℝ}
+    (hp : Tendsto p (𝓝 0) (𝓝 L)) (hq : Tendsto q (𝓝 0) (𝓝 L)) :
+    Tendsto (fun k => (p k * k 0 ^ 2 + q k * k 1 ^ 2) / (k 0 ^ 2 + k 1 ^ 2))
+      (𝓝[≠] 0) (𝓝 L) := by
+  have rest : Tendsto (fun k : Fin 2 → ℝ => (q k - p k) * (k 1 ^ 2 / (k 0 ^ 2 + k 1 ^ 2)))
+      (𝓝[≠] 0) (𝓝 0) := by
+    refine squeeze_zero_norm (a := fun k => |q k - p k|) (fun k => ?_) ?_
+    · rw [norm_mul, Real.norm_eq_abs, Real.norm_eq_abs]
+      refine mul_le_of_le_one_right (abs_nonneg _) ?_
+      rw [abs_of_nonneg (by positivity)]
+      exact div_le_one_of_le₀ (le_add_of_nonneg_left (sq_nonneg _)) (by positivity)
+    · have h := ((hq.sub hp).abs).mono_left (nhdsWithin_le_nhds (s := {(0 : Fin 2 → ℝ)}ᶜ))
+      rwa [sub_self, abs_zero] at h
+  have h := (hp.mono_left nhdsWithin_le_nhds).add rest
+  rw [add_zero] at h
+  refine h.congr' ?_
+  filter_upwards [eventually_normSq_pos] with k hk
+  field_simp
+  ring
+
+/-- `(A - B)/k² → S (J₁ - J₂ - J₂')/2`. -/
+private theorem tendsto_magnonA_sub_magnonB_div :
+    Tendsto (fun k => (magnonA J₁ J₂ J₂' S k - magnonB J₁ S k) / (k 0 ^ 2 + k 1 ^ 2))
+      (𝓝[≠] 0) (𝓝 (S * (J₁ - J₂ - J₂') / 2)) := by
   set p : (Fin 2 → ℝ) → ℝ := fun k =>
     S * (J₁ / 2 * Real.sinc (k 0 / 4) ^ 2 - (J₂ + J₂') / 2 * Real.sinc (k 0 / 2) ^ 2)
   set q : (Fin 2 → ℝ) → ℝ := fun k =>
@@ -114,50 +143,57 @@ theorem tendsto_magnonFreq_div (h1 : 0 < J₁) (h2 : J₂ + J₂' < J₁) (hS : 
     simp only [magnonA, magnonB, p, q]
     linear_combination (-(S * (J₂ + J₂'))) * a - S * (J₂ + J₂') * b + 4 * J₁ * S * c
       + 4 * J₁ * S * Real.cos (k 0 / 2) * d
-  set L := S * (J₁ - J₂ - J₂') / 2 with hL
-  have cp : Tendsto p (𝓝 0) (𝓝 L) := by
+  have cp : Tendsto p (𝓝 0) (𝓝 (S * (J₁ - J₂ - J₂') / 2)) := by
     have c : Continuous p := by
       have := Real.continuous_sinc
       fun_prop
-    have e : p 0 = L := by
-      simp [p, hL]
+    have e : p 0 = S * (J₁ - J₂ - J₂') / 2 := by
+      simp [p]
       ring
     exact e ▸ c.tendsto 0
-  have cq : Tendsto q (𝓝 0) (𝓝 L) := by
+  have cq : Tendsto q (𝓝 0) (𝓝 (S * (J₁ - J₂ - J₂') / 2)) := by
     have c : Continuous q := by
       have := Real.continuous_sinc
       fun_prop
-    have e : q 0 = L := by
-      simp [q, hL]
+    have e : q 0 = S * (J₁ - J₂ - J₂') / 2 := by
+      simp [q]
       ring
     exact e ▸ c.tendsto 0
-  have hk : ∀ᶠ k : Fin 2 → ℝ in 𝓝[≠] 0, 0 < k 0 ^ 2 + k 1 ^ 2 := by
-    filter_upwards [self_mem_nhdsWithin] with k hk
-    refine lt_of_le_of_ne (by positivity) fun h => hk ?_
-    obtain ⟨a, b⟩ := (add_eq_zero_iff_of_nonneg (sq_nonneg _) (sq_nonneg _)).1 h.symm
-    funext i
-    fin_cases i
-    · exact pow_eq_zero_iff two_ne_zero |>.1 a
-    · exact pow_eq_zero_iff two_ne_zero |>.1 b
-  -- `(A - B)/k² → L`
+  simp only [key]
+  exact tendsto_weighted_sq_div cp cq
+
+/-- `C/|k| → 0`. -/
+private theorem tendsto_magnonC_div :
+    Tendsto (fun k => magnonC J₂ J₂' S k / √(k 0 ^ 2 + k 1 ^ 2)) (𝓝[≠] 0) (𝓝 0) := by
+  refine squeeze_zero_norm'
+    (a := fun k => |S * (J₂ - J₂')| * √(k 0 ^ 2 + k 1 ^ 2) / 2) ?_ ?_
+  · filter_upwards [eventually_normSq_pos] with k hk
+    have hr := Real.sqrt_pos.2 hk
+    have hc : |Real.cos (k 1) - Real.cos (k 0)| ≤ (k 0 ^ 2 + k 1 ^ 2) / 2 := by
+      rw [abs_le]
+      constructor <;>
+        linarith [Real.cos_le_one (k 0), Real.cos_le_one (k 1),
+          Real.one_sub_sq_div_two_le_cos (x := k 0), Real.one_sub_sq_div_two_le_cos (x := k 1),
+          sq_nonneg (k 0), sq_nonneg (k 1)]
+    rw [Real.norm_eq_abs, magnonC, abs_div, abs_mul, abs_of_pos hr, div_le_iff₀ hr]
+    refine (mul_le_mul_of_nonneg_left hc (abs_nonneg _)).trans_eq ?_
+    have e := Real.mul_self_sqrt hk.le
+    linear_combination (-(|S * (J₂ - J₂')| / 2)) * e
+  · have c : Continuous fun k : Fin 2 → ℝ =>
+        |S * (J₂ - J₂')| * √(k 0 ^ 2 + k 1 ^ 2) / 2 := by fun_prop
+    have h := (c.tendsto 0).mono_left (nhdsWithin_le_nhds (s := {(0 : Fin 2 → ℝ)}ᶜ))
+    simpa using h
+
+/-- **The dispersion near `k = 0` is linear**: if `J₂ + J₂' < J₁`, the frequencies near `k = 0`
+are real and `ω/|k| → ±2S√(J₁ (J₁ - J₂ - J₂'))`. -/
+theorem tendsto_magnonFreq_div (h1 : 0 < J₁) (h2 : J₂ + J₂' < J₁) (hS : 0 < S) (s : ℝ) :
+    (∀ᶠ k in 𝓝[≠] 0, magnonB J₁ S k ^ 2 ≤ magnonA J₁ J₂ J₂' S k ^ 2) ∧
+    Tendsto (fun k => magnonFreq J₁ J₂ J₂' S s k / √(k 0 ^ 2 + k 1 ^ 2)) (𝓝[≠] 0)
+      (𝓝 (s * (2 * S * √(J₁ * (J₁ - J₂ - J₂'))))) := by
+  have hk := eventually_normSq_pos
+  set L := S * (J₁ - J₂ - J₂') / 2 with hL
   have minus : Tendsto (fun k => (magnonA J₁ J₂ J₂' S k - magnonB J₁ S k) / (k 0 ^ 2 + k 1 ^ 2))
-      (𝓝[≠] 0) (𝓝 L) := by
-    have rest : Tendsto (fun k : Fin 2 → ℝ => (q k - p k) * (k 1 ^ 2 / (k 0 ^ 2 + k 1 ^ 2)))
-        (𝓝[≠] 0) (𝓝 0) := by
-      refine squeeze_zero_norm (a := fun k => |q k - p k|) (fun k => ?_) ?_
-      · rw [norm_mul, Real.norm_eq_abs, Real.norm_eq_abs]
-        refine mul_le_of_le_one_right (abs_nonneg _) ?_
-        rw [abs_of_nonneg (by positivity)]
-        exact div_le_one_of_le₀ (le_add_of_nonneg_left (sq_nonneg _)) (by positivity)
-      · have h := ((cq.sub cp).abs).mono_left (nhdsWithin_le_nhds (s := {(0 : Fin 2 → ℝ)}ᶜ))
-        rwa [sub_self, abs_zero] at h
-    have h := (cp.mono_left nhdsWithin_le_nhds).add rest
-    rw [add_zero] at h
-    refine h.congr' ?_
-    filter_upwards [hk] with k hk
-    rw [key]
-    field_simp
-    ring
+      (𝓝[≠] 0) (𝓝 L) := tendsto_magnonA_sub_magnonB_div
   have plus : Tendsto (fun k => magnonA J₁ J₂ J₂' S k + magnonB J₁ S k) (𝓝[≠] 0)
       (𝓝 (8 * J₁ * S)) := by
     have c : Continuous fun k => magnonA J₁ J₂ J₂' S k + magnonB J₁ S k := by
@@ -175,25 +211,7 @@ theorem tendsto_magnonFreq_div (h1 : 0 < J₁) (h2 : J₂ + J₂' < J₁) (hS : 
       plus.eventually_const_lt (by positivity : (0 : ℝ) < 8 * J₁ * S)] with k hk hm hp
     have hm' := (div_pos_iff_of_pos_right hk).1 hm
     nlinarith [mul_pos hm' hp]
-  have Clim : Tendsto (fun k => magnonC J₂ J₂' S k / √(k 0 ^ 2 + k 1 ^ 2)) (𝓝[≠] 0) (𝓝 0) := by
-    refine squeeze_zero_norm'
-      (a := fun k => |S * (J₂ - J₂')| * √(k 0 ^ 2 + k 1 ^ 2) / 2) ?_ ?_
-    · filter_upwards [hk] with k hk
-      have hr := Real.sqrt_pos.2 hk
-      have hc : |Real.cos (k 1) - Real.cos (k 0)| ≤ (k 0 ^ 2 + k 1 ^ 2) / 2 := by
-        rw [abs_le]
-        constructor <;>
-          linarith [Real.cos_le_one (k 0), Real.cos_le_one (k 1),
-            Real.one_sub_sq_div_two_le_cos (x := k 0), Real.one_sub_sq_div_two_le_cos (x := k 1),
-            sq_nonneg (k 0), sq_nonneg (k 1)]
-      rw [Real.norm_eq_abs, magnonC, abs_div, abs_mul, abs_of_pos hr, div_le_iff₀ hr]
-      refine (mul_le_mul_of_nonneg_left hc (abs_nonneg _)).trans_eq ?_
-      have e := Real.mul_self_sqrt hk.le
-      linear_combination (-(|S * (J₂ - J₂')| / 2)) * e
-    · have c : Continuous fun k : Fin 2 → ℝ =>
-          |S * (J₂ - J₂')| * √(k 0 ^ 2 + k 1 ^ 2) / 2 := by fun_prop
-      have h := (c.tendsto 0).mono_left (nhdsWithin_le_nhds (s := {(0 : Fin 2 → ℝ)}ᶜ))
-      simpa using h
+  have Clim := tendsto_magnonC_div (J₂ := J₂) (J₂' := J₂') (S := S)
   have root := (minus.mul plus).sqrt
   have val : √(L * (8 * J₁ * S)) = 2 * S * √(J₁ * (J₁ - J₂ - J₂')) := by
     have e : L * (8 * J₁ * S) = (2 * S) ^ 2 * (J₁ * (J₁ - J₂ - J₂')) := by

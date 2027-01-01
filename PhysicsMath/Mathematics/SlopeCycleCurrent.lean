@@ -101,10 +101,12 @@ variable {N : ℕ} [NeZero N] {ρ Θ : ℝ} {p e w : ZMod N → ℝ}
 
 /-- **The product inequality**: if `ρ ≤ 1` and the slope does not increase at the sites, the total
 angle satisfies `Θ² ≤ ρ Λ A`, for any number of bonds and turns. -/
-theorem sq_angle_le (h : IsSlopeCycle ρ Θ p e w) (hρ1 : ρ ≤ 1) (hΘ : 0 < Θ)
+theorem sq_angle_le (h : IsSlopeCycle ρ Θ p e w) (hρ1 : ρ ≤ 1)
     (hm : ∀ i, p (i + 1) ≤ e i) :
     Θ ^ 2 ≤ ρ * (∑ i, (w i / p i - w (i + 1) / e i)) * ∑ i, log (e i / p i) := by
   have hρ := h.rho_pos
+  have hΘ : 0 < Θ := h.sum_angle ▸
+    sum_pos (fun i _ => sub_pos.2 (arctan_strictMono (by linarith [h.lt i]))) univ_nonempty
   have hA := h.angle_le
   set A := ∑ i, log (e i / p i) with hAdef
   have hA0 : 0 < A := pos_of_mul_pos_right (hΘ.trans_le hA) hρ.le

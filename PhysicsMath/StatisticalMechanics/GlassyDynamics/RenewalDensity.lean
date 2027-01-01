@@ -64,7 +64,7 @@ private theorem lintegral_stayTime (hμ : 0 < μ) (hτ₀ : 0 < τ₀) {φ : ℝ
       = ∫⁻ x in Ioi 0, φ x * ∫⁻ v, ENNReal.ofReal (v / τ₀ * exp (-(v * x / τ₀)))
           ∂trapMeasure μ := by
   have := isProbabilityMeasure_trapMeasure hμ
-  have := isProbabilityMeasure_expMeasure_one
+  have := isProbabilityMeasure_expMeasure one_pos
   have hinner : ∀ v ∈ Ioc (0 : ℝ) 1, ∫⁻ y, φ (stayTime τ₀ (v, y)) ∂expMeasure 1
       = ∫⁻ x in Ioi 0, φ x * ENNReal.ofReal (v / τ₀ * exp (-(v * x / τ₀))) := by
     intro v hv
@@ -78,10 +78,10 @@ private theorem lintegral_stayTime (hμ : 0 < μ) (hτ₀ : 0 < τ₀) {φ : ℝ
         lintegral_smul_measure, smul_eq_mul, ← mul_assoc, ← ENNReal.ofReal_mul ha.le,
         abs_of_pos (inv_pos.mpr ha), mul_inv_cancel₀ ha.ne', ENNReal.ofReal_one, one_mul]
     have h1 : ∫⁻ y, φ (stayTime τ₀ (v, y)) ∂expMeasure 1 = ∫⁻ y, F y := by
-      rw [lintegral_expMeasure_one (fun y => φ (stayTime τ₀ (v, y)))
+      rw [lintegral_expMeasure (fun y => φ (stayTime τ₀ (v, y)))
         (hφ.comp ((measurable_stayTime τ₀).comp measurable_prodMk_left)), hF,
         lintegral_indicator measurableSet_Ioi]
-      rfl
+      simp only [one_mul, stayTime]
     rw [h1, hsub, ← lintegral_const_mul _ (show Measurable fun x => F (v / τ₀ * x) from
       hFm.comp (measurable_const_mul _)), ← lintegral_indicator measurableSet_Ioi]
     refine lintegral_congr fun x => ?_

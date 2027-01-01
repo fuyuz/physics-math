@@ -46,26 +46,29 @@ private theorem curve_identity {ρ k Ω C H τ l : ℝ} (hρ : 0 < ρ) (hk : 0 <
         * clockForm (ρ ^ 2) τ H l C
           (2 * ρ * C ^ 2 * Ω / ((C ^ 2 - 1) * C ^ 2 + (1 + ρ ^ 2) * Ω ^ 2)) := by
   have hC0 : 0 < C := by linarith
-  have hC1 : 0 < C ^ 2 - 1 := by nlinarith
+  have hC1' : 0 < C ^ 2 - 1 := by nlinarith
   have hE : 0 < (C ^ 2 - 1) * C ^ 2 + (1 + ρ ^ 2) * Ω ^ 2 := by positivity
-  have e1 : ((C ^ 2 + τ * H ^ 2) / C ^ 2 * (k * ((1 + ρ ^ 2) * Ω ^ 2 - (C ^ 2 - 1) * C ^ 2)
+  -- `turn_identity` with the slope `w / Ω` and `Q = 1 / (k Ω)`.
+  have h := turn_identity (H := H) (τ := τ) (l := l) (x := (C ^ 2 - 1) / Ω) (Q := 1 / (k * Ω))
+    hρ (by positivity) (by positivity) hC
+  have eX : ((1 + ρ ^ 2) * (C ^ 2 - 1) - ((C ^ 2 - 1) / Ω) ^ 2 * C ^ 2)
+        / ((C ^ 2 - 1) / Ω * (1 / (k * Ω)))
+      = k * ((1 + ρ ^ 2) * Ω ^ 2 - (C ^ 2 - 1) * C ^ 2) := by field_simp
+  have eR : (((C ^ 2 - 1) / Ω) ^ 2 * C ^ 2 + (1 + ρ ^ 2) * (C ^ 2 - 1))
+        / (2 * ρ * ((C ^ 2 - 1) / Ω) * (1 / (k * Ω)) * C ^ 2)
+      = k * ((C ^ 2 - 1) * C ^ 2 + (1 + ρ ^ 2) * Ω ^ 2) / (2 * ρ * C ^ 2) := by
+    field_simp
+  have eS : 2 * ((C ^ 2 - 1) / Ω) * ρ * C ^ 2
+        / (((C ^ 2 - 1) / Ω) ^ 2 * C ^ 2 + (1 + ρ ^ 2) * (C ^ 2 - 1))
+      = 2 * ρ * C ^ 2 * Ω / ((C ^ 2 - 1) * C ^ 2 + (1 + ρ ^ 2) * Ω ^ 2) := by
+    field_simp
+  rw [eX, eR, eS] at h
+  rw [← h]
+  generalize ((((C ^ 2 + τ * H ^ 2) / C ^ 2) * (k * ((1 + ρ ^ 2) * Ω ^ 2 - (C ^ 2 - 1) * C ^ 2)
           / (2 * C))) ^ 2
           / (k * ((C ^ 2 - 1) * C ^ 2 + (1 + ρ ^ 2) * Ω ^ 2) / (2 * ρ * C ^ 2))
-      = k * (ρ * (C ^ 2 + τ * H ^ 2) ^ 2 / (2 * C ^ 4))
-          * ((C ^ 2 - 1) * C ^ 2 + (1 + ρ ^ 2) * Ω ^ 2)
-        - (1 + ρ ^ 2) * (k * (2 * ρ * Ω ^ 2 * ((C ^ 2 + τ * H ^ 2) ^ 2 * (C ^ 2 - 1) / C ^ 2)
-          / ((C ^ 2 - 1) * C ^ 2 + (1 + ρ ^ 2) * Ω ^ 2))) := by
-    field_simp
-    ring
-  have e2 : ∀ P B R : ℝ, k * ((C ^ 2 - 1) * C ^ 2 + (1 + ρ ^ 2) * Ω ^ 2) / (2 * ρ * C ^ 2)
-      * (P / C ^ 4 * (2 * ρ * C ^ 2 * Ω / ((C ^ 2 - 1) * C ^ 2 + (1 + ρ ^ 2) * Ω ^ 2)) ^ 2
-        - B * (2 * ρ * C ^ 2 * Ω / ((C ^ 2 - 1) * C ^ 2 + (1 + ρ ^ 2) * Ω ^ 2)) + R)
-      = k * (2 * ρ * Ω ^ 2 * (P / C ^ 2) / ((C ^ 2 - 1) * C ^ 2 + (1 + ρ ^ 2) * Ω ^ 2)) - k * B * Ω
-        + k * ((C ^ 2 - 1) * C ^ 2 + (1 + ρ ^ 2) * Ω ^ 2) / (2 * ρ * C ^ 2) * R := fun P B R => by
-    field_simp
-  rw [clockForm, e1, e2]
-  generalize k * (2 * ρ * Ω ^ 2 * ((C ^ 2 + τ * H ^ 2) ^ 2 * (C ^ 2 - 1) / C ^ 2)
-    / ((C ^ 2 - 1) * C ^ 2 + (1 + ρ ^ 2) * Ω ^ 2)) = Z
+        - ((C - H) * (C + τ * H) / C) ^ 2
+          * (k * ((C ^ 2 - 1) * C ^ 2 + (1 + ρ ^ 2) * Ω ^ 2) / (2 * ρ * C ^ 2))) / (1 + ρ ^ 2) = Z
   field_simp
   ring
 
@@ -170,6 +173,72 @@ private theorem exists_same_value (h : IsTurningCurve ρ ℓ k M w Ω)
   rw [← hW' x hx]
   exact hs _ ⟨hφ0 ▸ hm.monotone hx.1, hφℓ ▸ hm.monotone hx.2⟩ hsin
 
+/-- The pointwise inequality behind `integral_weight_le`. The phase is shifted by `s₀`, and where
+its sine vanishes `1 + w = H²`. -/
+private theorem exists_hasDerivAt_turning (h : IsTurningCurve ρ ℓ k M w Ω) {τ H l s₀ x : ℝ}
+    (hl : ∀ C : ℝ, 1 < C → ∀ s : ℝ, 0 ≤ clockForm (ρ ^ 2) τ H l C s)
+    (h0 : sin ((∫ y in 0..x, curvePhaseRate ρ k w Ω y) - s₀) = 0 → √(1 + w x) = H) :
+    ∃ d, HasDerivAt (fun x => -(ρ / (1 + ρ ^ 2) * w x
+        - ρ / 2 * log (w x) - l / (2 * ρ) * log (1 + w x))
+        - turnPotential τ H (w x) ((∫ y in 0..x, curvePhaseRate ρ k w Ω y) - s₀)
+          / (1 + ρ ^ 2)) d x
+      ∧ 0 ≤ ρ * k x - k x * (Ω x + 2 * (w x - ρ * Ω x) * Ω x)
+        + (ρ + l / ρ) * (k x * (w x - ρ * Ω x)) + d := by
+  have hρ := h.rho_pos
+  set φ : ℝ → ℝ := fun x => ∫ y in 0..x, curvePhaseRate ρ k w Ω y with hφdef
+  have hw0 := h.w_pos x
+  have hk0 := h.speed_pos x
+  have hΩ0 := h.omega_pos x
+  have dw := h.hasDerivAt_w x
+  have dφ : HasDerivAt (fun x => φ x - s₀) (curvePhaseRate ρ k w Ω x) x :=
+    ((h.continuous_curvePhaseRate.integral_hasStrictDerivAt 0 x).hasDerivAt).sub_const s₀
+  have hφ := h.curvePhaseRate_pos x
+  have dC := (dw.const_add 1).sqrt (by positivity)
+  have hC0 : 0 < √(1 + w x) := by positivity
+  have hC1 : 1 < √(1 + w x) := lt_sqrt_of_sq_lt (by linarith)
+  have hC2 : √(1 + w x) ^ 2 = 1 + w x := sq_sqrt (by positivity)
+  obtain ⟨y, hy, hyle⟩ := exists_hasDerivAt_sq_mul_cot
+    (((dC.sub_const H).mul (dC.add_const (τ * H))).div dC hC0.ne') dφ hφ
+    (fun hsin => by rw [Pi.div_apply, Pi.mul_apply, h0 hsin, sub_self, zero_mul, zero_div])
+  have d1 := (((dw.const_mul (ρ / (1 + ρ ^ 2))).sub ((dw.log hw0.ne').const_mul (ρ / 2))).sub
+    (((dw.const_add 1).log (by positivity)).const_mul (l / (2 * ρ)))).neg
+  refine ⟨_, d1.sub (hy.div_const (1 + ρ ^ 2)), ?_⟩
+  have hI := curve_identity (H := H) (τ := τ) (l := l) hρ hk0 hΩ0 hC1
+  have hnn := hl _ hC1
+    (2 * ρ * √(1 + w x) ^ 2 * Ω x / ((√(1 + w x) ^ 2 - 1) * √(1 + w x) ^ 2
+      + (1 + ρ ^ 2) * Ω x ^ 2))
+  set C := √(1 + w x) with hCdef
+  have hwC : w x = C ^ 2 - 1 := by rw [hC2]; ring
+  have hrate : curvePhaseRate ρ k w Ω x
+      = k x * ((C ^ 2 - 1) * C ^ 2 + (1 + ρ ^ 2) * Ω x ^ 2) / (2 * ρ * C ^ 2) := by
+    rw [curvePhaseRate, hwC]
+    ring
+  have hnn2 := mul_nonneg hφ.le hnn
+  rw [hrate, ← hI] at hnn2
+  have hy1 : y ≤ ((C ^ 2 + τ * H ^ 2) / C ^ 2
+        * (k x * ((1 + ρ ^ 2) * Ω x ^ 2 - (C ^ 2 - 1) * C ^ 2) / (2 * C))) ^ 2
+        / (k x * ((C ^ 2 - 1) * C ^ 2 + (1 + ρ ^ 2) * Ω x ^ 2) / (2 * ρ * C ^ 2))
+      - ((C - H) * (C + τ * H) / C) ^ 2
+        * (k x * ((C ^ 2 - 1) * C ^ 2 + (1 + ρ ^ 2) * Ω x ^ 2) / (2 * ρ * C ^ 2)) := by
+    refine hyle.trans_eq ?_
+    rw [hrate]
+    simp only [Pi.div_apply, Pi.mul_apply, ← hCdef]
+    rw [hwC]
+    congr 3
+    field_simp
+    ring
+  have hy2 := div_le_div_of_nonneg_right hy1 (by positivity : 0 ≤ 1 + ρ ^ 2)
+  have h2 : ρ / (1 + ρ ^ 2) * (k x * ((1 + ρ ^ 2) * Ω x ^ 2 - w x - w x ^ 2))
+        - ρ / 2 * (k x * ((1 + ρ ^ 2) * Ω x ^ 2 - w x - w x ^ 2) / w x)
+        - l / (2 * ρ) * (k x * ((1 + ρ ^ 2) * Ω x ^ 2 - w x - w x ^ 2) / (1 + w x))
+      = (ρ / (1 + ρ ^ 2) - ρ / 2 / (C ^ 2 - 1) - l / (2 * ρ) / C ^ 2)
+        * (k x * ((1 + ρ ^ 2) * Ω x ^ 2 - (C ^ 2 - 1) * C ^ 2)) := by
+    rw [hC2, add_sub_cancel_left]
+    ring
+  rw [h2]
+  rw [← hwC] at hnn2 hy2 ⊢
+  linarith
+
 /-- **The inequality for one turn**: `Λ ≤ ρ A` for a closed curve with the total angle `2π` and
 `ρ ≤ 1`. -/
 theorem integral_weight_le (h : IsTurningCurve ρ ℓ k M w Ω) (hρ1 : ρ ≤ 1)
@@ -187,63 +256,9 @@ theorem integral_weight_le (h : IsTurningCurve ρ ℓ k M w Ω) (hρ1 : ρ ≤ 1
       - ρ / 2 * log (w x) - l / (2 * ρ) * log (1 + w x))
       - turnPotential τ H (w x) (φ x - s₀) / (1 + ρ ^ 2)) d x
       ∧ 0 ≤ ρ * k x - k x * (Ω x + 2 * (w x - ρ * Ω x) * Ω x)
-        + (ρ + l / ρ) * (k x * (w x - ρ * Ω x)) + d := by
-    intro x hx
-    have hw0 := h.w_pos x
-    have hk0 := h.speed_pos x
-    have hΩ0 := h.omega_pos x
-    have dw := h.hasDerivAt_w x
-    have dφ : HasDerivAt (fun x => φ x - s₀) (curvePhaseRate ρ k w Ω x) x :=
-      ((h.continuous_curvePhaseRate.integral_hasStrictDerivAt 0 x).hasDerivAt).sub_const s₀
-    have hφ := h.curvePhaseRate_pos x
-    have dC := (dw.const_add 1).sqrt (by positivity)
-    have hC0 : 0 < √(1 + w x) := by positivity
-    have hC1 : 1 < √(1 + w x) := lt_sqrt_of_sq_lt (by linarith)
-    have hC2 : √(1 + w x) ^ 2 = 1 + w x := sq_sqrt (by positivity)
-    obtain ⟨y, hy, hyle⟩ := exists_hasDerivAt_sq_mul_cot
-      (((dC.sub_const H).mul (dC.add_const (τ * H))).div dC hC0.ne') dφ hφ
-      (fun hsin => by
-        have h1 := hs x hx hsin
-        have h2 : √(1 + w x) = H := by rw [hH, ← h1, max_eq_left hw0.le]
-        rw [Pi.div_apply, Pi.mul_apply, h2, sub_self, zero_mul, zero_div])
-    have d1 := (((dw.const_mul (ρ / (1 + ρ ^ 2))).sub ((dw.log hw0.ne').const_mul (ρ / 2))).sub
-      (((dw.const_add 1).log (by positivity)).const_mul (l / (2 * ρ)))).neg
-    refine ⟨_, d1.sub (hy.div_const (1 + ρ ^ 2)), ?_⟩
-    have hI := curve_identity (H := H) (τ := τ) (l := l) hρ hk0 hΩ0 hC1
-    have hnn := hl _ hC1
-      (2 * ρ * √(1 + w x) ^ 2 * Ω x / ((√(1 + w x) ^ 2 - 1) * √(1 + w x) ^ 2
-        + (1 + ρ ^ 2) * Ω x ^ 2))
-    set C := √(1 + w x) with hCdef
-    have hwC : w x = C ^ 2 - 1 := by rw [hC2]; ring
-    have hrate : curvePhaseRate ρ k w Ω x
-        = k x * ((C ^ 2 - 1) * C ^ 2 + (1 + ρ ^ 2) * Ω x ^ 2) / (2 * ρ * C ^ 2) := by
-      rw [curvePhaseRate, hwC]
-      ring
-    have hnn2 := mul_nonneg hφ.le hnn
-    rw [hrate, ← hI] at hnn2
-    have hy1 : y ≤ ((C ^ 2 + τ * H ^ 2) / C ^ 2
-          * (k x * ((1 + ρ ^ 2) * Ω x ^ 2 - (C ^ 2 - 1) * C ^ 2) / (2 * C))) ^ 2
-          / (k x * ((C ^ 2 - 1) * C ^ 2 + (1 + ρ ^ 2) * Ω x ^ 2) / (2 * ρ * C ^ 2))
-        - ((C - H) * (C + τ * H) / C) ^ 2
-          * (k x * ((C ^ 2 - 1) * C ^ 2 + (1 + ρ ^ 2) * Ω x ^ 2) / (2 * ρ * C ^ 2)) := by
-      refine hyle.trans_eq ?_
-      rw [hrate]
-      simp only [Pi.div_apply, Pi.mul_apply, ← hCdef]
-      rw [hwC]
-      congr 3
-      field_simp
-      ring
-    have hy2 := div_le_div_of_nonneg_right hy1 (by positivity : 0 ≤ 1 + ρ ^ 2)
-    have h2 : ρ / (1 + ρ ^ 2) * (k x * ((1 + ρ ^ 2) * Ω x ^ 2 - w x - w x ^ 2))
-          - ρ / 2 * (k x * ((1 + ρ ^ 2) * Ω x ^ 2 - w x - w x ^ 2) / w x)
-          - l / (2 * ρ) * (k x * ((1 + ρ ^ 2) * Ω x ^ 2 - w x - w x ^ 2) / (1 + w x))
-        = (ρ / (1 + ρ ^ 2) - ρ / 2 / (C ^ 2 - 1) - l / (2 * ρ) / C ^ 2)
-          * (k x * ((1 + ρ ^ 2) * Ω x ^ 2 - (C ^ 2 - 1) * C ^ 2)) := by
-      rw [hC2, add_sub_cancel_left]
-      ring
-    rw [h2]
-    rw [← hwC] at hnn2 hy2 ⊢
-    linarith
+        + (ρ + l / ρ) * (k x * (w x - ρ * Ω x)) + d := fun x hx =>
+    h.exists_hasDerivAt_turning hl fun hsin => by
+      rw [hH, ← hs x hx hsin, max_eq_left (h.w_pos x).le]
   choose! d hd hd0 using hder
   have hφℓ : φ ℓ = 2 * π := h.integral_curvePhaseRate.trans hΘ
   have hφ0 : φ 0 = 0 := intervalIntegral.integral_same

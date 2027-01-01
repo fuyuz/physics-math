@@ -179,26 +179,26 @@ theorem conductionAt_expandedDiskPotential (ρ σ : ℝ) (s : Finset ℕ) (c : �
       analyticAt_const.mul ((analyticAt_const.mul analyticAt_id).pow _)) σ (Set.mem_univ _)
 
 private theorem expandedRing_ray (θ : ℝ) {r : ℝ} (hr : 0 < r) :
-    expandedRingPotential ρ σ s c (planePoint r θ)
-      = ringPotential ρ σ s c (planePoint (shrinkProfile ρ r) θ) := by
-  have hrad : radius (planePoint r θ) = r := by
-    have : radiusSq (planePoint r θ) = r ^ 2 := by
-      simp only [radiusSq, planePoint, Fin.sum_univ_two, cons_val_zero, cons_val_one,
+    expandedRingPotential ρ σ s c (circlePoint r θ)
+      = ringPotential ρ σ s c (circlePoint (shrinkProfile ρ r) θ) := by
+  have hrad : radius (circlePoint r θ) = r := by
+    have : radiusSq (circlePoint r θ) = r ^ 2 := by
+      simp only [radiusSq, circlePoint, Fin.sum_univ_two, cons_val_zero, cons_val_one,
         cons_val_fin_one]
       linear_combination r ^ 2 * Real.cos_sq_add_sin_sq θ
     rw [radius, this, Real.sqrt_sq hr.le]
-  have e : radialMap (shrinkProfile ρ) (planePoint r θ) = planePoint (shrinkProfile ρ r) θ := by
+  have e : radialMap (shrinkProfile ρ) (circlePoint r θ) = circlePoint (shrinkProfile ρ r) θ := by
     rw [radialMap, hrad]
     funext i
-    fin_cases i <;> simp [planePoint] <;> field_simp
+    fin_cases i <;> simp [circlePoint] <;> field_simp
   rw [expandedRingPotential, e]
 
 private theorem expandedDisk_ray (r θ : ℝ) :
-    expandedDiskPotential ρ σ s c (planePoint r θ)
-      = diskPotential ρ σ s c (planePoint (2 * ρ * r) θ) := by
-  have e : (2 * ρ) • planePoint r θ = planePoint (2 * ρ * r) θ := by
+    expandedDiskPotential ρ σ s c (circlePoint r θ)
+      = diskPotential ρ σ s c (circlePoint (2 * ρ * r) θ) := by
+  have e : (2 * ρ) • circlePoint r θ = circlePoint (2 * ρ * r) θ := by
     funext i
-    fin_cases i <;> simp [planePoint] <;> ring
+    fin_cases i <;> simp [circlePoint] <;> ring
   rw [expandedDiskPotential, e]
 
 private theorem shrinkProfile_half (ρ : ℝ) : shrinkProfile ρ (1 / 2) = ρ := by
@@ -210,19 +210,19 @@ private theorem shrinkProfile_one (ρ : ℝ) : shrinkProfile ρ 1 = 1 := by
 
 /-- The potential is continuous at `|w| = 1/2`. -/
 theorem expanded_continuity (hρ : 0 < ρ) (hσ : 0 < σ) (θ : ℝ) :
-    expandedDiskPotential ρ σ s c (planePoint (1 / 2) θ)
-      = expandedRingPotential ρ σ s c (planePoint (1 / 2) θ) := by
+    expandedDiskPotential ρ σ s c (circlePoint (1 / 2) θ)
+      = expandedRingPotential ρ σ s c (circlePoint (1 / 2) θ) := by
   have e : 2 * ρ * (1 / 2) = ρ := by ring
   rw [expandedDisk_ray, expandedRing_ray θ one_half_pos, shrinkProfile_half, e]
   exact diskPotential_ray_eq hρ hσ θ
 
 private theorem deriv_expandedRing (θ : ℝ) {r : ℝ} (hr : 0 < r)
     (hh : 0 < shrinkProfile ρ r) :
-    deriv (fun r => expandedRingPotential ρ σ s c (planePoint r θ)) r
-      = deriv (fun t => ringPotential ρ σ s c (planePoint t θ)) (shrinkProfile ρ r)
+    deriv (fun r => expandedRingPotential ρ σ s c (circlePoint r θ)) r
+      = deriv (fun t => ringPotential ρ σ s c (circlePoint t θ)) (shrinkProfile ρ r)
         * (2 * (1 - ρ)) := by
-  have he : (fun r => expandedRingPotential ρ σ s c (planePoint r θ))
-      =ᶠ[𝓝 r] fun r => ringPotential ρ σ s c (planePoint (shrinkProfile ρ r) θ) := by
+  have he : (fun r => expandedRingPotential ρ σ s c (circlePoint r θ))
+      =ᶠ[𝓝 r] fun r => ringPotential ρ σ s c (circlePoint (shrinkProfile ρ r) θ) := by
     filter_upwards [eventually_gt_nhds hr,
       (hasDerivAt_shrinkProfile ρ r).continuousAt.eventually_const_lt hh] with x hx _
     exact expandedRing_ray θ hx
@@ -235,11 +235,11 @@ private theorem deriv_expandedRing (θ : ℝ) {r : ℝ} (hr : 0 < r)
 `∂_r u` equals `σ ∂_r u` of the disk. -/
 theorem expanded_flux_continuity (hρ : 0 < ρ) (hρ1 : ρ < 1) (hσ : 0 < σ) (θ : ℝ) :
     shrinkProfile ρ (1 / 2) / (1 / 2 * (2 * (1 - ρ)))
-        * deriv (fun r => expandedRingPotential ρ σ s c (planePoint r θ)) (1 / 2)
-      = σ * deriv (fun r => expandedDiskPotential ρ σ s c (planePoint r θ)) (1 / 2) := by
+        * deriv (fun r => expandedRingPotential ρ σ s c (circlePoint r θ)) (1 / 2)
+      = σ * deriv (fun r => expandedDiskPotential ρ σ s c (circlePoint r θ)) (1 / 2) := by
   have e : 2 * ρ * (1 / 2) = ρ := by ring
-  have hd : deriv (fun r => expandedDiskPotential ρ σ s c (planePoint r θ)) (1 / 2)
-      = deriv (fun t => diskPotential ρ σ s c (planePoint t θ)) ρ * (2 * ρ) := by
+  have hd : deriv (fun r => expandedDiskPotential ρ σ s c (circlePoint r θ)) (1 / 2)
+      = deriv (fun t => diskPotential ρ σ s c (circlePoint t θ)) ρ * (2 * ρ) := by
     have h := (hasDerivAt_diskPotential (ρ := ρ) (σ := σ) (s := s) (c := c) (2 * ρ * (1 / 2)) θ)
     have h1 : HasDerivAt (fun r : ℝ => 2 * ρ * r) (2 * ρ) (1 / 2) := by
       simpa using (hasDerivAt_id' (1 / 2 : ℝ)).const_mul (2 * ρ)
@@ -259,10 +259,10 @@ theorem expanded_flux_continuity (hρ : 0 < ρ) (hρ1 : ρ < 1) (hσ : 0 < σ) (
 the near cloak are those of the small disk, `ringPotential_boundary` and
 `deriv_ringPotential`. -/
 theorem expanded_boundary (hρ1 : ρ < 1) (θ : ℝ) :
-    expandedRingPotential ρ σ s c (planePoint 1 θ) = ringPotential ρ σ s c (planePoint 1 θ) ∧
+    expandedRingPotential ρ σ s c (circlePoint 1 θ) = ringPotential ρ σ s c (circlePoint 1 θ) ∧
       shrinkProfile ρ 1 / (1 * (2 * (1 - ρ)))
-          * deriv (fun r => expandedRingPotential ρ σ s c (planePoint r θ)) 1
-        = deriv (fun t => ringPotential ρ σ s c (planePoint t θ)) 1 := by
+          * deriv (fun r => expandedRingPotential ρ σ s c (circlePoint r θ)) 1
+        = deriv (fun t => ringPotential ρ σ s c (circlePoint t θ)) 1 := by
   have h1 : 0 < shrinkProfile ρ 1 := (shrinkProfile_one ρ).symm ▸ one_pos
   constructor
   · rw [expandedRing_ray θ one_pos, shrinkProfile_one]
