@@ -241,10 +241,11 @@ theorem bilayerLower_eq_gap_iff {γ : ℝ} (hγ : 0 < γ) (u p : ℝ) :
   · linear_combination h
   · linear_combination h
 
-theorem bilayerGap_le_bilayerLower {γ : ℝ} (hγ : 0 < γ) (u p : ℝ) :
-    bilayerGap γ u ≤ bilayerLower γ u p := by
-  refine (sq_le_sq₀ (bilayerGap_nonneg hγ.le u) (bilayerLower_nonneg γ u p)).1 ?_
-  rw [bilayerLower_sq_eq hγ.ne']
+theorem bilayerGap_le_bilayerLower (γ u p : ℝ) : bilayerGap γ u ≤ bilayerLower γ u p := by
+  rcases eq_or_ne γ 0 with rfl | hγ
+  · simpa [bilayerGap] using bilayerLower_nonneg 0 u p
+  refine (le_abs_self _).trans (abs_le_of_sq_le_sq ?_ (bilayerLower_nonneg γ u p))
+  rw [bilayerLower_sq_eq hγ]
   exact le_add_of_nonneg_left (by positivity)
 
 /-- **An electric field opens a gap**: the smallest non-negative energy of a state, over all
@@ -261,7 +262,7 @@ theorem isLeast_bilayerEnergy {γ : ℝ} (hγ : 0 < γ) (u : ℝ) :
     rw [n, h]
     exact Or.inr rfl
   · rintro E ⟨hE, w, hψ⟩
-    have low := bilayerGap_le_bilayerLower hγ u ‖w‖
+    have low := bilayerGap_le_bilayerLower γ u ‖w‖
     have le : bilayerLower γ u ‖w‖ ≤ bilayerUpper γ u ‖w‖ := by
       refine Real.sqrt_le_sqrt ?_
       have : 0 ≤ bilayerRoot γ u ‖w‖ := Real.sqrt_nonneg _
