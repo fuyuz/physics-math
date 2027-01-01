@@ -35,7 +35,7 @@ Stars whose density increases outwards, anisotropic matter, electric charge, a c
 constant, and time-dependent configurations.
 
 ## References
-- H. A. Buchdahl, Phys. Rev. **116**, 1027 (1959)
+- H. A. Buchdahl, *General relativistic fluid spheres*, Phys. Rev. **116**, 1027 (1959)
 -/
 
 @[expose] public section

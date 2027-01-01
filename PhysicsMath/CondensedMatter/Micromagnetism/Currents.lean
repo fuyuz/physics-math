@@ -30,8 +30,9 @@ for its effect on a single magnetic moment).
 ## References
 - S. Zhang, Z. Li, *Roles of Nonequilibrium Conduction Electrons on the Magnetization Dynamics of
   Ferromagnets*, Phys. Rev. Lett. **93**, 127204 (2004)
-- J. C. Slonczewski, J. Magn. Magn. Mater. **159**, L1 (1996); L. Berger, Phys. Rev. B **54**, 9353
-  (1996)
+- J. C. Slonczewski, *Current-driven excitation of magnetic multilayers*, J. Magn. Magn. Mater.
+  **159**, L1 (1996); L. Berger, *Emission of spin waves by a magnetic multilayer traversed by a
+  current*, Phys. Rev. B **54**, 9353 (1996)
 -/
 
 @[expose] public section

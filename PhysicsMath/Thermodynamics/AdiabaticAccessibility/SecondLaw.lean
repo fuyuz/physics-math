@@ -17,7 +17,8 @@ states are `entropy_add` and `entropy_smul`.
 - `second_law`: the statement from the postulates
 
 ## References
-- E. H. Lieb, J. Yngvason, Phys. Rep. 310 (1999) 1, §2
+- E. H. Lieb, J. Yngvason, *The physics and mathematics of the second law of thermodynamics*, Phys.
+  Rep. 310 (1999) 1, §2
 -/
 
 @[expose] public section

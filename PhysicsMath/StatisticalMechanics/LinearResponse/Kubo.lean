@@ -31,7 +31,8 @@ state is a hypothesis on the initial condition.
 The thermodynamic limit, continuous spectra, transport coefficients as limits of infinite systems.
 
 ## References
-- R. Kubo, J. Phys. Soc. Japan **12**, 570 (1957)
+- R. Kubo, *Statistical-mechanical theory of irreversible processes. I. General theory and simple
+  applications to magnetic and conduction problems*, J. Phys. Soc. Japan **12**, 570 (1957)
 -/
 
 @[expose] public section

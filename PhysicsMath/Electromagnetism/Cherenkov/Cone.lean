@@ -31,7 +31,8 @@ are between `170` and `200` photons per centimetre of path with wavelengths from
 - `photonsPerLength_eq`, `water_angle`, `water_photons`
 
 ## References
-- P. A. Čerenkov, Phys. Rev. **52**, 378 (1937), doi 10.1103/PhysRev.52.378
+- P. A. Čerenkov, *Visible Radiation Produced by Electrons Moving in a Medium with Velocities
+  Exceeding that of Light*, Phys. Rev. **52**, 378 (1937), doi 10.1103/PhysRev.52.378
 -/
 
 @[expose] public section

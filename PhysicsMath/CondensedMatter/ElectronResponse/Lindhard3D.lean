@@ -26,7 +26,8 @@ The integral is evaluated by slicing the Fermi ball perpendicular to `q`.
 The properties of `F` are in `LindhardFunction.lean`.
 
 ## References
-- J. Lindhard, Mat. Fys. Medd. Dan. Vid. Selsk. **28**, no. 8 (1954)
+- J. Lindhard, *On the properties of a gas of charged particles*, Mat. Fys. Medd. Dan. Vid. Selsk.
+  **28**, no. 8 (1954)
 - N. W. Ashcroft, N. D. Mermin, *Solid State Physics*, ch. 17
 -/
 

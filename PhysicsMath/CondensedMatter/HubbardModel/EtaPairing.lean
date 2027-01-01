@@ -27,7 +27,8 @@ Those of `HubbardModel/Basic.lean`.
 - `etaState_longRangeOrder`: `ε_x ε_y ⟨c†_{x↑} c†_{x↓} c_{y↓} c_{y↑}⟩ = M (N - M) / (N (N - 1))`
 
 ## References
-- C. N. Yang, Phys. Rev. Lett. **63**, 2144 (1989)
+- C. N. Yang, *η pairing and off-diagonal long-range order in a Hubbard model*, Phys. Rev. Lett.
+  **63**, 2144 (1989)
 -/
 
 @[expose] public section

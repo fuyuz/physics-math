@@ -41,8 +41,10 @@ with a chain of period two and the existence of a minimizer hold for every `b`.
 Rings of odd length, the motion of the nuclei, the interaction of the electrons, temperature.
 
 ## References
-- T. Kennedy, E. H. Lieb, Phys. Rev. Lett. **59**, 1309 (1987)
-- W. P. Su, J. R. Schrieffer, A. J. Heeger, Phys. Rev. Lett. **42**, 1698 (1979)
+- T. Kennedy, E. H. Lieb, *Proof of the Peierls instability in one dimension*, Phys. Rev. Lett.
+  **59**, 1309 (1987)
+- W. P. Su, J. R. Schrieffer, A. J. Heeger, *Solitons in polyacetylene*, Phys. Rev. Lett. **42**,
+  1698 (1979)
 -/
 
 @[expose] public section

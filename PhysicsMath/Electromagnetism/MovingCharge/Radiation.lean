@@ -25,7 +25,8 @@ It vanishes without acceleration.
 - `radiusSq_radiationVector`: `κ²a² + 2κ (n·a)(v·a) - (1 - v²)(n·a)²`
 
 ## References
-- A. Liénard, L'Éclairage Électrique **16** (1898) 5
+- A. Liénard, *Champ électrique et magnétique produit par une charge électrique concentrée en un
+  point et animée d'un mouvement quelconque*, L'Éclairage Électrique **16** (1898) 5
 - J. D. Jackson, *Classical Electrodynamics*, 3rd ed., ch. 14
 - L. D. Landau, E. M. Lifshitz, *The Classical Theory of Fields*, §73
 -/

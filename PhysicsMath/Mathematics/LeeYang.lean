@@ -17,7 +17,8 @@ pair at a time and uses Asano's contraction. It is pure algebra; no physical ass
 - `norm_eq_one_of_leeYang_eq_zero`: the circle theorem
 
 ## References
-- T. D. Lee, C. N. Yang, Phys. Rev. **87**, 410 (1952)
+- T. D. Lee, C. N. Yang, *Statistical theory of equations of state and phase transitions. II.
+  Lattice gas and Ising model*, Phys. Rev. **87**, 410 (1952)
 - T. Asano, *Theorems on the partition functions of the Heisenberg ferromagnets*, J. Phys. Soc.
   Japan **29**, 350 (1970)
 -/

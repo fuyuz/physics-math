@@ -34,8 +34,10 @@ all spins along `x`; fluctuations of the entropy around its mean.
 - `exists_linearIndependent_couplings`: such couplings exist
 
 ## References
-- M. Serbyn, Z. Papić, D. A. Abanin, Phys. Rev. Lett. **110**, 260601 (2013)
-- J. H. Bardarson, F. Pollmann, J. E. Moore, Phys. Rev. Lett. **109**, 017202 (2012)
+- M. Serbyn, Z. Papić, D. A. Abanin, *Universal Slow Growth of Entanglement in Interacting Strongly
+  Disordered Systems*, Phys. Rev. Lett. **110**, 260601 (2013)
+- J. H. Bardarson, F. Pollmann, J. E. Moore, *Unbounded Growth of Entanglement in Models of
+  Many-Body Localization*, Phys. Rev. Lett. **109**, 017202 (2012)
 -/
 
 @[expose] public section

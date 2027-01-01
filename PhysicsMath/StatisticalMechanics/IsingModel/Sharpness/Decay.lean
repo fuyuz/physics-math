@@ -30,9 +30,11 @@ magnetization.
 - `spontaneousMagnetization_eq_zero_of_phi_lt_one`: no spontaneous magnetization
 
 ## References
-- B. Simon, Commun. Math. Phys. **77**, 111 (1980); E. H. Lieb, Commun. Math. Phys. **77**, 127
-  (1980)
-- H. Duminil-Copin, V. Tassion, Commun. Math. Phys. **343**, 725 (2016), arXiv:1502.03050
+- B. Simon, *Correlation inequalities and the decay of correlations in ferromagnets*, Commun. Math.
+  Phys. **77**, 111 (1980); E. H. Lieb, *A refinement of Simon's correlation inequality*, Commun.
+  Math. Phys. **77**, 127 (1980)
+- H. Duminil-Copin, V. Tassion, *A new proof of the sharpness of the phase transition for Bernoulli
+  percolation and the Ising model*, Commun. Math. Phys. **343**, 725 (2016), arXiv:1502.03050
 -/
 
 @[expose] public section

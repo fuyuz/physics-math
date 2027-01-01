@@ -17,7 +17,7 @@ Those of `HubbardModel/Basic.lean`.
 - `preservesSupport_electronSpinSq`: `S²` does not change `N_↑` and `N_↓`
 
 ## References
-- E. H. Lieb, Phys. Rev. Lett. **62**, 1201 (1989)
+- E. H. Lieb, *Two theorems on the Hubbard model*, Phys. Rev. Lett. **62**, 1201 (1989)
 -/
 
 @[expose] public section

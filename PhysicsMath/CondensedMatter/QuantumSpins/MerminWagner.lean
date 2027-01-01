@@ -33,8 +33,10 @@ the system. The couplings need neither be translation invariant nor have a sign.
 - `abs_magnetization_le`: `|m| ≤ s`
 
 ## References
-- N. D. Mermin, H. Wagner, Phys. Rev. Lett. 17, 1133 (1966)
-- P. C. Hohenberg, Phys. Rev. 158, 383 (1967)
+- N. D. Mermin, H. Wagner, *Absence of ferromagnetism or antiferromagnetism in one- or
+  two-dimensional isotropic Heisenberg models*, Phys. Rev. Lett. 17, 1133 (1966)
+- P. C. Hohenberg, *Existence of long-range order in one and two dimensions*, Phys. Rev. 158, 383
+  (1967)
 - H. Tasaki, *Physics and Mathematics of Quantum Many-Body Systems* (2020), ch. 4
 -/
 

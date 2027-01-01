@@ -31,7 +31,8 @@ vectors counted with a finite measure `ν`. No symmetry of `ν` is needed.
 - `sum_norm_sq_spinFourier`: Parseval's identity
 
 ## References
-- J. Fröhlich, B. Simon, T. Spencer, Commun. Math. Phys. **50**, 79 (1976)
+- J. Fröhlich, B. Simon, T. Spencer, *Infrared bounds, phase transitions and continuous symmetry
+  breaking*, Commun. Math. Phys. **50**, 79 (1976)
 -/
 
 @[expose] public section

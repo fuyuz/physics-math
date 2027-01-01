@@ -27,8 +27,10 @@ None beyond the postulates of quantum mechanics; the Hamiltonian describes the s
 - `akltState_stringOrder`, `akltState_stringOrder_div`, `tendsto_akltState_stringOrder`
 
 ## References
-- M. den Nijs, K. Rommelse, Phys. Rev. B 40, 4709 (1989)
-- T. Kennedy, H. Tasaki, Commun. Math. Phys. 147, 431 (1992)
+- M. den Nijs, K. Rommelse, *Preroughening transitions in crystal surfaces and valence-bond phases
+  in quantum spin chains*, Phys. Rev. B 40, 4709 (1989)
+- T. Kennedy, H. Tasaki, *Hidden symmetry breaking and the Haldane phase in S=1 quantum spin
+  chains*, Commun. Math. Phys. 147, 431 (1992)
 -/
 
 @[expose] public section

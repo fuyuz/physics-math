@@ -23,7 +23,8 @@ The East model (`East.lean`), a model; see there about real liquids.
 - `exists_weightedVariance_le_exp_eastRates`: correlations decay exponentially, uniformly
 
 ## References
-- D. Aldous, P. Diaconis, J. Stat. Phys. **107**, 945 (2002)
+- D. Aldous, P. Diaconis, *The Asymmetric One-Dimensional Constrained Ising Model: Rigorous
+  Results*, J. Stat. Phys. **107**, 945 (2002)
 - N. Cancrini, F. Martinelli, C. Roberto, C. Toninelli, *Kinetically constrained spin models*,
   Probab. Theory Relat. Fields **140**, 459 (2008)
 -/

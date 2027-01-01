@@ -22,7 +22,8 @@ For `E_J ≫ E_C` the box of Cooper pairs is a weakly anharmonic oscillator in t
 The error of the expansion, and the dependence on the gate charge.
 
 ## References
-- J. Koch and others, Phys. Rev. A **76**, 042319 (2007), doi 10.1103/PhysRevA.76.042319
+- J. Koch and others, *Charge-insensitive qubit design derived from the Cooper pair box*, Phys. Rev.
+  A **76**, 042319 (2007), doi 10.1103/PhysRevA.76.042319
 -/
 
 @[expose] public section

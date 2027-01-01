@@ -28,7 +28,8 @@ None. These are theorems about the random flight.
 The growth `E|X_t - y|²/t → 6D` of the mean square displacement is not proved here.
 
 ## References
-- H. Spohn, Commun. Math. Phys. **60** (1978) 277
+- H. Spohn, *The Lorentz process converges to a random flight process*, Commun. Math. Phys. **60**
+  (1978) 277
 -/
 
 @[expose] public section

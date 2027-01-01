@@ -19,8 +19,10 @@ open quantum system.
 - `tendsto_of_solvesMasterEquation`
 
 ## References
-- J. Schnakenberg, Rev. Mod. Phys. 48, 571 (1976)
-- H. Spohn, J. Math. Phys. 19, 1227 (1978), for the decrease of the relative entropy
+- J. Schnakenberg, *Network theory of microscopic and macroscopic behavior of master equation
+  systems*, Rev. Mod. Phys. 48, 571 (1976)
+- H. Spohn, *Entropy production for quantum dynamical semigroups*, J. Math. Phys. 19, 1227 (1978),
+  for the decrease of the relative entropy
 -/
 
 @[expose] public section

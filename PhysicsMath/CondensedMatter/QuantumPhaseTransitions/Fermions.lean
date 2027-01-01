@@ -27,8 +27,9 @@ Those of `Chain`.
 - `fockHamiltonian_commutator`: `[H_s, γ(v)] = γ(M v)`
 
 ## References
-- E. Lieb, T. Schultz, D. Mattis, Ann. Phys. **16**, 407 (1961)
-- P. Pfeuty, Ann. Phys. **57**, 79 (1970)
+- E. Lieb, T. Schultz, D. Mattis, *Two soluble models of an antiferromagnetic chain*, Ann. Phys.
+  **16**, 407 (1961)
+- P. Pfeuty, *The one-dimensional Ising model with a transverse field*, Ann. Phys. **57**, 79 (1970)
 -/
 
 @[expose] public section

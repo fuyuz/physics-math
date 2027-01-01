@@ -26,7 +26,7 @@ Those of `HubbardModel/Basic.lean`.
 - `star_ofPairs_dotProduct`: `⟨ofPairs W, ofPairs W'⟩ = tr (W† W')`
 
 ## References
-- E. H. Lieb, Phys. Rev. Lett. **62**, 1201 (1989)
+- E. H. Lieb, *Two theorems on the Hubbard model*, Phys. Rev. Lett. **62**, 1201 (1989)
 -/
 
 @[expose] public section

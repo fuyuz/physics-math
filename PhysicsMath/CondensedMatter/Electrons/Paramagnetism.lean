@@ -29,7 +29,7 @@ The temperature dependence of `χ`. For the action of the field on the orbital m
 - `exists_chemicalPotential_field`: at fixed particle number such `μ(B)` exist
 
 ## References
-- W. Pauli, Z. Phys. **41**, 81 (1927)
+- W. Pauli, *Über Gasentartung und Paramagnetismus*, Z. Phys. **41**, 81 (1927)
 - N. W. Ashcroft, N. D. Mermin, *Solid State Physics*, ch. 31
 -/
 

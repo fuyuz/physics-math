@@ -43,7 +43,8 @@ conserved local spins (see `Basic.lean`).
   strongly disordered systems*, Phys. Rev. Lett. **110**, 260601 (2013)
 - J. H. Bardarson, F. Pollmann, J. E. Moore, *Unbounded growth of entanglement in models of
   many-body localization*, Phys. Rev. Lett. **109**, 017202 (2012)
-- D. A. Huse, R. Nandkishore, V. Oganesyan, Phys. Rev. B **90**, 174202 (2014)
+- D. A. Huse, R. Nandkishore, V. Oganesyan, *Phenomenology of fully many-body-localized systems*,
+  Phys. Rev. B **90**, 174202 (2014)
 -/
 
 @[expose] public section

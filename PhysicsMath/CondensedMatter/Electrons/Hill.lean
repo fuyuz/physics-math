@@ -44,7 +44,8 @@ number and position of the bands; more than one dimension.
 - `exists_bloch_basis`: **Bloch waves** inside a band
 
 ## References
-- F. Bloch, Z. Phys. **52**, 555 (1929)
+- F. Bloch, *Über die Quantenmechanik der Elektronen in Kristallgittern*, Z. Phys. **52**, 555
+  (1929)
 - W. Magnus, S. Winkler, *Hill's Equation*, ch. 1 and 2
 - N. W. Ashcroft, N. D. Mermin, *Solid State Physics*, ch. 8
 -/

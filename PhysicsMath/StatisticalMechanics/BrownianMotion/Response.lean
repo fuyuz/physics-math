@@ -32,8 +32,10 @@ distribution with a finite mean velocity; the temperature enters through `C(t)`.
   `(1/T) ∫₀ᵗ C(t - s) F(s) ds`
 
 ## References
-- M. S. Green, J. Chem. Phys. **22**, 398 (1954)
-- R. Kubo, J. Phys. Soc. Japan **12**, 570 (1957)
+- M. S. Green, *Markoff random processes and the statistical mechanics of time-dependent phenomena.
+  II. Irreversible processes in fluids*, J. Chem. Phys. **22**, 398 (1954)
+- R. Kubo, *Statistical-mechanical theory of irreversible processes. I. General theory and simple
+  applications to magnetic and conduction problems*, J. Phys. Soc. Japan **12**, 570 (1957)
 -/
 
 @[expose] public section

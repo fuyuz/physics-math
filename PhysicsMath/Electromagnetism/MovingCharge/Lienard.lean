@@ -36,7 +36,8 @@ of the charge it is Larmor's formula.
 - The reaction of the radiation on the charge.
 
 ## References
-- A. Liénard, L'Éclairage Électrique **16** (1898) 5
+- A. Liénard, *Champ électrique et magnétique produit par une charge électrique concentrée en un
+  point et animée d'un mouvement quelconque*, L'Éclairage Électrique **16** (1898) 5
 - J. D. Jackson, *Classical Electrodynamics*, 3rd ed., ch. 14
 - L. D. Landau, E. M. Lifshitz, *The Classical Theory of Fields*, §73
 -/

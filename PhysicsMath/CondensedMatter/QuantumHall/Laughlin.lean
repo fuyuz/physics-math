@@ -37,9 +37,12 @@ the Coulomb problem are not derived.
 - `eq_smul_laughlinPolynomial`: **the densest such state is Laughlin's**
 
 ## References
-- R. B. Laughlin, Phys. Rev. Lett. **50**, 1395 (1983)
-- F. D. M. Haldane, Phys. Rev. Lett. **51**, 605 (1983)
-- S. A. Trugman, S. Kivelson, Phys. Rev. B **31**, 5280 (1985)
+- R. B. Laughlin, *Anomalous quantum Hall effect: An incompressible quantum fluid with fractionally
+  charged excitations*, Phys. Rev. Lett. **50**, 1395 (1983)
+- F. D. M. Haldane, *Fractional quantization of the Hall effect: A hierarchy of incompressible
+  quantum fluid states*, Phys. Rev. Lett. **51**, 605 (1983)
+- S. A. Trugman, S. Kivelson, *Exact results for the fractional quantum Hall effect with general
+  interactions*, Phys. Rev. B **31**, 5280 (1985)
 -/
 
 @[expose] public section

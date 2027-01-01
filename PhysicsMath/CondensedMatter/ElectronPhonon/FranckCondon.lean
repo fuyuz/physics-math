@@ -42,7 +42,8 @@ Several modes (their weights multiply), the matrix elements between two excited 
 dependence of the dipole moment on the position (Herzberg–Teller).
 
 ## References
-- K. Huang, A. Rhys, Proc. R. Soc. Lond. A 204, 406 (1950)
+- K. Huang, A. Rhys, *Theory of light absorption and non-radiative transitions in F-centres*, Proc.
+  R. Soc. Lond. A 204, 406 (1950)
 -/
 
 @[expose] public section

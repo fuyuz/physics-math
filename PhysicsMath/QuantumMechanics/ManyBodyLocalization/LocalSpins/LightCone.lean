@@ -29,8 +29,10 @@ Interacting Hamiltonians that are not given in the form of conserved local spins
 - `le_time_of_le_norm_commutator`: the time that a signal needs
 
 ## References
-- D. A. Huse, R. Nandkishore, V. Oganesyan, Phys. Rev. B **90**, 174202 (2014)
-- M. Serbyn, Z. Papić, D. A. Abanin, Phys. Rev. Lett. **111**, 127201 (2013)
+- D. A. Huse, R. Nandkishore, V. Oganesyan, *Phenomenology of fully many-body-localized systems*,
+  Phys. Rev. B **90**, 174202 (2014)
+- M. Serbyn, Z. Papić, D. A. Abanin, *Local Conservation Laws and the Structure of the Many-Body
+  Localized States*, Phys. Rev. Lett. **111**, 127201 (2013)
 -/
 
 @[expose] public section

@@ -41,8 +41,10 @@ of `ℝ^N`, for instance `unitSphereMeasure N` (`±1` for `N = 1`). The coupling
 Uniqueness of the limit of `p_L`, and the infinite-volume states with magnetization.
 
 ## References
-- R. B. Griffiths, Phys. Rev. **152**, 240 (1966)
-- J. Fröhlich, B. Simon, T. Spencer, Commun. Math. Phys. **50**, 79 (1976)
+- R. B. Griffiths, *Spontaneous Magnetization in Idealized Ferromagnets*, Phys. Rev. **152**, 240
+  (1966)
+- J. Fröhlich, B. Simon, T. Spencer, *Infrared bounds, phase transitions and continuous symmetry
+  breaking*, Commun. Math. Phys. **50**, 79 (1976)
 -/
 
 @[expose] public section

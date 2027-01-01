@@ -20,8 +20,9 @@ that the operations can be applied to a part of a larger system.
 - `exists_positive_evolution`: positivity alone allows `T₂ = ∞`
 
 ## References
-- V. Gorini, A. Kossakowski, E. C. G. Sudarshan, J. Math. Phys. 17, 821 (1976), for the
-  restrictions that complete positivity puts on the relaxation times
+- V. Gorini, A. Kossakowski, E. C. G. Sudarshan, *Completely positive dynamical semigroups of
+  N-level systems*, J. Math. Phys. 17, 821 (1976), for the restrictions that complete positivity
+  puts on the relaxation times
 - H.-P. Breuer, F. Petruccione, *The Theory of Open Quantum Systems* (2002), §3.4
 -/
 

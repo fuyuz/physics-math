@@ -25,7 +25,7 @@ The size of the magnetization above the threshold, the transition at it, positiv
 spin waves, correlations (which reduce the tendency to ferromagnetism).
 
 ## References
-- E. C. Stoner, Proc. R. Soc. Lond. A **165**, 372 (1938)
+- E. C. Stoner, *Collective electron ferromagnetism*, Proc. R. Soc. Lond. A **165**, 372 (1938)
 - N. W. Ashcroft, N. D. Mermin, *Solid State Physics*, ch. 32
 -/
 

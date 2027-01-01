@@ -29,8 +29,9 @@ canonical distribution.
 - `torusCorr_mul_trace`: the torus correlation as a trace
 
 ## References
-- R. B. Griffiths, J. Math. Phys. **8**, 478 (1967)
-- T. D. Schultz, D. C. Mattis, E. H. Lieb, Rev. Mod. Phys. **36**, 856 (1964)
+- R. B. Griffiths, *Correlations in Ising ferromagnets*, J. Math. Phys. **8**, 478 (1967)
+- T. D. Schultz, D. C. Mattis, E. H. Lieb, *Two-dimensional Ising model as a soluble problem of many
+  fermions*, Rev. Mod. Phys. **36**, 856 (1964)
 -/
 
 @[expose] public section

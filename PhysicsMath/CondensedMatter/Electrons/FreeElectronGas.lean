@@ -28,7 +28,8 @@ and with `ε_F = ħ²k_F²/(2m)` one has at zero temperature `N = V k_F³/(3π²
 - `tendsto_freeSusceptibility`
 
 ## References
-- A. Sommerfeld, Z. Phys. **47**, 1 (1928)
+- A. Sommerfeld, *Zur Elektronentheorie der Metalle auf Grund der Fermischen Statistik*, Z. Phys.
+  **47**, 1 (1928)
 - N. W. Ashcroft, N. D. Mermin, *Solid State Physics*, ch. 2
 -/
 

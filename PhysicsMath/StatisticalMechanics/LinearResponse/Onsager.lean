@@ -28,8 +28,10 @@ hypothesis on `H`, `A` and `B`; it is part of the description of the system.
 Onsager's relations for transport coefficients of infinite systems.
 
 ## References
-- L. Onsager, Phys. Rev. **37**, 405 (1931); **38**, 2265 (1931)
-- H. B. G. Casimir, Rev. Mod. Phys. **17**, 343 (1945)
+- L. Onsager, *Reciprocal Relations in Irreversible Processes. I.*, Phys. Rev. **37**, 405 (1931);
+  **38**, 2265 (1931)
+- H. B. G. Casimir, *On Onsager's principle of microscopic reversibility*, Rev. Mod. Phys. **17**,
+  343 (1945)
 -/
 
 @[expose] public section

@@ -34,8 +34,11 @@ electrons.
 - `chargingEnergy_addition`: the energy needed to add an electron grows by `2 E_C` with each
 
 ## References
-- D. V. Averin, K. K. Likharev, J. Low Temp. Phys. **62**, 345 (1986), doi 10.1007/BF00683469
-- T. A. Fulton, G. J. Dolan, Phys. Rev. Lett. **59**, 109 (1987), doi 10.1103/PhysRevLett.59.109
+- D. V. Averin, K. K. Likharev, *Coulomb blockade of single-electron tunneling, and coherent
+  oscillations in small tunnel junctions*, J. Low Temp. Phys. **62**, 345 (1986), doi
+  10.1007/BF00683469
+- T. A. Fulton, G. J. Dolan, *Observation of single-electron charging effects in small tunnel
+  junctions*, Phys. Rev. Lett. **59**, 109 (1987), doi 10.1103/PhysRevLett.59.109
 -/
 
 @[expose] public section

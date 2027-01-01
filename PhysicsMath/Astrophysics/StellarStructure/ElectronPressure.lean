@@ -40,7 +40,7 @@ The relativistic energy of a free electron.
 The interaction of the electrons with each other and with the nuclei, and inverse beta decay.
 
 ## References
-- S. Chandrasekhar, Astrophys. J. **74**, 81 (1931)
+- S. Chandrasekhar, *The maximum mass of ideal white dwarfs*, Astrophys. J. **74**, 81 (1931)
 -/
 
 @[expose] public section

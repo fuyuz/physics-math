@@ -33,10 +33,13 @@ Where the gaps of the Harper matrix are for general flux, irrational flux (the C
 and which solution of the Diophantine equation is realised.
 
 ## References
-- D. R. Hofstadter, Phys. Rev. B **14**, 2239 (1976)
-- J. Zak, Phys. Rev. **134**, A1602 (1964)
-- D. J. Thouless, M. Kohmoto, M. P. Nightingale, M. den Nijs, Phys. Rev. Lett. **49**, 405 (1982)
-- I. Dana, J. E. Avron, J. Zak, J. Phys. C **18**, L679 (1985)
+- D. R. Hofstadter, *Energy levels and wave functions of Bloch electrons in rational and irrational
+  magnetic fields*, Phys. Rev. B **14**, 2239 (1976)
+- J. Zak, *Magnetic translation group*, Phys. Rev. **134**, A1602 (1964)
+- D. J. Thouless, M. Kohmoto, M. P. Nightingale, M. den Nijs, *Quantized Hall conductance in a
+  two-dimensional periodic potential*, Phys. Rev. Lett. **49**, 405 (1982)
+- I. Dana, J. E. Avron, J. Zak, *Quantised Hall conductance in a perfect crystal*, J. Phys. C
+  **18**, L679 (1985)
 -/
 
 @[expose] public section

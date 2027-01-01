@@ -36,7 +36,8 @@ commute up to phases).
 - `charpoly_eq_prod_blochMatrix`: the spectrum of `H` with multiplicities
 
 ## References
-- F. Bloch, Z. Phys. **52**, 555 (1929)
+- F. Bloch, *Über die Quantenmechanik der Elektronen in Kristallgittern*, Z. Phys. **52**, 555
+  (1929)
 - N. W. Ashcroft, N. D. Mermin, *Solid State Physics*, ch. 8
 -/
 

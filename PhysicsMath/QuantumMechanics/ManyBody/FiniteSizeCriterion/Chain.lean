@@ -42,7 +42,8 @@ None beyond the postulates of quantum mechanics. The Hamiltonian describes the s
 - `ReflectionBonds.isPowerSumLike_partitionSum`
 
 ## References
-- M. Suzuki, Phys. Rev. B 31, 2957 (1985) (transfer matrices in the direction of space)
+- M. Suzuki, *Transfer-matrix method and Monte Carlo simulation in quantum spin systems*, Phys. Rev.
+  B 31, 2957 (1985) (transfer matrices in the direction of space)
 - T. Grover, *Extensions of the Haldane gap proof: higher dimensions, near degeneracy, fermions
   and tensor-network states*, arXiv:2611.07400 (2026)
 - OpenAI, *The periodic spin-one Haldane gap*, preprint (24 September 2026),

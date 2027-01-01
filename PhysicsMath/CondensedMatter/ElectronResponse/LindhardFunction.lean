@@ -32,7 +32,8 @@ The screening of a charge by interacting electrons, the length `1/k_TF` with
 divergence, are in `ChargeDensityWaves/LineResponse.lean`.
 
 ## References
-- W. Kohn, Phys. Rev. Lett. **2**, 393 (1959)
+- W. Kohn, *Image of the Fermi Surface in the Vibration Spectrum of a Metal*, Phys. Rev. Lett.
+  **2**, 393 (1959)
 - N. W. Ashcroft, N. D. Mermin, *Solid State Physics*, ch. 17
 -/
 

@@ -26,7 +26,7 @@ the other.
 Convergence of whole paths, and nonzero forces.
 
 ## References
-- R. Zwanzig, J. Stat. Phys. **9**, 215 (1973)
+- R. Zwanzig, *Nonlinear generalized Langevin equations*, J. Stat. Phys. **9**, 215 (1973)
 -/
 
 @[expose] public section

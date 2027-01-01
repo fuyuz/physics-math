@@ -26,7 +26,8 @@ That the corresponding quantity of the microscopic motion in a fixed configurati
 (Liouville's theorem for the billiard) is not proved here.
 
 ## References
-- H. Spohn, Commun. Math. Phys. **60** (1978) 277
+- H. Spohn, *The Lorentz process converges to a random flight process*, Commun. Math. Phys. **60**
+  (1978) 277
 -/
 
 @[expose] public section

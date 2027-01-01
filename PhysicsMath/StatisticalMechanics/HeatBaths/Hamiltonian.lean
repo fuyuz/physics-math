@@ -26,8 +26,9 @@ an input that describes the system.
 - `isBathMotion_of_solvesHamilton`
 
 ## References
-- G. W. Ford, M. Kac, P. Mazur, J. Math. Phys. **6**, 504 (1965)
-- R. Zwanzig, J. Stat. Phys. **9**, 215 (1973)
+- G. W. Ford, M. Kac, P. Mazur, *Statistical mechanics of assemblies of coupled oscillators*, J.
+  Math. Phys. **6**, 504 (1965)
+- R. Zwanzig, *Nonlinear generalized Langevin equations*, J. Stat. Phys. **9**, 215 (1973)
 -/
 
 @[expose] public section

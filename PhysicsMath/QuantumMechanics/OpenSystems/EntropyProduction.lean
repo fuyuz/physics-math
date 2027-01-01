@@ -21,7 +21,7 @@ The rate of the entropy production, that is, the derivative in time.
 - `IsMemorylessEvolution.entropyProduction_nonneg`: **Spohn's inequality**
 
 ## References
-- H. Spohn, J. Math. Phys. 19, 1227 (1978)
+- H. Spohn, *Entropy production for quantum dynamical semigroups*, J. Math. Phys. 19, 1227 (1978)
 - H.-P. Breuer, F. Petruccione, *The Theory of Open Quantum Systems* (2002), §3.3
 -/
 

@@ -26,7 +26,8 @@ None beyond the postulates of quantum mechanics; the Hamiltonian describes the s
 - `exists_akltHamiltonian_excitation`: there is an energy in `[1/6, 10/27)`
 
 ## References
-- D. P. Arovas, A. Auerbach, F. D. M. Haldane, Phys. Rev. Lett. 60, 531 (1988)
+- D. P. Arovas, A. Auerbach, F. D. M. Haldane, *Extended Heisenberg models of antiferromagnetism:
+  Analogies to the fractional quantum Hall effect*, Phys. Rev. Lett. 60, 531 (1988)
 -/
 
 @[expose] public section

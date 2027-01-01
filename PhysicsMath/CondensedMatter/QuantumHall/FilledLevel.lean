@@ -27,8 +27,10 @@ Those of `Basic.lean`; non-interacting spinless electrons.
 - `tendsto_filledDensity`: **it tends to `1/2πℓ²` as `N → ∞`**
 
 ## References
-- R. B. Laughlin, Phys. Rev. Lett. **50**, 1395 (1983)
-- J. Ginibre, J. Math. Phys. **6**, 440 (1965)
+- R. B. Laughlin, *Anomalous quantum Hall effect: An incompressible quantum fluid with fractionally
+  charged excitations*, Phys. Rev. Lett. **50**, 1395 (1983)
+- J. Ginibre, *Statistical ensembles of complex, quaternion, and real matrices*, J. Math. Phys.
+  **6**, 440 (1965)
 -/
 
 @[expose] public section

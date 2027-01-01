@@ -34,8 +34,8 @@ them.
 - `majorana_mul_parity`: Majorana operators change the parity
 
 ## References
-- P. Jordan, E. Wigner, Z. Phys. **47**, 631 (1928)
-- A. Kitaev, Phys.-Usp. **44**, 131 (2001), §2
+- P. Jordan, E. Wigner, *Über das Paulische Äquivalenzverbot*, Z. Phys. **47**, 631 (1928)
+- A. Kitaev, *Unpaired Majorana fermions in quantum wires*, Phys.-Usp. **44**, 131 (2001), §2
 -/
 
 @[expose] public section

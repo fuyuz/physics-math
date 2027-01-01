@@ -28,7 +28,8 @@ Those of `HubbardModel/Basic.lean`. That `h` describes the low energies is prove
 - `superexchange_eq_heisenberg`
 
 ## References
-- P. W. Anderson, Phys. Rev. **115**, 2 (1959)
+- P. W. Anderson, *New approach to the theory of superexchange interactions*, Phys. Rev. **115**, 2
+  (1959)
 -/
 
 @[expose] public section

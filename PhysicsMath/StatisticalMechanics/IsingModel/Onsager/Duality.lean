@@ -36,8 +36,10 @@ energy there is treated in `Regularity`.
 - `lt_dualCoupling_of_lt_isingCriticalCoupling`: `K < K*` below `K_c`
 
 ## References
-- H. A. Kramers, G. H. Wannier, Phys. Rev. **60**, 252 (1941)
-- L. Onsager, Phys. Rev. **65**, 117 (1944)
+- H. A. Kramers, G. H. Wannier, *Statistics of the two-dimensional ferromagnet. Part I*, Phys. Rev.
+  **60**, 252 (1941)
+- L. Onsager, *Crystal statistics. I. A two-dimensional model with an order-disorder transition*,
+  Phys. Rev. **65**, 117 (1944)
 -/
 
 @[expose] public section

@@ -18,8 +18,9 @@ and the energy `-∑ J x y σ_x σ_y - ∑ h x σ_x`. The Gibbs state is the can
 - `correlation_mono`: `⟨σ_A⟩` increases with every coupling and every field
 
 ## References
-- R. B. Griffiths, J. Math. Phys. **8**, 478 (1967); D. G. Kelly, S. Sherman, J. Math. Phys. **9**,
-  466 (1968)
+- R. B. Griffiths, *Correlations in Ising ferromagnets*, J. Math. Phys. **8**, 478 (1967); D. G.
+  Kelly, S. Sherman, *General Griffiths' inequalities on correlations in Ising ferromagnets*, J.
+  Math. Phys. **9**, 466 (1968)
 -/
 
 @[expose] public section

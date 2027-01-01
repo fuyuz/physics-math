@@ -40,7 +40,8 @@ crystalline symmetries.
 - X. Wan, A. M. Turner, A. Vishwanath, S. Y. Savrasov, *Topological semimetal and Fermi-arc
   surface states in the electronic structure of pyrochlore iridates*, Phys. Rev. B **83**, 205101
   (2011)
-- N. P. Armitage, E. J. Mele, A. Vishwanath, Rev. Mod. Phys. **90**, 015001 (2018)
+- N. P. Armitage, E. J. Mele, A. Vishwanath, *Weyl and Dirac semimetals in three-dimensional
+  solids*, Rev. Mod. Phys. **90**, 015001 (2018)
 -/
 
 @[expose] public section

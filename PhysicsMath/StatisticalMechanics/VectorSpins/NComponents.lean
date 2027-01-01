@@ -28,7 +28,8 @@ of `ℝ^N` (for instance `unitSphereMeasure N`), and ferromagnetic couplings `J_
 `N = 1`: Ising spins order in two dimensions (`IsingModel/PhaseTransition.lean`).
 
 ## References
-- O. A. McBryan, T. Spencer, Commun. Math. Phys. **53**, 299 (1977)
+- O. A. McBryan, T. Spencer, *On the decay of correlations in SO(n)-symmetric ferromagnets*, Commun.
+  Math. Phys. **53**, 299 (1977)
 -/
 
 @[expose] public section

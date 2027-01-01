@@ -21,7 +21,8 @@ Those of `Postulates.lean`: a particle among fixed hard spheres.
 - `isOpen_segmentClear`, `measurableSet_isAdmissible`, `measurableSet_isGoodPath`
 
 ## References
-- G. Gallavotti, Phys. Rev. **185** (1969) 308
+- G. Gallavotti, *Divergences and the approach to equilibrium in the Lorentz and the wind-tree
+  models*, Phys. Rev. **185** (1969) 308
 -/
 
 @[expose] public section

@@ -29,7 +29,7 @@ The definitions and the bounds of the energy near the Fermi energy. The conseque
 - `FermiWindow.le_stonerEnergy_sub`: the lower bound of the energy at fixed number
 
 ## References
-- E. C. Stoner, Proc. R. Soc. Lond. A **165**, 372 (1938)
+- E. C. Stoner, *Collective electron ferromagnetism*, Proc. R. Soc. Lond. A **165**, 372 (1938)
 - N. W. Ashcroft, N. D. Mermin, *Solid State Physics*, ch. 32
 -/
 

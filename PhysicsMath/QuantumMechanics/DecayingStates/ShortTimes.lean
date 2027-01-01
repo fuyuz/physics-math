@@ -25,7 +25,8 @@ The Schrödinger equation.
 - `not_exponential_decay`
 
 ## References
-- B. Misra, E. C. G. Sudarshan, J. Math. Phys. 18, 756 (1977)
+- B. Misra, E. C. G. Sudarshan, *The Zeno's paradox in quantum theory*, J. Math. Phys. 18, 756
+  (1977)
 -/
 
 @[expose] public section

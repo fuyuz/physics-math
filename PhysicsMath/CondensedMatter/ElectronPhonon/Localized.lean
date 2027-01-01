@@ -40,8 +40,10 @@ Electrons that move (`SmallPolaron.lean`, `Polaron.lean`), Fröhlich's attractio
 electrons of a metal, which is retarded and acts between states of different momenta.
 
 ## References
-- K. Huang, A. Rhys, Proc. R. Soc. Lond. A 204, 406 (1950)
-- T. Holstein, Ann. Phys. 8, 325 (1959)
+- K. Huang, A. Rhys, *Theory of light absorption and non-radiative transitions in F-centres*, Proc.
+  R. Soc. Lond. A 204, 406 (1950)
+- T. Holstein, *Studies of polaron motion: Part I. The molecular-crystal model*, Ann. Phys. 8, 325
+  (1959)
 -/
 
 @[expose] public section

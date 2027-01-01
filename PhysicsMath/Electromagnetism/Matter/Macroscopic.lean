@@ -36,7 +36,7 @@ said about how `P` and `M` depend on the fields.
 
 ## References
 - J. D. Jackson, *Classical Electrodynamics*, §6.6
-- G. Russakoff, Am. J. Phys. **38** (1970) 1188
+- G. Russakoff, *A derivation of the macroscopic Maxwell equations*, Am. J. Phys. **38** (1970) 1188
 -/
 
 @[expose] public section

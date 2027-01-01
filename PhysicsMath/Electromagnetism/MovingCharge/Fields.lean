@@ -38,8 +38,9 @@ That these potentials solve Maxwell's equations with the charge as their source 
 - Forces of the field on the charge itself (radiation reaction).
 
 ## References
-- A. Liénard, L'Éclairage Électrique **16** (1898) 5
-- E. Wiechert, Ann. Phys. **309** (1901) 667
+- A. Liénard, *Champ électrique et magnétique produit par une charge électrique concentrée en un
+  point et animée d'un mouvement quelconque*, L'Éclairage Électrique **16** (1898) 5
+- E. Wiechert, *Elektrodynamische Elementargesetze*, Ann. Phys. **309** (1901) 667
 - L. D. Landau, E. M. Lifshitz, *The Classical Theory of Fields*, §63
 - J. D. Jackson, *Classical Electrodynamics*, 3rd ed., ch. 14
 -/

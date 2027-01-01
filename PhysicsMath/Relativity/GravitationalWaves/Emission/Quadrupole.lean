@@ -40,7 +40,8 @@ higher order in `v/c`, the angular momentum of the waves.
 
 ## References
 - A. Einstein, *Über Gravitationswellen*, Sitzungsber. K. Preuss. Akad. Wiss. (1918), 154
-- R. A. Isaacson, Phys. Rev. **166**, 1263 (1968) and **166**, 1272 (1968)
+- R. A. Isaacson, *Gravitational radiation in the limit of high frequency. I. The linear
+  approximation and geometrical optics*, Phys. Rev. **166**, 1263 (1968) and **166**, 1272 (1968)
 - L. D. Landau, E. M. Lifshitz, *The Classical Theory of Fields*
 -/
 

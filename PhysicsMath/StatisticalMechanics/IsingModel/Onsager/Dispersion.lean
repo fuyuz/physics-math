@@ -23,7 +23,8 @@ None: these are properties of the function that the diagonalization of the trans
 - `onsagerEnergy_le`: `ε(q) ≤ 2K₁* + 2K₂`
 
 ## References
-- L. Onsager, Phys. Rev. **65**, 117 (1944)
+- L. Onsager, *Crystal statistics. I. A two-dimensional model with an order-disorder transition*,
+  Phys. Rev. **65**, 117 (1944)
 -/
 
 @[expose] public section

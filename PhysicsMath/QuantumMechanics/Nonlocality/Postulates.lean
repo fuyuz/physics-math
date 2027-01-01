@@ -40,10 +40,12 @@ The theorems of this directory say which assumptions cannot all hold together. T
 which one nature gives up.
 
 ## References
-- J. S. Bell, Physics 1, 195 (1964)
-- A. Fine, Phys. Rev. Lett. 48, 291 (1982)
-- S. Popescu, D. Rohrlich, Found. Phys. 24, 379 (1994)
-- S. Kochen, E. P. Specker, J. Math. Mech. 17, 59 (1967)
+- J. S. Bell, *On the Einstein Podolsky Rosen paradox*, Physics 1, 195 (1964)
+- A. Fine, *Hidden variables, joint probability, and the Bell inequalities*, Phys. Rev. Lett. 48,
+  291 (1982)
+- S. Popescu, D. Rohrlich, *Quantum nonlocality as an axiom*, Found. Phys. 24, 379 (1994)
+- S. Kochen, E. P. Specker, *The Problem of Hidden Variables in Quantum Mechanics*, J. Math. Mech.
+  17, 59 (1967)
 -/
 
 @[expose] public section

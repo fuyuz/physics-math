@@ -19,7 +19,9 @@ on `r` acts on `r` alone.
 - `partialLaplacian_exciton`: the kinetic energy in the new coordinates
 
 ## References
-- M. Shinada, S. Sugano, J. Phys. Soc. Jpn. **21**, 1936 (1966), doi 10.1143/JPSJ.21.1936
+- M. Shinada, S. Sugano, *Interband Optical Transitions in Extremely Anisotropic Semiconductors. I.
+  Bound and Unbound Exciton Absorption*, J. Phys. Soc. Jpn. **21**, 1936 (1966), doi
+  10.1143/JPSJ.21.1936
 -/
 
 @[expose] public section

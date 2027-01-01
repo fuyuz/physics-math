@@ -19,7 +19,8 @@ The state after a measurement (projection postulate) is not part of this theory.
 
 ## References
 - M. A. Nielsen, I. L. Chuang, *Quantum Computation and Quantum Information*, §2.4.3
-- G. C. Ghirardi, A. Rimini, T. Weber, Lett. Nuovo Cimento 27, 293 (1980)
+- G. C. Ghirardi, A. Rimini, T. Weber, *A general argument against superluminal transmission through
+  the quantum mechanical measurement process*, Lett. Nuovo Cimento 27, 293 (1980)
 -/
 
 @[expose] public section

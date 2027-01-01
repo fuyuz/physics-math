@@ -29,8 +29,9 @@ Those of `Chain`, and the canonical distribution over the eigenvalues of the Ham
 - `analyticAt_isingFreeEnergyDensity`
 
 ## References
-- S. Katsura, Phys. Rev. **127**, 1508 (1962)
-- P. Pfeuty, Ann. Phys. **57**, 79 (1970)
+- S. Katsura, *Statistical mechanics of the anisotropic linear Heisenberg model*, Phys. Rev.
+  **127**, 1508 (1962)
+- P. Pfeuty, *The one-dimensional Ising model with a transverse field*, Ann. Phys. **57**, 79 (1970)
 -/
 
 @[expose] public section

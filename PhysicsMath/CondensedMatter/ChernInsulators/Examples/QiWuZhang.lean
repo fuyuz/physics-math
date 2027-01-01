@@ -38,7 +38,8 @@ input.
 file treats `-2 < m < 0`.
 
 ## References
-- X.-L. Qi, Y.-S. Wu, S.-C. Zhang, Phys. Rev. B **74**, 085308 (2006)
+- X.-L. Qi, Y.-S. Wu, S.-C. Zhang, *Topological quantization of the spin Hall effect in
+  two-dimensional paramagnetic semiconductors*, Phys. Rev. B **74**, 085308 (2006)
 -/
 
 @[expose] public section

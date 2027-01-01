@@ -27,8 +27,10 @@ Those of `Postulates.lean` (`IsBilliardMotion`).
 - `hasDerivAt_densitySolution_characteristic`: the same along the free flight, for continuous `f₀`
 
 ## References
-- G. Gallavotti, Phys. Rev. **185** (1969) 308
-- H. Spohn, Commun. Math. Phys. **60** (1978) 277
+- G. Gallavotti, *Divergences and the approach to equilibrium in the Lorentz and the wind-tree
+  models*, Phys. Rev. **185** (1969) 308
+- H. Spohn, *The Lorentz process converges to a random flight process*, Commun. Math. Phys. **60**
+  (1978) 277
 -/
 
 @[expose] public section

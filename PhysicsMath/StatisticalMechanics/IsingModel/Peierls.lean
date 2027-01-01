@@ -22,7 +22,8 @@ minus spin at the origin is improbable at low temperature, uniformly in the size
 
 ## References
 - R. Peierls, *On Ising's model of ferromagnetism*, Proc. Cambridge Philos. Soc. **32**, 477 (1936)
-- R. B. Griffiths, Phys. Rev. **136**, A437 (1964)
+- R. B. Griffiths, *Peierls proof of spontaneous magnetization in a two-dimensional Ising
+  ferromagnet*, Phys. Rev. **136**, A437 (1964)
 -/
 
 @[expose] public section

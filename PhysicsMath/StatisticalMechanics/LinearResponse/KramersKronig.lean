@@ -32,9 +32,11 @@ Causality, which is built into the definition of `responseTransform`.
 - `kramers_kronig_responseFunction`: for the response function of a finite system, `η > 0`
 
 ## References
-- H. A. Kramers, Atti Congr. Int. Fis. Como **2**, 545 (1927)
-- R. de L. Kronig, J. Opt. Soc. Am. **12**, 547 (1926)
-- J. S. Toll, Phys. Rev. **104**, 1760 (1956)
+- H. A. Kramers, *La diffusion de la lumière par les atomes*, Atti Congr. Int. Fis. Como **2**, 545
+  (1927)
+- R. de L. Kronig, *On the theory of dispersion of X-rays*, J. Opt. Soc. Am. **12**, 547 (1926)
+- J. S. Toll, *Causality and the dispersion relation: logical foundations*, Phys. Rev. **104**, 1760
+  (1956)
 -/
 
 @[expose] public section

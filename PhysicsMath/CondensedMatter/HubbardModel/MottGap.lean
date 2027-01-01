@@ -22,8 +22,9 @@ Those of `HubbardModel/Basic.lean`.
 - `superexchange_ground_state`: the ground state of `-P T² P / U` is a unique singlet
 
 ## References
-- P. W. Anderson, Phys. Rev. **115**, 2 (1959)
-- E. H. Lieb, Phys. Rev. Lett. **62**, 1201 (1989)
+- P. W. Anderson, *New approach to the theory of superexchange interactions*, Phys. Rev. **115**, 2
+  (1959)
+- E. H. Lieb, *Two theorems on the Hubbard model*, Phys. Rev. Lett. **62**, 1201 (1989)
 -/
 
 @[expose] public section

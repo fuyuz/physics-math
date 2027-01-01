@@ -32,8 +32,9 @@ The mode-coupling equation (`Solution.lean`) with these kernels.
 - `tendsto_quadraticParameter_sqrt`: the square root singularity
 
 ## References
-- E. Leutheusser, Phys. Rev. A **29**, 2765 (1984)
-- U. Bengtzelius, W. Götze, A. Sjölander, J. Phys. C **17**, 5915 (1984)
+- E. Leutheusser, *Dynamical model of the liquid-glass transition*, Phys. Rev. A **29**, 2765 (1984)
+- U. Bengtzelius, W. Götze, A. Sjölander, *Dynamics of supercooled liquids and the glass
+  transition*, J. Phys. C **17**, 5915 (1984)
 -/
 
 @[expose] public section

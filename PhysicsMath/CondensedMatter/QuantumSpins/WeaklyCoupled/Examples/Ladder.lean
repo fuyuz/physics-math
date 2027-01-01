@@ -28,7 +28,8 @@ Ladders of odd length, open ladders, couplings of the legs comparable with those
 (for which numerical computations show a gap too).
 
 ## References
-- E. Dagotto, T. M. Rice, Science 271, 618 (1996)
+- E. Dagotto, T. M. Rice, *Surprises on the Way from One- to Two-Dimensional Quantum Magnets: The
+  Ladder Materials*, Science 271, 618 (1996)
 -/
 
 @[expose] public section

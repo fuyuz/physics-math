@@ -44,9 +44,12 @@ unequal couplings. The scaling relations between critical exponents, and the ren
 on lattices where it is exact, are in `RenormalizationGroup/`.
 
 ## References
-- H. A. Kramers, G. H. Wannier, Phys. Rev. **60**, 252 (1941)
-- L. Onsager, Phys. Rev. **65**, 117 (1944)
-- C. N. Yang, Phys. Rev. **85**, 808 (1952)
+- H. A. Kramers, G. H. Wannier, *Statistics of the two-dimensional ferromagnet. Part I*, Phys. Rev.
+  **60**, 252 (1941)
+- L. Onsager, *Crystal statistics. I. A two-dimensional model with an order-disorder transition*,
+  Phys. Rev. **65**, 117 (1944)
+- C. N. Yang, *The spontaneous magnetization of a two-dimensional Ising model*, Phys. Rev. **85**,
+  808 (1952)
 -/
 
 @[expose] public section

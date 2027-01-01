@@ -28,8 +28,10 @@ None beyond the postulates of quantum mechanics; the Hamiltonian describes the s
 - `totalSpinSq_mulVec_akltOpenState`: the total spins of the ground states are `0` and `1`
 
 ## References
-- I. Affleck, T. Kennedy, E. H. Lieb, H. Tasaki, Commun. Math. Phys. 115, 477 (1988)
-- T. Kennedy, H. Tasaki, Commun. Math. Phys. 147, 431 (1992)
+- I. Affleck, T. Kennedy, E. H. Lieb, H. Tasaki, *Valence bond ground states in isotropic quantum
+  antiferromagnets*, Commun. Math. Phys. 115, 477 (1988)
+- T. Kennedy, H. Tasaki, *Hidden symmetry breaking and the Haldane phase in S=1 quantum spin
+  chains*, Commun. Math. Phys. 147, 431 (1992)
 -/
 
 @[expose] public section

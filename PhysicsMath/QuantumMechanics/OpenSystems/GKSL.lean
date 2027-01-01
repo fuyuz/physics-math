@@ -22,8 +22,10 @@ and `C 0 = |Ω⟩⟨Ω|`. So its derivative is positive on the orthogonal comple
   generator are unique, `K` up to a constant
 
 ## References
-- G. Lindblad, Commun. Math. Phys. 48, 119 (1976)
-- V. Gorini, A. Kossakowski, E. C. G. Sudarshan, J. Math. Phys. 17, 821 (1976)
+- G. Lindblad, *On the generators of quantum dynamical semigroups*, Commun. Math. Phys. 48, 119
+  (1976)
+- V. Gorini, A. Kossakowski, E. C. G. Sudarshan, *Completely positive dynamical semigroups of
+  N-level systems*, J. Math. Phys. 17, 821 (1976)
 - H.-P. Breuer, F. Petruccione, *The Theory of Open Quantum Systems* (2002), §3.2
 -/
 

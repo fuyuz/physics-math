@@ -39,8 +39,10 @@ space spanned by the localized states
 - `ker_flatHopping`: **the flat band**
 
 ## References
-- A. Mielke, J. Phys. A **24**, L73 (1991)
-- H. Tasaki, Phys. Rev. Lett. **69**, 1608 (1992)
+- A. Mielke, *Ferromagnetic ground states for the Hubbard model on line graphs*, J. Phys. A **24**,
+  L73 (1991)
+- H. Tasaki, *Ferromagnetism in the Hubbard models with degenerate single-electron ground states*,
+  Phys. Rev. Lett. **69**, 1608 (1992)
 -/
 
 @[expose] public section

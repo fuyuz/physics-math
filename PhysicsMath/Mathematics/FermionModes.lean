@@ -21,7 +21,8 @@ determinant of `V` determines its largest eigenvalue: if `det V = c^(2ⁿ)` with
   one level `ε_q` below the largest one
 
 ## References
-- T. D. Schultz, D. C. Mattis, E. H. Lieb, Rev. Mod. Phys. **36**, 856 (1964)
+- T. D. Schultz, D. C. Mattis, E. H. Lieb, *Two-dimensional Ising model as a soluble problem of many
+  fermions*, Rev. Mod. Phys. **36**, 856 (1964)
 -/
 
 @[expose] public section

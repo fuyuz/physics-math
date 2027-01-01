@@ -36,7 +36,7 @@ the limit of the exponentials of the bounded Yosida approximations (`Mathematics
 - `UnitaryGroup.eq_of_generator_eq`: the group is determined by its generator
 
 ## References
-- M. H. Stone, Ann. of Math. 33, 643 (1932)
+- M. H. Stone, *On one-parameter unitary groups in Hilbert space*, Ann. of Math. 33, 643 (1932)
 - M. Reed, B. Simon, *Methods of Modern Mathematical Physics* I, §VIII.4
 -/
 

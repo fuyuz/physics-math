@@ -28,7 +28,8 @@ follow from the axioms on adiabatic accessibility.
 - That the temperature is positive, and that the entropy is differentiable.
 
 ## References
-- E. H. Lieb, J. Yngvason, Phys. Rep. 310 (1999) 1, §2
+- E. H. Lieb, J. Yngvason, *The physics and mathematics of the second law of thermodynamics*, Phys.
+  Rep. 310 (1999) 1, §2
 -/
 
 @[expose] public section

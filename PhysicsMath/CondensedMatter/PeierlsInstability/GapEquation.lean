@@ -29,8 +29,10 @@ The sharp asymptotics `δ ≈ (4x/e) e^{-πκx/4}`, the uniqueness of `|δ|`, th
 excitations (solitons).
 
 ## References
-- T. Kennedy, E. H. Lieb, Phys. Rev. Lett. **59**, 1309 (1987)
-- W. P. Su, J. R. Schrieffer, A. J. Heeger, Phys. Rev. Lett. **42**, 1698 (1979)
+- T. Kennedy, E. H. Lieb, *Proof of the Peierls instability in one dimension*, Phys. Rev. Lett.
+  **59**, 1309 (1987)
+- W. P. Su, J. R. Schrieffer, A. J. Heeger, *Solitons in polyacetylene*, Phys. Rev. Lett. **42**,
+  1698 (1979)
 -/
 
 @[expose] public section

@@ -35,7 +35,8 @@ changes according to
 ## References
 - P. C. Peters, *Gravitational Radiation and the Motion of Two Point Masses*, Phys. Rev. **136**,
   B1224 (1964)
-- P. C. Peters, J. Mathews, Phys. Rev. **131**, 435 (1963)
+- P. C. Peters, J. Mathews, *Gravitational Radiation from Point Masses in a Keplerian Orbit*, Phys.
+  Rev. **131**, 435 (1963)
 -/
 
 @[expose] public section

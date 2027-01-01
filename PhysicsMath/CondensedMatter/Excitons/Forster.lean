@@ -25,8 +25,10 @@ unit vector `R̂` is `κ/(4πR³)` times their strengths, with the orientation f
 - `transfer_efficiency`: the fraction of excitations transferred is `1/(1 + (R/R₀)⁶)`
 
 ## References
-- Th. Förster, Ann. Phys. **437**, 55 (1948), doi 10.1002/andp.19484370105
-- M. Kasha, Radiat. Res. **20**, 55 (1963), doi 10.2307/3571331
+- Th. Förster, *Zwischenmolekulare Energiewanderung und Fluoreszenz*, Ann. Phys. **437**, 55 (1948),
+  doi 10.1002/andp.19484370105
+- M. Kasha, *Energy Transfer Mechanisms and the Molecular Exciton Model for Molecular Aggregates*,
+  Radiat. Res. **20**, 55 (1963), doi 10.2307/3571331
 -/
 
 @[expose] public section

@@ -20,7 +20,8 @@ As in `Mode.lean`; the source is the charge on the axis: the current through a s
 - `eq_macdonald_of_tendsto`
 
 ## References
-- I. M. Frank, I. E. Tamm, C. R. Acad. Sci. URSS **14**, 109 (1937)
+- I. M. Frank, I. E. Tamm, *Coherent Visible Radiation of Fast Electrons Passing Through Matter*, C.
+  R. Acad. Sci. URSS **14**, 109 (1937)
 - J. D. Jackson, *Classical Electrodynamics*
 -/
 

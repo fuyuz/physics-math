@@ -22,7 +22,8 @@ by the Gibbs state (`k_B = 1`).
 - `thermalExpectation_le_of_posSemidef`: `⟨X⟩ ≤ c` if `X ≤ c`
 
 ## References
-- N. D. Mermin, H. Wagner, Phys. Rev. Lett. 17, 1133 (1966)
+- N. D. Mermin, H. Wagner, *Absence of ferromagnetism or antiferromagnetism in one- or
+  two-dimensional isotropic Heisenberg models*, Phys. Rev. Lett. 17, 1133 (1966)
 - H. Tasaki, *Physics and Mathematics of Quantum Many-Body Systems* (2020), ch. 4
 -/
 

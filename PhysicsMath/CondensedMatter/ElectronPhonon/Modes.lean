@@ -42,7 +42,8 @@ inputs that describe the system; both are approximations to a real crystal. No n
 Infinitely many modes, self-adjointness of the Hamiltonians.
 
 ## References
-- K. Huang, A. Rhys, Proc. R. Soc. Lond. A 204, 406 (1950)
+- K. Huang, A. Rhys, *Theory of light absorption and non-radiative transitions in F-centres*, Proc.
+  R. Soc. Lond. A 204, 406 (1950)
 -/
 
 @[expose] public section

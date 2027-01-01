@@ -29,7 +29,8 @@ filled boundary.
 - `le_measureReal_mem_frozenCore`: every site above the boundary
 
 ## References
-- M. Sellitto, G. Biroli, C. Toninelli, Europhys. Lett. **69**, 496 (2005)
+- M. Sellitto, G. Biroli, C. Toninelli, *Facilitated spin models on Bethe lattice: Bootstrap
+  percolation, mode-coupling transition and glassy dynamics*, Europhys. Lett. **69**, 496 (2005)
 -/
 
 @[expose] public section

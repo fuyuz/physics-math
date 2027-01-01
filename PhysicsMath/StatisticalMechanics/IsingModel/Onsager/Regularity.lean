@@ -39,7 +39,8 @@ away from `K_c`; unequal couplings.
 - `tendsto_deriv_deriv_onsagerFreeEntropy`: `p''(K) → +∞` as `K → K_c`
 
 ## References
-- L. Onsager, Phys. Rev. **65**, 117 (1944)
+- L. Onsager, *Crystal statistics. I. A two-dimensional model with an order-disorder transition*,
+  Phys. Rev. **65**, 117 (1944)
 -/
 
 @[expose] public section

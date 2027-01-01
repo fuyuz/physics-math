@@ -34,7 +34,8 @@ combination of the masses that the frequency shows.
 ## References
 - P. C. Peters, *Gravitational Radiation and the Motion of Two Point Masses*, Phys. Rev. **136**,
   B1224 (1964)
-- B. P. Abbott et al., Phys. Rev. Lett. **116**, 061102 (2016)
+- B. P. Abbott et al., *Observation of Gravitational Waves from a Binary Black Hole Merger*, Phys.
+  Rev. Lett. **116**, 061102 (2016)
 -/
 
 @[expose] public section

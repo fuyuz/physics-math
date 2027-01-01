@@ -25,7 +25,8 @@ composition of the maps `f t` and their continuity at `0` are assumed.
 - `IsGenerator.hasDerivWithinAt`: **the master equation** `dρ/dt = 𝓛 ρ`
 
 ## References
-- G. Lindblad, Commun. Math. Phys. 48, 119 (1976)
+- G. Lindblad, *On the generators of quantum dynamical semigroups*, Commun. Math. Phys. 48, 119
+  (1976)
 -/
 
 @[expose] public section

@@ -23,7 +23,7 @@ The value `(1 - (h/J)²)^(1/4)` of the order parameter (Pfeuty), which needs the
 Toeplitz determinants; only the positive lower bound is proved.
 
 ## References
-- P. Pfeuty, Ann. Phys. **57**, 79 (1970)
+- P. Pfeuty, *The one-dimensional Ising model with a transverse field*, Ann. Phys. **57**, 79 (1970)
 -/
 
 @[expose] public section

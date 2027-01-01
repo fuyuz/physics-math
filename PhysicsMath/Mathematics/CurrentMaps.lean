@@ -14,7 +14,7 @@ from Griffiths' inequalities. No physical assumption is used.
 - `currentCorr_le_identify`: identifying vertices increases the correlations
 
 ## References
-- R. B. Griffiths, J. Math. Phys. **8**, 478 (1967)
+- R. B. Griffiths, *Correlations in Ising ferromagnets*, J. Math. Phys. **8**, 478 (1967)
 -/
 
 @[expose] public section

@@ -25,8 +25,10 @@ origin, and only the linear bound above follows from this short argument. The st
 - `le_magnetization_of_one_le_phi`: the lower bound in every finite region
 
 ## References
-- H. Duminil-Copin, V. Tassion, Commun. Math. Phys. **343**, 725 (2016), arXiv:1502.03050
-- M. Aizenman, D. J. Barsky, R. Fernández, J. Stat. Phys. **47**, 343 (1987)
+- H. Duminil-Copin, V. Tassion, *A new proof of the sharpness of the phase transition for Bernoulli
+  percolation and the Ising model*, Commun. Math. Phys. **343**, 725 (2016), arXiv:1502.03050
+- M. Aizenman, D. J. Barsky, R. Fernández, *The phase transition in a general class of Ising-type
+  models is sharp*, J. Stat. Phys. **47**, 343 (1987)
 -/
 
 @[expose] public section

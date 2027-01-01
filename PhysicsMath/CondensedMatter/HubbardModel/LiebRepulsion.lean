@@ -24,7 +24,7 @@ Those of `HubbardModel/Basic.lean`.
 The spin of the ground state is in `HubbardModel/LiebSinglet.lean`.
 
 ## References
-- E. H. Lieb, Phys. Rev. Lett. **62**, 1201 (1989)
+- E. H. Lieb, *Two theorems on the Hubbard model*, Phys. Rev. Lett. **62**, 1201 (1989)
 -/
 
 @[expose] public section

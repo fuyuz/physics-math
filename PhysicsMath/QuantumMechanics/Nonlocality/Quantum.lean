@@ -23,7 +23,8 @@ public import PhysicsMath.QuantumMechanics.Nonlocality.Local
 
 ## References
 - M. A. Nielsen, I. L. Chuang, *Quantum Computation and Quantum Information*, §2.4.3, §2.6
-- R. F. Werner, Phys. Rev. A 40, 4277 (1989)
+- R. F. Werner, *Quantum states with Einstein-Podolsky-Rosen correlations admitting a
+  hidden-variable model*, Phys. Rev. A 40, 4277 (1989)
 -/
 
 @[expose] public section

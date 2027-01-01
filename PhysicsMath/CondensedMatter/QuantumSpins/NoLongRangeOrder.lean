@@ -31,7 +31,8 @@ Order in the sense of long-range correlations at `h = 0` is not treated here; fo
 with a continuous symmetry see `StatisticalMechanics/VectorSpins/LowDimensions.lean`.
 
 ## References
-- N. D. Mermin, H. Wagner, Phys. Rev. Lett. 17, 1133 (1966)
+- N. D. Mermin, H. Wagner, *Absence of ferromagnetism or antiferromagnetism in one- or
+  two-dimensional isotropic Heisenberg models*, Phys. Rev. Lett. 17, 1133 (1966)
 - H. Tasaki, *Physics and Mathematics of Quantum Many-Body Systems* (2020), ch. 4
 -/
 

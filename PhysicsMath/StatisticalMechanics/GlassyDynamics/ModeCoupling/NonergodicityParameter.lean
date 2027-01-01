@@ -26,7 +26,7 @@ The mode-coupling equation (`Solution.lean`).
 - `exists_isNonergodicityParameter`
 
 ## References
-- E. Leutheusser, Phys. Rev. A **29**, 2765 (1984)
+- E. Leutheusser, *Dynamical model of the liquid-glass transition*, Phys. Rev. A **29**, 2765 (1984)
 - W. Götze, L. Sjögren, *General Properties of Certain Non-linear Integro-Differential Equations*,
   J. Math. Anal. Appl. **195**, 230 (1995)
 -/

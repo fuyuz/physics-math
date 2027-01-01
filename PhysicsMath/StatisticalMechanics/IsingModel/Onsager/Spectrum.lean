@@ -36,7 +36,8 @@ The full spectrum of the transfer matrix and the degeneracy of its largest eigen
 critical temperature. The two sectors are compared above it, in `Sectors`.
 
 ## References
-- T. D. Schultz, D. C. Mattis, E. H. Lieb, Rev. Mod. Phys. **36**, 856 (1964)
+- T. D. Schultz, D. C. Mattis, E. H. Lieb, *Two-dimensional Ising model as a soluble problem of many
+  fermions*, Rev. Mod. Phys. **36**, 856 (1964)
 -/
 
 @[expose] public section

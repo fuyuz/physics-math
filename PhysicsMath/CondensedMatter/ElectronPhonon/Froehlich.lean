@@ -42,8 +42,10 @@ ground state energy, and the theorem of Lieb and Thomas on strong coupling.
 
 ## References
 - H. Fröhlich, *Electrons in lattice fields*, Adv. Phys. 3, 325 (1954)
-- T. D. Lee, F. E. Low, D. Pines, Phys. Rev. 90, 297 (1953)
-- E. H. Lieb, K. Yamazaki, Phys. Rev. 111, 728 (1958)
+- T. D. Lee, F. E. Low, D. Pines, *The Motion of Slow Electrons in a Polar Crystal*, Phys. Rev. 90,
+  297 (1953)
+- E. H. Lieb, K. Yamazaki, *Ground-State Energy and Effective Mass of the Polaron*, Phys. Rev. 111,
+  728 (1958)
 - E. H. Lieb, L. E. Thomas, *Exact Ground State Energy of the Strong-Coupling Polaron*,
   Commun. Math. Phys. 183, 511 (1997) (not covered)
 -/

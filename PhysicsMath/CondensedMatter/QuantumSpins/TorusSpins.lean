@@ -25,7 +25,8 @@ None beyond the postulates of quantum mechanics. The Hamiltonian describes the s
 - `wave_commutator`, `sum_wave_anticommutator`, `doubleCommutator_fieldHeisenberg`
 
 ## References
-- N. D. Mermin, H. Wagner, Phys. Rev. Lett. 17, 1133 (1966)
+- N. D. Mermin, H. Wagner, *Absence of ferromagnetism or antiferromagnetism in one- or
+  two-dimensional isotropic Heisenberg models*, Phys. Rev. Lett. 17, 1133 (1966)
 - H. Tasaki, *Physics and Mathematics of Quantum Many-Body Systems* (2020), ch. 4
 -/
 

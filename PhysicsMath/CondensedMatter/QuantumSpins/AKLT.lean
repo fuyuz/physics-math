@@ -36,8 +36,10 @@ None beyond the postulates of quantum mechanics; the Hamiltonian describes the s
 The uniqueness of the ground state and the gap above it are proved in `HaldaneGap/`.
 
 ## References
-- I. Affleck, T. Kennedy, E. H. Lieb, H. Tasaki, Phys. Rev. Lett. 59, 799 (1987)
-- I. Affleck, T. Kennedy, E. H. Lieb, H. Tasaki, Commun. Math. Phys. 115, 477 (1988)
+- I. Affleck, T. Kennedy, E. H. Lieb, H. Tasaki, *Rigorous results on valence-bond ground states in
+  antiferromagnets*, Phys. Rev. Lett. 59, 799 (1987)
+- I. Affleck, T. Kennedy, E. H. Lieb, H. Tasaki, *Valence bond ground states in isotropic quantum
+  antiferromagnets*, Commun. Math. Phys. 115, 477 (1988)
 -/
 
 @[expose] public section

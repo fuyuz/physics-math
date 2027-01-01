@@ -22,7 +22,7 @@ magnetization with these two times are in `QuantumMechanics/MagneticResonance/Bl
 
 ## References
 - H.-P. Breuer, F. Petruccione, *The Theory of Open Quantum Systems* (2002), §3.4
-- F. Bloch, Phys. Rev. 70, 460 (1946), for the times `T₁` and `T₂`
+- F. Bloch, *Nuclear induction*, Phys. Rev. 70, 460 (1946), for the times `T₁` and `T₂`
 -/
 
 @[expose] public section

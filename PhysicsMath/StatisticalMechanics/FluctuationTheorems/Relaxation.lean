@@ -28,7 +28,8 @@ of the system is reduced: Landauer's principle.
   positive one, so complete erasure is only approached
 
 ## References
-- R. Landauer, IBM J. Res. Dev. **5**, 183 (1961)
+- R. Landauer, *Irreversibility and heat generation in the computing process*, IBM J. Res. Dev.
+  **5**, 183 (1961)
 - M. Esposito, C. Van den Broeck, *Second law and Landauer principle far from equilibrium*,
   EPL **95**, 40004 (2011)
 -/

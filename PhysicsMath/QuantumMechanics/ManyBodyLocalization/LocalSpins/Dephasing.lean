@@ -33,8 +33,10 @@ a pulse on a physical spin is not a rotation of one conserved spin.
 - `inner_sigmaPlus_echo`: the echo
 
 ## References
-- D. A. Huse, R. Nandkishore, V. Oganesyan, Phys. Rev. B **90**, 174202 (2014)
-- M. Serbyn, Z. Papić, D. A. Abanin, Phys. Rev. Lett. **110**, 260601 (2013)
+- D. A. Huse, R. Nandkishore, V. Oganesyan, *Phenomenology of fully many-body-localized systems*,
+  Phys. Rev. B **90**, 174202 (2014)
+- M. Serbyn, Z. Papić, D. A. Abanin, *Universal Slow Growth of Entanglement in Interacting Strongly
+  Disordered Systems*, Phys. Rev. Lett. **110**, 260601 (2013)
 -/
 
 @[expose] public section

@@ -17,7 +17,8 @@ to infinity by stability.
 - `IsAdiabatic.cancel`: the cancellation law
 
 ## References
-- E. H. Lieb, J. Yngvason, Phys. Rep. 310 (1999) 1, Theorem 2.1
+- E. H. Lieb, J. Yngvason, *The physics and mathematics of the second law of thermodynamics*, Phys.
+  Rep. 310 (1999) 1, Theorem 2.1
 -/
 
 @[expose] public section

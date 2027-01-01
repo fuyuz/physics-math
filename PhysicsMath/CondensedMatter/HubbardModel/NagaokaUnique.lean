@@ -29,8 +29,10 @@ Which other lattices are connected (Tasaki's condition of loops of length three 
 change of the sign of `t` on bipartite lattices.
 
 ## References
-- Y. Nagaoka, Phys. Rev. **147**, 392 (1966)
-- H. Tasaki, Phys. Rev. B **40**, 9192 (1989)
+- Y. Nagaoka, *Ferromagnetism in a narrow, almost half-filled s band*, Phys. Rev. **147**, 392
+  (1966)
+- H. Tasaki, *Extension of Nagaoka's theorem on the large-U Hubbard model*, Phys. Rev. B **40**,
+  9192 (1989)
 -/
 
 @[expose] public section

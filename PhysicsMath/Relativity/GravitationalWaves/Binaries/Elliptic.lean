@@ -31,7 +31,8 @@ and on the mean over a period
 - `petersFactor_zero`, `strictMonoOn_petersFactor`
 
 ## References
-- P. C. Peters, J. Mathews, Phys. Rev. **131**, 435 (1963)
+- P. C. Peters, J. Mathews, *Gravitational Radiation from Point Masses in a Keplerian Orbit*, Phys.
+  Rev. **131**, 435 (1963)
 - L. D. Landau, E. M. Lifshitz, *The Classical Theory of Fields*
 -/
 

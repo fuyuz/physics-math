@@ -29,7 +29,8 @@ the dual basis, so that the Brillouin zone is the cube of side `2π`.
 ## References
 - H. B. Nielsen, M. Ninomiya, *Absence of neutrinos on a lattice*, Nucl. Phys. B **185**, 20
   (1981)
-- N. P. Armitage, E. J. Mele, A. Vishwanath, Rev. Mod. Phys. **90**, 015001 (2018)
+- N. P. Armitage, E. J. Mele, A. Vishwanath, *Weyl and Dirac semimetals in three-dimensional
+  solids*, Rev. Mod. Phys. **90**, 015001 (2018)
 -/
 
 @[expose] public section

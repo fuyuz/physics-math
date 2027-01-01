@@ -28,8 +28,10 @@ None beyond the postulates of quantum mechanics; the Hamiltonian describes the s
 The ring of two sites, on which the ground state is not unique.
 
 ## References
-- I. Affleck, T. Kennedy, E. H. Lieb, H. Tasaki, Commun. Math. Phys. 115, 477 (1988)
-- M. Fannes, B. Nachtergaele, R. F. Werner, Commun. Math. Phys. 144, 443 (1992)
+- I. Affleck, T. Kennedy, E. H. Lieb, H. Tasaki, *Valence bond ground states in isotropic quantum
+  antiferromagnets*, Commun. Math. Phys. 115, 477 (1988)
+- M. Fannes, B. Nachtergaele, R. F. Werner, *Finitely correlated states on quantum spin chains*,
+  Commun. Math. Phys. 144, 443 (1992)
 -/
 
 @[expose] public section

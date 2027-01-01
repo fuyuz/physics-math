@@ -31,8 +31,11 @@ are measured in the same unit, `k_B = 1`.
 - `tendsto_tunnellingRate_zero_temperature`: for `T → 0` the rate is `g max(0, -Δ)`
 
 ## References
-- D. V. Averin, K. K. Likharev, J. Low Temp. Phys. **62**, 345 (1986), doi 10.1007/BF00683469
-- C. W. J. Beenakker, Phys. Rev. B **44**, 1646 (1991), doi 10.1103/PhysRevB.44.1646
+- D. V. Averin, K. K. Likharev, *Coulomb blockade of single-electron tunneling, and coherent
+  oscillations in small tunnel junctions*, J. Low Temp. Phys. **62**, 345 (1986), doi
+  10.1007/BF00683469
+- C. W. J. Beenakker, *Theory of Coulomb-blockade oscillations in the conductance of a quantum dot*,
+  Phys. Rev. B **44**, 1646 (1991), doi 10.1103/PhysRevB.44.1646
 -/
 
 @[expose] public section

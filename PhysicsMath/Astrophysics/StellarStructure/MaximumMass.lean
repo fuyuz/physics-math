@@ -44,8 +44,9 @@ density `ρ = μ_e m_H n`, and a density that does not increase outwards.
   limit.
 
 ## References
-- S. Chandrasekhar, Astrophys. J. **74**, 81 (1931)
-- E. H. Lieb, H.-T. Yau, Commun. Math. Phys. **112**, 147 (1987)
+- S. Chandrasekhar, *The maximum mass of ideal white dwarfs*, Astrophys. J. **74**, 81 (1931)
+- E. H. Lieb, H.-T. Yau, *The Chandrasekhar theory of stellar collapse as the limit of quantum
+  mechanics*, Commun. Math. Phys. **112**, 147 (1987)
 -/
 
 @[expose] public section

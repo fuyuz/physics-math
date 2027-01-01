@@ -30,7 +30,8 @@ system. The states are smooth; the gauge is `A = (-By, 0)`.
 
 ## References
 - J. Zak, *Magnetic translation group*, Phys. Rev. **134**, A1602 (1964)
-- F. D. M. Haldane, E. H. Rezayi, Phys. Rev. B **31**, 2529 (1985)
+- F. D. M. Haldane, E. H. Rezayi, *Periodic Laughlin–Jastrow wave functions for the fractional
+  quantized Hall effect*, Phys. Rev. B **31**, 2529 (1985)
 -/
 
 @[expose] public section

@@ -33,8 +33,10 @@ The best constant: the limit of the momentum sum for `d = 3` is `0.2527`. Absenc
 temperature. The quantum case (Dyson, Lieb and Simon). The infinite-volume states.
 
 ## References
-- J. Fröhlich, B. Simon, T. Spencer, Commun. Math. Phys. **50**, 79 (1976)
-- F. J. Dyson, E. H. Lieb, B. Simon, J. Stat. Phys. **18**, 335 (1978)
+- J. Fröhlich, B. Simon, T. Spencer, *Infrared bounds, phase transitions and continuous symmetry
+  breaking*, Commun. Math. Phys. **50**, 79 (1976)
+- F. J. Dyson, E. H. Lieb, B. Simon, *Phase transitions in quantum spin systems with isotropic and
+  nonisotropic interactions*, J. Stat. Phys. **18**, 335 (1978)
 -/
 
 @[expose] public section

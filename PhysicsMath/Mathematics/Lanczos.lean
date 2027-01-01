@@ -15,7 +15,8 @@ next to the diagonal. The basis is the Gram–Schmidt orthonormalization of the 
 - `exists_orthonormalBasis_tridiagonal`
 
 ## References
-- C. Lanczos, J. Res. Natl. Bur. Stand. 45, 255 (1950)
+- C. Lanczos, *An iteration method for the solution of the eigenvalue problem of linear differential
+  and integral operators*, J. Res. Natl. Bur. Stand. 45, 255 (1950)
 -/
 
 @[expose] public section

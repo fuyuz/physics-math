@@ -33,10 +33,15 @@ None beyond the postulates of quantum mechanics; the Hamiltonian describes the s
 The best constant: numerically the gap of long rings is `0.350`.
 
 ## References
-- F. D. M. Haldane, Phys. Rev. Lett. 50, 1153 (1983)
-- I. Affleck, T. Kennedy, E. H. Lieb, H. Tasaki, Phys. Rev. Lett. 59, 799 (1987)
-- I. Affleck, T. Kennedy, E. H. Lieb, H. Tasaki, Commun. Math. Phys. 115, 477 (1988)
-- S. Knabe, J. Stat. Phys. 52, 627 (1988)
+- F. D. M. Haldane, *Nonlinear Field Theory of Large-Spin Heisenberg Antiferromagnets:
+  Semiclassically Quantized Solitons of the One-Dimensional Easy-Axis Néel State*, Phys. Rev. Lett.
+  50, 1153 (1983)
+- I. Affleck, T. Kennedy, E. H. Lieb, H. Tasaki, *Rigorous results on valence-bond ground states in
+  antiferromagnets*, Phys. Rev. Lett. 59, 799 (1987)
+- I. Affleck, T. Kennedy, E. H. Lieb, H. Tasaki, *Valence bond ground states in isotropic quantum
+  antiferromagnets*, Commun. Math. Phys. 115, 477 (1988)
+- S. Knabe, *Energy gaps and elementary excitations for certain VBS-quantum antiferromagnets*, J.
+  Stat. Phys. 52, 627 (1988)
 - S. Lu, *Bridging Gaps with Tensor Networks: From the Haldane Gap and Beyond*, arXiv:2611.11049
   (2026)
 -/

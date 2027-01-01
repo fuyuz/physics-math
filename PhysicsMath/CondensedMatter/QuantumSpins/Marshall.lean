@@ -27,8 +27,9 @@ None beyond the postulates of quantum mechanics; the Hamiltonian describes the s
 - `exists_sectorGroundState`
 
 ## References
-- W. Marshall, Proc. R. Soc. A 232, 48 (1955)
-- E. Lieb, D. Mattis, J. Math. Phys. 3, 749 (1962)
+- W. Marshall, *Antiferromagnetism*, Proc. R. Soc. A 232, 48 (1955)
+- E. Lieb, D. Mattis, *Ordering energy levels of interacting spin systems*, J. Math. Phys. 3, 749
+  (1962)
 -/
 
 @[expose] public section

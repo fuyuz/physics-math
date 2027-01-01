@@ -24,7 +24,7 @@ positive:
 - `fourPoint_le`: the inequality
 
 ## References
-- J. L. Lebowitz, Commun. Math. Phys. **35**, 87 (1974)
+- J. L. Lebowitz, *GHS and other inequalities*, Commun. Math. Phys. **35**, 87 (1974)
 -/
 
 @[expose] public section

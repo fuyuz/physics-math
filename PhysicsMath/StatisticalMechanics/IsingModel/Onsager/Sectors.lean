@@ -24,7 +24,8 @@ Those of `Transfer`.
 - `le_of_odd_eigenvector_transferMatrix`: the bound in the odd sector
 
 ## References
-- T. D. Schultz, D. C. Mattis, E. H. Lieb, Rev. Mod. Phys. **36**, 856 (1964)
+- T. D. Schultz, D. C. Mattis, E. H. Lieb, *Two-dimensional Ising model as a soluble problem of many
+  fermions*, Rev. Mod. Phys. **36**, 856 (1964)
 -/
 
 @[expose] public section

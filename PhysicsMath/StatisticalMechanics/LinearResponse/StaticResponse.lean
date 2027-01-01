@@ -36,7 +36,8 @@ Hamiltonian; that it is the state of largest entropy is the postulate of
 `k_B = 1`. Finitely many microstates, finite-dimensional Hilbert spaces.
 
 ## References
-- R. Kubo, J. Phys. Soc. Japan **12**, 570 (1957)
+- R. Kubo, *Statistical-mechanical theory of irreversible processes. I. General theory and simple
+  applications to magnetic and conduction problems*, J. Phys. Soc. Japan **12**, 570 (1957)
 -/
 
 @[expose] public section

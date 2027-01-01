@@ -41,8 +41,9 @@ A perfect fluid at rest. No equation of state is assumed.
 - The existence of solutions for a given equation of state.
 
 ## References
-- R. C. Tolman, Phys. Rev. **55**, 364 (1939)
-- J. R. Oppenheimer, G. M. Volkoff, Phys. Rev. **55**, 374 (1939)
+- R. C. Tolman, *Static solutions of Einstein's field equations for spheres of fluid*, Phys. Rev.
+  **55**, 364 (1939)
+- J. R. Oppenheimer, G. M. Volkoff, *On massive neutron cores*, Phys. Rev. **55**, 374 (1939)
 -/
 
 @[expose] public section

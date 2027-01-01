@@ -20,8 +20,9 @@ lowered by the same amount. So the frequency of the resonator depends on the sta
   of the resonator levels is `ħ (ω ± g²/Δ)`, up to `ħ g⁴ ((n+2)² + (n+1)²)/Δ³`
 
 ## References
-- A. Blais, R.-S. Huang, A. Wallraff, S. M. Girvin, R. J. Schoelkopf, Phys. Rev. A **69**,
-  062320 (2004), doi 10.1103/PhysRevA.69.062320
+- A. Blais, R.-S. Huang, A. Wallraff, S. M. Girvin, R. J. Schoelkopf, *Cavity quantum
+  electrodynamics for superconducting electrical circuits: An architecture for quantum computation*,
+  Phys. Rev. A **69**, 062320 (2004), doi 10.1103/PhysRevA.69.062320
 -/
 
 @[expose] public section

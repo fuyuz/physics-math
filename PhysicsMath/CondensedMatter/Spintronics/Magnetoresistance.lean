@@ -30,10 +30,13 @@ the products of the densities of states of the electrodes at the Fermi level (Ju
 - `julliere_ratio`: `(G_P - G_AP)/G_AP = 2 P P'/(1 - P P')`
 
 ## References
-- M. N. Baibich and others, Phys. Rev. Lett. **61**, 2472 (1988), doi 10.1103/PhysRevLett.61.2472
-- G. Binasch, P. Grünberg, F. Saurenbach, W. Zinn, Phys. Rev. B **39**, 4828 (1989),
-  doi 10.1103/PhysRevB.39.4828
-- M. Julliere, Phys. Lett. A **54**, 225 (1975), doi 10.1016/0375-9601(75)90174-7
+- M. N. Baibich and others, *Giant Magnetoresistance of (001)Fe/(001)Cr Magnetic Superlattices*,
+  Phys. Rev. Lett. **61**, 2472 (1988), doi 10.1103/PhysRevLett.61.2472
+- G. Binasch, P. Grünberg, F. Saurenbach, W. Zinn, *Enhanced magnetoresistance in layered magnetic
+  structures with antiferromagnetic interlayer exchange*, Phys. Rev. B **39**, 4828 (1989), doi
+  10.1103/PhysRevB.39.4828
+- M. Julliere, *Tunneling between ferromagnetic films*, Phys. Lett. A **54**, 225 (1975), doi
+  10.1016/0375-9601(75)90174-7
 -/
 
 @[expose] public section

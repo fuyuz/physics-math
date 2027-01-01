@@ -25,7 +25,7 @@ Approximate error correction, errors that accumulate in time, faulty recovery op
 infinite dimensions.
 
 ## References
-- E. Knill, R. Laflamme, Phys. Rev. A 55, 900 (1997)
+- E. Knill, R. Laflamme, *Theory of quantum error-correcting codes*, Phys. Rev. A 55, 900 (1997)
 - M. A. Nielsen, I. L. Chuang, *Quantum Computation and Quantum Information*, Theorem 10.1
 -/
 

@@ -20,7 +20,8 @@ Initial states other than all spins along `x`.
 - `entanglementEntropy_two_spins_eq_zero`, `entanglementEntropy_two_spins_eq_log_two`: two spins
 
 ## References
-- J. H. Bardarson, F. Pollmann, J. E. Moore, Phys. Rev. Lett. **109**, 017202 (2012)
+- J. H. Bardarson, F. Pollmann, J. E. Moore, *Unbounded Growth of Entanglement in Models of
+  Many-Body Localization*, Phys. Rev. Lett. **109**, 017202 (2012)
 -/
 
 @[expose] public section

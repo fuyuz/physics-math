@@ -19,7 +19,8 @@ means: finite-dimensional systems, tensor product (see `Postulates`).
 - `quantum_ssubset_noSignalling`
 
 ## References
-- N. Brunner, D. Cavalcanti, S. Pironio, V. Scarani, S. Wehner, Rev. Mod. Phys. 86, 419 (2014)
+- N. Brunner, D. Cavalcanti, S. Pironio, V. Scarani, S. Wehner, *Bell nonlocality*, Rev. Mod. Phys.
+  86, 419 (2014)
 -/
 
 @[expose] public section

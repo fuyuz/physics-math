@@ -31,7 +31,8 @@ postulate.
 Noisy Bell pairs, imperfect measurements.
 
 ## References
-- C. H. Bennett et al., Phys. Rev. Lett. 70, 1895 (1993)
+- C. H. Bennett et al., *Teleporting an unknown quantum state via dual classical and
+  Einstein-Podolsky-Rosen channels*, Phys. Rev. Lett. 70, 1895 (1993)
 - M. A. Nielsen, I. L. Chuang, *Quantum Computation and Quantum Information*, §1.3.7
 -/
 

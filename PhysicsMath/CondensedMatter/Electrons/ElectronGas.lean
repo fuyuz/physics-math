@@ -43,7 +43,8 @@ fields acting on the orbital motion see `OrbitalMagnetism/`, for currents `Elect
 - `tendsto_chemicalPotential_shift`: `μ = ε_F - (π²/6) T² g'/g + o(T²)`
 
 ## References
-- A. Sommerfeld, Z. Phys. **47**, 1 (1928)
+- A. Sommerfeld, *Zur Elektronentheorie der Metalle auf Grund der Fermischen Statistik*, Z. Phys.
+  **47**, 1 (1928)
 - N. W. Ashcroft, N. D. Mermin, *Solid State Physics*, ch. 2
 -/
 

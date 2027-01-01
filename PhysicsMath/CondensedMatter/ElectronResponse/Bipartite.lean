@@ -32,9 +32,11 @@ The distance dependence of the coupling in a metal, other fillings, the energy o
 spins.
 
 ## References
-- M. A. Ruderman, C. Kittel, Phys. Rev. **96**, 99 (1954)
-- T. Kasuya, Prog. Theor. Phys. **16**, 45 (1956)
-- K. Yosida, Phys. Rev. **106**, 893 (1957)
+- M. A. Ruderman, C. Kittel, *Indirect Exchange Coupling of Nuclear Magnetic Moments by Conduction
+  Electrons*, Phys. Rev. **96**, 99 (1954)
+- T. Kasuya, *A theory of metallic ferro- and antiferromagnetism on Zener's model*, Prog. Theor.
+  Phys. **16**, 45 (1956)
+- K. Yosida, *Magnetic properties of Cu-Mn alloys*, Phys. Rev. **106**, 893 (1957)
 -/
 
 @[expose] public section

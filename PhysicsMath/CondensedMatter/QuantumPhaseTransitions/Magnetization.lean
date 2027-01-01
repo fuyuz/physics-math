@@ -21,7 +21,7 @@ Those of `Chain`, with `J > 0` and `h > 0`.
 - `isingEnergySlope_critical`
 
 ## References
-- P. Pfeuty, Ann. Phys. **57**, 79 (1970)
+- P. Pfeuty, *The one-dimensional Ising model with a transverse field*, Ann. Phys. **57**, 79 (1970)
 -/
 
 @[expose] public section

@@ -39,7 +39,8 @@ spectrum of the infinite chain as an operator on `ℓ²(ℤ)` is not computed: t
 its Bloch Hamiltonians.
 
 ## References
-- W. P. Su, J. R. Schrieffer, A. J. Heeger, Phys. Rev. Lett. **42**, 1698 (1979)
+- W. P. Su, J. R. Schrieffer, A. J. Heeger, *Solitons in polyacetylene*, Phys. Rev. Lett. **42**,
+  1698 (1979)
 - J. K. Asbóth, L. Oroszlány, A. Pályi, *A Short Course on Topological Insulators*, Ch. 1
 -/
 

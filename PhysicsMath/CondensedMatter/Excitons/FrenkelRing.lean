@@ -24,8 +24,10 @@ taken modulo `N`. For `N ≥ 3` the two neighbours are different molecules.
   state is the lowest one for `J ≤ 0` and the highest one for `J ≥ 0`
 
 ## References
-- J. Frenkel, Phys. Rev. **37**, 17 (1931), doi 10.1103/PhysRev.37.17
-- M. Kasha, Radiat. Res. **20**, 55 (1963), doi 10.2307/3571331
+- J. Frenkel, *On the Transformation of light into Heat in Solids. I*, Phys. Rev. **37**, 17 (1931),
+  doi 10.1103/PhysRev.37.17
+- M. Kasha, *Energy Transfer Mechanisms and the Molecular Exciton Model for Molecular Aggregates*,
+  Radiat. Res. **20**, 55 (1963), doi 10.2307/3571331
 -/
 
 @[expose] public section

@@ -23,7 +23,9 @@ The three parts are composed by applying the composition postulate twice, as one
 ## References
 - D. M. Greenberger, M. A. Horne, A. Zeilinger, in *Bell's Theorem, Quantum Theory and
   Conceptions of the Universe*, Kluwer (1989), p. 69
-- N. D. Mermin, Am. J. Phys. 58, 731 (1990); Phys. Rev. Lett. 65, 1838 (1990)
+- N. D. Mermin, *Quantum mysteries revisited*, Am. J. Phys. 58, 731 (1990); *Extreme quantum
+  entanglement in a superposition of macroscopically distinct states*, Phys. Rev. Lett. 65, 1838
+  (1990)
 -/
 
 @[expose] public section

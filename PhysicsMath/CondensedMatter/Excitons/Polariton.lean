@@ -24,8 +24,9 @@ intensity of the uncoupled oscillator (`γ` is its full linewidth).
   resonance only for `2|g| > |γ_x - γ_c|/2`
 
 ## References
-- C. Weisbuch, M. Nishioka, A. Ishikawa, Y. Arakawa, Phys. Rev. Lett. **69**, 3314 (1992),
-  doi 10.1103/PhysRevLett.69.3314
+- C. Weisbuch, M. Nishioka, A. Ishikawa, Y. Arakawa, *Observation of the coupled exciton-photon mode
+  splitting in a semiconductor quantum microcavity*, Phys. Rev. Lett. **69**, 3314 (1992), doi
+  10.1103/PhysRevLett.69.3314
 -/
 
 @[expose] public section

@@ -23,8 +23,9 @@ that of a mixture of product states is (`Entanglement/Separable.lean`).
 - `not_isPositive_partialTranspose_bell`: the partial transpose of the Bell state is not positive
 
 ## References
-- A. Peres, Phys. Rev. Lett. 77, 1413 (1996)
-- M. Horodecki, P. Horodecki, R. Horodecki, Phys. Lett. A 223, 1 (1996)
+- A. Peres, *Separability Criterion for Density Matrices*, Phys. Rev. Lett. 77, 1413 (1996)
+- M. Horodecki, P. Horodecki, R. Horodecki, *Separability of mixed states: necessary and sufficient
+  conditions*, Phys. Lett. A 223, 1 (1996)
 -/
 
 @[expose] public section

@@ -30,7 +30,8 @@ equation of motion of a Brownian particle with mass is the postulate of `Postula
 - `integral_sq_difference_quotient`: Brownian paths have no velocity in mean square
 
 ## References
-- A. Einstein, Ann. Phys. **322**, 549 (1905)
+- A. Einstein, *Über die von der molekularkinetischen Theorie der Wärme geforderte Bewegung von in
+  ruhenden Flüssigkeiten suspendierten Teilchen*, Ann. Phys. **322**, 549 (1905)
 - L. C. Evans, *Partial Differential Equations*, §2.3
 -/
 

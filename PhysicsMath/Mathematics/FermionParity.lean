@@ -21,7 +21,8 @@ used.
 - `le_of_odd_eigenvector_of_ladder`: the bound for the odd eigenvectors
 
 ## References
-- T. D. Schultz, D. C. Mattis, E. H. Lieb, Rev. Mod. Phys. **36**, 856 (1964)
+- T. D. Schultz, D. C. Mattis, E. H. Lieb, *Two-dimensional Ising model as a soluble problem of many
+  fermions*, Rev. Mod. Phys. **36**, 856 (1964)
 -/
 
 @[expose] public section

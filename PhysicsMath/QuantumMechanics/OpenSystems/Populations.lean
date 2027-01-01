@@ -25,8 +25,8 @@ coupling to the surroundings. The energies `E i` need not be different.
 - `tendsto_gibbsState`: with detailed balance, to the Gibbs state
 
 ## References
-- E. B. Davies, Commun. Math. Phys. 39, 91 (1974)
-- H. Spohn, J. Math. Phys. 19, 1227 (1978)
+- E. B. Davies, *Markovian master equations*, Commun. Math. Phys. 39, 91 (1974)
+- H. Spohn, *Entropy production for quantum dynamical semigroups*, J. Math. Phys. 19, 1227 (1978)
 - H.-P. Breuer, F. Petruccione, *The Theory of Open Quantum Systems* (2002), §3.4
 -/
 

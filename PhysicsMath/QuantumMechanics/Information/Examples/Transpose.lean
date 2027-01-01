@@ -20,7 +20,7 @@ Poincaré **18**, 1777 (2017)), which is not proved in this project.
 - `not_isPositive_ampl_transpose_bell`: `(T ⊗ id)` of the Bell state is not a state
 
 ## References
-- A. Peres, Phys. Rev. Lett. **77**, 1413 (1996)
+- A. Peres, *Separability Criterion for Density Matrices*, Phys. Rev. Lett. **77**, 1413 (1996)
 -/
 
 @[expose] public section

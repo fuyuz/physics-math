@@ -18,7 +18,8 @@ None beyond the postulates of quantum mechanics.
 - `exists_sublatticeSinglet`
 
 ## References
-- E. Lieb, D. Mattis, J. Math. Phys. 3, 749 (1962)
+- E. Lieb, D. Mattis, *Ordering energy levels of interacting spin systems*, J. Math. Phys. 3, 749
+  (1962)
 -/
 
 @[expose] public section

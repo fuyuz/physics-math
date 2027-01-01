@@ -27,7 +27,8 @@ and the current is `I_c sin φ`. A current with a mean value different from zero
 Here `J_n` is Bessel's integral `besselFourier n`.
 
 ## References
-- S. Shapiro, Phys. Rev. Lett. **11**, 80 (1963), doi 10.1103/PhysRevLett.11.80
+- S. Shapiro, *Josephson Currents in Superconducting Tunneling: The Effect of Microwaves and Other
+  Observations*, Phys. Rev. Lett. **11**, 80 (1963), doi 10.1103/PhysRevLett.11.80
 -/
 
 @[expose] public section

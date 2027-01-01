@@ -28,7 +28,8 @@ Those of `Torus.lean`, with `qB L₁ L₂ = N h`.
 Completeness of the levels in `L²` of the torus.
 
 ## References
-- F. D. M. Haldane, E. H. Rezayi, Phys. Rev. B **31**, 2529 (1985)
+- F. D. M. Haldane, E. H. Rezayi, *Periodic Laughlin–Jastrow wave functions for the fractional
+  quantized Hall effect*, Phys. Rev. B **31**, 2529 (1985)
 -/
 
 @[expose] public section

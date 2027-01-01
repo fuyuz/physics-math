@@ -22,7 +22,8 @@ None beyond the postulates of quantum mechanics; the Hamiltonian describes the s
 - `posSemidef_akltFourSpins`: `h² ≥ (4/9) h`
 
 ## References
-- S. Knabe, J. Stat. Phys. 52, 627 (1988)
+- S. Knabe, *Energy gaps and elementary excitations for certain VBS-quantum antiferromagnets*, J.
+  Stat. Phys. 52, 627 (1988)
 -/
 
 @[expose] public section

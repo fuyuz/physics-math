@@ -32,7 +32,8 @@ Those of `Transfer`.
 - `fockTransfer_mul_majoranaLin`: `W γ(v) = γ(R v) W` with a linear map `R`
 
 ## References
-- T. D. Schultz, D. C. Mattis, E. H. Lieb, Rev. Mod. Phys. **36**, 856 (1964)
+- T. D. Schultz, D. C. Mattis, E. H. Lieb, *Two-dimensional Ising model as a soluble problem of many
+  fermions*, Rev. Mod. Phys. **36**, 856 (1964)
 -/
 
 @[expose] public section

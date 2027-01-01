@@ -13,7 +13,8 @@ The weight `∏_i exp(-x_i²/2) / √(2π)` satisfies `Averaging`, so the balanc
 - None.
 
 ## References
-- R. J. Hardy, J. Chem. Phys. **76** (1982) 622
+- R. J. Hardy, *Formulas for determining local properties in molecular-dynamics simulations: shock
+  waves*, J. Chem. Phys. **76** (1982) 622
 -/
 
 @[expose] public section

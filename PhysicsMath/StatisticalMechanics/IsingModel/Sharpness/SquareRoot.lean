@@ -28,9 +28,12 @@ infinite lattice.
 - `sqrt_le_spontaneousMagnetization`: `√((β² - β_c²)/β²) ≤ m⁺_d(β)` for `β ≥ β_c`
 
 ## References
-- H. Duminil-Copin, V. Tassion, Commun. Math. Phys. **343**, 725 (2016), arXiv:1502.03050
-- R. B. Griffiths, C. A. Hurst, S. Sherman, J. Math. Phys. **11**, 790 (1970)
-- M. Aizenman, D. J. Barsky, R. Fernández, J. Stat. Phys. **47**, 343 (1987)
+- H. Duminil-Copin, V. Tassion, *A new proof of the sharpness of the phase transition for Bernoulli
+  percolation and the Ising model*, Commun. Math. Phys. **343**, 725 (2016), arXiv:1502.03050
+- R. B. Griffiths, C. A. Hurst, S. Sherman, *Concavity of magnetization of an Ising ferromagnet in a
+  positive external field*, J. Math. Phys. **11**, 790 (1970)
+- M. Aizenman, D. J. Barsky, R. Fernández, *The phase transition in a general class of Ising-type
+  models is sharp*, J. Stat. Phys. **47**, 343 (1987)
 -/
 
 @[expose] public section

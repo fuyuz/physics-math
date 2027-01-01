@@ -28,7 +28,8 @@ chain of `HalfChain`.
 Disorder that breaks the chiral symmetry other than a uniform staggered energy; interactions.
 
 ## References
-- W. P. Su, J. R. Schrieffer, A. J. Heeger, Phys. Rev. Lett. **42**, 1698 (1979)
+- W. P. Su, J. R. Schrieffer, A. J. Heeger, *Solitons in polyacetylene*, Phys. Rev. Lett. **42**,
+  1698 (1979)
 - J. K. Asbóth, L. Oroszlány, A. Pályi, *A Short Course on Topological Insulators*, Ch. 1, 2
 -/
 

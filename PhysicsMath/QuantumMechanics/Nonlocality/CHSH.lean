@@ -19,8 +19,9 @@ Two settings and two outcomes `±1` for each party.
 The operator inequality behind Tsirelson's bound is `tsirelson_inequality` of Mathlib.
 
 ## References
-- J. F. Clauser, M. A. Horne, A. Shimony, R. A. Holt, Phys. Rev. Lett. 23, 880 (1969)
-- B. S. Cirel'son, Lett. Math. Phys. 4, 93 (1980)
+- J. F. Clauser, M. A. Horne, A. Shimony, R. A. Holt, *Proposed experiment to test local
+  hidden-variable theories*, Phys. Rev. Lett. 23, 880 (1969)
+- B. S. Cirel'son, *Quantum generalizations of Bell's inequality*, Lett. Math. Phys. 4, 93 (1980)
 -/
 
 @[expose] public section

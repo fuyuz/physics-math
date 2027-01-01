@@ -31,8 +31,10 @@ The second law, a temperature, or Fourier's law: how `q` depends on the averaged
 determined.
 
 ## References
-- J. H. Irving, J. G. Kirkwood, J. Chem. Phys. **18** (1950) 817
-- R. J. Hardy, J. Chem. Phys. **76** (1982) 622
+- J. H. Irving, J. G. Kirkwood, *The statistical mechanical theory of transport processes. IV. The
+  equations of hydrodynamics*, J. Chem. Phys. **18** (1950) 817
+- R. J. Hardy, *Formulas for determining local properties in molecular-dynamics simulations: shock
+  waves*, J. Chem. Phys. **76** (1982) 622
 -/
 
 @[expose] public section

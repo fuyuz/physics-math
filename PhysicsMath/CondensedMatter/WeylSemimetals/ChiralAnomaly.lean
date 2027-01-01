@@ -48,8 +48,9 @@ the relativistic anomaly.
 ## References
 - H. B. Nielsen, M. Ninomiya, *The Adler–Bell–Jackiw anomaly and Weyl fermions in a crystal*,
   Phys. Lett. B **130**, 389 (1983)
-- S. L. Adler, Phys. Rev. **177**, 2426 (1969); J. S. Bell, R. Jackiw, Nuovo Cimento A **60**,
-  47 (1969) (origin of the name)
+- S. L. Adler, *Axial-Vector Vertex in Spinor Electrodynamics*, Phys. Rev. **177**, 2426 (1969); J.
+  S. Bell, R. Jackiw, *A PCAC puzzle: π⁰→γγ in the σ-model*, Nuovo Cimento A **60**, 47 (1969)
+  (origin of the name)
 -/
 
 @[expose] public section

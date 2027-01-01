@@ -23,7 +23,8 @@ That the ground state of the Hubbard model itself approaches that of the spin ch
 orders in `t/U`.
 
 ## References
-- P. W. Anderson, Phys. Rev. **115**, 2 (1959)
+- P. W. Anderson, *New approach to the theory of superexchange interactions*, Phys. Rev. **115**, 2
+  (1959)
 -/
 
 @[expose] public section

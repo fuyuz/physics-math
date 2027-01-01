@@ -22,7 +22,8 @@ Those of `FreeEnergy`.
 - `onsagerFreeEntropy_eq_integral`: the double integral
 
 ## References
-- L. Onsager, Phys. Rev. **65**, 117 (1944)
+- L. Onsager, *Crystal statistics. I. A two-dimensional model with an order-disorder transition*,
+  Phys. Rev. **65**, 117 (1944)
 -/
 
 @[expose] public section

@@ -36,7 +36,7 @@ The equations of motion (`Basic.lean`) give the force `ξ`.
 
 ## References
 - R. Kubo, *The fluctuation-dissipation theorem*, Rep. Prog. Phys. **29**, 255 (1966)
-- R. Zwanzig, J. Stat. Phys. **9**, 215 (1973)
+- R. Zwanzig, *Nonlinear generalized Langevin equations*, J. Stat. Phys. **9**, 215 (1973)
 -/
 
 @[expose] public section

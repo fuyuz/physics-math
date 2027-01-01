@@ -33,7 +33,8 @@ The matter is a perfect fluid, `T_μν = (ε + p) u_μ u_ν - p g_μν`, at rest
 - `satisfiesEinsteinEquation_staticFluid_iff`
 
 ## References
-- R. C. Tolman, Phys. Rev. **55**, 364 (1939)
+- R. C. Tolman, *Static solutions of Einstein's field equations for spheres of fluid*, Phys. Rev.
+  **55**, 364 (1939)
 - L. D. Landau, E. M. Lifshitz, *The Classical Theory of Fields*, §100
 -/
 

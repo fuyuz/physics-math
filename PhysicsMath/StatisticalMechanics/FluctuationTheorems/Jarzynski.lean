@@ -26,8 +26,10 @@ depends only on the free energies of the initial and final energy functions.
 - `prob_work_le`: `P (W ≤ ΔF - ζ) ≤ exp (-β ζ)`
 
 ## References
-- C. Jarzynski, Phys. Rev. Lett. **78**, 2690 (1997)
-- G. Hummer, A. Szabo, PNAS **98**, 3658 (2001)
+- C. Jarzynski, *Nonequilibrium equality for free energy differences*, Phys. Rev. Lett. **78**, 2690
+  (1997)
+- G. Hummer, A. Szabo, *Free energy reconstruction from nonequilibrium single-molecule pulling
+  experiments*, PNAS **98**, 3658 (2001)
 -/
 
 @[expose] public section

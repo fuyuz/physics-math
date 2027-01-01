@@ -28,7 +28,8 @@ describes the system.
 - `embedSites_akltBond`: embeddings carry bond terms to bond terms
 
 ## References
-- I. Affleck, T. Kennedy, E. H. Lieb, H. Tasaki, Commun. Math. Phys. 115, 477 (1988)
+- I. Affleck, T. Kennedy, E. H. Lieb, H. Tasaki, *Valence bond ground states in isotropic quantum
+  antiferromagnets*, Commun. Math. Phys. 115, 477 (1988)
 -/
 
 @[expose] public section

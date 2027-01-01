@@ -29,7 +29,8 @@ The model of Holstein on two sites (`SmallPolaron.lean`). No new postulate.
   `t < Δ`**
 
 ## References
-- T. Holstein, Ann. Phys. 8, 325 (1959)
+- T. Holstein, *Studies of polaron motion: Part I. The molecular-crystal model*, Ann. Phys. 8, 325
+  (1959)
 -/
 
 @[expose] public section

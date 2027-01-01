@@ -30,7 +30,8 @@ shown.
 
 ## References
 - L. D. Landau, E. M. Lifshitz, *Statistical Physics*, §29, §42
-- J. H. Irving, J. G. Kirkwood, J. Chem. Phys. **18** (1950) 817
+- J. H. Irving, J. G. Kirkwood, *The statistical mechanical theory of transport processes. IV. The
+  equations of hydrodynamics*, J. Chem. Phys. **18** (1950) 817
 -/
 
 @[expose] public section

@@ -21,8 +21,9 @@ None; this is a property of the state `e^{-βH}/Z`.
 - `differentiable_correlation`: the correlation function is entire in the time
 
 ## References
-- R. Kubo, J. Phys. Soc. Japan **12**, 570 (1957)
-- P. C. Martin, J. Schwinger, Phys. Rev. **115**, 1342 (1959)
+- R. Kubo, *Statistical-mechanical theory of irreversible processes. I. General theory and simple
+  applications to magnetic and conduction problems*, J. Phys. Soc. Japan **12**, 570 (1957)
+- P. C. Martin, J. Schwinger, *Theory of many-particle systems. I*, Phys. Rev. **115**, 1342 (1959)
 -/
 
 @[expose] public section

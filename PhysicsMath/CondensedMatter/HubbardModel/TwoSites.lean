@@ -22,7 +22,8 @@ Those of `HubbardModel/Basic.lean`.
 - `dimer_eigenvalue`: all energies of two electrons
 
 ## References
-- J. Hubbard, Proc. R. Soc. Lond. A **276**, 238 (1963)
+- J. Hubbard, *Electron correlations in narrow energy bands*, Proc. R. Soc. Lond. A **276**, 238
+  (1963)
 -/
 
 @[expose] public section

@@ -25,7 +25,8 @@ of the level.
 - `levelCurrent_not_symmetric`: not the same with left and right exchanged
 
 ## References
-- C. W. J. Beenakker, Phys. Rev. B **44**, 1646 (1991), doi 10.1103/PhysRevB.44.1646
+- C. W. J. Beenakker, *Theory of Coulomb-blockade oscillations in the conductance of a quantum dot*,
+  Phys. Rev. B **44**, 1646 (1991), doi 10.1103/PhysRevB.44.1646
 -/
 
 @[expose] public section

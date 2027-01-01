@@ -51,8 +51,10 @@ Interactions, disorder, edge states and the bulk-edge correspondence (for one mo
 `CondensedMatter/QuantumSpinHall/EdgeStates.lean`), finite temperature.
 
 ## References
-- D. J. Thouless, M. Kohmoto, M. P. Nightingale, M. den Nijs, Phys. Rev. Lett. **49**, 405 (1982)
-- D. Xiao, M.-C. Chang, Q. Niu, Rev. Mod. Phys. **82**, 1959 (2010), section III
+- D. J. Thouless, M. Kohmoto, M. P. Nightingale, M. den Nijs, *Quantized Hall conductance in a
+  two-dimensional periodic potential*, Phys. Rev. Lett. **49**, 405 (1982)
+- D. Xiao, M.-C. Chang, Q. Niu, *Berry phase effects on electronic properties*, Rev. Mod. Phys.
+  **82**, 1959 (2010), section III
 -/
 
 @[expose] public section

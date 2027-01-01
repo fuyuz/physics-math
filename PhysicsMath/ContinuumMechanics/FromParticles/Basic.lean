@@ -24,8 +24,8 @@ particle counts at the point `x` with the weight `w (x - X k t)`.
   needed for the balance laws, which hold for every weight.
 
 ## References
-- J. H. Irving, J. G. Kirkwood, *The statistical mechanical theory of transport processes. IV.*,
-  J. Chem. Phys. **18** (1950) 817
+- J. H. Irving, J. G. Kirkwood, *The statistical mechanical theory of transport processes. IV. The
+  equations of hydrodynamics*, J. Chem. Phys. **18** (1950) 817
 - R. J. Hardy, *Formulas for determining local properties in molecular-dynamics simulations:
   shock waves*, J. Chem. Phys. **76** (1982) 622
 -/

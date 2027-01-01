@@ -14,7 +14,8 @@ convex combination axiom A7 (`AllowsMixing`) holds exactly if the entropy is con
 - `exists_concaveOn_entropy`: with A7, there is a concave entropy
 
 ## References
-- E. H. Lieb, J. Yngvason, Phys. Rep. 310 (1999) 1, §2
+- E. H. Lieb, J. Yngvason, *The physics and mathematics of the second law of thermodynamics*, Phys.
+  Rep. 310 (1999) 1, §2
 -/
 
 @[expose] public section

@@ -39,10 +39,14 @@ of the distance (see `Interaction`). For circuits of gates the light cone is str
   expectation value of `A` at time `t` by at most the same amount, for every state
 
 ## References
-- E. H. Lieb, D. W. Robinson, Commun. Math. Phys. 28, 251 (1972)
-- B. Nachtergaele, R. Sims, Commun. Math. Phys. 265, 119 (2006)
-- M. B. Hastings, T. Koma, Commun. Math. Phys. 265, 781 (2006)
-- S. Bravyi, M. B. Hastings, F. Verstraete, Phys. Rev. Lett. 97, 050401 (2006)
+- E. H. Lieb, D. W. Robinson, *The finite group velocity of quantum spin systems*, Commun. Math.
+  Phys. 28, 251 (1972)
+- B. Nachtergaele, R. Sims, *Lieb–Robinson bounds and the exponential clustering theorem*, Commun.
+  Math. Phys. 265, 119 (2006)
+- M. B. Hastings, T. Koma, *Spectral gap and exponential decay of correlations*, Commun. Math. Phys.
+  265, 781 (2006)
+- S. Bravyi, M. B. Hastings, F. Verstraete, *Lieb-Robinson bounds and the generation of correlations
+  and topological quantum order*, Phys. Rev. Lett. 97, 050401 (2006)
 -/
 
 @[expose] public section

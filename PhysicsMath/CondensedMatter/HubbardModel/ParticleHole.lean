@@ -24,8 +24,8 @@ Those of `HubbardModel/Basic.lean`.
 - `particleHole_conj_hubbard`: `V H_U V† = H_{-U} + U N_↑`
 
 ## References
-- C. N. Yang, S. C. Zhang, Mod. Phys. Lett. B **4**, 759 (1990)
-- E. H. Lieb, Phys. Rev. Lett. **62**, 1201 (1989)
+- C. N. Yang, S. C. Zhang, *SO4 symmetry in a Hubbard model*, Mod. Phys. Lett. B **4**, 759 (1990)
+- E. H. Lieb, *Two theorems on the Hubbard model*, Phys. Rev. Lett. **62**, 1201 (1989)
 -/
 
 @[expose] public section

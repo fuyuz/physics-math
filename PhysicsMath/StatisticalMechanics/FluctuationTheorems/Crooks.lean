@@ -24,8 +24,10 @@ trajectory corresponding to `x` is `x ∘ Fin.rev`.
 - `relEntropy_pathProb_reverse`: `D (P_F ‖ reversed P_R) = β (⟨W⟩ - ΔF)`
 
 ## References
-- G. E. Crooks, Phys. Rev. E **60**, 2721 (1999)
-- R. Kawai, J. M. R. Parrondo, C. Van den Broeck, Phys. Rev. Lett. **98**, 080602 (2007)
+- G. E. Crooks, *Entropy production fluctuation theorem and the nonequilibrium work relation for
+  free energy differences*, Phys. Rev. E **60**, 2721 (1999)
+- R. Kawai, J. M. R. Parrondo, C. Van den Broeck, *Dissipation: The phase-space perspective*, Phys.
+  Rev. Lett. **98**, 080602 (2007)
 -/
 
 @[expose] public section

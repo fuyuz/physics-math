@@ -28,7 +28,8 @@ Those of `Heat.lean`. For the classical gas, `-f'` is replaced by its limit for 
 ## References
 - R. Franz, G. Wiedemann, *Ueber die Wärme-Leitungsfähigkeit der Metalle*, Ann. Phys. **165**,
   497 (1853)
-- A. Sommerfeld, Z. Phys. **47**, 1 (1928)
+- A. Sommerfeld, *Zur Elektronentheorie der Metalle auf Grund der Fermischen Statistik*, Z. Phys.
+  **47**, 1 (1928)
 - N. W. Ashcroft, N. D. Mermin, *Solid State Physics*, ch. 2 and 13
 -/
 

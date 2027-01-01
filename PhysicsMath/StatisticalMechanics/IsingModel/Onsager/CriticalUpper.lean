@@ -20,7 +20,8 @@ The nearest-neighbour ferromagnetic Ising model; its Gibbs state is the canonica
 - `criticalInverseTemperature_two_le`: `β_c(2) ≤ K_c`
 
 ## References
-- L. Onsager, Phys. Rev. **65**, 117 (1944)
+- L. Onsager, *Crystal statistics. I. A two-dimensional model with an order-disorder transition*,
+  Phys. Rev. **65**, 117 (1944)
 -/
 
 @[expose] public section

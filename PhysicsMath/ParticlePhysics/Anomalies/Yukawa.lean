@@ -26,7 +26,8 @@ them the hypercharges are unique up to the unit.
 
 ## References
 - S. Weinberg, *A model of leptons*, Phys. Rev. Lett. 19, 1264 (1967)
-- C. Q. Geng, R. E. Marshak, Phys. Rev. D 39, 693 (1989)
+- C. Q. Geng, R. E. Marshak, *Uniqueness of quark and lepton representations in the standard model
+  from the anomalies viewpoint*, Phys. Rev. D 39, 693 (1989)
 -/
 
 @[expose] public section

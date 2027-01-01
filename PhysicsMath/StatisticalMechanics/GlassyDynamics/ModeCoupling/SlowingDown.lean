@@ -24,8 +24,9 @@ The mode-coupling equation (`Solution.lean`) with the kernel `v x²`.
 The exact exponents of the two relaxation times near the plateau (the bound here is not sharp).
 
 ## References
-- E. Leutheusser, Phys. Rev. A **29**, 2765 (1984)
-- W. Götze, L. Sjögren, J. Math. Anal. Appl. **195**, 230 (1995)
+- E. Leutheusser, *Dynamical model of the liquid-glass transition*, Phys. Rev. A **29**, 2765 (1984)
+- W. Götze, L. Sjögren, *General Properties of Certain Non-linear Integro-Differential Equations*,
+  J. Math. Anal. Appl. **195**, 230 (1995)
 -/
 
 @[expose] public section

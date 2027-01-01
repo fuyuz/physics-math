@@ -38,9 +38,12 @@ measures on the infinite lattice. The lower bound of the magnetization proved he
 - `criticalInverseTemperature_three_ge`: `0.182 ≤ β_c(3)`
 
 ## References
-- H. Duminil-Copin, V. Tassion, Commun. Math. Phys. **343**, 725 (2016), arXiv:1502.03050
-- M. Aizenman, D. J. Barsky, R. Fernández, J. Stat. Phys. **47**, 343 (1987)
-- M. Aizenman, H. Duminil-Copin, V. Sidoravicius, Commun. Math. Phys. **334**, 719 (2015)
+- H. Duminil-Copin, V. Tassion, *A new proof of the sharpness of the phase transition for Bernoulli
+  percolation and the Ising model*, Commun. Math. Phys. **343**, 725 (2016), arXiv:1502.03050
+- M. Aizenman, D. J. Barsky, R. Fernández, *The phase transition in a general class of Ising-type
+  models is sharp*, J. Stat. Phys. **47**, 343 (1987)
+- M. Aizenman, H. Duminil-Copin, V. Sidoravicius, *Random currents and continuity of Ising model's
+  spontaneous magnetization*, Commun. Math. Phys. **334**, 719 (2015)
 -/
 
 @[expose] public section

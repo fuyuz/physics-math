@@ -35,8 +35,10 @@ Cooper pairs: `(Hψ)_n = 4E_C (n - n_g)² ψ_n - (E_J/2)(ψ_{n+1} + ψ_{n-1})` o
 The spectrum of `H` (Mathieu functions).
 
 ## References
-- Y. Nakamura, Yu. A. Pashkin, J. S. Tsai, Nature **398**, 786 (1999), doi 10.1038/19718
-- J. Koch and others, Phys. Rev. A **76**, 042319 (2007), doi 10.1103/PhysRevA.76.042319
+- Y. Nakamura, Yu. A. Pashkin, J. S. Tsai, *Coherent control of macroscopic quantum states in a
+  single-Cooper-pair box*, Nature **398**, 786 (1999), doi 10.1038/19718
+- J. Koch and others, *Charge-insensitive qubit design derived from the Cooper pair box*, Phys. Rev.
+  A **76**, 042319 (2007), doi 10.1103/PhysRevA.76.042319
 -/
 
 @[expose] public section

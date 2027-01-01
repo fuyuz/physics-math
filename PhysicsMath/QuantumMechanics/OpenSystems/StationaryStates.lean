@@ -16,7 +16,8 @@ Every evolution without memory of a finite-dimensional system has a state that d
 
 ## References
 - H.-P. Breuer, F. Petruccione, *The Theory of Open Quantum Systems* (2002), §3.2
-- E. B. Davies, Commun. Math. Phys. 39, 91 (1974), on the convergence to stationary states
+- E. B. Davies, *Markovian master equations*, Commun. Math. Phys. 39, 91 (1974), on the convergence
+  to stationary states
 -/
 
 @[expose] public section

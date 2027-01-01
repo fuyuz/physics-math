@@ -38,7 +38,8 @@ Waves of two polarizations in this form, and the continuation of the spacetime b
 `L`.
 
 ## References
-- R. A. Isaacson, Phys. Rev. **166**, 1263 (1968) and 1272 (1968)
+- R. A. Isaacson, *Gravitational radiation in the limit of high frequency. I. The linear
+  approximation and geometrical optics*, Phys. Rev. **166**, 1263 (1968) and 1272 (1968)
 - H. Bondi, F. A. E. Pirani, I. Robinson, *Gravitational waves in general relativity III. Exact
   plane waves*, Proc. R. Soc. Lond. A **251**, 519 (1959)
 - L. D. Landau, E. M. Lifshitz, *The Classical Theory of Fields*

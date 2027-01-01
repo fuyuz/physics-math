@@ -28,7 +28,8 @@ paper). Temperature, and mixing or chemical reactions between kinds, are not tre
 - `IsEntropy.affine`: every such change gives an entropy again
 
 ## References
-- E. H. Lieb, J. Yngvason, Phys. Rep. 310 (1999) 1, Theorems 2.2 and 2.5
+- E. H. Lieb, J. Yngvason, *The physics and mathematics of the second law of thermodynamics*, Phys.
+  Rep. 310 (1999) 1, Theorems 2.2 and 2.5
 -/
 
 @[expose] public section

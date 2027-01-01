@@ -45,9 +45,12 @@ a band up to deformations is not proved. Edge states of the Qi–Wu–Zhang mode
 `CondensedMatter/QuantumSpinHall/EdgeStates.lean`.
 
 ## References
-- D. J. Thouless, M. Kohmoto, M. P. Nightingale, M. den Nijs, Phys. Rev. Lett. **49**, 405 (1982)
-- J. E. Avron, R. Seiler, B. Simon, Phys. Rev. Lett. **51**, 51 (1983)
-- B. Simon, Phys. Rev. Lett. **51**, 2167 (1983)
+- D. J. Thouless, M. Kohmoto, M. P. Nightingale, M. den Nijs, *Quantized Hall conductance in a
+  two-dimensional periodic potential*, Phys. Rev. Lett. **49**, 405 (1982)
+- J. E. Avron, R. Seiler, B. Simon, *Homotopy and quantization in condensed matter physics*, Phys.
+  Rev. Lett. **51**, 51 (1983)
+- B. Simon, *Holonomy, the quantum adiabatic theorem, and Berry's phase*, Phys. Rev. Lett. **51**,
+  2167 (1983)
 -/
 
 @[expose] public section

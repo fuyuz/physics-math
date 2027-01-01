@@ -20,7 +20,7 @@ about experiments: their loopholes are not covered.
 - `bell_theorem`: **Bell's theorem**: there is a quantum behaviour that is not local
 
 ## References
-- J. S. Bell, Physics 1, 195 (1964)
+- J. S. Bell, *On the Einstein Podolsky Rosen paradox*, Physics 1, 195 (1964)
 - M. A. Nielsen, I. L. Chuang, *Quantum Computation and Quantum Information*, §2.6
 -/
 

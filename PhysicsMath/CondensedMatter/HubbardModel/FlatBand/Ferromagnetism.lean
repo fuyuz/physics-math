@@ -34,9 +34,12 @@ Graphs that are not connected, other fillings, flat bands that are not isolated 
 positive temperature.
 
 ## References
-- A. Mielke, J. Phys. A **24**, L73 (1991)
-- H. Tasaki, Phys. Rev. Lett. **69**, 1608 (1992)
-- A. Mielke, H. Tasaki, Commun. Math. Phys. **158**, 341 (1993)
+- A. Mielke, *Ferromagnetic ground states for the Hubbard model on line graphs*, J. Phys. A **24**,
+  L73 (1991)
+- H. Tasaki, *Ferromagnetism in the Hubbard models with degenerate single-electron ground states*,
+  Phys. Rev. Lett. **69**, 1608 (1992)
+- A. Mielke, H. Tasaki, *Ferromagnetism in the Hubbard model*, Commun. Math. Phys. **158**, 341
+  (1993)
 -/
 
 @[expose] public section

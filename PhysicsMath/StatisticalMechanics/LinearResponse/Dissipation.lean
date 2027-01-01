@@ -34,8 +34,10 @@ The von Neumann equation; the system is initially in the Gibbs state.
 Continuous spectra, the thermodynamic limit, absorption rates for periodic forces.
 
 ## References
-- R. Kubo, J. Phys. Soc. Japan **12**, 570 (1957)
-- W. Pusz, S. L. Woronowicz, Commun. Math. Phys. **58**, 273 (1978) (passivity)
+- R. Kubo, *Statistical-mechanical theory of irreversible processes. I. General theory and simple
+  applications to magnetic and conduction problems*, J. Phys. Soc. Japan **12**, 570 (1957)
+- W. Pusz, S. L. Woronowicz, *Passive states and KMS states for general quantum systems*, Commun.
+  Math. Phys. **58**, 273 (1978) (passivity)
 -/
 
 @[expose] public section

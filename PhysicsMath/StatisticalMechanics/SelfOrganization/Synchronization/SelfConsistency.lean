@@ -32,7 +32,8 @@ finite system approach it is **not** proven, nor is its stability.
 - `exists_selfConsistent_iff`: for strictly unimodal `g` one exists exactly for `K > 2/(π g 0)`
 
 ## References
-- Y. Kuramoto, Lecture Notes in Physics **39**, 420 (1975)
+- Y. Kuramoto, *Self-entrainment of a population of coupled non-linear oscillators*, Lecture Notes
+  in Physics **39**, 420 (1975)
 - S. H. Strogatz, *From Kuramoto to Crawford*, Physica D **143**, 1 (2000)
 -/
 

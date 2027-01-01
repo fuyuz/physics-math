@@ -19,7 +19,8 @@ Those of `HubbardModel/Basic.lean`.
 - `spinlessKinetic_mulVec_single`: the hopping of a single electron
 
 ## References
-- J. Hubbard, Proc. R. Soc. Lond. A **276**, 238 (1963)
+- J. Hubbard, *Electron correlations in narrow energy bands*, Proc. R. Soc. Lond. A **276**, 238
+  (1963)
 -/
 
 @[expose] public section

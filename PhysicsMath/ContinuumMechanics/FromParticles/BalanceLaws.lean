@@ -36,8 +36,10 @@ the point of observation `x`. The average of the moments `x_k × m_k v_k` of the
 from it by the moment of momentum relative to `x`, about which nothing is said.
 
 ## References
-- J. H. Irving, J. G. Kirkwood, J. Chem. Phys. **18** (1950) 817
-- R. J. Hardy, J. Chem. Phys. **76** (1982) 622
+- J. H. Irving, J. G. Kirkwood, *The statistical mechanical theory of transport processes. IV. The
+  equations of hydrodynamics*, J. Chem. Phys. **18** (1950) 817
+- R. J. Hardy, *Formulas for determining local properties in molecular-dynamics simulations: shock
+  waves*, J. Chem. Phys. **76** (1982) 622
 -/
 
 @[expose] public section

@@ -32,8 +32,10 @@ theorem.
 ## References
 - R. A. Hulse, J. H. Taylor, *Discovery of a pulsar in a binary system*, Astrophys. J. **195**,
   L51 (1975)
-- J. M. Weisberg, Y. Huang, Astrophys. J. **829**, 55 (2016)
-- P. C. Peters, J. Mathews, Phys. Rev. **131**, 435 (1963)
+- J. M. Weisberg, Y. Huang, *Relativistic Measurements from Timing the Binary Pulsar PSR B1913+16*,
+  Astrophys. J. **829**, 55 (2016)
+- P. C. Peters, J. Mathews, *Gravitational Radiation from Point Masses in a Keplerian Orbit*, Phys.
+  Rev. **131**, 435 (1963)
 -/
 
 @[expose] public section

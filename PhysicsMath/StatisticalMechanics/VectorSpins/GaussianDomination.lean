@@ -34,8 +34,10 @@ input that describes the system.
 The quantum case (Dyson, Lieb and Simon).
 
 ## References
-- J. Fröhlich, B. Simon, T. Spencer, Commun. Math. Phys. **50**, 79 (1976)
-- J. Fröhlich, R. Israel, E. H. Lieb, B. Simon, Commun. Math. Phys. **62**, 1 (1978)
+- J. Fröhlich, B. Simon, T. Spencer, *Infrared bounds, phase transitions and continuous symmetry
+  breaking*, Commun. Math. Phys. **50**, 79 (1976)
+- J. Fröhlich, R. Israel, E. H. Lieb, B. Simon, *Phase transitions and reflection positivity. I.
+  General theory and long range lattice models*, Commun. Math. Phys. **62**, 1 (1978)
 -/
 
 @[expose] public section

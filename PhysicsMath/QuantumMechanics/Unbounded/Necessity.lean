@@ -15,7 +15,9 @@ sense of `QuantumMechanics/Foundations`. No physical assumption is used.
 - `not_commutator_eq_of_bounded`: there are no bounded `X`, `P` with `XP - PX = iħ 1`
 
 ## References
-- A. Wintner, Phys. Rev. 71 (1947); H. Wielandt, Math. Ann. 121 (1949)
+- A. Wintner, *The unboundedness of quantum-mechanical matrices*, Phys. Rev. 71, 738 (1947); H.
+  Wielandt, *Über die Unbeschränktheit der Operatoren der Quantenmechanik*, Math. Ann. 121, 21
+  (1949)
 -/
 
 @[expose] public section

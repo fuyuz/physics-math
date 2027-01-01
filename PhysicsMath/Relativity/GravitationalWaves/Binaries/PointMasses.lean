@@ -32,7 +32,8 @@ For two point masses at `x₁ = (m₂/M) x` and `x₂ = -(m₁/M) x` the second 
 - `isKeplerMotion_ellipse`: Kepler's ellipses
 
 ## References
-- P. C. Peters, J. Mathews, Phys. Rev. **131**, 435 (1963)
+- P. C. Peters, J. Mathews, *Gravitational Radiation from Point Masses in a Keplerian Orbit*, Phys.
+  Rev. **131**, 435 (1963)
 - L. D. Landau, E. M. Lifshitz, *The Classical Theory of Fields*
 -/
 

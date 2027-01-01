@@ -23,7 +23,8 @@ finite velocity.
 - `norm_commutator_two_spins`: `‖[τ_{π/2} σᶻ_0, σˣ_1]‖ = 2`
 
 ## References
-- E. Hamza, R. Sims, G. Stolz, Commun. Math. Phys. **315**, 215 (2012)
+- E. Hamza, R. Sims, G. Stolz, *Dynamical Localization in Disordered Quantum Spin Systems*, Commun.
+  Math. Phys. **315**, 215 (2012)
 -/
 
 @[expose] public section

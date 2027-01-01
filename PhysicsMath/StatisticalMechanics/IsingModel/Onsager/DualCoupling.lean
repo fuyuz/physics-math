@@ -20,7 +20,8 @@ None: identities between hyperbolic functions.
 - `dualCoupling_dualCoupling`: `K** = K`
 
 ## References
-- H. A. Kramers, G. H. Wannier, Phys. Rev. **60**, 252 (1941)
+- H. A. Kramers, G. H. Wannier, *Statistics of the two-dimensional ferromagnet. Part I*, Phys. Rev.
+  **60**, 252 (1941)
 -/
 
 @[expose] public section

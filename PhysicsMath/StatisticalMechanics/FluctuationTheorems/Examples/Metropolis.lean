@@ -14,8 +14,8 @@ detailed balance, hence the postulates are satisfiable, also with several heat b
 - `isBathStep`: baths that are chosen at random, each with Metropolis jumps
 
 ## References
-- N. Metropolis, A. W. Rosenbluth, M. N. Rosenbluth, A. H. Teller, E. Teller, J. Chem. Phys. **21**,
-  1087 (1953)
+- N. Metropolis, A. W. Rosenbluth, M. N. Rosenbluth, A. H. Teller, E. Teller, *Equation of state
+  calculations by fast computing machines*, J. Chem. Phys. **21**, 1087 (1953)
 -/
 
 @[expose] public section

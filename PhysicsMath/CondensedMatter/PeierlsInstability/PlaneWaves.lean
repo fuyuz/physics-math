@@ -28,7 +28,8 @@ Those of `PeierlsInstability/Ring.lean`.
 - `peierlsEnergy_alternating`: its energy
 
 ## References
-- T. Kennedy, E. H. Lieb, Phys. Rev. Lett. **59**, 1309 (1987)
+- T. Kennedy, E. H. Lieb, *Proof of the Peierls instability in one dimension*, Phys. Rev. Lett.
+  **59**, 1309 (1987)
 -/
 
 @[expose] public section

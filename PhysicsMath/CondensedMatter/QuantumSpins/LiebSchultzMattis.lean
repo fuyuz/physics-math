@@ -27,8 +27,10 @@ of Marshall, Lieb and Mattis.
 - `liebSchultzMattis_gap`: there is an energy level in `(E, E + 2π² J s (s+1) / L]`
 
 ## References
-- E. Lieb, T. Schultz, D. Mattis, Ann. Phys. 16, 407 (1961)
-- I. Affleck, E. H. Lieb, Lett. Math. Phys. 12, 57 (1986)
+- E. Lieb, T. Schultz, D. Mattis, *Two soluble models of an antiferromagnetic chain*, Ann. Phys. 16,
+  407 (1961)
+- I. Affleck, E. H. Lieb, *A proof of part of Haldane's conjecture on spin chains*, Lett. Math.
+  Phys. 12, 57 (1986)
 -/
 
 @[expose] public section

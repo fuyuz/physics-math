@@ -39,7 +39,8 @@ proved, so `ΔB = B/λ²` assumes `A ∈ C³`, and `field_eq_zero_of_norm_sq_eq`
 - `apply_two_eq_zero_of_divergence_eq_zero`: the screened field is parallel to the surface
 
 ## References
-- F. London, H. London, Proc. R. Soc. A 149 (1935) 71
+- F. London, H. London, *The electromagnetic equations of the supraconductor*, Proc. R. Soc. A 149
+  (1935) 71
 - M. Tinkham, *Introduction to Superconductivity*, ch. 1
 -/
 

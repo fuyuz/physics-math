@@ -48,7 +48,8 @@ states with different `k` do not mix under translation invariant operators, and 
 energies are not degenerate. A quantization that survives disorder.
 
 ## References
-- K. v. Klitzing, G. Dorda, M. Pepper, Phys. Rev. Lett. **45**, 494 (1980)
+- K. v. Klitzing, G. Dorda, M. Pepper, *New method for high-accuracy determination of the
+  fine-structure constant based on quantized Hall resistance*, Phys. Rev. Lett. **45**, 494 (1980)
 - R. B. Laughlin, *Quantized Hall conductivity in two dimensions*, Phys. Rev. B **23**, 5632 (1981)
 -/
 

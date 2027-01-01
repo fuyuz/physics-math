@@ -33,7 +33,8 @@ topologically ordered phase), infinite lattices and thermal states.
 - `norm_correlation_le`: `|⟨A B⟩ - ⟨A⟩ ⟨B⟩| ≤ ‖A‖ ‖B‖`
 
 ## References
-- M. B. Hastings, T. Koma, Commun. Math. Phys. 265, 781 (2006)
+- M. B. Hastings, T. Koma, *Spectral gap and exponential decay of correlations*, Commun. Math. Phys.
+  265, 781 (2006)
 -/
 
 @[expose] public section

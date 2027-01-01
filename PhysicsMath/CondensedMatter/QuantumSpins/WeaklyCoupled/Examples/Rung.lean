@@ -25,7 +25,8 @@ None beyond the postulates of quantum mechanics. The Hamiltonian describes the s
 - `exists_isGroundStateWithGap_rungBonds`: a gap for weak bonds between the units
 
 ## References
-- E. Dagotto, T. M. Rice, Science 271, 618 (1996)
+- E. Dagotto, T. M. Rice, *Surprises on the Way from One- to Two-Dimensional Quantum Magnets: The
+  Ladder Materials*, Science 271, 618 (1996)
 -/
 
 @[expose] public section

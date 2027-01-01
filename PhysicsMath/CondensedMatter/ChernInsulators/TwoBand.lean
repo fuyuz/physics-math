@@ -34,7 +34,8 @@ Non-interacting electrons, two orbitals per cell. The function `d` is an input.
 - `exists_gap_closing`: two phases with different `C` cannot be connected without closing the gap
 
 ## References
-- X.-L. Qi, Y.-S. Wu, S.-C. Zhang, Phys. Rev. B **74**, 085308 (2006)
+- X.-L. Qi, Y.-S. Wu, S.-C. Zhang, *Topological quantization of the spin Hall effect in
+  two-dimensional paramagnetic semiconductors*, Phys. Rev. B **74**, 085308 (2006)
 - J. K. Asbóth, L. Oroszlány, A. Pályi, *A Short Course on Topological Insulators*, Ch. 6
 -/
 

@@ -21,8 +21,9 @@ Those of `Hofstadter.lean`.
   band, and its Hall conductance is not zero
 
 ## References
-- D. R. Hofstadter, Phys. Rev. B **14**, 2239 (1976)
-- J. Zak, Phys. Rev. **134**, A1602 (1964)
+- D. R. Hofstadter, *Energy levels and wave functions of Bloch electrons in rational and irrational
+  magnetic fields*, Phys. Rev. B **14**, 2239 (1976)
+- J. Zak, *Magnetic translation group*, Phys. Rev. **134**, A1602 (1964)
 -/
 
 @[expose] public section

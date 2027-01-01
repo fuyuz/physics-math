@@ -22,7 +22,7 @@ The exact solutions with `θ(0) = 1`:
 - `isLaneEmden_five`: `n = 5`, `θ = (1 + ξ²/3)^{-1/2}`, which is positive everywhere
 
 ## References
-- J. H. Lane, Am. J. Sci. s2-**50**, 57 (1870)
+- J. H. Lane, *On the theoretical temperature of the Sun*, Am. J. Sci. s2-**50**, 57 (1870)
 - S. Chandrasekhar, *An Introduction to the Study of Stellar Structure*, ch. IV
 -/
 

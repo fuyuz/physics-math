@@ -25,7 +25,7 @@ Those of `HubbardModel/Basic.lean`.
   diagonal entries, those of the doubly occupied sites
 
 ## References
-- E. H. Lieb, Phys. Rev. Lett. **62**, 1201 (1989)
+- E. H. Lieb, *Two theorems on the Hubbard model*, Phys. Rev. Lett. **62**, 1201 (1989)
 -/
 
 @[expose] public section

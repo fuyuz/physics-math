@@ -32,7 +32,8 @@ The equation of the minimum and the exponentially small distortion of a stiff la
 `GapEquation.lean`.
 
 ## References
-- T. Kennedy, E. H. Lieb, Phys. Rev. Lett. **59**, 1309 (1987)
+- T. Kennedy, E. H. Lieb, *Proof of the Peierls instability in one dimension*, Phys. Rev. Lett.
+  **59**, 1309 (1987)
 - N. W. Ashcroft, N. D. Mermin, *Solid State Physics*, ch. 26
 -/
 

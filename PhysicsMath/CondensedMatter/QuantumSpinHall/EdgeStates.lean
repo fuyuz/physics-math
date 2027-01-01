@@ -39,7 +39,8 @@ interactions.
 ## References
 - X.-L. Qi, Y.-S. Wu, S.-C. Zhang, *Topological quantization of the spin Hall effect in
   two-dimensional paramagnetic semiconductors*, Phys. Rev. B **74**, 085308 (2006)
-- B. A. Bernevig, T. L. Hughes, S.-C. Zhang, Science **314**, 1757 (2006)
+- B. A. Bernevig, T. L. Hughes, S.-C. Zhang, *Quantum spin Hall effect and topological phase
+  transition in HgTe quantum wells*, Science **314**, 1757 (2006)
 -/
 
 @[expose] public section

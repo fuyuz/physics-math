@@ -29,8 +29,10 @@ without doubly occupied sites; that it approximates the model with large `U` is 
 - `conjTranspose_mul_hubbard_mul_holeEmbedding`: `J† H J = holeHopping t`, for every `U`
 
 ## References
-- Y. Nagaoka, Phys. Rev. **147**, 392 (1966)
-- H. Tasaki, Phys. Rev. B **40**, 9192 (1989)
+- Y. Nagaoka, *Ferromagnetism in a narrow, almost half-filled s band*, Phys. Rev. **147**, 392
+  (1966)
+- H. Tasaki, *Extension of Nagaoka's theorem on the large-U Hubbard model*, Phys. Rev. B **40**,
+  9192 (1989)
 -/
 
 @[expose] public section

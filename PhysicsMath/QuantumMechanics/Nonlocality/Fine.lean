@@ -23,7 +23,8 @@ are what makes a consistent choice possible (`exists_common_correlation`). Then,
 the two along `(b₀, b₁)`.
 
 ## References
-- A. Fine, Phys. Rev. Lett. 48, 291 (1982)
+- A. Fine, *Hidden variables, joint probability, and the Bell inequalities*, Phys. Rev. Lett. 48,
+  291 (1982)
 -/
 
 @[expose] public section

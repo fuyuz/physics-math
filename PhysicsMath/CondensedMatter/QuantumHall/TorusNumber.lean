@@ -18,7 +18,8 @@ Those of `TorusLevels.lean`.
 - `exists_torus_number_state`: every natural number is one
 
 ## References
-- F. D. M. Haldane, E. H. Rezayi, Phys. Rev. B **31**, 2529 (1985)
+- F. D. M. Haldane, E. H. Rezayi, *Periodic Laughlin–Jastrow wave functions for the fractional
+  quantized Hall effect*, Phys. Rev. B **31**, 2529 (1985)
 -/
 
 @[expose] public section

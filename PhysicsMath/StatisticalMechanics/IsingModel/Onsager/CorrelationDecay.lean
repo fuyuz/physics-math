@@ -38,8 +38,10 @@ an axis; the power of the distance in front of the exponential; unequal coupling
 below the critical temperature.
 
 ## References
-- B. Kaufman, L. Onsager, Phys. Rev. **76**, 1244 (1949)
-- T. D. Schultz, D. C. Mattis, E. H. Lieb, Rev. Mod. Phys. **36**, 856 (1964)
+- B. Kaufman, L. Onsager, *Crystal statistics. III. Short-range order in a binary Ising lattice*,
+  Phys. Rev. **76**, 1244 (1949)
+- T. D. Schultz, D. C. Mattis, E. H. Lieb, *Two-dimensional Ising model as a soluble problem of many
+  fermions*, Rev. Mod. Phys. **36**, 856 (1964)
 -/
 
 @[expose] public section

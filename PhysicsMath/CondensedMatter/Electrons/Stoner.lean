@@ -16,7 +16,7 @@ Below the threshold of Stoner's criterion (`StonerCriterion.lean`) the susceptib
 - `tendsto_stoner_magnetization_div`: **`M/B → μ_B² g(ε_F)/(1 - I g(ε_F)/2)`**
 
 ## References
-- E. C. Stoner, Proc. R. Soc. Lond. A **165**, 372 (1938)
+- E. C. Stoner, *Collective electron ferromagnetism*, Proc. R. Soc. Lond. A **165**, 372 (1938)
 - N. W. Ashcroft, N. D. Mermin, *Solid State Physics*, ch. 32
 -/
 

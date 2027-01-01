@@ -19,8 +19,10 @@ Those of `HubbardModel/Basic.lean`.
 - `dimerGap_bounds`: `4τ²/U - 16τ⁴/U³ ≤ -E₀ ≤ 4τ²/U`
 
 ## References
-- J. Hubbard, Proc. R. Soc. Lond. A **276**, 238 (1963)
-- P. W. Anderson, Phys. Rev. **115**, 2 (1959)
+- J. Hubbard, *Electron correlations in narrow energy bands*, Proc. R. Soc. Lond. A **276**, 238
+  (1963)
+- P. W. Anderson, *New approach to the theory of superexchange interactions*, Phys. Rev. **115**, 2
+  (1959)
 -/
 
 @[expose] public section

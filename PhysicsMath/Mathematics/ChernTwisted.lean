@@ -17,7 +17,8 @@ a space of twice the dimension.
 - `IsPeriodicIdempotent.exists_chernIntegral_eq_of_twisted`: `chernIntegral P ∈ qℤ - m · rank P`
 
 ## References
-- I. Dana, J. E. Avron, J. Zak, J. Phys. C **18**, L679 (1985)
+- I. Dana, J. E. Avron, J. Zak, *Quantised Hall conductance in a perfect crystal*, J. Phys. C
+  **18**, L679 (1985)
 -/
 
 @[expose] public section

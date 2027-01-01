@@ -16,7 +16,8 @@ action on products `f(x) g(y)` of Schwartz functions. Used for a particle in a q
 - `mulX_tensorFn`, `mulY_tensorFn`, `dX_tensorFn`, `dY_tensorFn`
 
 ## References
-- V. Fock, Z. Phys. **47**, 446 (1928), doi 10.1007/BF01390750
+- V. Fock, *Bemerkung zur Quantelung des harmonischen Oszillators im Magnetfeld*, Z. Phys. **47**,
+  446 (1928), doi 10.1007/BF01390750
 -/
 
 @[expose] public section

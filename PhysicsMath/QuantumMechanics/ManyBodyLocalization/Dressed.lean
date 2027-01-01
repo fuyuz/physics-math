@@ -33,9 +33,12 @@ transition to a thermal phase; two dimensions; the entanglement for the dressed 
 - `pairUnitary_conj_sigmaZ`: such a unitary can turn `σᶻ_i` into `σˣ_i σˣ_j`
 
 ## References
-- D. A. Huse, R. Nandkishore, V. Oganesyan, Phys. Rev. B **90**, 174202 (2014)
-- M. Serbyn, Z. Papić, D. A. Abanin, Phys. Rev. Lett. **111**, 127201 (2013)
-- J. Z. Imbrie, J. Stat. Phys. **163**, 998 (2016)
+- D. A. Huse, R. Nandkishore, V. Oganesyan, *Phenomenology of fully many-body-localized systems*,
+  Phys. Rev. B **90**, 174202 (2014)
+- M. Serbyn, Z. Papić, D. A. Abanin, *Local Conservation Laws and the Structure of the Many-Body
+  Localized States*, Phys. Rev. Lett. **111**, 127201 (2013)
+- J. Z. Imbrie, *On Many-Body Localization for Quantum Spin Chains*, J. Stat. Phys. **163**, 998
+  (2016)
 -/
 
 @[expose] public section

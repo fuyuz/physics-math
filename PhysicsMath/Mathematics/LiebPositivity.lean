@@ -19,7 +19,7 @@ kernel of a positive semidefinite eigenvector is invariant under `K` and all `V_
 - `exists_posDef_ground`
 
 ## References
-- E. H. Lieb, Phys. Rev. Lett. **62**, 1201 (1989)
+- E. H. Lieb, *Two theorems on the Hubbard model*, Phys. Rev. Lett. **62**, 1201 (1989)
 -/
 
 @[expose] public section

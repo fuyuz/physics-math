@@ -33,8 +33,10 @@ The optimal exponent, the Kosterlitz–Thouless transition of the plane rotator,
 in three dimensions and more.
 
 ## References
-- O. A. McBryan, T. Spencer, Commun. Math. Phys. **53**, 299 (1977)
-- N. D. Mermin, J. Math. Phys. **8**, 1061 (1967)
+- O. A. McBryan, T. Spencer, *On the decay of correlations in SO(n)-symmetric ferromagnets*, Commun.
+  Math. Phys. **53**, 299 (1977)
+- N. D. Mermin, *Absence of Ordering in Certain Classical Systems*, J. Math. Phys. **8**, 1061
+  (1967)
 -/
 
 @[expose] public section

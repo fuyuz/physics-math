@@ -32,7 +32,8 @@ The energy of the rotators is an input that describes the system.
 - `abs_rotatorMean_cos_le`: **the bound of McBryan and Spencer**
 
 ## References
-- O. A. McBryan, T. Spencer, Commun. Math. Phys. **53**, 299 (1977)
+- O. A. McBryan, T. Spencer, *On the decay of correlations in SO(n)-symmetric ferromagnets*, Commun.
+  Math. Phys. **53**, 299 (1977)
 -/
 
 @[expose] public section

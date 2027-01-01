@@ -20,8 +20,10 @@ Those of `FlatBand/Lattice.lean`; the graph is connected.
   each number of down spins is zero
 
 ## References
-- H. Tasaki, Phys. Rev. Lett. **69**, 1608 (1992)
-- A. Mielke, H. Tasaki, Commun. Math. Phys. **158**, 341 (1993)
+- H. Tasaki, *Ferromagnetism in the Hubbard models with degenerate single-electron ground states*,
+  Phys. Rev. Lett. **69**, 1608 (1992)
+- A. Mielke, H. Tasaki, *Ferromagnetism in the Hubbard model*, Commun. Math. Phys. **158**, 341
+  (1993)
 -/
 
 @[expose] public section

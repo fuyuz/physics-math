@@ -44,7 +44,8 @@ Those of `Boltzmann.lean`, with the parabolic band and the equation of motion
 ## References
 - P. Drude, *Zur Elektronentheorie der Metalle*, Ann. Phys. **306**, 566 (1900)
 - E. H. Hall, *On a New Action of the Magnet on Electric Currents*, Am. J. Math. **2**, 287 (1879)
-- R. G. Chambers, Proc. Phys. Soc. A **65**, 458 (1952)
+- R. G. Chambers, *The Kinetic Formulation of Conduction Problems*, Proc. Phys. Soc. A **65**, 458
+  (1952)
 -/
 
 @[expose] public section

@@ -26,7 +26,8 @@ dimerizes is shown in `PeierlsInstability/`.
 - `exists_chainFactor_eq_zero_iff`: the gap closes exactly for `|t₁| = |t₂|`
 
 ## References
-- W. P. Su, J. R. Schrieffer, A. J. Heeger, Phys. Rev. Lett. **42**, 1698 (1979)
+- W. P. Su, J. R. Schrieffer, A. J. Heeger, *Solitons in polyacetylene*, Phys. Rev. Lett. **42**,
+  1698 (1979)
 -/
 
 @[expose] public section

@@ -14,7 +14,7 @@ limit.
 - `not_isQuantum_prBox`
 
 ## References
-- S. Popescu, D. Rohrlich, Found. Phys. 24, 379 (1994)
+- S. Popescu, D. Rohrlich, *Quantum nonlocality as an axiom*, Found. Phys. 24, 379 (1994)
 -/
 
 @[expose] public section

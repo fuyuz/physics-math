@@ -18,7 +18,7 @@ domains, with `⟨[A, B]⟩` read as `⟪Aψ, Bψ⟫ - ⟪Bψ, Aψ⟫`.
   defined on `ψ`
 
 ## References
-- H. P. Robertson, Phys. Rev. 34, 163 (1929)
+- H. P. Robertson, *The uncertainty principle*, Phys. Rev. 34, 163 (1929)
 - M. Reed, B. Simon, *Methods of Modern Mathematical Physics* I, §VIII.5
 -/
 

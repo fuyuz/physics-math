@@ -35,8 +35,10 @@ The nearest-neighbour Ising model is an input. Its Gibbs state is the canonical 
   `ν^M` for every eigenvalue `ν` of `V` and `2^N λ^M` for a bound `λ` of the eigenvalues
 
 ## References
-- H. A. Kramers, G. H. Wannier, Phys. Rev. **60**, 252 (1941)
-- T. D. Schultz, D. C. Mattis, E. H. Lieb, Rev. Mod. Phys. **36**, 856 (1964)
+- H. A. Kramers, G. H. Wannier, *Statistics of the two-dimensional ferromagnet. Part I*, Phys. Rev.
+  **60**, 252 (1941)
+- T. D. Schultz, D. C. Mattis, E. H. Lieb, *Two-dimensional Ising model as a soluble problem of many
+  fermions*, Rev. Mod. Phys. **36**, 856 (1964)
 -/
 
 @[expose] public section

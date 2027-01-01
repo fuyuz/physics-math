@@ -24,8 +24,10 @@ stated in `PhysicsMath.QuantumMechanics.Nonlocality.Postulates`.
 - `chshAt p x y`: the same combination with the minus sign at the settings `(x, y)`
 
 ## References
-- J. F. Clauser, M. A. Horne, A. Shimony, R. A. Holt, Phys. Rev. Lett. 23, 880 (1969)
-- N. Brunner, D. Cavalcanti, S. Pironio, V. Scarani, S. Wehner, Rev. Mod. Phys. 86, 419 (2014)
+- J. F. Clauser, M. A. Horne, A. Shimony, R. A. Holt, *Proposed experiment to test local
+  hidden-variable theories*, Phys. Rev. Lett. 23, 880 (1969)
+- N. Brunner, D. Cavalcanti, S. Pironio, V. Scarani, S. Wehner, *Bell nonlocality*, Rev. Mod. Phys.
+  86, 419 (2014)
 -/
 
 @[expose] public section

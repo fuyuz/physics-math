@@ -24,9 +24,11 @@ The bulk order parameter and the boundary magnetization as limits of expectation
 field that breaks the symmetry.
 
 ## References
-- E. Lieb, T. Schultz, D. Mattis, Ann. Phys. **16**, 407 (1961)
-- P. Pfeuty, Ann. Phys. **57**, 79 (1970)
-- I. Peschel, Phys. Rev. B **30**, 6783 (1984)
+- E. Lieb, T. Schultz, D. Mattis, *Two soluble models of an antiferromagnetic chain*, Ann. Phys.
+  **16**, 407 (1961)
+- P. Pfeuty, *The one-dimensional Ising model with a transverse field*, Ann. Phys. **57**, 79 (1970)
+- I. Peschel, *Surface magnetization in inhomogeneous two-dimensional Ising systems*, Phys. Rev. B
+  **30**, 6783 (1984)
 -/
 
 @[expose] public section

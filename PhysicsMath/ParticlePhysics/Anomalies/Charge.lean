@@ -26,7 +26,8 @@ No gauge anomaly (the mixed anomaly with gravity is not needed); the couplings a
   Majorana mass the neutrino and the neutron may be charged, while hydrogen stays neutral
 
 ## References
-- C. Q. Geng, R. E. Marshak, Phys. Rev. D 39, 693 (1989)
+- C. Q. Geng, R. E. Marshak, *Uniqueness of quark and lepton representations in the standard model
+  from the anomalies viewpoint*, Phys. Rev. D 39, 693 (1989)
 - M. E. Peskin, D. V. Schroeder, *An Introduction to Quantum Field Theory*, §20.2
 -/
 

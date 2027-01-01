@@ -26,7 +26,8 @@ Those of `Chain`, with ferromagnetic couplings `J_j ≥ 0` and fields `h_j > 0`.
 - `correlation_chain_mono`: `⟨σᶻ_A⟩` increases with the couplings
 
 ## References
-- M. Suzuki, Prog. Theor. Phys. **46**, 1337 (1971)
+- M. Suzuki, *Relationship between d-dimensional quantal spin systems and (d+1)-dimensional Ising
+  systems*, Prog. Theor. Phys. **46**, 1337 (1971)
 -/
 
 @[expose] public section

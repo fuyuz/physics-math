@@ -27,8 +27,10 @@ mass `M = (ħ/2e)² C` in `M φ'' = -U'(φ)`. Here the tilt is below the critica
   the frequency `√(E_J/M) (1 - s²)^{1/4}`
 
 ## References
-- W. C. Stewart, Appl. Phys. Lett. **12**, 277 (1968), doi 10.1063/1.1651991
-- D. E. McCumber, J. Appl. Phys. **39**, 3113 (1968), doi 10.1063/1.1656743
+- W. C. Stewart, *Current-voltage characteristics of Josephson junctions*, Appl. Phys. Lett. **12**,
+  277 (1968), doi 10.1063/1.1651991
+- D. E. McCumber, *Effect of ac Impedance on dc Voltage-Current Characteristics of Superconductor
+  Weak-Link Junctions*, J. Appl. Phys. **39**, 3113 (1968), doi 10.1063/1.1656743
 -/
 
 @[expose] public section

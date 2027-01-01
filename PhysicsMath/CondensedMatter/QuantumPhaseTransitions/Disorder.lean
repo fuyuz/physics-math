@@ -34,8 +34,9 @@ The value of the order parameter, the critical exponents of correlation function
 Hastings and Koma, not the exact one.
 
 ## References
-- P. Pfeuty, Ann. Phys. **57**, 79 (1970)
-- M. B. Hastings, T. Koma, Commun. Math. Phys. **265**, 781 (2006)
+- P. Pfeuty, *The one-dimensional Ising model with a transverse field*, Ann. Phys. **57**, 79 (1970)
+- M. B. Hastings, T. Koma, *Spectral gap and exponential decay of correlations*, Commun. Math. Phys.
+  **265**, 781 (2006)
 - S. Sachdev, *Quantum Phase Transitions*
 -/
 

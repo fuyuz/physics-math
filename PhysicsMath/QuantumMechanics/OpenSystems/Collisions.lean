@@ -28,7 +28,8 @@ These are properties of the model, not postulates.
 
 ## References
 - H.-P. Breuer, F. Petruccione, *The Theory of Open Quantum Systems* (2002), Ch. 3
-- S. Attal, Y. Pautrat, Ann. Henri Poincaré 7, 59 (2006)
+- S. Attal, Y. Pautrat, *From repeated to continuous quantum interactions*, Ann. Henri Poincaré 7,
+  59 (2006)
 -/
 
 @[expose] public section

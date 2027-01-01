@@ -20,8 +20,10 @@ A current `I` of a source splits between the junction, which carries `I_c sin φ
 - `tendsto_meanVoltage_running`: for `|I| > I_c` the mean voltage is `sign I · R √(I² - I_c²)`
 
 ## References
-- W. C. Stewart, Appl. Phys. Lett. **12**, 277 (1968), doi 10.1063/1.1651991
-- D. E. McCumber, J. Appl. Phys. **39**, 3113 (1968), doi 10.1063/1.1656743
+- W. C. Stewart, *Current-voltage characteristics of Josephson junctions*, Appl. Phys. Lett. **12**,
+  277 (1968), doi 10.1063/1.1651991
+- D. E. McCumber, *Effect of ac Impedance on dc Voltage-Current Characteristics of Superconductor
+  Weak-Link Junctions*, J. Appl. Phys. **39**, 3113 (1968), doi 10.1063/1.1656743
 -/
 
 @[expose] public section

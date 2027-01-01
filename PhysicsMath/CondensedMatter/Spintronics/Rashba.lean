@@ -28,8 +28,10 @@ A two-dimensional electron gas with `H = ħ²k²/2m + α (σ_x k_y - σ_y k_x)`.
   `θ = 2mαL/ħ²` after the length `L`
 
 ## References
-- Yu. A. Bychkov, E. I. Rashba, J. Phys. C **17**, 6039 (1984), doi 10.1088/0022-3719/17/33/015
-- S. Datta, B. Das, Appl. Phys. Lett. **56**, 665 (1990), doi 10.1063/1.102730
+- Yu. A. Bychkov, E. I. Rashba, *Oscillatory effects and the magnetic susceptibility of carriers in
+  inversion layers*, J. Phys. C **17**, 6039 (1984), doi 10.1088/0022-3719/17/33/015
+- S. Datta, B. Das, *Electronic analog of the electro-optic modulator*, Appl. Phys. Lett. **56**,
+  665 (1990), doi 10.1063/1.102730
 -/
 
 @[expose] public section

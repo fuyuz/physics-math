@@ -19,7 +19,8 @@ currents. It is used in `SquareRoot.lean`.
 - `fieldMagnetization d n β h`: the mean spin at the origin in the box
 
 ## References
-- H. Duminil-Copin, V. Tassion, Commun. Math. Phys. **343**, 725 (2016), arXiv:1502.03050
+- H. Duminil-Copin, V. Tassion, *A new proof of the sharpness of the phase transition for Bernoulli
+  percolation and the Ising model*, Commun. Math. Phys. **343**, 725 (2016), arXiv:1502.03050
 -/
 
 @[expose] public section

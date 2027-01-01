@@ -26,7 +26,7 @@ operator is a Schrödinger evolution is shown in `Schrodinger`.
 Environments that are initially correlated with the system, and infinite dimensions.
 
 ## References
-- W. F. Stinespring, Proc. Amer. Math. Soc. 6, 211 (1955)
+- W. F. Stinespring, *Positive functions on C⋆-algebras*, Proc. Amer. Math. Soc. 6, 211 (1955)
 - M. A. Nielsen, I. L. Chuang, *Quantum Computation and Quantum Information*, §8.2.3
 -/
 

@@ -27,7 +27,8 @@ distribution of the centres is an input.
 - `isBilliardMotion_inter_iff`: only the centres within `|w| t + ε` of `y` matter
 
 ## References
-- G. Gallavotti, Phys. Rev. **185** (1969) 308
+- G. Gallavotti, *Divergences and the approach to equilibrium in the Lorentz and the wind-tree
+  models*, Phys. Rev. **185** (1969) 308
 -/
 
 @[expose] public section

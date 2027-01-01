@@ -27,9 +27,11 @@ measurements is in `QuantumMechanics/Contextuality/KochenSpecker.lean`.
   noncontextual value assignment
 
 ## References
-- A. Peres, Phys. Lett. A 151, 107 (1990)
-- N. D. Mermin, Phys. Rev. Lett. 65, 3373 (1990)
-- S. Kochen, E. P. Specker, J. Math. Mech. 17, 59 (1967)
+- A. Peres, *Incompatible results of quantum measurements*, Phys. Lett. A 151, 107 (1990)
+- N. D. Mermin, *Simple unified form for the major no-hidden-variables theorems*, Phys. Rev. Lett.
+  65, 3373 (1990)
+- S. Kochen, E. P. Specker, *The Problem of Hidden Variables in Quantum Mechanics*, J. Math. Mech.
+  17, 59 (1967)
 -/
 
 @[expose] public section

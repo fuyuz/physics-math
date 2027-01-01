@@ -27,7 +27,7 @@ The state after a measurement *conditioned* on an outcome (the projection postul
 derives which Kraus operators a given apparatus has.
 
 ## References
-- G. Lüders, Ann. Phys. 443, 322 (1950)
+- G. Lüders, *Über die Zustandsänderung durch den Meßprozeß*, Ann. Phys. 443, 322 (1950)
 - P. Busch, M. Grabowski, P. Lahti, *Operational Quantum Physics* (1995), Ch. III
 -/
 

@@ -32,9 +32,11 @@ length `λ_F` touches a normal metal (`x > 0`) with `σ_↑ = σ_↓ = σ_N/2` a
 - `isSpinJunction_solution`: the junction has a solution for every total current
 
 ## References
-- T. Valet, A. Fert, Phys. Rev. B **48**, 7099 (1993), doi 10.1103/PhysRevB.48.7099
-- G. Schmidt, D. Ferrand, L. W. Molenkamp, A. T. Filip, B. J. van Wees, Phys. Rev. B **62**,
-  R4790 (2000), doi 10.1103/PhysRevB.62.R4790
+- T. Valet, A. Fert, *Theory of the perpendicular magnetoresistance in magnetic multilayers*, Phys.
+  Rev. B **48**, 7099 (1993), doi 10.1103/PhysRevB.48.7099
+- G. Schmidt, D. Ferrand, L. W. Molenkamp, A. T. Filip, B. J. van Wees, *Fundamental obstacle for
+  electrical spin injection from a ferromagnetic metal into a diffusive semiconductor*, Phys. Rev. B
+  **62**, R4790 (2000), doi 10.1103/PhysRevB.62.R4790
 -/
 
 @[expose] public section

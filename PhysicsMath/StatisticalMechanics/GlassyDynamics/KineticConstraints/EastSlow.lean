@@ -36,7 +36,8 @@ gap, uniformly in `L`, is in `EastGap.lean`.
   Results*, J. Stat. Phys. **107**, 945 (2002)
 - N. Cancrini, F. Martinelli, C. Roberto, C. Toninelli, *Kinetically constrained spin models*,
   Probab. Theory Relat. Fields **140**, 459 (2008)
-- P. Sollich, M. R. Evans, Phys. Rev. Lett. **83**, 3238 (1999)
+- P. Sollich, M. R. Evans, *Glassy Time-Scale Divergence and Anomalous Coarsening in a Kinetically
+  Constrained Spin Chain*, Phys. Rev. Lett. **83**, 3238 (1999)
 -/
 
 @[expose] public section

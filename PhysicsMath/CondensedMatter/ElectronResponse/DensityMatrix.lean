@@ -50,7 +50,8 @@ thermodynamic limit of a finite lattice. That `-χ_xy` is the mixed second deriv
 grand potential with respect to the potentials at `x` and `y` is not proven here.
 
 ## References
-- J. Lindhard, Mat. Fys. Medd. Dan. Vid. Selsk. **28**, no. 8 (1954)
+- J. Lindhard, *On the properties of a gas of charged particles*, Mat. Fys. Medd. Dan. Vid. Selsk.
+  **28**, no. 8 (1954)
 - N. W. Ashcroft, N. D. Mermin, *Solid State Physics*, ch. 17
 -/
 

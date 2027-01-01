@@ -20,7 +20,8 @@ be assumed: Newton's second law is enough.
 - `IsPairPotential.isParticleMotion`: all of `IsParticleMotion` from the second law
 
 ## References
-- J. H. Irving, J. G. Kirkwood, J. Chem. Phys. **18** (1950) 817
+- J. H. Irving, J. G. Kirkwood, *The statistical mechanical theory of transport processes. IV. The
+  equations of hydrodynamics*, J. Chem. Phys. **18** (1950) 817
 -/
 
 @[expose] public section

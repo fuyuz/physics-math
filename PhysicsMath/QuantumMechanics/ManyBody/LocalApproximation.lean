@@ -18,7 +18,8 @@ over the other sites. Finite range is not needed, only `IsLocal`.
 - `exists_isSupportedOn_neighbourhood`: there is such an `A'` supported on `neighbourhood X r`
 
 ## References
-- S. Bravyi, M. B. Hastings, F. Verstraete, Phys. Rev. Lett. 97, 050401 (2006)
+- S. Bravyi, M. B. Hastings, F. Verstraete, *Lieb-Robinson bounds and the generation of correlations
+  and topological quantum order*, Phys. Rev. Lett. 97, 050401 (2006)
 -/
 
 @[expose] public section

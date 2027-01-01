@@ -23,7 +23,8 @@ physical operation.
 - `isPhysicalOperation_iff_kraus`: every physical operation has the Kraus form
 
 ## References
-- M.-D. Choi, Linear Algebra Appl. 10, 285 (1975)
+- M.-D. Choi, *Completely positive linear maps on complex matrices*, Linear Algebra Appl. 10, 285
+  (1975)
 - K. Kraus, *States, Effects, and Operations*, Lecture Notes in Physics 190 (1983)
 - M. A. Nielsen, I. L. Chuang, *Quantum Computation and Quantum Information*, §8.2
 -/

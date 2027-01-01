@@ -33,8 +33,10 @@ and for even `N` it is reached with one electron per site. With the elastic ener
 - `exists_halfFilling_fillingEnergy`: for even `N` it is reached with `N` electrons
 
 ## References
-- W. P. Su, J. R. Schrieffer, A. J. Heeger, Phys. Rev. Lett. **42**, 1698 (1979)
-- T. Kennedy, E. H. Lieb, Phys. Rev. Lett. **59**, 1309 (1987)
+- W. P. Su, J. R. Schrieffer, A. J. Heeger, *Solitons in polyacetylene*, Phys. Rev. Lett. **42**,
+  1698 (1979)
+- T. Kennedy, E. H. Lieb, *Proof of the Peierls instability in one dimension*, Phys. Rev. Lett.
+  **59**, 1309 (1987)
 -/
 
 @[expose] public section

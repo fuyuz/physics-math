@@ -47,8 +47,8 @@ magnetization is continuous at `β_c(d)`, critical exponents.
 - `magnetization_free`: no magnetization in a finite box with free boundary conditions
 
 ## References
-- R. Peierls, Proc. Cambridge Philos. Soc. **32**, 477 (1936)
-- R. B. Griffiths, J. Math. Phys. **8**, 478 (1967)
+- R. Peierls, *On Ising's model of ferromagnetism*, Proc. Cambridge Philos. Soc. **32**, 477 (1936)
+- R. B. Griffiths, *Correlations in Ising ferromagnets*, J. Math. Phys. **8**, 478 (1967)
 -/
 
 @[expose] public section

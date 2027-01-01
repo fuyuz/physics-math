@@ -17,7 +17,8 @@ multiplies the fixed spins. No physical assumption is used.
   positive
 
 ## References
-- R. B. Griffiths, C. A. Hurst, S. Sherman, J. Math. Phys. **11**, 790 (1970)
+- R. B. Griffiths, C. A. Hurst, S. Sherman, *Concavity of magnetization of an Ising ferromagnet in a
+  positive external field*, J. Math. Phys. **11**, 790 (1970)
 -/
 
 @[expose] public section

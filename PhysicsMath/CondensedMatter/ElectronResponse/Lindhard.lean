@@ -30,7 +30,8 @@ the wave number of Peierls's distortion.
 Three dimensions are in `Lindhard3D.lean`.
 
 ## References
-- J. Lindhard, Mat. Fys. Medd. Dan. Vid. Selsk. **28**, no. 8 (1954)
+- J. Lindhard, *On the properties of a gas of charged particles*, Mat. Fys. Medd. Dan. Vid. Selsk.
+  **28**, no. 8 (1954)
 - N. W. Ashcroft, N. D. Mermin, *Solid State Physics*, ch. 17
 -/
 

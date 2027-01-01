@@ -18,8 +18,9 @@ Below `⟨x y⟩` stands for `⟨σ_{{x} ∆ {y}}⟩`, the correlation of the tw
   `S` with `a ∈ S`, `z ∉ S`
 
 ## References
-- B. Simon, Commun. Math. Phys. **77**, 111 (1980); E. H. Lieb, Commun. Math. Phys. **77**, 127
-  (1980)
+- B. Simon, *Correlation inequalities and the decay of correlations in ferromagnets*, Commun. Math.
+  Phys. **77**, 111 (1980); E. H. Lieb, *A refinement of Simon's correlation inequality*, Commun.
+  Math. Phys. **77**, 127 (1980)
 -/
 
 @[expose] public section

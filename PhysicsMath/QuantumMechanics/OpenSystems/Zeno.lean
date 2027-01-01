@@ -17,7 +17,8 @@ limit is proved.
 - `tendsto_survivalProbability_pow`
 
 ## References
-- B. Misra, E. C. G. Sudarshan, J. Math. Phys. 18, 756 (1977)
+- B. Misra, E. C. G. Sudarshan, *The Zeno's paradox in quantum theory*, J. Math. Phys. 18, 756
+  (1977)
 -/
 
 @[expose] public section

@@ -30,9 +30,11 @@ span `L²`, hence that there are no other energies, is not proved.
   `2, 6, 12, 20`
 
 ## References
-- V. Fock, Z. Phys. **47**, 446 (1928), doi 10.1007/BF01390750
-- S. Tarucha, D. G. Austing, T. Honda, R. J. van der Hage, L. P. Kouwenhoven, Phys. Rev. Lett.
-  **77**, 3613 (1996), doi 10.1103/PhysRevLett.77.3613
+- V. Fock, *Bemerkung zur Quantelung des harmonischen Oszillators im Magnetfeld*, Z. Phys. **47**,
+  446 (1928), doi 10.1007/BF01390750
+- S. Tarucha, D. G. Austing, T. Honda, R. J. van der Hage, L. P. Kouwenhoven, *Shell Filling and
+  Spin Effects in a Few Electron Quantum Dot*, Phys. Rev. Lett. **77**, 3613 (1996), doi
+  10.1103/PhysRevLett.77.3613
 -/
 
 @[expose] public section

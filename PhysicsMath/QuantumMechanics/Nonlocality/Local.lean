@@ -16,7 +16,8 @@ public import PhysicsMath.QuantumMechanics.Nonlocality.Postulates
 - `IsLocal.isBehaviour`, `IsLocal.isNoSignalling`: local implies no-signalling
 
 ## References
-- A. Fine, Phys. Rev. Lett. 48, 291 (1982)
+- A. Fine, *Hidden variables, joint probability, and the Bell inequalities*, Phys. Rev. Lett. 48,
+  291 (1982)
 -/
 
 @[expose] public section

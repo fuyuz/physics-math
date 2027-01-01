@@ -48,7 +48,7 @@ The short weak link is in `Josephson/ShortLink.lean`; this file has two coupled 
 loop with two junctions.
 
 ## References
-- B. D. Josephson, Phys. Lett. 1 (1962) 251
+- B. D. Josephson, *Possible new effects in superconductive tunnelling*, Phys. Lett. 1 (1962) 251
 - R. P. Feynman, R. B. Leighton, M. Sands, *The Feynman Lectures on Physics*, vol. III, ch. 21
 - M. Tinkham, *Introduction to Superconductivity*, ch. 6
 -/

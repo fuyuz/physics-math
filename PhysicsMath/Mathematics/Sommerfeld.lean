@@ -23,7 +23,8 @@ Pure analysis; no physical assumption is used.
 - `exists_tendsto_solution`: solving `F(μ) = n` near a given point
 
 ## References
-- A. Sommerfeld, Z. Phys. **47**, 1 (1928)
+- A. Sommerfeld, *Zur Elektronentheorie der Metalle auf Grund der Fermischen Statistik*, Z. Phys.
+  **47**, 1 (1928)
 - N. W. Ashcroft, N. D. Mermin, *Solid State Physics*, ch. 2 and appendix C
 -/
 

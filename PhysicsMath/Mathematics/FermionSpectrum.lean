@@ -20,7 +20,8 @@ is used.
 - `exists_spectral_basis_of_ladder`
 
 ## References
-- E. Lieb, T. Schultz, D. Mattis, Ann. Phys. **16**, 407 (1961)
+- E. Lieb, T. Schultz, D. Mattis, *Two soluble models of an antiferromagnetic chain*, Ann. Phys.
+  **16**, 407 (1961)
 -/
 
 @[expose] public section

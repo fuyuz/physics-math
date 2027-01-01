@@ -33,7 +33,8 @@ the velocity of the particle and of the bath at time `0`.
 - `exists_lt_response`: **no relaxation with finitely many oscillators**
 
 ## References
-- G. W. Ford, M. Kac, P. Mazur, J. Math. Phys. **6**, 504 (1965)
+- G. W. Ford, M. Kac, P. Mazur, *Statistical mechanics of assemblies of coupled oscillators*, J.
+  Math. Phys. **6**, 504 (1965)
 -/
 
 @[expose] public section

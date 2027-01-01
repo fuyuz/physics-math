@@ -27,8 +27,10 @@ The constant energy density `ε₀ ≥ 0`, an idealization of an incompressible 
 - `exists_regular_constantDensity_iff`: a regular star exists exactly if `2M/R < 8/9`
 
 ## References
-- K. Schwarzschild, Sitzungsber. Preuss. Akad. Wiss. (1916), 424
-- R. C. Tolman, Phys. Rev. **55**, 364 (1939)
+- K. Schwarzschild, *Über das Gravitationsfeld einer Kugel aus inkompressibler Flüssigkeit nach der
+  Einsteinschen Theorie*, Sitzungsber. Preuss. Akad. Wiss. (1916), 424
+- R. C. Tolman, *Static solutions of Einstein's field equations for spheres of fluid*, Phys. Rev.
+  **55**, 364 (1939)
 -/
 
 @[expose] public section

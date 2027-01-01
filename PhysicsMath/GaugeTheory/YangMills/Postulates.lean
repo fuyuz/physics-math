@@ -36,7 +36,8 @@ quantum theory.
 - `IsStationary 𝔤 c J A`: the potential `A` makes the action with source `J` stationary
 
 ## References
-- C. N. Yang, R. L. Mills, Phys. Rev. 96 (1954) 191
+- C. N. Yang, R. L. Mills, *Conservation of isotopic spin and isotopic gauge invariance*, Phys. Rev.
+  96 (1954) 191
 - M. E. Peskin, D. V. Schroeder, *An Introduction to Quantum Field Theory*, §15
 -/
 

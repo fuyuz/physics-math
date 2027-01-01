@@ -38,9 +38,11 @@ correlations in a unique ground state require excitations of arbitrarily low ene
 - `not_uniform_gap`: correlations that do not decay exclude a uniform gap
 
 ## References
-- M. B. Hastings, T. Koma, Commun. Math. Phys. 265, 781 (2006)
-- B. Nachtergaele, R. Sims, Commun. Math. Phys. 265, 119 (2006)
-- M. B. Hastings, Phys. Rev. B 69, 104431 (2004)
+- M. B. Hastings, T. Koma, *Spectral gap and exponential decay of correlations*, Commun. Math. Phys.
+  265, 781 (2006)
+- B. Nachtergaele, R. Sims, *Lieb–Robinson bounds and the exponential clustering theorem*, Commun.
+  Math. Phys. 265, 119 (2006)
+- M. B. Hastings, *Lieb-Schultz-Mattis in higher dimensions*, Phys. Rev. B 69, 104431 (2004)
 -/
 
 @[expose] public section

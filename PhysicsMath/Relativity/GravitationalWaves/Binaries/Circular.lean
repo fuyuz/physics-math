@@ -35,7 +35,8 @@ The masses, `G`, `c` and the radius of the orbit are inputs.
 - `circularPower_earth_sun_mem`, `waveAmplitude_blackHoles_mem`
 
 ## References
-- P. C. Peters, J. Mathews, Phys. Rev. **131**, 435 (1963)
+- P. C. Peters, J. Mathews, *Gravitational Radiation from Point Masses in a Keplerian Orbit*, Phys.
+  Rev. **131**, 435 (1963)
 - B. P. Abbott et al., *Observation of Gravitational Waves from a Binary Black Hole Merger*,
   Phys. Rev. Lett. **116**, 061102 (2016)
 - E. Tiesinga, P. J. Mohr, D. B. Newell, B. N. Taylor, *CODATA recommended values of the

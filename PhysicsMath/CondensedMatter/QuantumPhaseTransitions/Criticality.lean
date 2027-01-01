@@ -28,7 +28,7 @@ Those of `Chain`.
 - `tendsto_second_deriv_atBot`, `not_differentiableAt_deriv_isingEnergyDensity`
 
 ## References
-- P. Pfeuty, Ann. Phys. **57**, 79 (1970)
+- P. Pfeuty, *The one-dimensional Ising model with a transverse field*, Ann. Phys. **57**, 79 (1970)
 - S. Sachdev, *Quantum Phase Transitions*
 -/
 

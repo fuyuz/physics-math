@@ -42,7 +42,7 @@ the many-body ground states away from `μ = 0` and the splitting between the two
 sectors; interactions.
 
 ## References
-- A. Kitaev, Phys.-Usp. **44**, 131 (2001), §3
+- A. Kitaev, *Unpaired Majorana fermions in quantum wires*, Phys.-Usp. **44**, 131 (2001), §3
 -/
 
 @[expose] public section

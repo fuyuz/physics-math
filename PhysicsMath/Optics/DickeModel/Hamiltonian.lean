@@ -24,7 +24,7 @@ The Dicke Hamiltonian is an input.
 - `isLeast_dickePerAtom`: the least energy per atom
 
 ## References
-- R. H. Dicke, Phys. Rev. **93** (1954) 99
+- R. H. Dicke, *Coherence in Spontaneous Radiation Processes*, Phys. Rev. **93** (1954) 99
 -/
 
 @[expose] public section

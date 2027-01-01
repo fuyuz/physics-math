@@ -40,8 +40,8 @@ the von Neumann equation.
 Continuous spectra, the thermodynamic limit.
 
 ## References
-- H. B. Callen, T. A. Welton, Phys. Rev. **83**, 34 (1951)
-- R. Kubo, Rep. Prog. Phys. **29**, 255 (1966)
+- H. B. Callen, T. A. Welton, *Irreversibility and generalized noise*, Phys. Rev. **83**, 34 (1951)
+- R. Kubo, *The fluctuation-dissipation theorem*, Rep. Prog. Phys. **29**, 255 (1966)
 -/
 
 @[expose] public section

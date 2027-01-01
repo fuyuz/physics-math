@@ -32,10 +32,11 @@ fields see `GrapheneLayers/`, for two layers with a twist `TwistedBilayer/`.
 - `chernNumber_graphene`: with real hopping the gapped bands have Chern number zero
 
 ## References
-- P. R. Wallace, Phys. Rev. **71**, 622 (1947)
-- G. W. Semenoff, Phys. Rev. Lett. **53**, 2449 (1984)
-- A. H. Castro Neto, F. Guinea, N. M. R. Peres, K. S. Novoselov, A. K. Geim,
-  Rev. Mod. Phys. **81**, 109 (2009)
+- P. R. Wallace, *The band theory of graphite*, Phys. Rev. **71**, 622 (1947)
+- G. W. Semenoff, *Condensed-matter simulation of a three-dimensional anomaly*, Phys. Rev. Lett.
+  **53**, 2449 (1984)
+- A. H. Castro Neto, F. Guinea, N. M. R. Peres, K. S. Novoselov, A. K. Geim, *The electronic
+  properties of graphene*, Rev. Mod. Phys. **81**, 109 (2009)
 -/
 
 @[expose] public section

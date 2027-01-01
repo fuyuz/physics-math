@@ -19,7 +19,8 @@ particular for all real fields: a phase transition needs infinitely many spins.
 - `re_eq_zero_of_partitionFunctionField_eq_zero`: the circle theorem
 
 ## References
-- T. D. Lee, C. N. Yang, Phys. Rev. **87**, 410 (1952)
+- T. D. Lee, C. N. Yang, *Statistical theory of equations of state and phase transitions. II.
+  Lattice gas and Ising model*, Phys. Rev. **87**, 410 (1952)
 -/
 
 @[expose] public section

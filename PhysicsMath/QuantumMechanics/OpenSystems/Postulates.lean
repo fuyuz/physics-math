@@ -32,8 +32,10 @@ Finite dimensions. Systems whose surroundings change in time, and systems that s
 with their surroundings, are **not covered**.
 
 ## References
-- G. Lindblad, Commun. Math. Phys. 48, 119 (1976)
-- V. Gorini, A. Kossakowski, E. C. G. Sudarshan, J. Math. Phys. 17, 821 (1976)
+- G. Lindblad, *On the generators of quantum dynamical semigroups*, Commun. Math. Phys. 48, 119
+  (1976)
+- V. Gorini, A. Kossakowski, E. C. G. Sudarshan, *Completely positive dynamical semigroups of
+  N-level systems*, J. Math. Phys. 17, 821 (1976)
 - H.-P. Breuer, F. Petruccione, *The Theory of Open Quantum Systems* (2002), §3.2
 -/
 

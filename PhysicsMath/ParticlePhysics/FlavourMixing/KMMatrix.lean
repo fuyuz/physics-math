@@ -13,8 +13,10 @@ real: CP violation is possible with three generations. Every unitary `3 × 3` ma
 up to the phases of the states (`StandardForm.lean`).
 
 ## References
-- M. Kobayashi, T. Maskawa, Prog. Theor. Phys. 49, 652 (1973)
-- C. Jarlskog, Phys. Rev. Lett. 55, 1039 (1985)
+- M. Kobayashi, T. Maskawa, *CP-violation in the renormalizable theory of weak interaction*, Prog.
+  Theor. Phys. 49, 652 (1973)
+- C. Jarlskog, *Commutator of the quark mass matrices in the standard electroweak model and a
+  measure of maximal CP nonconservation*, Phys. Rev. Lett. 55, 1039 (1985)
 -/
 
 @[expose] public section

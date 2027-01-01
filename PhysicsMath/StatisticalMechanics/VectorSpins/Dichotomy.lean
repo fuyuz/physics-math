@@ -28,8 +28,10 @@ The quantum case (Dyson, Lieb and Simon), the infinite-volume states, the absenc
 temperature in `d ≥ 3`, and the critical temperature.
 
 ## References
-- J. Fröhlich, B. Simon, T. Spencer, Commun. Math. Phys. **50**, 79 (1976)
-- O. A. McBryan, T. Spencer, Commun. Math. Phys. **53**, 299 (1977)
+- J. Fröhlich, B. Simon, T. Spencer, *Infrared bounds, phase transitions and continuous symmetry
+  breaking*, Commun. Math. Phys. **50**, 79 (1976)
+- O. A. McBryan, T. Spencer, *On the decay of correlations in SO(n)-symmetric ferromagnets*, Commun.
+  Math. Phys. **53**, 299 (1977)
 -/
 
 @[expose] public section
