@@ -1631,6 +1631,7 @@ public import PhysicsMath.Mathematics.PlanarExponential
 public import PhysicsMath.Mathematics.PlanarFill
 public import PhysicsMath.Mathematics.PlanarLinearSystem
 public import PhysicsMath.Mathematics.PlanarRadialBound
+public import PhysicsMath.Mathematics.PlanarRegionIntegral
 public import PhysicsMath.Mathematics.PlancherelSpace
 public import PhysicsMath.Mathematics.PlanckTail
 public import PhysicsMath.Mathematics.PlaneDerivatives
