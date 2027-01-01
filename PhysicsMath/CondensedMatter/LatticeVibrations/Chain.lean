@@ -254,6 +254,58 @@ private theorem zeroMode_unique (ha : ∀ j, 0 < a j) (hk : ∀ j, 0 < k j) {ι 
     Finsupp.single_eq_same, smul_eq_mul, mul_zero, mul_one] at h
   exact hne h.symm
 
+/-- A ring with nonnegative springs has no negative `ω²`. -/
+private theorem eigenvalue_ringSystem_nonneg (ha : ∀ j, 0 < a j) (hk : ∀ j, 0 ≤ k j) {ι : Type*}
+    [Fintype ι] [DecidableEq ι] (n : NormalModes (ringSystem a ha k) ι) (i : ι) :
+    0 ≤ n.eigenvalue i := by
+  have h := n.stiffness_eq i i
+  rw [ite_eq_left rfl, ringSystem_stiffness] at h
+  rw [← h]
+  exact Finset.sum_nonneg fun j _ => mul_nonneg (hk j) (sq_nonneg _)
+
+/-- The modes with `ω² ≤ t` are at most one more than those among them with `ω² ≠ 0`. -/
+private theorem card_modes_le_succ (ha : ∀ j, 0 < a j) (hk : ∀ j, 0 < k j) {ι : Type*} [Fintype ι]
+    [DecidableEq ι] (n : NormalModes (ringSystem a ha k) ι) (t : ℝ) :
+    chainCount a k t
+      ≤ Nat.card {i // n.eigenvalue i ≤ t ∧ n.eigenvalue i ≠ 0} + 1 := by
+  classical
+  rw [chainCount_eq_modes ha n, Nat.card_eq_fintype_card, Nat.card_eq_fintype_card]
+  have h1 : Fintype.card {i // n.eigenvalue i = 0} ≤ 1 :=
+    Fintype.card_le_one_iff.2 fun x y => Subtype.ext (zeroMode_unique ha hk n x.2 y.2)
+  have h2 : Fintype.card {i // n.eigenvalue i ≤ t}
+      ≤ Fintype.card {i // (n.eigenvalue i ≤ t ∧ n.eigenvalue i ≠ 0) ∨ n.eigenvalue i = 0} :=
+    Fintype.card_subtype_mono _ _ fun i hi => by
+      rcases eq_or_ne (n.eigenvalue i) 0 with h | h
+      · exact Or.inr h
+      · exact Or.inl ⟨hi, h⟩
+  have h3 : Fintype.card
+        {i // (n.eigenvalue i ≤ t ∧ n.eigenvalue i ≠ 0) ∨ n.eigenvalue i = 0}
+      ≤ Fintype.card {i // n.eigenvalue i ≤ t ∧ n.eigenvalue i ≠ 0}
+        + Fintype.card {i // n.eigenvalue i = 0} := by
+    convert Fintype.card_subtype_or (fun i => n.eigenvalue i ≤ t ∧ n.eigenvalue i ≠ 0)
+      fun i => n.eigenvalue i = 0
+  omega
+
+/-- **The potential energy of the dual ring** on the forces of `q`, in the normal coordinates `rᵢ`
+of `q`, is `∑ᵢ μᵢ² rᵢ²`. -/
+private theorem ringStiffness_dual_eq_sum (ha : ∀ j, 0 < a j) {ι : Type*} [Fintype ι]
+    [DecidableEq ι] (n : NormalModes (ringSystem a ha k) ι) (q : Site 1 N → ℝ) (s : ℝ) :
+    ringStiffness (fun j => (a (j + 1))⁻¹) (fun x => ringForce k q x + s)
+      = ∑ i, n.eigenvalue i ^ 2 * n.basis.repr q i ^ 2 := by
+  set w : Site 1 N → ℝ := ∑ i, (n.basis.repr q i * n.eigenvalue i) • n.basis i with hw
+  have hwx : ∀ x, w x = ∑ i, n.basis.repr q i * n.eigenvalue i * n.basis i x := fun x => by
+    simp [hw, Finset.sum_apply]
+  have hwr : ∀ i, n.basis.repr w i = n.basis.repr q i * n.eigenvalue i := fun i => by
+    rw [hw, n.basis.repr_sum_self]
+  have h : ringMass a w = ∑ i, n.eigenvalue i ^ 2 * n.basis.repr q i ^ 2 := by
+    rw [← ringSystem_mass (k := k) ha, mass_self_eq_sum n]
+    exact Finset.sum_congr rfl fun i _ => by rw [hwr]; ring
+  rw [ringStiffness_ringForce_add, ← h, ringMass]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  have := (ha j).ne'
+  rw [ringForce_sub_ringForce ha n, hwx]
+  field_simp
+
 /-- **Duality of masses and springs**: the ring with masses `a` and springs `k` has at most as many
 modes below any `t` as the ring with masses `1/kⱼ` and springs `1/aⱼ₊₁`, whose displacements
 are the forces `kⱼ (qⱼ₊₁ - qⱼ)` of the first. -/
@@ -263,17 +315,12 @@ theorem chainCount_le_chainCount_dual (ha : ∀ j, 0 < a j) (hk : ∀ j, 0 < k j
   obtain ⟨n⟩ := exists_normalModes (ringSystem a ha k)
   set ι := Fin (Module.finrank ℝ (Site 1 N → ℝ))
   set μ := n.eigenvalue with hμ
-  have hμ0 : ∀ i, 0 ≤ μ i := fun i => by
-    have h := n.stiffness_eq i i
-    rw [ite_eq_left rfl, ringSystem_stiffness] at h
-    rw [hμ, ← h]
-    exact Finset.sum_nonneg fun j _ => mul_nonneg (hk j).le (sq_nonneg _)
+  have hμ0 : ∀ i, 0 ≤ μ i := eigenvalue_ringSystem_nonneg ha (fun j => (hk j).le) n
   -- below zero there is no mode
   rcases lt_or_ge t 0 with ht | ht
   · have : IsEmpty {i // μ i ≤ t} := ⟨fun i => (i.2.trans_lt ht).not_ge (hμ0 i)⟩
     rw [chainCount_eq_modes ha n, ← hμ, Nat.card_of_isEmpty]
     exact Nat.zero_le _
-  have hzero := fun i j => zeroMode_unique (i := i) (j := j) ha hk n
   -- the span of the modes with `0 < μ ≤ t`
   set p : ι → Prop := fun i => μ i ≤ t ∧ μ i ≠ 0 with hp
   set V : Submodule ℝ (Site 1 N → ℝ) := Submodule.span ℝ (n.basis '' {i | p i}) with hV
@@ -285,19 +332,8 @@ theorem chainCount_le_chainCount_dual (ha : ∀ j, 0 < a j) (hk : ∀ j, 0 < k j
     rw [hV, ← hr, finrank_span_eq_card hli]
   have hsupp : ∀ v ∈ V, ∀ i, ¬p i → n.basis.repr v i = 0 := fun v hv i hi =>
     Finsupp.notMem_support_iff.1 fun h => hi (n.basis.repr_support_subset_of_mem_span _ hv h)
-  have hcount : chainCount a k t ≤ Fintype.card {i // p i} + 1 := by
-    rw [chainCount_eq_modes ha n, Nat.card_eq_fintype_card, ← hμ]
-    have h1 : Fintype.card {i // μ i = 0} ≤ 1 :=
-      Fintype.card_le_one_iff.2 fun x y => Subtype.ext (hzero _ _ x.2 y.2)
-    have h2 : Fintype.card {i // μ i ≤ t} ≤ Fintype.card {i // p i ∨ μ i = 0} :=
-      Fintype.card_subtype_mono _ _ fun i hi => by
-        rcases eq_or_ne (μ i) 0 with h | h
-        · exact Or.inr h
-        · exact Or.inl ⟨hi, h⟩
-    have h3 : Fintype.card {i // p i ∨ μ i = 0}
-        ≤ Fintype.card {i // p i} + Fintype.card {i // μ i = 0} := by
-      convert Fintype.card_subtype_or p fun i => μ i = 0
-    omega
+  have hcount : chainCount a k t ≤ Fintype.card {i // p i} + 1 :=
+    (card_modes_le_succ ha hk n t).trans_eq (by rw [Nat.card_eq_fintype_card])
   -- the forces, shifted by a constant
   set F := ringForce (N := N) k with hF
   set T : V × ℝ →ₗ[ℝ] (Site 1 N → ℝ) :=
@@ -312,21 +348,9 @@ theorem chainCount_le_chainCount_dual (ha : ∀ j, 0 < a j) (hk : ∀ j, 0 < k j
   have hKv : ∀ v : V, ringStiffness k v = ∑ i, μ i * n.basis.repr v.1 i ^ 2 := fun v => by
     rw [← ringSystem_stiffness ha, stiffness_self_eq_sum n]
   have hKsum : ∀ (v : V) (s : ℝ), ringStiffness (fun j => (a (j + 1))⁻¹) (T (v, s))
-      = ∑ i, μ i ^ 2 * n.basis.repr v.1 i ^ 2 := by
-    intro v s
-    set w : Site 1 N → ℝ := ∑ i, (n.basis.repr v.1 i * μ i) • n.basis i with hw
-    have hwx : ∀ x, w x = ∑ i, n.basis.repr v.1 i * μ i * n.basis i x := fun x => by
-      simp [hw, Finset.sum_apply]
-    have hwr : ∀ i, n.basis.repr w i = n.basis.repr v.1 i * μ i := fun i => by
-      rw [hw, n.basis.repr_sum_self]
-    have h : ringMass a w = ∑ i, μ i ^ 2 * n.basis.repr v.1 i ^ 2 := by
-      rw [← ringSystem_mass (k := k) ha, mass_self_eq_sum n]
-      exact Finset.sum_congr rfl fun i _ => by rw [hwr]; ring
-    rw [hTv, ringStiffness_ringForce_add, ← h, ringMass]
-    refine Finset.sum_congr rfl fun j _ => ?_
-    have := (ha j).ne'
-    rw [ringForce_sub_ringForce ha n, hwx, ← hμ]
-    field_simp
+      = ∑ i, μ i ^ 2 * n.basis.repr v.1 i ^ 2 := fun v s => by
+    rw [hTv]
+    exact ringStiffness_dual_eq_sum ha n v.1 s
   -- `T` is injective
   have hinj : Function.Injective T := by
     rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
