@@ -77,8 +77,7 @@ theorem inner_transmonHamiltonian {EC EJ : ℝ} (hC : 0 < EC) (hJ : 0 < EJ) (m :
     field_simp
     linear_combination -hr
   have he : energy o m = √(8 * EC * EJ) * (m + 1 / 2) := by
-    change 1 * √(8 * EC * EJ) * ((m : ℝ) + 1 / 2) = _
-    rw [one_mul]
+    simp only [energy, ho, phaseOscillator, one_mul]
   have key : transmonHamiltonian hC hJ (eigenfunction o m)
       = (energy o m : ℂ) • eigenfunction o m - (EJ : ℂ) • eigenfunction o m
         - (EJ / 24 : ℂ)

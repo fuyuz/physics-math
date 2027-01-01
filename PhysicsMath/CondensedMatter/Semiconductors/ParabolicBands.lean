@@ -16,7 +16,8 @@ are those of `freeDensity`, `(1/2π²) (2m/ħ²)^{3/2} √(ε - E_c)` for the el
 
 and `n_i² = N_c N_v e^{-E_g/T}`: the intrinsic density is exponentially small and activated with
 **half the gap**. In a pure semiconductor the chemical potential lies in the middle of the gap for
-equal masses, and in general moves away from the lighter band by `(3/4) T log(m_h/m_e)`.
+equal masses, and in general moves towards the band with the lighter mass: for small `T` it lies
+`(3/4) T log(m_h/m_e)` above the middle.
 
 ## Physical assumptions
 - Those of `Carriers.lean`; parabolic bands (the effective-mass approximation), an input.
@@ -98,6 +99,12 @@ theorem effectiveDensity_pos {m ħ T : ℝ} (hm : 0 < m) (hħ : 0 < ħ) (hT : 0 
   unfold effectiveDensity
   positivity
 
+private theorem effectiveDensity_eq_mul_sqrt_pow (m ħ : ℝ) {T : ℝ} (hT : 0 ≤ T) :
+    effectiveDensity m ħ T = effectiveDensity m ħ 1 * √T ^ 3 := by
+  rw [effectiveDensity, effectiveDensity, show m * T / (2 * π * ħ ^ 2)
+      = m * 1 / (2 * π * ħ ^ 2) * T by ring, sqrt_mul' _ hT]
+  ring
+
 /-- Boltzmann's integral for the density of states `√(ε - E)`. -/
 private theorem boltzmannIntegral_freeDensity {m ħ T : ℝ} (hm : 0 < m) (hħ : 0 < ħ)
     (hT : 0 < T) (E μ : ℝ) :
@@ -173,18 +180,14 @@ theorem tendsto_mul_log_intrinsicDensity :
   set K := effectiveDensity me ħ 1 * effectiveDensity mh ħ 1 with hK
   have K0 : 0 < K :=
     mul_pos (effectiveDensity_pos hme hħ one_pos) (effectiveDensity_pos hmh hħ one_pos)
-  have scale : ∀ m T : ℝ, 0 < T → effectiveDensity m ħ T = effectiveDensity m ħ 1 * √T ^ 3 := by
-    intro m T hT
-    rw [effectiveDensity, effectiveDensity, show m * T / (2 * π * ħ ^ 2)
-        = m * 1 / (2 * π * ħ ^ 2) * T by ring, sqrt_mul' _ hT.le]
-    ring
   have value : ∀ T, 0 < T →
       T * log (intrinsicDensity (parabolicBands me mh ħ Ec Ev hme hmh hħ gap) T)
         = T * log K / 2 + 3 / 2 * (T * log T) + -(Ec - Ev) / 2 := by
     intro T hT
     have sq : intrinsicDensity (parabolicBands me mh ħ Ec Ev hme hmh hħ gap) T ^ 2
         = K * T ^ 3 * exp (-((Ec - Ev) / T)) := by
-      rw [intrinsicDensity_sq_parabolic hT, scale me T hT, scale mh T hT, hK]
+      rw [intrinsicDensity_sq_parabolic hT, effectiveDensity_eq_mul_sqrt_pow me ħ hT.le,
+        effectiveDensity_eq_mul_sqrt_pow mh ħ hT.le, hK]
       have : √T ^ 6 = T ^ 3 := by
         rw [show √T ^ 6 = (√T ^ 2) ^ 3 by ring, sq_sqrt hT.le]
       rw [← this]
@@ -229,16 +232,12 @@ private theorem log_boltzmann_div {T : ℝ} (hT : 0 < T) (ν : ℝ) :
         / boltzmannHoleDensity (parabolicBands me mh ħ Ec Ev hme hmh hħ gap) ν T)
       = log (effectiveDensity me ħ 1 / effectiveDensity mh ħ 1)
         + 2 * ((ν - (Ec + Ev) / 2) / T) := by
-  have scale : ∀ m : ℝ, effectiveDensity m ħ T = effectiveDensity m ħ 1 * √T ^ 3 := by
-    intro m
-    rw [effectiveDensity, effectiveDensity, show m * T / (2 * π * ħ ^ 2)
-        = m * 1 / (2 * π * ħ ^ 2) * T by ring, sqrt_mul' _ hT.le]
-    ring
   have hs : √T ^ 3 ≠ 0 := pow_ne_zero _ (sqrt_pos.2 hT).ne'
   have he := (effectiveDensity_pos hme hħ one_pos).ne'
   have hh := (effectiveDensity_pos hmh hħ one_pos).ne'
-  rw [boltzmannElectronDensity_parabolic ν hT, boltzmannHoleDensity_parabolic ν hT, scale,
-    scale, mul_div_mul_comm, mul_div_mul_right _ _ hs, ← exp_sub,
+  rw [boltzmannElectronDensity_parabolic ν hT, boltzmannHoleDensity_parabolic ν hT,
+    effectiveDensity_eq_mul_sqrt_pow me ħ hT.le, effectiveDensity_eq_mul_sqrt_pow mh ħ hT.le,
+    mul_div_mul_comm, mul_div_mul_right _ _ hs, ← exp_sub,
     log_mul (div_ne_zero he hh) (exp_pos _).ne', log_exp]
   ring
 

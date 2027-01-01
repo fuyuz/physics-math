@@ -107,17 +107,17 @@ private theorem blockaded_symm_iff (hL : gL ≠ 0) (hR : gR ≠ 0) (n : ℤ) (v 
 
 /-- **The largest voltage without current** for the symmetric bias `μ_L = v/2 = -μ_R`:
 `2 E_C (1 - 2 |n_g - round n_g|)`. It is `2 E_C` for integer and `0` for half-integer `n_g`. -/
-theorem isGreatest_blockade_voltage (hEC : 0 < EC) (hL : gL ≠ 0) (hR : gR ≠ 0) (ng : ℝ) :
+theorem isGreatest_blockade_voltage (hEC : 0 ≤ EC) (hL : gL ≠ 0) (hR : gR ≠ 0) (ng : ℝ) :
     IsGreatest {v | ∃ n, Blockaded EC ng gL gR n (v / 2) (-(v / 2))}
       (2 * EC * (1 - 2 * |ng - round ng|)) := by
   have hr := abs_sub_round ng
   have h0 : 0 ≤ 2 * EC * (1 - 2 * |ng - round ng|) :=
-    mul_nonneg (by positivity) (by linarith)
+    mul_nonneg (mul_nonneg two_pos.le hEC) (by linarith)
   constructor
   · refine ⟨round ng, (blockaded_symm_iff hL hR _ _).2 ?_⟩
     rw [abs_of_nonneg h0]
-    have h1 := mul_le_mul_of_nonneg_left (le_abs_self (ng - round ng)) hEC.le
-    have h2 := mul_le_mul_of_nonneg_left (neg_le_abs (ng - round ng)) hEC.le
+    have h1 := mul_le_mul_of_nonneg_left (le_abs_self (ng - round ng)) hEC
+    have h2 := mul_le_mul_of_nonneg_left (neg_le_abs (ng - round ng)) hEC
     exact ⟨by nlinarith, by nlinarith⟩
   · rintro v ⟨n, hn⟩
     obtain ⟨a, b⟩ := (blockaded_symm_iff hL hR _ _).1 hn
@@ -128,7 +128,7 @@ theorem isGreatest_blockade_voltage (hEC : 0 < EC) (hL : gL ≠ 0) (hR : gR ≠ 
     have h : |v| / 2 ≤ EC * (1 - 2 * |(n : ℝ) - ng|) := by
       rcases abs_cases ((n : ℝ) - ng) with ⟨e, -⟩ | ⟨e, -⟩ <;> rw [e]
       exacts [b, a.trans_eq (by ring)]
-    nlinarith [mul_le_mul_of_nonneg_left hd hEC.le]
+    nlinarith [mul_le_mul_of_nonneg_left hd hEC]
 
 /-! ### Two states: current and conductance -/
 

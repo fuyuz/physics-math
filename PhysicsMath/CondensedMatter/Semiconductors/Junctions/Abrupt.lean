@@ -239,6 +239,89 @@ private theorem isPoissonSolution_of_deriv_eq (ha : 0 < a) (h : up < un) {u : �
   exact (((continuous_sinh.comp diff.continuous).intervalIntegrable x y).sub
     (integrable x y)).const_mul a
 
+/-- The half on the other side, the mirror image of `exists_half`: from `u_b` at `-∞` up to `u₀`
+at the junction. -/
+private theorem exists_left_half {u₀ : ℝ} (ha : 0 < a) (h : ub < u₀) (hi : ℝ) (hhi : u₀ < hi) :
+    ∃ w : ℝ → ℝ, ∃ ε > 0, w 0 = u₀
+      ∧ (∀ x, x < ε → HasDerivAt w (√(2 * a * junctionEnergy ub (w x))) x ∧ w x ∈ Ioo ub hi)
+      ∧ StrictMonoOn w (Iio ε) ∧ Tendsto w atBot (𝓝 ub) := by
+  obtain ⟨w, ε, ε0, w0, wd, wm, wl⟩ :=
+    exists_half (a := a) (ub := -ub) ha (neg_lt_neg h) (-hi) (neg_lt_neg hhi)
+  refine ⟨fun x => -w (-x), ε, ε0, by simp [w0], fun x hx => ?_, fun x hx y hy hxy => ?_, ?_⟩
+  · obtain ⟨d, m1, m2⟩ := wd (-x) (neg_lt_neg hx)
+    refine ⟨(d.comp x (hasDerivAt_neg x)).neg.congr_deriv ?_, by linarith, by linarith⟩
+    rw [mul_neg_one, neg_neg, ← junctionEnergy_neg (-ub), neg_neg]
+  · rw [mem_Iio] at hx hy
+    exact neg_lt_neg (wm (by rw [mem_Ioi]; linarith) (by rw [mem_Ioi]; linarith)
+      (neg_lt_neg hxy))
+  · have := (wl.comp tendsto_neg_atBot_atTop).neg
+    rwa [neg_neg] at this
+
+/-- The two halves joined at the junction: a potential between the two bulk values that obeys the
+first integral on each side. -/
+private theorem exists_glued (ha : 0 < a) (h : up < un) :
+    ∃ u : ℝ → ℝ, StrictMono u ∧ (∀ x, u x ∈ Ioo up un) ∧ u 0 = junctionValue un up
+      ∧ Tendsto u atTop (𝓝 un) ∧ Tendsto u atBot (𝓝 up)
+      ∧ (∀ x, 0 ≤ x → HasDerivAt u (√(2 * a * junctionEnergy un (u x))) x)
+      ∧ ∀ x, x ≤ 0 → HasDerivAt u (√(2 * a * junctionEnergy up (u x))) x := by
+  set u₀ := junctionValue un up with hu₀
+  have mem := junctionValue_mem h
+  obtain ⟨wR, εR, εR0, R0, Rd, Rm, Rl⟩ := exists_half ha mem.2 ((up + u₀) / 2)
+    (by linarith [mem.1])
+  obtain ⟨wL, εL, εL0, L0, Ld, Lm, Ll⟩ := exists_left_half ha mem.1 ((un + u₀) / 2)
+    (by linarith [mem.2])
+  set u : ℝ → ℝ := fun x => if 0 ≤ x then wR x else wL x with hu
+  have uR : ∀ x, 0 ≤ x → u x = wR x := fun x hx => ite_eq_left hx
+  have uL : ∀ x, x ≤ 0 → u x = wL x := fun x hx => by
+    rcases hx.lt_or_eq with hx | rfl
+    · exact ite_eq_right (not_le.2 hx)
+    · rw [uR 0 le_rfl, R0, L0]
+  have u0 : u 0 = u₀ := (uR 0 le_rfl).trans R0
+  -- the derivative on each closed half line
+  have dR : ∀ x, 0 ≤ x →
+      HasDerivWithinAt u (√(2 * a * junctionEnergy un (u x))) (Ici 0) x := fun x hx => by
+    have d := (Rd x (by linarith)).1
+    rw [← uR x hx] at d
+    exact d.hasDerivWithinAt.congr (fun y hy => uR y hy) (uR x hx)
+  have dL : ∀ x, x ≤ 0 →
+      HasDerivWithinAt u (√(2 * a * junctionEnergy up (u x))) (Iic 0) x := fun x hx => by
+    have d := (Ld x (by linarith)).1
+    rw [← uL x hx] at d
+    exact d.hasDerivWithinAt.congr (fun y hy => uL y hy) (uL x hx)
+  have join : √(2 * a * junctionEnergy un u₀) = √(2 * a * junctionEnergy up u₀) := by
+    rw [junctionEnergy_junctionValue h]
+  have dzero : HasDerivAt u (√(2 * a * junctionEnergy un u₀)) 0 := by
+    have h1 := dR 0 le_rfl
+    have h2 := dL 0 le_rfl
+    rw [u0] at h1 h2
+    rw [← join] at h2
+    have := h2.union h1
+    rwa [Iic_union_Ici, hasDerivWithinAt_univ] at this
+  have mR : ∀ x, 0 ≤ x → u x ∈ Ioo up un := fun x hx => by
+    have m := (Rd x (by linarith)).2
+    rw [← uR x hx] at m
+    exact ⟨by linarith [m.1, mem.1], m.2⟩
+  have mL : ∀ x, x ≤ 0 → u x ∈ Ioo up un := fun x hx => by
+    have m := (Ld x (by linarith)).2
+    rw [← uL x hx] at m
+    exact ⟨m.1, by linarith [m.2, mem.2]⟩
+  have monoR : StrictMonoOn u (Ici 0) :=
+    (Rm.mono (Ici_subset_Ioi.2 (by linarith))).congr fun x hx => (uR x hx).symm
+  have monoL : StrictMonoOn u (Iic 0) :=
+    (Lm.mono (Iic_subset_Iio.2 εL0)).congr fun x hx => (uL x hx).symm
+  refine ⟨u, StrictMonoOn.Iic_union_Ici monoL monoR,
+    fun x => (le_total 0 x).elim (mR x) (mL x), u0,
+    Rl.congr' ((eventually_ge_atTop 0).mono fun x hx => (uR x hx).symm),
+    Ll.congr' ((eventually_le_atBot 0).mono fun x hx => (uL x hx).symm),
+    fun x hx => ?_, fun x hx => ?_⟩
+  · rcases hx.lt_or_eq with hx | rfl
+    · exact (dR x hx.le).hasDerivAt (Ici_mem_nhds hx)
+    · rwa [u0]
+  · rcases hx.lt_or_eq with hx | rfl
+    · exact (dL x hx.le).hasDerivAt (Iic_mem_nhds hx)
+    · rw [u0, ← join]
+      exact dzero
+
 /-- **The abrupt p–n junction**: Poisson's equation has exactly one bounded solution. It increases
 strictly from `u_p` to `u_n`, has the value `u₀` at the junction, and `½ u'² = a G(u, u_b)` on
 each side. -/
@@ -249,94 +332,20 @@ theorem existsUnique_abruptJunction (ha : 0 < a) (h : up < un) :
       ∧ (∀ x, 0 ≤ x → deriv u x = √(2 * a * junctionEnergy un (u x)))
       ∧ (∀ x, x ≤ 0 → deriv u x = √(2 * a * junctionEnergy up (u x)))
       ∧ ∀ v, IsPoissonSolution a (abruptDoping un up) v → (∃ M, ∀ x, |v x| ≤ M) → v = u := by
-  set u₀ := junctionValue un up with hu₀
-  have mem := junctionValue_mem h
-  obtain ⟨wR, εR, εR0, R0, Rd, Rm, Rl⟩ := exists_half ha mem.2 ((up + u₀) / 2)
-    (by linarith [mem.1])
-  obtain ⟨wL, εL, εL0, L0, Ld, Lm, Ll⟩ := exists_half (a := a) (ub := -up) ha
-    (neg_lt_neg mem.1) ((-un - u₀) / 2) (by linarith [mem.2])
-  set u : ℝ → ℝ := fun x => if 0 ≤ x then wR x else -wL (-x) with hu
-  have uR : ∀ x, 0 ≤ x → u x = wR x := fun x hx => ite_eq_left hx
-  have uL : ∀ x, x ≤ 0 → u x = -wL (-x) := by
-    intro x hx
-    rcases hx.lt_or_eq with hx | rfl
-    · exact ite_eq_right (not_le.2 hx)
-    · rw [uR 0 le_rfl, neg_zero, R0, L0, neg_neg]
-  have u0 : u 0 = u₀ := (uR 0 le_rfl).trans R0
-  -- the derivative on each closed half line
-  have dR : ∀ x, 0 ≤ x →
-      HasDerivWithinAt u (√(2 * a * junctionEnergy un (u x))) (Ici 0) x := by
-    intro x hx
-    have d := (Rd x (by linarith)).1
-    rw [← uR x hx] at d
-    exact d.hasDerivWithinAt.congr (fun y hy => uR y hy) (uR x hx)
-  have dL : ∀ x, x ≤ 0 →
-      HasDerivWithinAt u (√(2 * a * junctionEnergy up (u x))) (Iic 0) x := by
-    intro x hx
-    have d := ((Ld (-x) (by linarith)).1.comp x (hasDerivAt_neg x)).neg
-    have e : -(√(2 * a * junctionEnergy (-up) (wL (-x))) * -1)
-        = √(2 * a * junctionEnergy up (u x)) := by
-      rw [mul_neg_one, neg_neg, uL x hx, ← junctionEnergy_neg (-up), neg_neg]
-    exact (d.congr_deriv e).hasDerivWithinAt.congr (fun y hy => uL y hy) (uL x hx)
-  have join : √(2 * a * junctionEnergy un u₀) = √(2 * a * junctionEnergy up u₀) := by
-    rw [junctionEnergy_junctionValue h]
-  have dpos : ∀ x, 0 < x → HasDerivAt u (√(2 * a * junctionEnergy un (u x))) x := fun x hx =>
-    (dR x hx.le).hasDerivAt (Ici_mem_nhds hx)
-  have dneg : ∀ x, x < 0 → HasDerivAt u (√(2 * a * junctionEnergy up (u x))) x := fun x hx =>
-    (dL x hx.le).hasDerivAt (Iic_mem_nhds hx)
-  have dzero : HasDerivAt u (√(2 * a * junctionEnergy un u₀)) 0 := by
-    have h1 := dR 0 le_rfl
-    have h2 := dL 0 le_rfl
-    rw [u0] at h1 h2
-    rw [← join] at h2
-    have := h2.union h1
-    rwa [Iic_union_Ici, hasDerivWithinAt_univ] at this
-  have diff : Differentiable ℝ u := fun x => by
-    rcases lt_trichotomy x 0 with hx | rfl | hx
-    exacts [(dneg x hx).differentiableAt, dzero.differentiableAt, (dpos x hx).differentiableAt]
-  have derivR : ∀ x, 0 ≤ x → deriv u x = √(2 * a * junctionEnergy un (u x)) := by
-    intro x hx
-    rcases hx.lt_or_eq with hx | rfl
-    · exact (dpos x hx).deriv
-    · rw [dzero.deriv, u0]
-  have derivL : ∀ x, x ≤ 0 → deriv u x = √(2 * a * junctionEnergy up (u x)) := by
-    intro x hx
-    rcases hx.lt_or_eq with hx | rfl
-    · exact (dneg x hx).deriv
-    · rw [dzero.deriv, u0, join]
-  have mR : ∀ x, 0 ≤ x → u x ∈ Ioo up un ∧ u x ≠ un := by
-    intro x hx
-    have m := (Rd x (by linarith)).2
-    rw [← uR x hx] at m
-    exact ⟨⟨by linarith [m.1, mem.1], m.2⟩, m.2.ne⟩
-  have mL : ∀ x, x ≤ 0 → u x ∈ Ioo up un ∧ u x ≠ up := by
-    intro x hx
-    have m := (Ld (-x) (by linarith)).2
-    have e : u x = -wL (-x) := uL x hx
-    have h1 : up < u x := by linarith [m.2]
-    exact ⟨⟨h1, by linarith [m.1, mem.2]⟩, h1.ne'⟩
-  have bounded : ∀ x, u x ∈ Ioo up un := fun x =>
-    (le_total 0 x).elim (fun hx => (mR x hx).1) fun hx => (mL x hx).1
-  have monoR : StrictMonoOn u (Ici 0) :=
-    (Rm.mono (Ici_subset_Ioi.2 (by linarith))).congr fun x hx => (uR x hx).symm
-  have monoL : StrictMonoOn u (Iic 0) := by
-    intro x hx y hy hxy
-    rw [uL x hx, uL y hy]
-    have hx' : x ≤ 0 := hx
-    have hy' : y ≤ 0 := hy
-    exact neg_lt_neg (Lm (by rw [mem_Ioi]; linarith) (by rw [mem_Ioi]; linarith)
-      (neg_lt_neg hxy))
+  obtain ⟨u, mono, bounded, u0, top, bot, dR, dL⟩ := exists_glued ha h
+  have diff : Differentiable ℝ u := fun x =>
+    (le_total 0 x).elim (fun hx => (dR x hx).differentiableAt)
+      fun hx => (dL x hx).differentiableAt
+  have derivR : ∀ x, 0 ≤ x → deriv u x = √(2 * a * junctionEnergy un (u x)) :=
+    fun x hx => (dR x hx).deriv
+  have derivL : ∀ x, x ≤ 0 → deriv u x = √(2 * a * junctionEnergy up (u x)) :=
+    fun x hx => (dL x hx).deriv
   have sol : IsPoissonSolution a (abruptDoping un up) u :=
     isPoissonSolution_of_deriv_eq ha h diff bounded u0 derivR derivL
   have absle : ∀ x, |u x| ≤ max |up| |un| := fun x =>
     abs_le_max_abs_abs (bounded x).1.le (bounded x).2.le
-  refine ⟨u, sol, ?_, bounded, u0, ?_, ?_, derivR, derivL, fun v hv ⟨M, hM⟩ => ?_⟩
-  · exact StrictMonoOn.Iic_union_Ici monoL monoR
-  · refine Rl.congr' ((eventually_ge_atTop 0).mono fun x hx => (uR x hx).symm)
-  · have := (Ll.comp tendsto_neg_atBot_atTop).neg
-    rw [neg_neg] at this
-    exact this.congr' ((eventually_le_atBot 0).mono fun x hx => (uL x hx).symm)
-  · exact hv.eq_of_bounded ha sol hM absle
+  exact ⟨u, sol, mono, bounded, u0, top, bot, derivR, derivL,
+    fun v hv ⟨M, hM⟩ => hv.eq_of_bounded ha sol hM absle⟩
 
 /-- The properties of the potential of an abrupt junction. -/
 structure IsJunctionPotential (a un up : ℝ) (u : ℝ → ℝ) : Prop where

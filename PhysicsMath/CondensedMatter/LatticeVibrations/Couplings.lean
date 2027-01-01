@@ -1,6 +1,7 @@
 module
 
 public import PhysicsMath.CondensedMatter.LatticeVibrations.SoundWaves
+public import PhysicsMath.Mathematics.QuadraticLowerBound
 
 /-!
 # Sound waves for general couplings of finite range
@@ -185,117 +186,81 @@ noncomputable def couplingModes {m : ℝ} (hm : 0 < m) (R : Finset (Fin d → �
         = if k = l then 1 else 0 := (crystalModes d N hm 0).mass_eq k l
     rw [hm', smul_eq_mul, mul_ite, mul_one, mul_zero]
 
+private theorem continuous_pairing (r : Fin d → ℤ) :
+    Continuous fun θ : Fin d → ℝ => pairing θ r := by
+  unfold pairing
+  fun_prop
+
+private theorem pairing_smul (t : ℝ) (θ : Fin d → ℝ) (r : Fin d → ℤ) :
+    pairing (t • θ) r = t * pairing θ r := by
+  rw [pairing, pairing, Finset.mul_sum]
+  exact Finset.sum_congr rfl fun i _ => by rw [Pi.smul_apply, smul_eq_mul, mul_assoc]
+
+private theorem abs_pairing_le (θ : Fin d → ℝ) (r : Fin d → ℤ) :
+    |pairing θ r| ≤ (∑ i, |(r i : ℝ)|) * ‖θ‖ := by
+  rw [pairing, Finset.sum_mul]
+  refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ => ?_)
+  rw [abs_mul, mul_comm]
+  exact mul_le_mul_of_nonneg_left (norm_le_pi_norm θ i) (abs_nonneg _)
+
+/-- A positive definite form `Q` of the couplings is at least `κ |θ|²`. -/
+private theorem exists_pos_mul_sq_norm_le_couplingForm (R : Finset (Fin d → ℤ))
+    (K : (Fin d → ℤ) → ℝ) (hQ : ∀ θ : Fin d → ℝ, θ ≠ 0 → 0 < couplingForm R K θ) :
+    ∃ κ > 0, ∀ θ : Fin d → ℝ, κ * ‖θ‖ ^ 2 ≤ couplingForm R K θ := by
+  refine exists_pos_mul_sq_norm_le
+    (continuous_finsetSum _ fun r _ => continuous_const.mul ((continuous_pairing r).pow 2))
+    (fun t θ => ?_) hQ
+  rw [couplingForm, couplingForm, Finset.mul_sum]
+  exact Finset.sum_congr rfl fun r _ => by rw [pairing_smul]; ring
+
 /-- **Sound waves**: if `Q` is positive definite, `ω(θ)²/(4π² Q(θ)/m) → 1` as `θ → 0`. -/
 theorem tendsto_couplingDispersionSq_div {m : ℝ} (hm : m ≠ 0)
     (R : Finset (Fin d → ℤ)) (K : (Fin d → ℤ) → ℝ)
     (hQ : ∀ θ : Fin d → ℝ, θ ≠ 0 → 0 < couplingForm R K θ) :
     Tendsto (fun θ => couplingDispersionSq m R K θ / (4 * π ^ 2 * couplingForm R K θ / m))
       (𝓝[≠] 0) (𝓝 1) := by
-  rcases eq_zero_or_neZero d with rfl | _
-  · have : ({0}ᶜ : Set (Fin 0 → ℝ)) = ∅ :=
-      Set.eq_empty_of_forall_notMem fun θ h => h (Subsingleton.elim _ _)
-    rw [this, nhdsWithin_empty]
-    exact tendsto_bot
-  have hpair : ∀ r : Fin d → ℤ, Continuous fun θ : Fin d → ℝ => pairing θ r := fun r => by
-    unfold pairing
-    fun_prop
-  have hQc : Continuous (couplingForm R K) := by
-    unfold couplingForm
-    exact continuous_finsetSum _ fun r _ => continuous_const.mul ((hpair r).pow 2)
-  have hhom : ∀ (t : ℝ) (θ : Fin d → ℝ), couplingForm R K (t • θ) = t ^ 2 * couplingForm R K θ := by
-    intro t θ
-    rw [couplingForm, couplingForm, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun r _ => ?_
-    have : pairing (t • θ) r = t * pairing θ r := by
-      rw [pairing, pairing, Finset.mul_sum]
-      exact Finset.sum_congr rfl fun i _ => by rw [Pi.smul_apply, smul_eq_mul, mul_assoc]
-    rw [this]
-    ring
-  -- `Q(θ) ≥ κ |θ|²`
-  obtain ⟨κ, hκ, hlow⟩ : ∃ κ > 0, ∀ θ : Fin d → ℝ, κ * ‖θ‖ ^ 2 ≤ couplingForm R K θ := by
-    have hne : (Metric.sphere (0 : Fin d → ℝ) 1).Nonempty :=
-      NormedSpace.sphere_nonempty.2 zero_le_one
-    obtain ⟨u, hu, hmin⟩ := (isCompact_sphere (0 : Fin d → ℝ) 1).exists_isMinOn hne hQc.continuousOn
-    have hu1 : ‖u‖ = 1 := by simpa using hu
-    have hu0 : u ≠ 0 := fun h => by simp [h] at hu1
-    refine ⟨couplingForm R K u, hQ u hu0, fun θ => ?_⟩
-    rcases eq_or_ne θ 0 with rfl | h
-    · simp [couplingForm, pairing]
-    have hn : ‖θ‖ ≠ 0 := norm_ne_zero_iff.2 h
-    have hs : ‖θ‖⁻¹ • θ ∈ Metric.sphere (0 : Fin d → ℝ) 1 := by
-      rw [mem_sphere_zero_iff_norm, norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ hn]
-    have h' := isMinOn_iff.1 hmin _ hs
-    rw [hhom, inv_pow, inv_mul_eq_div, le_div_iff₀ (by positivity)] at h'
-    exact h'
-  -- `|pairing θ r| ≤ B |θ|`
-  set S : ℝ := ∑ r ∈ R, |K r| * (∑ i, |(r i : ℝ)|) ^ 2 with hS
-  have hS0 : 0 ≤ S := Finset.sum_nonneg fun _ _ => mul_nonneg (abs_nonneg _) (sq_nonneg _)
-  have hpb : ∀ (θ : Fin d → ℝ) r, |pairing θ r| ≤ (∑ i, |(r i : ℝ)|) * ‖θ‖ := fun θ r => by
-    rw [pairing, Finset.sum_mul]
-    refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ => ?_)
-    rw [abs_mul, mul_comm]
-    exact mul_le_mul_of_nonneg_left (norm_le_pi_norm θ i) (abs_nonneg _)
-  -- the frequencies in terms of `sinc`
-  set F : (Fin d → ℝ) → ℝ := fun θ =>
-    ∑ r ∈ R, K r * (sinc (π * pairing θ r) * pairing θ r) ^ 2 with hF
-  have hsin : ∀ θ, couplingDispersionSq m R K θ = 4 * π ^ 2 * F θ / m := by
-    intro θ
-    have h : ∀ x : ℝ, sin (π * x) ^ 2 = π ^ 2 * (sinc (π * x) * x) ^ 2 := by
-      intro x
-      rcases eq_or_ne (π * x) 0 with h | h
-      · have h0 : x = 0 := (mul_eq_zero.1 h).resolve_left pi_ne_zero
-        simp [h0]
-      · have h0 : x ≠ 0 := right_ne_zero_of_mul h
-        rw [sinc_of_ne_zero h]
-        field_simp
-    have e : ∑ r ∈ R, K r * sin (π * pairing θ r) ^ 2 = π ^ 2 * F θ := by
-      rw [hF, Finset.mul_sum]
-      exact Finset.sum_congr rfl fun r _ => by rw [h]; ring
-    rw [couplingDispersionSq, e]
-    ring
-  have key : Tendsto (fun θ => F θ / couplingForm R K θ) (𝓝[≠] 0) (𝓝 1) := by
-    refine Metric.tendsto_nhds.2 fun ε hε => ?_
-    set η := ε * κ / (2 * (S + 1)) with hη
-    have hη0 : 0 < η := by positivity
-    have hs : ∀ᶠ θ : Fin d → ℝ in 𝓝 0, ∀ r ∈ R, |sinc (π * pairing θ r) ^ 2 - 1| < η := by
-      refine (eventually_all_finset R).2 fun r _ => ?_
-      have hc : Continuous fun θ : Fin d → ℝ => sinc (π * pairing θ r) ^ 2 :=
-        (continuous_sinc.comp (continuous_const.mul (hpair r))).pow 2
-      have h := Metric.tendsto_nhds.1 (hc.tendsto 0) η hη0
+  obtain ⟨κ, hκ, hlow⟩ := exists_pos_mul_sq_norm_le_couplingForm R K hQ
+  -- each term is `(sinc² - 1) → 0` times something bounded
+  have hterm : ∀ r : Fin d → ℤ, Tendsto (fun θ : Fin d → ℝ =>
+      (sinc (π * pairing θ r) ^ 2 - 1) * (pairing θ r ^ 2 / couplingForm R K θ))
+      (𝓝[≠] 0) (𝓝 0) := fun r => by
+    refine Tendsto.zero_mul_isBoundedUnder_le ?_ (isBoundedUnder_of_eventually_le
+      (a := (∑ i, |(r i : ℝ)|) ^ 2 / κ) ?_)
+    · have hc : Continuous fun θ : Fin d → ℝ => sinc (π * pairing θ r) ^ 2 - 1 :=
+        ((continuous_sinc.comp (continuous_const.mul (continuous_pairing r))).pow 2).sub
+          continuous_const
       have h0 : pairing (0 : Fin d → ℝ) r = 0 := by simp [pairing]
-      simpa [h0, Real.dist_eq] using h
-    filter_upwards [hs.filter_mono nhdsWithin_le_nhds, self_mem_nhdsWithin] with θ h hθ
-    have hθ0 : θ ≠ 0 := hθ
-    have hQθ := hQ θ hθ0
-    have hdiff : |F θ - couplingForm R K θ| ≤ η * S * ‖θ‖ ^ 2 := by
-      rw [hF, couplingForm, ← Finset.sum_sub_distrib, hS, Finset.mul_sum, Finset.sum_mul]
-      refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun r hr => ?_)
-      have e : K r * (sinc (π * pairing θ r) * pairing θ r) ^ 2 - K r * pairing θ r ^ 2
-          = K r * pairing θ r ^ 2 * (sinc (π * pairing θ r) ^ 2 - 1) := by ring
-      rw [e, abs_mul, abs_mul, abs_of_nonneg (sq_nonneg (pairing θ r))]
-      have h1 : pairing θ r ^ 2 ≤ ((∑ i, |(r i : ℝ)|) * ‖θ‖) ^ 2 := by
-        rw [← sq_abs]
-        exact pow_le_pow_left₀ (abs_nonneg _) (hpb θ r) 2
-      refine (mul_le_mul (mul_le_mul_of_nonneg_left h1 (abs_nonneg _)) (h r hr).le
-        (abs_nonneg _) (by positivity)).trans_eq ?_
-      ring
-    rw [Real.dist_eq, div_sub_one hQθ.ne', abs_div, abs_of_pos hQθ, div_lt_iff₀ hQθ]
-    refine hdiff.trans_lt ?_
-    have h2 : η * S ≤ ε * κ / 2 := by
-      have h3 : η * (S + 1) = ε * κ / 2 := by
-        rw [hη]
-        field_simp
-      nlinarith
-    have h4 : 0 < ‖θ‖ ^ 2 := pow_pos (norm_pos_iff.2 hθ0) 2
-    have h5 := mul_le_mul_of_nonneg_right h2 h4.le
-    have h6 := mul_le_mul_of_nonneg_left (hlow θ) hε.le
-    have h7 : 0 < ε * κ * ‖θ‖ ^ 2 := mul_pos (mul_pos hε hκ) h4
-    nlinarith
-  refine key.congr' ?_
+      simpa [h0] using (hc.tendsto 0).mono_left nhdsWithin_le_nhds
+    · filter_upwards [self_mem_nhdsWithin] with θ hθ
+      have hQθ := hQ θ hθ
+      rw [Function.comp_apply, Real.norm_of_nonneg (div_nonneg (sq_nonneg _) hQθ.le),
+        div_le_div_iff₀ hQθ hκ]
+      have h1 := pow_le_pow_left₀ (abs_nonneg _) (abs_pairing_le θ r) 2
+      rw [sq_abs, mul_pow] at h1
+      refine (mul_le_mul_of_nonneg_right h1 hκ.le).trans ?_
+      rw [mul_assoc, mul_comm (‖θ‖ ^ 2)]
+      exact mul_le_mul_of_nonneg_left (hlow θ) (sq_nonneg _)
+  have hsum := (tendsto_finsetSum R fun r _ => (hterm r).const_mul (K r)).add_const 1
+  simp only [mul_zero, Finset.sum_const_zero, zero_add] at hsum
+  refine hsum.congr' ?_
   filter_upwards [self_mem_nhdsWithin] with θ hθ
-  have h1 := (hQ θ hθ).ne'
-  have h3 := pi_ne_zero
-  rw [hsin]
+  have hq := (hQ θ hθ).ne'
+  have hsin : ∀ y : ℝ, sin y = sinc y * y := fun y => by
+    rcases eq_or_ne y 0 with rfl | h
+    · simp
+    · rw [sinc_of_ne_zero h, div_mul_cancel₀ _ h]
+  have hone : ∑ r ∈ R, K r * (pairing θ r ^ 2 / couplingForm R K θ) = 1 := by
+    simp only [← mul_div_assoc, ← Finset.sum_div]
+    exact div_self hq
+  have hS : ∑ r ∈ R, K r * sin (π * pairing θ r) ^ 2 = π ^ 2 * couplingForm R K θ
+      * ∑ r ∈ R, K r * (sinc (π * pairing θ r) ^ 2 * (pairing θ r ^ 2 / couplingForm R K θ)) := by
+    rw [Finset.mul_sum]
+    refine Finset.sum_congr rfl fun r _ => ?_
+    rw [hsin]
+    field_simp
+  simp only [sub_mul, one_mul, mul_sub, Finset.sum_sub_distrib, hone, sub_add_cancel]
+  rw [couplingDispersionSq, hS]
+  have hπ := pi_ne_zero
   field_simp
 
 end PhysicsMath.CondensedMatter.LatticeVibrations

@@ -6,11 +6,11 @@ public import PhysicsMath.ClassicalMechanics.Scattering.TwoBody
 /-!
 # Electron and hole: the motion of the centre of mass and the relative motion
 
-Electron at `x_e` and hole at `x_h` with the masses `m_e`, `m_h`, `M = m_e + m_h`,
-`μ = m_e m_h/M`, `R = (m_e x_e + m_h x_h)/M`, `r = x_e - x_h`. A function
-`ψ(x_e, x_h) = f(R, r)` satisfies `Δ_e ψ/m_e + Δ_h ψ/m_h = Δ_R f/M + Δ_r f/μ`, so the kinetic
-energy `-ħ² Δ_e/2m_e - ħ² Δ_h/2m_h` is `-ħ² Δ_R/2M - ħ² Δ_r/2μ`. An attraction that depends only
-on `r` acts on `r` alone.
+Electron at `x_e` and hole at `x_h` with the masses `m_e`, `m_h`, `M = m_e + m_h`, `μ = m_e m_h/M`,
+`R = (m_e x_e + m_h x_h)/M`, `r = x_e - x_h`. A twice continuously differentiable function `ψ(x_e,
+x_h) = f(R, r)` satisfies `Δ_e ψ/m_e + Δ_h ψ/m_h = Δ_R f/M + Δ_r f/μ`, so the kinetic energy `-ħ²
+Δ_e/2m_e - ħ² Δ_h/2m_h` is `-ħ² Δ_R/2M - ħ² Δ_r/2μ`. An attraction that depends only on `r` acts on
+`r` alone.
 
 ## Physical assumptions
 - Electron and hole in the approximation of effective masses (inputs that describe the material).

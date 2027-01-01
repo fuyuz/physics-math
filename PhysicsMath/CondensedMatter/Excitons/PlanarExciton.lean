@@ -11,7 +11,8 @@ The relative motion of an electron and a hole in a two-dimensional layer with th
 `-κ/r`: `H = -ħ²Δ/2μ - κ/r`, `μ` the reduced mass (`CentreOfMass.lean` separates this motion). The
 plane is `ℂ`.
 
-The ground state energy is `-2μκ²/ħ²`, four times that in space
+The energy of states of compact support is at least `-2μκ²/ħ²` times `‖ψ‖²`, and the state
+`e^{-2μκr/ħ²}` has exactly this energy. It is four times the energy in space
 (`QuantumMechanics/Hydrogen/Stability.lean` has `-μκ²/2ħ²`).
 
 ## Physical assumptions
@@ -22,7 +23,8 @@ The ground state energy is `-2μκ²/ħ²`, four times that in space
 
 ## Main results
 - `integral_conj_mul_planarHamiltonian`: `∫ ψ̄ H ψ = (ħ²/2μ) ∫ |∇ψ|² - κ ∫ |ψ|²/r`
-- `le_planarEnergy`: `∫ ψ̄ H ψ ≥ -(2μκ²/ħ²) ‖ψ‖²` for smooth functions of compact support
+- `le_planarEnergy`: `∫ ψ̄ H ψ ≥ -(2μκ²/ħ²) ‖ψ‖²` for continuously differentiable
+  functions of compact support
 - `planarEnergy_groundState`: equality for `e^{-2μκr/ħ²}`
 - `planarHamiltonian_excitonState`: `r^m e^{imφ} e^{-βr}`, `β = μκ/(ħ²(m + 1/2))`, solves
   `H ψ = -Ry/(m + 1/2)² ψ`, `Ry = μκ²/2ħ²`
@@ -95,8 +97,8 @@ theorem integral_conj_mul_planarHamiltonian (h : ContDiff ℝ 2 ψ) (hc : HasCom
   push_cast
   ring
 
-/-- **The exciton in the plane is bound by at most `2μκ²/ħ²`**, for every smooth function of compact
-support. -/
+/-- **The exciton in the plane is bound by at most `2μκ²/ħ²`**, for every continuously
+differentiable function of compact support. -/
 theorem le_planarEnergy (hħ : ħ ≠ 0) (hμ : 0 < μ) (h : ContDiff ℝ 1 ψ)
     (hc : HasCompactSupport ψ) :
     -(2 * μ * κ ^ 2 / ħ ^ 2) * ∫ z, ‖ψ z‖ ^ 2 ≤ planarEnergy ħ μ κ ψ := by

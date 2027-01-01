@@ -178,8 +178,8 @@ theorem IsBarrierLayer.current_mul_integral (h : IsBarrierLayer e D j w u u' n n
   conv_lhs => rw [c]
   linear_combination -(e * D) * ftc
 
-/-- **The layer exists** for every potential with a continuous field, every current and every
-density at the interface. -/
+/-- **The layer exists** for every differentiable potential, every current and every density at
+the interface. -/
 theorem exists_isBarrierLayer (e D j n0 : ℝ) (hu : ∀ x, HasDerivAt u (u' x) x) :
     ∃ n n', IsBarrierLayer e D j w u u' n n' ∧ n 0 = n0 := by
   have cont : Continuous fun x => exp (u x) :=

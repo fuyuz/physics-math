@@ -68,7 +68,6 @@ theorem grandCanonical_acceptor (Ea μ T : ℝ) :
   field_simp
   ring
 
-
 theorem continuous_ionizedDonorFraction (Ed T : ℝ) :
     Continuous fun μ => ionizedDonorFraction Ed μ T := by
   refine Continuous.inv₀ (by fun_prop) fun μ => ?_

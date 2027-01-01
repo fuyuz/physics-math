@@ -320,10 +320,16 @@ private theorem norm_sq_sum_hop_near_le (p0 : 0 < U * n - μ) (q0 : 0 < μ - U *
 /-- **Inside the lobe the Mott state is a strict local minimum**: if `zJ c < 1`, every
 normalized state close to it has a larger energy, unless it is the Mott state itself. The
 neighbourhood does not depend on the cut-off `N`. -/
-theorem mott_isStrictLocalMin (hp : μ < U * n) (hm : U * (n - 1) < μ) (ht : 0 ≤ t)
+theorem mott_isStrictLocalMin (hp : μ < U * n) (hm : U * (n - 1) < μ)
     (h : t * lobe U μ n < 1) :
     ∃ η > 0, ∀ N, n < N → ∀ f : ℕ → ℂ, IsSiteState N f → fluctuation N n f < η →
       fluctuation N n f ≠ 0 → onSiteEnergy U μ n < gutzwillerEnergy U μ t N f := by
+  -- a negative `t` only raises the energy
+  wlog ht : 0 ≤ t generalizing t
+  · obtain ⟨η, η0, H⟩ := this (t := 0) (by rw [zero_mul]; exact one_pos) le_rfl
+    refine ⟨η, η0, fun N hN f norm small ne => (H N hN f norm small ne).trans_le ?_⟩
+    exact sub_le_sub_left
+      (mul_le_mul_of_nonneg_right (not_le.1 ht).le (sq_nonneg _)) _
   have U0 : 0 ≤ U := by linarith
   set p := U * n - μ with hpdef
   set q := μ - U * (n - 1) with hqdef

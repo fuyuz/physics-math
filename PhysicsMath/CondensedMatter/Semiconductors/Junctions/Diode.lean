@@ -99,14 +99,11 @@ direction. -/
 theorem diodeCurrent_rectification (he : e ≠ 0) (hT : T ≠ 0) (hjs : js ≠ 0) (hV : V ≠ 0) :
     diodeCurrent e T js V / -diodeCurrent e T js (-V) = exp (e * V / T) := by
   have h : e * V / T ≠ 0 := div_ne_zero (mul_ne_zero he hV) hT
-  have h1 : exp (e * V / T) - 1 ≠ 0 := sub_ne_zero.2 (mt (exp_eq_one_iff _).1 h)
-  have h2 : (1 : ℝ) - (exp (e * V / T))⁻¹ ≠ 0 := by
-    rw [sub_ne_zero, ne_comm, inv_ne_one]
+  have h2 : (exp (e * V / T))⁻¹ - 1 ≠ 0 := by
+    rw [sub_ne_zero, inv_ne_one]
     exact mt (exp_eq_one_iff _).1 h
-  have h3 := (exp_pos (e * V / T)).ne'
   rw [diodeCurrent, diodeCurrent, show e * -V / T = -(e * V / T) by ring, exp_neg,
-    div_eq_iff (neg_ne_zero.2 (mul_ne_zero hjs (by
-      rw [sub_ne_zero, inv_ne_one]; exact mt (exp_eq_one_iff _).1 h)))]
+    div_eq_iff (neg_ne_zero.2 (mul_ne_zero hjs h2))]
   field_simp
   ring
 

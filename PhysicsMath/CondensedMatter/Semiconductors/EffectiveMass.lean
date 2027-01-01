@@ -11,7 +11,8 @@ like a particle with the **effective mass** `m*` of its band in the Coulomb pote
 charge, screened by the dielectric constant `ϵ_r` of the crystal: an atom of hydrogen with the
 mass `m*` and the coupling `κ/ϵ_r`. Its binding energies are `(m*/m)/ϵ_r²` times, and its radius
 `ϵ_r/(m*/m)` times those of hydrogen. An electron and a hole that bind each other, an **exciton**,
-are such an atom with the reduced mass `m_e m_h/(m_e + m_h)`.
+are such an atom with the reduced mass `m_e m_h/(m_e + m_h)` (`reducedMass` of
+`ClassicalMechanics/Scattering/TwoBody.lean`) as `m*`.
 
 ## Physical assumptions
 - The Schrödinger equation (`Unbounded/Postulates.lean`).
@@ -48,13 +49,6 @@ noncomputable def dielectricAtom (o : HydrogenAtom) (mStar : ℝ) (hm : 0 < mSta
   coupling := o.coupling / ϵr
   hbar_pos := o.hbar_pos
   mass_pos := hm
-
-/-- The reduced mass `m_e m_h/(m_e + m_h)` of an exciton. -/
-noncomputable def excitonMass (me mh : ℝ) : ℝ := me * mh / (me + mh)
-
-theorem excitonMass_pos {me mh : ℝ} (he : 0 < me) (hh : 0 < mh) : 0 < excitonMass me mh := by
-  unfold excitonMass
-  positivity
 
 variable (o : HydrogenAtom) {mStar : ℝ} (hm : 0 < mStar) (ϵr : ℝ)
 

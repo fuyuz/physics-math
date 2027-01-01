@@ -124,9 +124,11 @@ theorem forall_chargingEnergy_le_iff (hEC : 0 < EC) :
   linarith
 
 /-- **The staircase**: the integer nearest to `n_g` has the lowest energy. -/
-theorem chargingEnergy_round_le (hEC : 0 < EC) (ng : ℝ) (m : ℤ) :
-    chargingEnergy EC ng (round ng) ≤ chargingEnergy EC ng m :=
-  (forall_chargingEnergy_le_iff hEC).2 (by rw [abs_sub_comm]; exact abs_sub_round ng) m
+theorem chargingEnergy_round_le (hEC : 0 ≤ EC) (ng : ℝ) (m : ℤ) :
+    chargingEnergy EC ng (round ng) ≤ chargingEnergy EC ng m := by
+  refine mul_le_mul_of_nonneg_left (sq_le_sq.2 ?_) hEC
+  rw [abs_sub_comm, abs_sub_comm (m : ℝ)]
+  exact round_le ng m
 
 /-- **Two numbers of electrons have the lowest energy** exactly if `n_g` is a half-integer. -/
 theorem exists_two_minimizers_iff (hEC : 0 < EC) :

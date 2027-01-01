@@ -84,6 +84,22 @@ private theorem exists_natCast_root (h₁ : 0 < L₁) (h₂ : 0 < L₂)
 
 /-! ### One layer -/
 
+private theorem one_layer_eqs
+    (ψ : Fin 1 → torusStates p L₁ L₂ θ₁ θ₂ × torusStates p L₁ L₂ θ₁ θ₂) (E : ℂ) :
+    stackHamiltonian p v γ 1 L₁ L₂ θ₁ θ₂ ψ = E • ψ ↔
+      (layerCoupling p v : ℂ) • torusRaise p L₁ L₂ θ₁ θ₂ (ψ 0).2 = E • (ψ 0).1
+        ∧ (layerCoupling p v : ℂ) • torusLower p L₁ L₂ θ₁ θ₂ (ψ 0).1 = E • (ψ 0).2 := by
+  have e1 : (stackHamiltonian p v γ 1 L₁ L₂ θ₁ θ₂ ψ 0).1
+      = (layerCoupling p v : ℂ) • torusRaise p L₁ L₂ θ₁ θ₂ (ψ 0).2 := by
+    rw [stackHamiltonian, stackOperator_apply_fst]
+    simp only [Fin.val_eq_zero, ↓reduceIte, smul_zero, add_zero]
+  have e2 : (stackHamiltonian p v γ 1 L₁ L₂ θ₁ θ₂ ψ 0).2
+      = (layerCoupling p v : ℂ) • torusLower p L₁ L₂ θ₁ θ₂ (ψ 0).1 := by
+    rw [stackHamiltonian, stackOperator_apply_snd, layer_of_le (by simp)]
+    simp only [Prod.fst_zero, smul_zero, add_zero]
+  rw [funext_iff, Fin.forall_fin_one, Prod.ext_iff, e1, e2]
+  rfl
+
 /-- **The energies of one layer**: `E² = c² n`. -/
 theorem exists_one_layer_eigenvector_iff (h₁ : 0 < L₁) (h₂ : 0 < L₂)
     (hflux : L₁ * L₂ = 2 * π * N * p.magneticLength ^ 2) (hv : v ≠ 0) (E : ℂ) :
@@ -91,20 +107,9 @@ theorem exists_one_layer_eigenvector_iff (h₁ : 0 < L₁) (h₂ : 0 < L₂)
       ↔ ∃ n : ℕ, E ^ 2 = (layerCoupling p v : ℂ) ^ 2 * n := by
   set c : ℂ := (layerCoupling p v : ℂ) with hc
   have c0 : c ≠ 0 := layerCoupling_ne_zero hv
-  have eqs : ∀ ψ : Fin 1 → torusStates p L₁ L₂ θ₁ θ₂ × torusStates p L₁ L₂ θ₁ θ₂,
-      stackHamiltonian p v γ 1 L₁ L₂ θ₁ θ₂ ψ = E • ψ ↔
-        c • torusRaise p L₁ L₂ θ₁ θ₂ (ψ 0).2 = E • (ψ 0).1
-          ∧ c • torusLower p L₁ L₂ θ₁ θ₂ (ψ 0).1 = E • (ψ 0).2 := fun ψ => by
-    have e1 : (stackHamiltonian p v γ 1 L₁ L₂ θ₁ θ₂ ψ 0).1
-        = c • torusRaise p L₁ L₂ θ₁ θ₂ (ψ 0).2 := by
-      rw [stackHamiltonian, stackOperator_apply_fst]
-      simp only [Fin.val_eq_zero, ↓reduceIte, smul_zero, add_zero, ← hc]
-    have e2 : (stackHamiltonian p v γ 1 L₁ L₂ θ₁ θ₂ ψ 0).2
-        = c • torusLower p L₁ L₂ θ₁ θ₂ (ψ 0).1 := by
-      rw [stackHamiltonian, stackOperator_apply_snd, layer_of_le (by simp)]
-      simp only [Prod.fst_zero, smul_zero, add_zero, ← hc]
-    rw [funext_iff, Fin.forall_fin_one, Prod.ext_iff, e1, e2]
-    rfl
+  have eqs := fun ψ => one_layer_eqs (p := p) (v := v) (γ := γ) (L₁ := L₁) (L₂ := L₂)
+    (θ₁ := θ₁) (θ₂ := θ₂) ψ E
+  simp only [← hc] at eqs
   constructor
   · rintro ⟨ψ, ψ0, h⟩
     obtain ⟨c1, c2⟩ := (eqs ψ).1 h
@@ -210,96 +215,146 @@ private theorem two_layer_eqs
   rw [funext_iff, Fin.forall_fin_two, Prod.ext_iff, Prod.ext_iff, e1, e2, e3, e4]
   rfl
 
-/-- **The spectrum of two layers** in a magnetic field: zero, and the solutions of
-`E⁴ - (γ² + (2n+1) c²) E² + c⁴ n (n+1) = 0`. -/
-theorem exists_two_layer_eigenvector_iff (h₁ : 0 < L₁) (h₂ : 0 < L₂)
-    (hflux : L₁ * L₂ = 2 * π * N * p.magneticLength ^ 2) (hv : v ≠ 0) (hγ : γ ≠ 0) {E : ℂ}
-    (hE : E ≠ 0) :
-    (∃ ψ ≠ 0, stackHamiltonian p v γ 2 L₁ L₂ θ₁ θ₂ ψ = E • ψ)
-      ↔ ∃ n : ℕ, E ^ 4 - ((γ : ℂ) ^ 2 + (2 * n + 1) * (layerCoupling p v : ℂ) ^ 2) * E ^ 2
-        + (layerCoupling p v : ℂ) ^ 4 * n * (n + 1) = 0 := by
+/-- Coupled layers: an eigenvector with an energy other than zero gives a natural number `n` that
+satisfies the equation of the levels. -/
+private theorem exists_root_of_two_layer_eigenvector (h₁ : 0 < L₁) (h₂ : 0 < L₂) (hv : v ≠ 0)
+    (hγ : γ ≠ 0) {E : ℂ} (hE : E ≠ 0)
+    {ψ : Fin 2 → torusStates p L₁ L₂ θ₁ θ₂ × torusStates p L₁ L₂ θ₁ θ₂} (ψ0 : ψ ≠ 0)
+    (h : stackHamiltonian p v γ 2 L₁ L₂ θ₁ θ₂ ψ = E • ψ) :
+    ∃ n : ℕ, E ^ 4 - ((γ : ℂ) ^ 2 + (2 * n + 1) * (layerCoupling p v : ℂ) ^ 2) * E ^ 2
+      + (layerCoupling p v : ℂ) ^ 4 * n * (n + 1) = 0 := by
   set c : ℂ := (layerCoupling p v : ℂ) with hc
   have c0 : c ≠ 0 := layerCoupling_ne_zero hv
   have g0 : (γ : ℂ) ≠ 0 := ofReal_ne_zero.2 hγ
   set a := torusLower p L₁ L₂ θ₁ θ₂ with ha
   set b := torusRaise p L₁ L₂ θ₁ θ₂ with hb
   have ab : ∀ w, a (b w) = b (a w) + w := lower_raise_apply
-  constructor
-  · rintro ⟨ψ, ψ0, h⟩
-    obtain ⟨⟨q1, q2⟩, q3, q4⟩ := (two_layer_eqs ψ E).1 h
-    rw [← hc, ← hb] at q1 q3
-    rw [← hc, ← ha] at q2 q4
-    set x := (ψ 0).2 with hx
-    have x0 : x ≠ 0 := by
-      intro x0
-      have u0 : (ψ 0).1 = 0 := by
-        rw [x0, map_zero, smul_zero] at q1
-        exact (smul_eq_zero.1 q1.symm).resolve_left hE
-      have y0 : (ψ 1).1 = 0 := by
-        rw [u0, map_zero, smul_zero, zero_add, x0, smul_zero] at q2
-        exact (smul_eq_zero.1 q2).resolve_left g0
-      have z0 : (ψ 1).2 = 0 := by
-        rw [y0, map_zero, smul_zero] at q4
-        exact (smul_eq_zero.1 q4.symm).resolve_left hE
-      refine ψ0 (funext fun j => ?_)
+  obtain ⟨⟨q1, q2⟩, q3, q4⟩ := (two_layer_eqs ψ E).1 h
+  rw [← hc, ← hb] at q1 q3
+  rw [← hc, ← ha] at q2 q4
+  set x := (ψ 0).2 with hx
+  have x0 : x ≠ 0 := by
+    intro x0
+    have u0 : (ψ 0).1 = 0 := by
+      rw [x0, map_zero, smul_zero] at q1
+      exact (smul_eq_zero.1 q1.symm).resolve_left hE
+    have y0 : (ψ 1).1 = 0 := by
+      rw [u0, map_zero, smul_zero, zero_add, x0, smul_zero] at q2
+      exact (smul_eq_zero.1 q2).resolve_left g0
+    have z0 : (ψ 1).2 = 0 := by
+      rw [y0, map_zero, smul_zero] at q4
+      exact (smul_eq_zero.1 q4.symm).resolve_left hE
+    refine ψ0 (funext fun j => ?_)
+    fin_cases j
+    exacts [Prod.ext u0 x0, Prod.ext y0 z0]
+  set y := (ψ 1).1 with hy
+  -- the two equations for the components that are coupled by `γ`
+  have r1 : c ^ 2 • (b (a x) + x) + ((γ : ℂ) * E) • y = E ^ 2 • x := by
+    have e := congrArg a q1
+    rw [map_smul, map_smul, ab] at e
+    linear_combination (norm := module) c • e + E • q2
+  have r2 : c ^ 2 • b (a y) + ((γ : ℂ) * E) • x = E ^ 2 • y := by
+    have e := congrArg b q4
+    rw [map_smul, map_smul] at e
+    linear_combination (norm := module) c • e + E • q3
+  set M : Module.End ℂ (torusStates p L₁ L₂ θ₁ θ₂) := b * a with hM
+  have Mx : ∀ w, b (a w) = M w := fun _ => rfl
+  rw [Mx] at r1 r2
+  have quad : c ^ 4 • M (M x) + (c ^ 2 * (c ^ 2 - 2 * E ^ 2)) • M x
+      + (E ^ 4 - E ^ 2 * c ^ 2 - (γ : ℂ) ^ 2 * E ^ 2) • x = 0 := by
+    have ey : ((γ : ℂ) * E) • y = (E ^ 2 - c ^ 2) • x + (-c ^ 2) • M x := by
+      linear_combination (norm := module) r1
+    have eM := congrArg M ey
+    rw [map_smul, map_add, map_smul, map_smul] at eM
+    linear_combination (norm := module)
+      c ^ 2 • eM - ((γ : ℂ) * E) • r2 - E ^ 2 • ey
+  obtain ⟨n, hn⟩ := exists_natCast_root h₁ h₂ x0 (pow_ne_zero 4 c0) quad
+  exact ⟨n, by linear_combination hn⟩
+
+/-- Coupled layers: the eigenvector with the energy `E` of the level `n`. -/
+private theorem exists_two_layer_eigenvector_of_root (h₁ : 0 < L₁) (h₂ : 0 < L₂)
+    (hflux : L₁ * L₂ = 2 * π * N * p.magneticLength ^ 2) (hv : v ≠ 0) (hγ : γ ≠ 0) {E : ℂ}
+    (hE : E ≠ 0) {n : ℕ}
+    (hn : E ^ 4 - ((γ : ℂ) ^ 2 + (2 * n + 1) * (layerCoupling p v : ℂ) ^ 2) * E ^ 2
+      + (layerCoupling p v : ℂ) ^ 4 * n * (n + 1) = 0) :
+    ∃ ψ ≠ 0, stackHamiltonian p v γ 2 L₁ L₂ θ₁ θ₂ ψ = E • ψ := by
+  set c : ℂ := (layerCoupling p v : ℂ) with hc
+  have c0 : c ≠ 0 := layerCoupling_ne_zero hv
+  have g0 : (γ : ℂ) ≠ 0 := ofReal_ne_zero.2 hγ
+  set a := torusLower p L₁ L₂ θ₁ θ₂ with ha
+  set b := torusRaise p L₁ L₂ θ₁ θ₂ with hb
+  have ab : ∀ w, a (b w) = b (a w) + w := lower_raise_apply
+  obtain ⟨u, u0, hu⟩ := exists_torus_number_state (θ₁ := θ₁) (θ₂ := θ₂) h₁ h₂ hflux n
+  rw [← ha, ← hb] at hu
+  set x := ((γ : ℂ) * E) • u with hx
+  set y := (E ^ 2 - c ^ 2 * (n + 1)) • u with hy
+  set ψ : Fin 2 → torusStates p L₁ L₂ θ₁ θ₂ × torusStates p L₁ L₂ θ₁ θ₂ :=
+    ![((c / E) • b x, x), (y, (c / E) • a y)] with hψ
+  have p0 : ψ 0 = ((c / E) • b x, x) := rfl
+  have p1 : ψ 1 = (y, (c / E) • a y) := rfl
+  refine ⟨ψ, fun h => ?_, (two_layer_eqs ψ E).2 ?_⟩
+  · have : x = 0 := congrArg Prod.snd (congrFun h 0)
+    exact u0 ((smul_eq_zero.1 this).resolve_left (mul_ne_zero g0 hE))
+  have abx : a (b x) = ((n : ℂ) + 1) • x := by
+    rw [ab, hx, map_smul, map_smul, hu]
+    module
+  have bay : b (a y) = (n : ℂ) • y := by
+    rw [hy, map_smul, map_smul, hu, smul_comm]
+  have cE : E * (c / E) = c := mul_div_cancel₀ _ hE
+  rw [← hc, ← ha, ← hb, p0, p1]
+  refine ⟨⟨?_, ?_⟩, ?_, ?_⟩
+  · rw [smul_smul E, cE]
+  · change c • a ((c / E) • b x) + (γ : ℂ) • y = E • x
+    rw [map_smul, abx, hx, hy]
+    match_scalars
+    field_simp
+    ring
+  · change c • b ((c / E) • a y) + (γ : ℂ) • x = E • y
+    rw [map_smul, bay, hx, hy]
+    match_scalars
+    field_simp
+    linear_combination (-1 : ℂ) * hn
+  · change c • a y = E • (c / E) • a y
+    rw [smul_smul, cE]
+
+/-- **The spectrum of two layers** in a magnetic field: the energies other than zero are the
+solutions of `E⁴ - (γ² + (2n+1) c²) E² + c⁴ n (n+1) = 0`. Without coupling, `γ = 0`, these are the
+energies of one layer. -/
+theorem exists_two_layer_eigenvector_iff (h₁ : 0 < L₁) (h₂ : 0 < L₂)
+    (hflux : L₁ * L₂ = 2 * π * N * p.magneticLength ^ 2) (hv : v ≠ 0) {E : ℂ} (hE : E ≠ 0) :
+    (∃ ψ ≠ 0, stackHamiltonian p v γ 2 L₁ L₂ θ₁ θ₂ ψ = E • ψ)
+      ↔ ∃ n : ℕ, E ^ 4 - ((γ : ℂ) ^ 2 + (2 * n + 1) * (layerCoupling p v : ℂ) ^ 2) * E ^ 2
+        + (layerCoupling p v : ℂ) ^ 4 * n * (n + 1) = 0 := by
+  rcases eq_or_ne γ 0 with rfl | hγ
+  swap
+  · exact ⟨fun ⟨_, ψ0, h⟩ => exists_root_of_two_layer_eigenvector h₁ h₂ hv hγ hE ψ0 h,
+      fun ⟨_, hn⟩ => exists_two_layer_eigenvector_of_root h₁ h₂ hflux hv hγ hE hn⟩
+  -- two separate layers
+  have two : (∃ ψ ≠ 0, stackHamiltonian p v 0 2 L₁ L₂ θ₁ θ₂ ψ = E • ψ)
+      ↔ ∃ φ ≠ 0, stackHamiltonian p v 0 1 L₁ L₂ θ₁ θ₂ φ = E • φ := by
+    constructor
+    · rintro ⟨ψ, ψ0, h⟩
+      obtain ⟨⟨q1, q2⟩, q3, q4⟩ := (two_layer_eqs ψ E).1 h
+      rw [ofReal_zero, zero_smul, add_zero] at q2 q3
+      obtain ⟨j, hj⟩ := Function.ne_iff.1 ψ0
+      refine ⟨fun _ => ψ j, fun h0 => hj (congrFun h0 0), (one_layer_eqs _ E).2 ?_⟩
       fin_cases j
-      exacts [Prod.ext u0 x0, Prod.ext y0 z0]
-    set y := (ψ 1).1 with hy
-    -- the two equations for the components that are coupled by `γ`
-    have r1 : c ^ 2 • (b (a x) + x) + ((γ : ℂ) * E) • y = E ^ 2 • x := by
-      have e := congrArg a q1
-      rw [map_smul, map_smul, ab] at e
-      linear_combination (norm := module) c • e + E • q2
-    have r2 : c ^ 2 • b (a y) + ((γ : ℂ) * E) • x = E ^ 2 • y := by
-      have e := congrArg b q4
-      rw [map_smul, map_smul] at e
-      linear_combination (norm := module) c • e + E • q3
-    set M : Module.End ℂ (torusStates p L₁ L₂ θ₁ θ₂) := b * a with hM
-    have Mx : ∀ w, b (a w) = M w := fun _ => rfl
-    rw [Mx] at r1 r2
-    have quad : c ^ 4 • M (M x) + (c ^ 2 * (c ^ 2 - 2 * E ^ 2)) • M x
-        + (E ^ 4 - E ^ 2 * c ^ 2 - (γ : ℂ) ^ 2 * E ^ 2) • x = 0 := by
-      have ey : ((γ : ℂ) * E) • y = (E ^ 2 - c ^ 2) • x + (-c ^ 2) • M x := by
-        linear_combination (norm := module) r1
-      have eM := congrArg M ey
-      rw [map_smul, map_add, map_smul, map_smul] at eM
-      linear_combination (norm := module)
-        c ^ 2 • eM - ((γ : ℂ) * E) • r2 - E ^ 2 • ey
-    obtain ⟨n, hn⟩ := exists_natCast_root h₁ h₂ x0 (pow_ne_zero 4 c0) quad
-    exact ⟨n, by linear_combination hn⟩
-  · rintro ⟨n, hn⟩
-    obtain ⟨u, u0, hu⟩ := exists_torus_number_state (θ₁ := θ₁) (θ₂ := θ₂) h₁ h₂ hflux n
-    rw [← ha, ← hb] at hu
-    set x := ((γ : ℂ) * E) • u with hx
-    set y := (E ^ 2 - c ^ 2 * (n + 1)) • u with hy
-    set ψ : Fin 2 → torusStates p L₁ L₂ θ₁ θ₂ × torusStates p L₁ L₂ θ₁ θ₂ :=
-      ![((c / E) • b x, x), (y, (c / E) • a y)] with hψ
-    have p0 : ψ 0 = ((c / E) • b x, x) := rfl
-    have p1 : ψ 1 = (y, (c / E) • a y) := rfl
-    refine ⟨ψ, fun h => ?_, (two_layer_eqs ψ E).2 ?_⟩
-    · have : x = 0 := congrArg Prod.snd (congrFun h 0)
-      exact u0 ((smul_eq_zero.1 this).resolve_left (mul_ne_zero g0 hE))
-    have abx : a (b x) = ((n : ℂ) + 1) • x := by
-      rw [ab, hx, map_smul, map_smul, hu]
-      module
-    have bay : b (a y) = (n : ℂ) • y := by
-      rw [hy, map_smul, map_smul, hu, smul_comm]
-    have cE : E * (c / E) = c := mul_div_cancel₀ _ hE
-    rw [← hc, ← ha, ← hb, p0, p1]
-    refine ⟨⟨?_, ?_⟩, ?_, ?_⟩
-    · rw [smul_smul E, cE]
-    · change c • a ((c / E) • b x) + (γ : ℂ) • y = E • x
-      rw [map_smul, abx, hx, hy]
-      match_scalars
-      field_simp
-      ring
-    · change c • b ((c / E) • a y) + (γ : ℂ) • x = E • y
-      rw [map_smul, bay, hx, hy]
-      match_scalars
-      field_simp
-      linear_combination (-1 : ℂ) * hn
-    · change c • a y = E • (c / E) • a y
-      rw [smul_smul, cE]
+      exacts [⟨q1, q2⟩, ⟨q3, q4⟩]
+    · rintro ⟨φ, φ0, h⟩
+      obtain ⟨q1, q2⟩ := (one_layer_eqs φ E).1 h
+      refine ⟨![φ 0, 0], fun h0 => φ0 (funext fun j => ?_), (two_layer_eqs _ E).2 ?_⟩
+      · rw [Subsingleton.elim j 0]
+        exact congrFun h0 0
+      · simp [q1, q2]
+  rw [two, exists_one_layer_eigenvector_iff h₁ h₂ hflux hv]
+  set c : ℂ := (layerCoupling p v : ℂ)
+  have factor : ∀ n : ℕ, E ^ 4 - (((0 : ℝ) : ℂ) ^ 2 + (2 * n + 1) * c ^ 2) * E ^ 2
+      + c ^ 4 * n * (n + 1) = (E ^ 2 - c ^ 2 * n) * (E ^ 2 - c ^ 2 * (n + 1 : ℕ)) := fun n => by
+    push_cast
+    ring
+  simp only [factor, mul_eq_zero, sub_eq_zero]
+  exact ⟨fun ⟨n, hn⟩ => ⟨n, Or.inl hn⟩,
+    fun ⟨n, hn⟩ => hn.elim (fun hn => ⟨n, hn⟩) fun hn => ⟨n + 1, hn⟩⟩
 
 /-- The two solutions of the equation of a level. -/
 theorem two_layer_sq_eq_iff (c γ X : ℝ) (n : ℕ) :

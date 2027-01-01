@@ -10,7 +10,7 @@ public import PhysicsMath.Mathematics.ArccosEndpoint
 
 A junction with a current source `I = s I_c` moves in the potential
 `U(φ) = -E_J (cos φ + s φ)` with `E_J = ħ I_c/2e`, and the capacitance `C` plays the role of the
-mass `M = (ħ/2e)² C` in `M φ'' = -U'(φ)`. Here `0 ≤ s < 1`.
+mass `M = (ħ/2e)² C` in `M φ'' = -U'(φ)`. Here the tilt is below the critical one, `|s| < 1`.
 
 ## Physical assumptions
 - The junction and its capacitance are a particle of mass `M` in the potential `U` (the resistance
@@ -56,16 +56,16 @@ private theorem hasDerivAt_deriv_washboard (EJ s φ : ℝ) :
     HasDerivAt (fun φ => EJ * (sin φ - s)) (EJ * cos φ) φ :=
   ((hasDerivAt_sin φ).sub_const s).const_mul EJ
 
-private theorem sin_arcsin_add (hs : 0 ≤ s) (hs1 : s ≤ 1) (k : ℤ) :
+private theorem sin_arcsin_add (hs : -1 ≤ s) (hs1 : s ≤ 1) (k : ℤ) :
     sin (arcsin s + k * (2 * π)) = s := by
-  rw [sin_add_int_mul_two_pi, sin_arcsin (by linarith) hs1]
+  rw [sin_add_int_mul_two_pi, sin_arcsin hs hs1]
 
 private theorem cos_arcsin_add (s : ℝ) (k : ℤ) :
     cos (arcsin s + k * (2 * π)) = √(1 - s ^ 2) := by
   rw [cos_add_int_mul_two_pi, cos_arcsin]
 
 /-- **The minima of the washboard** are at `arcsin s + 2πk`. -/
-theorem isLocalMin_washboard_iff (hEJ : 0 < EJ) (hs : 0 ≤ s) (hs1 : s < 1) :
+theorem isLocalMin_washboard_iff (hEJ : 0 < EJ) (hs : -1 < s) (hs1 : s < 1) :
     IsLocalMin (washboard EJ s) φ ↔ ∃ k : ℤ, φ = arcsin s + k * (2 * π) := by
   have hroot : 0 < √(1 - s ^ 2) := sqrt_pos.2 (by nlinarith)
   have h2 : ∀ x, deriv (deriv (washboard EJ s)) x = EJ * cos x := fun x => by
@@ -77,7 +77,7 @@ theorem isLocalMin_washboard_iff (hEJ : 0 < EJ) (hs : 0 ≤ s) (hs1 : s < 1) :
   · intro h
     have h0 := h.hasDerivAt_eq_zero (hasDerivAt_washboard EJ s φ)
     have hsin : sin (arcsin s) = sin φ := by
-      rw [sin_arcsin (by linarith) hs1.le]
+      rw [sin_arcsin hs.le hs1.le]
       linarith [(mul_eq_zero.1 h0).resolve_left hEJ.ne']
     obtain ⟨k, hk | hk⟩ := sin_eq_sin_iff.1 hsin
     · exact ⟨k, by rw [hk]; ring⟩
@@ -103,34 +103,30 @@ theorem isLocalMin_washboard_iff (hEJ : 0 < EJ) (hs : 0 ≤ s) (hs1 : s < 1) :
     refine isLocalMin_of_deriv_deriv_pos ?_ ?_ (hc _)
     · rw [h2, cos_arcsin_add]
       exact mul_pos hEJ hroot
-    · simp only [deriv_washboard, sin_arcsin_add hs hs1.le, sub_self, mul_zero]
+    · simp only [deriv_washboard, sin_arcsin_add hs.le hs1.le, sub_self, mul_zero]
 
 /-- The maximum of the potential within one period after the minimum is at `π - arcsin s`. -/
-theorem isMaxOn_washboard_barrier (hEJ : 0 ≤ EJ) (hs : 0 ≤ s) (hs1 : s ≤ 1) :
+theorem isMaxOn_washboard_barrier (hEJ : 0 ≤ EJ) (hs : -1 ≤ s) (hs1 : s ≤ 1) :
     IsMaxOn (washboard EJ s) (Icc (arcsin s) (arcsin s + 2 * π)) (π - arcsin s) := by
   set a := arcsin s with ha
-  have ha0 : 0 ≤ a := arcsin_nonneg.2 hs
+  have ha0 : -(π / 2) ≤ a := neg_pi_div_two_le_arcsin s
   have ha1 : a ≤ π / 2 := arcsin_le_pi_div_two s
-  have hsa : sin a = s := sin_arcsin (by linarith) hs1
+  have hsa : sin a = s := sin_arcsin hs hs1
   have hmono : ∀ u v, ContinuousOn (washboard EJ s) (Icc u v) := fun u v x _ =>
     (hasDerivAt_washboard EJ s x).continuousAt.continuousWithinAt
   have hsin : ∀ x ∈ Icc a (π - a), s ≤ sin x := fun x hx => by
     rw [← hsa]
     rcases le_total x (π / 2) with h | h
-    · exact sin_le_sin_of_le_of_le_pi_div_two (by linarith [pi_pos]) h hx.1
+    · exact sin_le_sin_of_le_of_le_pi_div_two ha0 h hx.1
     rw [← sin_pi_sub x]
-    exact sin_le_sin_of_le_of_le_pi_div_two (by linarith [pi_pos]) (by linarith)
-      (by linarith [hx.2])
+    exact sin_le_sin_of_le_of_le_pi_div_two ha0 (by linarith) (by linarith [hx.2])
   have hsin' : ∀ x ∈ Icc (π - a) (a + 2 * π), sin x ≤ s := fun x hx => by
-    rcases le_total x π with h | h
-    · rw [← sin_pi_sub x, ← hsa]
-      exact sin_le_sin_of_le_of_le_pi_div_two (by linarith [pi_pos]) ha1 (by linarith [hx.1])
-    rcases le_total x (2 * π) with h' | h'
-    · have h1 : 0 ≤ sin (x - π) := sin_nonneg_of_nonneg_of_le_pi (by linarith) (by linarith)
-      rw [sin_sub_pi] at h1
-      linarith
-    · rw [← hsa, ← sin_sub_two_pi x]
-      exact sin_le_sin_of_le_of_le_pi_div_two (by linarith [pi_pos]) ha1 (by linarith [hx.2])
+    rw [← hsa]
+    rcases le_total x (3 * π / 2) with h | h
+    · rw [← sin_pi_sub x]
+      exact sin_le_sin_of_le_of_le_pi_div_two (by linarith) ha1 (by linarith [hx.1])
+    · rw [← sin_sub_two_pi x]
+      exact sin_le_sin_of_le_of_le_pi_div_two (by linarith) ha1 (by linarith [hx.2])
   intro x hx
   change washboard EJ s x ≤ washboard EJ s (π - a)
   rcases le_total x (π - a) with h | h
@@ -169,9 +165,9 @@ theorem hasDerivAt_washboardForce (EJ s : ℝ) :
 /-- The frequency `√(E_J/M) (1 - s²)^{1/4}` of small oscillations. -/
 noncomputable def plasmaFrequency (EJ M s : ℝ) : ℝ := √(EJ / M) * √(√(1 - s ^ 2))
 
-theorem plasmaFrequency_sq (hEJ : 0 ≤ EJ) (hM : 0 < M) (s : ℝ) :
+theorem plasmaFrequency_sq (hEJ : 0 ≤ EJ) (hM : 0 ≤ M) (s : ℝ) :
     plasmaFrequency EJ M s ^ 2 = EJ * √(1 - s ^ 2) / M := by
-  rw [plasmaFrequency, mul_pow, sq_sqrt (div_nonneg hEJ hM.le), sq_sqrt (sqrt_nonneg _)]
+  rw [plasmaFrequency, mul_pow, sq_sqrt (div_nonneg hEJ hM), sq_sqrt (sqrt_nonneg _)]
   ring
 
 /-- **Small oscillations**: `ξ = cos ωt` solves `M ξ'' = F'(a) ξ`, the equation of motion
@@ -187,7 +183,7 @@ theorem isOscillation_washboard (hEJ : 0 ≤ EJ) (hM : 0 < M) (s t : ℝ) :
   have h2 : HasDerivAt (fun t => -sin (ω * t) * ω) (-(cos (ω * t) * ω) * ω) t := by
     have h := ((hasDerivAt_id t).const_mul ω).sin.neg.mul_const ω
     simpa using h
-  have hω : ω ^ 2 = EJ * √(1 - s ^ 2) / M := plasmaFrequency_sq hEJ hM s
+  have hω : ω ^ 2 = EJ * √(1 - s ^ 2) / M := plasmaFrequency_sq hEJ hM.le s
   have hM' : M * ω ^ 2 = EJ * √(1 - s ^ 2) := by
     rw [hω, mul_div_cancel₀ _ hM.ne']
   rw [h1, h2.deriv, (hasDerivAt_washboardForce EJ s).deriv]
