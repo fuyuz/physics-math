@@ -51,10 +51,83 @@ open Kepler
 
 variable {I : Space →L[ℝ] Space} {J : Fin 3 → ℝ} {lam W : ℝ}
 
+/-- The integral `2H - I₃Ω₃² - 2σ IΩ·Γ + ν‖Γ‖²` of the symmetric top from which the Lyapunov
+function of the sleeping top is built. -/
+private noncomputable def sleepingIntegral (I : Space →L[ℝ] Space) (J₃ lam σ ν : ℝ)
+    (a c : Space) : ℝ :=
+  2 * topEnergy I (lam • unitVec 2) a c - J₃ * a 2 ^ 2 - 2 * σ * verticalMomentum I a c
+    + ν * ‖c‖ ^ 2
+
+private theorem continuous_sleepingIntegral (I : Space →L[ℝ] Space) (J₃ lam σ ν : ℝ) :
+    Continuous fun p : Space × Space => sleepingIntegral I J₃ lam σ ν p.1 p.2 := by
+  unfold sleepingIntegral topEnergy verticalMomentum
+  fun_prop
+
+private theorem sleepingIntegral_eq_of_isHeavyTop (hI : HasPrincipalMoments I J)
+    (hsym : J 1 = J 0) (hJ2 : J 2 ≠ 0) {σ ν : ℝ} {s : Set ℝ} {Ω Γ : ℝ → Space} (hs : IsOpen s)
+    (hs' : IsPreconnected s) (h : IsHeavyTop I (lam • unitVec 2) s Ω Γ) {t₁ t₂ : ℝ} (h₁ : t₁ ∈ s)
+    (h₂ : t₂ ∈ s) :
+    sleepingIntegral I (J 2) lam σ ν (Ω t₁) (Γ t₁)
+      = sleepingIntegral I (J 2) lam σ ν (Ω t₂) (Γ t₂) := by
+  simp only [sleepingIntegral, h.energy_eq hI.isSymmetric hs hs' h₁ h₂,
+    h.verticalMomentum_eq hs hs' h₁ h₂, h.norm_vertical_eq hs hs' h₁ h₂,
+    h.spin_eq hI hsym hJ2 hs hs' h₁ h₂]
+
+/-- With `σ = I₃W/(2I₁)` the difference of the integral from its value at the upright rotation is,
+up to a term which is linear in `Ω₃ - W`, a sum of squares in the departures. -/
+private theorem sleepingIntegral_identity (hI : HasPrincipalMoments I J) (hsym : J 1 = J 0)
+    (hJ0 : J 0 ≠ 0) {σ ν : ℝ} (hσ : σ = J 2 * W / (2 * J 0)) (hν : ν = σ * (J 2 * W) - lam)
+    (a c : Space) :
+    J 0 * ((a 0 - σ * c 0) ^ 2 + (a 1 - σ * c 1) ^ 2)
+        + (ν - σ ^ 2 * J 0) * (c 0 ^ 2 + c 1 ^ 2) + ν * (c 2 - 1) ^ 2
+      = (sleepingIntegral I (J 2) lam σ ν a c
+          - sleepingIntegral I (J 2) lam σ ν (W • unitVec 2) (unitVec 2))
+        + 2 * σ * J 2 * (a 2 - W) * c 2 := by
+  have hE : ∀ a c : Space, sleepingIntegral I (J 2) lam σ ν a c
+      = J 0 * (a 0 ^ 2 + a 1 ^ 2) + 2 * lam * c 2
+        - 2 * σ * (J 0 * (a 0 * c 0 + a 1 * c 1) + J 2 * a 2 * c 2)
+        + ν * (c 0 ^ 2 + c 1 ^ 2 + c 2 ^ 2) := by
+    intro a c
+    rw [sleepingIntegral, EuclideanSpace.real_norm_sq_eq c, Fin.sum_univ_three]
+    simp only [topEnergy, verticalMomentum, real_inner_smul_left,
+      EuclideanSpace.inner_single_left, inner_eq, hI.apply, hsym, map_one, one_mul]
+    ring
+  rw [hE, hE]
+  simp
+  rw [hν, hσ]
+  field_simp
+  ring
+
+/-- A bound `g` on the positive form of the sleeping top bounds the departures. -/
+private theorem le_of_sleepingForm_le {J₁ κ ν σ g a₀ a₁ c₀ c₁ c₂ : ℝ} (hJ : 0 < J₁) (hκ : 0 < κ)
+    (hν : 0 < ν) (h : J₁ * ((a₀ - σ * c₀) ^ 2 + (a₁ - σ * c₁) ^ 2) + κ * (c₀ ^ 2 + c₁ ^ 2)
+      + ν * (c₂ - 1) ^ 2 ≤ g) :
+    a₀ ^ 2 + a₁ ^ 2 ≤ 2 * (g / J₁) + 2 * σ ^ 2 * (g / κ)
+      ∧ c₀ ^ 2 + c₁ ^ 2 + (c₂ - 1) ^ 2 ≤ g / κ + g / ν := by
+  have h1 : 0 ≤ J₁ * ((a₀ - σ * c₀) ^ 2 + (a₁ - σ * c₁) ^ 2) := by positivity
+  have h2 : 0 ≤ κ * (c₀ ^ 2 + c₁ ^ 2) := by positivity
+  have h3 : 0 ≤ ν * (c₂ - 1) ^ 2 := by positivity
+  have hperp : c₀ ^ 2 + c₁ ^ 2 ≤ g / κ := by
+    rw [le_div_iff₀ hκ, mul_comm]
+    linarith
+  have haxis : (c₂ - 1) ^ 2 ≤ g / ν := by
+    rw [le_div_iff₀ hν, mul_comm]
+    linarith
+  have hrot : (a₀ - σ * c₀) ^ 2 + (a₁ - σ * c₁) ^ 2 ≤ g / J₁ := by
+    rw [le_div_iff₀ hJ, mul_comm]
+    linarith
+  refine ⟨?_, add_le_add hperp haxis⟩
+  have h4 : a₀ ^ 2 + a₁ ^ 2 ≤ 2 * ((a₀ - σ * c₀) ^ 2 + (a₁ - σ * c₁) ^ 2)
+      + 2 * σ ^ 2 * (c₀ ^ 2 + c₁ ^ 2) := by
+    nlinarith [sq_nonneg (a₀ - 2 * σ * c₀), sq_nonneg (a₁ - 2 * σ * c₁)]
+  have h5 : 2 * σ ^ 2 * (c₀ ^ 2 + c₁ ^ 2) ≤ 2 * σ ^ 2 * (g / κ) :=
+    mul_le_mul_of_nonneg_left hperp (by positivity)
+  linarith
+
 /-- **The sleeping top is stable** if `(I₃ Ω₃)² > 4 I₁ λ`: every solution that starts close enough
 to the upright rotation stays close to it. -/
 theorem stable_sleepingTop (hI : HasPrincipalMoments I J) (hsym : J 1 = J 0) (hJ0 : 0 < J 0)
-    (hJ2 : 0 < J 2) (hW : 4 * J 0 * lam < (J 2 * W) ^ 2) {ε : ℝ} (hε : 0 < ε) :
+    (hJ2 : J 2 ≠ 0) (hW : 4 * J 0 * lam < (J 2 * W) ^ 2) {ε : ℝ} (hε : 0 < ε) :
     ∃ δ > 0, ∀ (s : Set ℝ) (Ω Γ : ℝ → Space), IsOpen s → IsPreconnected s →
       IsHeavyTop I (lam • unitVec 2) s Ω Γ → ∀ t₀ ∈ s, ‖Ω t₀ - W • unitVec 2‖ < δ →
       ‖Γ t₀ - unitVec 2‖ < δ → ∀ t ∈ s, ‖Ω t - W • unitVec 2‖ < ε ∧ ‖Γ t - unitVec 2‖ < ε := by
@@ -73,129 +146,59 @@ theorem stable_sleepingTop (hI : HasPrincipalMoments I J) (hsym : J 1 = J 0) (hJ
   have hν0 : 0 < ν := by
     have : 0 ≤ σ ^ 2 * J 0 := mul_nonneg (sq_nonneg _) hJ0.le
     linarith
-  -- the conserved quantities
-  set K₁ : Space → Space → ℝ := fun a c => 2 * topEnergy I (lam • unitVec 2) a c - J 2 * a 2 ^ 2
-    with hK₁
-  set K₂ : Space → Space → ℝ := fun a c => verticalMomentum I a c with hK₂
-  set N : Space → ℝ := fun c => c 0 ^ 2 + c 1 ^ 2 + c 2 ^ 2 with hN
-  set V : Space → Space → ℝ := fun a c => K₁ a c - 2 * σ * K₂ a c + ν * N c with hV
+  set V : Space → Space → ℝ := sleepingIntegral I (J 2) lam σ ν with hV
   set G : Space × Space → ℝ := fun p =>
-    |V p.1 p.2 - V (W • unitVec 2) (unitVec 2)| + |2 * σ * J 2 * (p.1 2 - W)| * √(N p.2) with hG
+    |V p.1 p.2 - V (W • unitVec 2) (unitVec 2)| + |2 * σ * J 2 * (p.1 2 - W)| * ‖p.2‖ with hG
   set F : Space × Space → ℝ := fun p =>
-    2 * G p / J 0 + 2 * σ ^ 2 * (G p / κ) + (p.1 2 - W) ^ 2 with hF
+    2 * (G p / J 0) + 2 * σ ^ 2 * (G p / κ) + (p.1 2 - W) ^ 2 with hF
   set F' : Space × Space → ℝ := fun p => G p / κ + G p / ν with hF'
-  have hc1 : ∀ i : Fin 3, Continuous fun p : Space × Space => p.1 i := fun i =>
-    (EuclideanSpace.proj (𝕜 := ℝ) i).continuous.comp continuous_fst
-  have hc2 : ∀ i : Fin 3, Continuous fun p : Space × Space => p.2 i := fun i =>
-    (EuclideanSpace.proj (𝕜 := ℝ) i).continuous.comp continuous_snd
-  have hNc : Continuous fun p : Space × Space => N p.2 :=
-    (((hc2 0).pow 2).add ((hc2 1).pow 2)).add ((hc2 2).pow 2)
   have hGc : Continuous G := by
-    have hVc : Continuous fun p : Space × Space => V p.1 p.2 := by
-      have h1 : Continuous fun p : Space × Space => ⟪p.1, I p.1⟫_ℝ :=
-        continuous_fst.inner (I.continuous.comp continuous_fst)
-      have h2 : Continuous fun p : Space × Space => ⟪lam • unitVec 2, p.2⟫_ℝ :=
-        continuous_const.inner continuous_snd
-      have h3 : Continuous fun p : Space × Space => ⟪I p.1, p.2⟫_ℝ :=
-        (I.continuous.comp continuous_fst).inner continuous_snd
-      exact (((continuous_const.mul ((h1.div_const 2).add h2)).sub
-        (continuous_const.mul ((hc1 2).pow 2))).sub (continuous_const.mul h3)).add
-        (continuous_const.mul hNc)
-    exact ((hVc.sub continuous_const).abs).add
-      (((continuous_const.mul ((hc1 2).sub continuous_const)).abs).mul hNc.sqrt)
-  have hFc : Continuous F :=
-    (((continuous_const.mul hGc).div_const _).add
-      (continuous_const.mul (hGc.div_const _))).add (((hc1 2).sub continuous_const).pow 2)
-  have hF'c : Continuous F' := (hGc.div_const _).add (hGc.div_const _)
+    have hVc : Continuous fun p : Space × Space => V p.1 p.2 :=
+      continuous_sleepingIntegral I (J 2) lam σ ν
+    fun_prop
+  have hFc : Continuous F := by fun_prop
+  have hF'c : Continuous F' := by fun_prop
   -- at the equilibrium all vanish
   set p₀ : Space × Space := (W • unitVec 2, unitVec 2) with hp₀
+  have hW₀ : p₀.1 2 = W := by simp [hp₀]
   have hG0 : G p₀ = 0 := by
-    have h : p₀.1 2 = W := by simp [hp₀]
-    simp only [hG, h, sub_self, mul_zero, abs_zero, zero_mul, add_zero]
+    simp only [hG, hW₀, sub_self, mul_zero, abs_zero, zero_mul, add_zero]
     simp [hp₀]
-  have hF0 : F p₀ = 0 := by
-    have h : p₀.1 2 = W := by simp [hp₀]
-    simp [hF, hG0, h]
+  have hF0 : F p₀ = 0 := by simp [hF, hG0, hW₀]
   have hF'0 : F' p₀ = 0 := by simp [hF', hG0]
   -- the distance from the equilibrium in terms of `F` and `F'`
   have hbound : ∀ a c : Space, ‖a - W • unitVec 2‖ ^ 2 ≤ F (a, c)
       ∧ ‖c - unitVec 2‖ ^ 2 ≤ F' (a, c) := by
     intro a c
-    have hN0 : 0 ≤ N c := add_nonneg (add_nonneg (sq_nonneg _) (sq_nonneg _)) (sq_nonneg _)
-    have hident : J 0 * ((a 0 - σ * c 0) ^ 2 + (a 1 - σ * c 1) ^ 2)
-        + κ * (c 0 ^ 2 + c 1 ^ 2) + ν * (c 2 - 1) ^ 2
-        = (V a c - V (W • unitVec 2) (unitVec 2)) + 2 * σ * J 2 * (a 2 - W) * c 2 := by
-      have hE : ∀ a c : Space, V a c = J 0 * (a 0 ^ 2 + a 1 ^ 2) + 2 * lam * c 2
-          - 2 * σ * (J 0 * (a 0 * c 0 + a 1 * c 1) + J 2 * a 2 * c 2)
-          + ν * (c 0 ^ 2 + c 1 ^ 2 + c 2 ^ 2) := by
-        intro a c
-        simp only [hV, hK₁, hK₂, hN, topEnergy, verticalMomentum, real_inner_smul_left,
-          EuclideanSpace.inner_single_left, inner_eq, hI.apply, hsym, map_one, one_mul]
-        ring
-      rw [hE, hE]
-      simp
-      rw [hκ, hν]
-      ring
-    have hc2 : |c 2| ≤ √(N c) := by
-      rw [← sqrt_sq_eq_abs]
-      exact sqrt_le_sqrt (le_add_of_nonneg_left (add_nonneg (sq_nonneg _) (sq_nonneg _)))
     have hle : J 0 * ((a 0 - σ * c 0) ^ 2 + (a 1 - σ * c 1) ^ 2)
         + κ * (c 0 ^ 2 + c 1 ^ 2) + ν * (c 2 - 1) ^ 2 ≤ G (a, c) := by
-      rw [hident]
+      rw [sleepingIntegral_identity hI hsym hJ0' hσ hν a c]
       refine add_le_add (le_abs_self _) ((le_abs_self _).trans ?_)
       rw [abs_mul]
-      exact mul_le_mul_of_nonneg_left hc2 (abs_nonneg _)
-    set g := G (a, c) with hg
-    have h1 : 0 ≤ J 0 * ((a 0 - σ * c 0) ^ 2 + (a 1 - σ * c 1) ^ 2) :=
-      mul_nonneg hJ0.le (add_nonneg (sq_nonneg _) (sq_nonneg _))
-    have h2 : 0 ≤ κ * (c 0 ^ 2 + c 1 ^ 2) :=
-      mul_nonneg hκ0.le (add_nonneg (sq_nonneg _) (sq_nonneg _))
-    have h3 : 0 ≤ ν * (c 2 - 1) ^ 2 := mul_nonneg hν0.le (sq_nonneg _)
-    have hperp : c 0 ^ 2 + c 1 ^ 2 ≤ g / κ := by
-      rw [le_div_iff₀ hκ0, mul_comm]
-      linarith
-    have haxis : (c 2 - 1) ^ 2 ≤ g / ν := by
-      rw [le_div_iff₀ hν0, mul_comm]
-      linarith
-    have hrot : (a 0 - σ * c 0) ^ 2 + (a 1 - σ * c 1) ^ 2 ≤ g / J 0 := by
-      rw [le_div_iff₀ hJ0, mul_comm]
-      linarith
+      exact mul_le_mul_of_nonneg_left (PiLp.norm_apply_le c 2) (abs_nonneg _)
+    obtain ⟨h1, h2⟩ := le_of_sleepingForm_le hJ0 hκ0 hν0 hle
     have hnormsq : ∀ y : Space, ‖y‖ ^ 2 = y 0 ^ 2 + y 1 ^ 2 + y 2 ^ 2 := fun y => by
       rw [EuclideanSpace.real_norm_sq_eq, Fin.sum_univ_three]
-    constructor
-    · have e : ‖a - W • unitVec 2‖ ^ 2 = a 0 ^ 2 + a 1 ^ 2 + (a 2 - W) ^ 2 := by
-        rw [hnormsq]
-        simp
-      have h4 : a 0 ^ 2 + a 1 ^ 2 ≤ 2 * ((a 0 - σ * c 0) ^ 2 + (a 1 - σ * c 1) ^ 2)
-          + 2 * σ ^ 2 * (c 0 ^ 2 + c 1 ^ 2) := by
-        nlinarith [sq_nonneg (a 0 - 2 * σ * c 0), sq_nonneg (a 1 - 2 * σ * c 1)]
-      have h5 : 2 * σ ^ 2 * (c 0 ^ 2 + c 1 ^ 2) ≤ 2 * σ ^ 2 * (g / κ) :=
-        mul_le_mul_of_nonneg_left hperp (mul_nonneg two_pos.le (sq_nonneg _))
-      have h6 : 2 * g / J 0 = 2 * (g / J 0) := by ring
-      rw [e]
-      simp only [hF, ← hg]
-      linarith
-    · have e : ‖c - unitVec 2‖ ^ 2 = c 0 ^ 2 + c 1 ^ 2 + (c 2 - 1) ^ 2 := by
-        rw [hnormsq]
-        simp
-      rw [e]
-      simp only [hF', ← hg]
-      linarith
+    have ea : ‖a - W • unitVec 2‖ ^ 2 = a 0 ^ 2 + a 1 ^ 2 + (a 2 - W) ^ 2 := by
+      rw [hnormsq]
+      simp
+    have ec : ‖c - unitVec 2‖ ^ 2 = c 0 ^ 2 + c 1 ^ 2 + (c 2 - 1) ^ 2 := by
+      rw [hnormsq]
+      simp
+    rw [ea, ec]
+    exact ⟨add_le_add_left h1 _, h2⟩
   have hnear : ∀ᶠ p in 𝓝 p₀, F p < ε ^ 2 ∧ F' p < ε ^ 2 :=
     (hFc.continuousAt.eventually_lt continuousAt_const (by rw [hF0]; positivity)).and
       (hF'c.continuousAt.eventually_lt continuousAt_const (by rw [hF'0]; positivity))
   obtain ⟨δ, hδ, hsub⟩ := Metric.eventually_nhds_iff.1 hnear
   refine ⟨δ, hδ, fun s Ω Γ hs hs' h t₀ h₀ hΩ hΓ t ht => ?_⟩
   -- the conservation laws
-  have hspin : Ω t 2 = Ω t₀ 2 := h.spin_eq hI hsym hJ2.ne' hs hs' ht h₀
-  have hE := h.energy_eq hI.isSymmetric hs hs' ht h₀
-  have hL := h.verticalMomentum_eq hs hs' ht h₀
-  have hNn : ∀ c : Space, N c = ‖c‖ ^ 2 := fun c => by
-    rw [EuclideanSpace.real_norm_sq_eq, Fin.sum_univ_three]
-  have hNt : N (Γ t) = N (Γ t₀) := by
-    rw [hNn, hNn, h.norm_vertical_eq hs hs' ht h₀]
+  have hspin : Ω t 2 = Ω t₀ 2 := h.spin_eq hI hsym hJ2 hs hs' ht h₀
+  have hnorm : ‖Γ t‖ = ‖Γ t₀‖ :=
+    (pow_left_inj₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).1
+      (h.norm_vertical_eq hs hs' ht h₀)
   have hGt : G (Ω t, Γ t) = G (Ω t₀, Γ t₀) := by
-    simp only [hG, hV, hK₁, hK₂, hE, hL, hNt, hspin]
+    simp only [hG, hV, sleepingIntegral_eq_of_isHeavyTop hI hsym hJ2 hs hs' h ht h₀, hnorm, hspin]
   have hclose : F (Ω t₀, Γ t₀) < ε ^ 2 ∧ F' (Ω t₀, Γ t₀) < ε ^ 2 := by
     refine hsub ?_
     rw [Prod.dist_eq, max_lt_iff, dist_eq_norm, dist_eq_norm]
@@ -352,6 +355,75 @@ theorem isHeavyTop_fall (hI : HasPrincipalMoments I J) (hsym : J 1 = J 0) (hJ0 :
       linear_combination (norm := (field_simp; ring))
         (-(μ ^ 3 * sinh x / (β * cosh x ^ 3))) * sin_sq_add_cos_sq (κ * t)
 
+private theorem norm_sq_eq_three (y : Space) : ‖y‖ ^ 2 = y 0 ^ 2 + y 1 ^ 2 + y 2 ^ 2 := by
+  rw [EuclideanSpace.real_norm_sq_eq, Fin.sum_univ_three]
+
+/-- The vertical of the solution that is asymptotic to the upright rotation is a unit vector. -/
+private theorem norm_fallVertical {J₁ J₃ : ℝ} (hJ : 0 < J₁)
+    (hW : (J₃ * W) ^ 2 < 4 * J₁ * lam) (t : ℝ) : ‖fallVertical J₁ J₃ lam W t‖ = 1 := by
+  have hlam := lam_pos_of_unstable hJ hW
+  obtain ⟨-, hμ2⟩ := fallRate_sq hJ hW
+  set μ := fallRate J₁ J₃ lam W with hμ
+  set a := J₃ * W / J₁ with ha
+  set β := 2 * lam / J₁ with hβ
+  have hβ0 : 0 < β := div_pos (mul_pos two_pos hlam) hJ
+  have h : ‖fallVertical J₁ J₃ lam W t‖ ^ 2 = 1 := by
+    set x := μ * t / 2 with hx
+    set θ := (a / 2 - W) * t with hθ
+    have hc := (cosh_pos x).ne'
+    have hid : μ ^ 2 = 2 * β - a ^ 2 := hμ2
+    have h1 := cosh_sq_sub_sinh_sq x
+    rw [norm_sq_eq_three]
+    change (fallVertical J₁ J₃ lam W t 0) ^ 2
+      + (fallVertical J₁ J₃ lam W t 1) ^ 2
+      + (fallVertical J₁ J₃ lam W t 2) ^ 2 = 1
+    have e0 : fallVertical J₁ J₃ lam W t 0
+        = μ / β / cosh x * (a * cos θ + μ * tanh x * sin θ) := rfl
+    have e1 : fallVertical J₁ J₃ lam W t 1
+        = μ / β / cosh x * (a * sin θ - μ * tanh x * cos θ) := rfl
+    have e2 : fallVertical J₁ J₃ lam W t 2 = 1 - μ ^ 2 / β / cosh x ^ 2 := rfl
+    rw [e0, e1, e2, tanh_eq_sinh_div_cosh]
+    have hsum : (μ / β / cosh x * (a * cos θ + μ * (sinh x / cosh x) * sin θ)) ^ 2
+        + (μ / β / cosh x * (a * sin θ - μ * (sinh x / cosh x) * cos θ)) ^ 2
+        = (μ / β / cosh x) ^ 2 * (a ^ 2 + μ ^ 2 * (sinh x / cosh x) ^ 2) := by
+      linear_combination (μ / β / cosh x) ^ 2 * (a ^ 2 + μ ^ 2 * (sinh x / cosh x) ^ 2)
+        * sin_sq_add_cos_sq θ
+    rw [hsum]
+    have hβ' := hβ0.ne'
+    linear_combination (norm := (field_simp; ring))
+      (μ ^ 2 / (β ^ 2 * cosh x ^ 2)) * hid - (μ ^ 4 / (β ^ 2 * cosh x ^ 4)) * h1
+  exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1 h
+
+/-- The squared distances of the asymptotic solution from the upright rotation. -/
+private theorem norm_sq_fall_sub (J₁ J₃ lam W t : ℝ) :
+    let μ := fallRate J₁ J₃ lam W
+    let a := J₃ * W / J₁
+    let β := 2 * lam / J₁
+    ‖fallVelocity J₁ J₃ lam W t - W • unitVec 2‖ ^ 2 = μ ^ 2 * (cosh (μ * t / 2))⁻¹ ^ 2
+      ∧ ‖fallVertical J₁ J₃ lam W t - unitVec 2‖ ^ 2
+        = (μ / β) ^ 2 * (cosh (μ * t / 2))⁻¹ ^ 2 * (a ^ 2 + μ ^ 2 * tanh (μ * t / 2) ^ 2)
+          + (μ ^ 2 / β) ^ 2 * (cosh (μ * t / 2))⁻¹ ^ 4 := by
+  intro μ a β
+  set x := μ * t / 2 with hx
+  set θ := (a / 2 - W) * t with hθ
+  constructor
+  · have e : fallVelocity J₁ J₃ lam W t - W • unitVec 2
+        = WithLp.toLp 2 ![μ / cosh x * cos θ, μ / cosh x * sin θ, 0] := by
+      ext i
+      fin_cases i <;> simp [fallVelocity, μ, a, ← hx, ← hθ]
+    rw [e, norm_sq_eq_three]
+    simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
+    linear_combination (μ / cosh x) ^ 2 * sin_sq_add_cos_sq θ
+  · have e : fallVertical J₁ J₃ lam W t - unitVec 2
+        = WithLp.toLp 2 ![μ / β / cosh x * (a * cos θ + μ * tanh x * sin θ),
+          μ / β / cosh x * (a * sin θ - μ * tanh x * cos θ), -(μ ^ 2 / β / cosh x ^ 2)] := by
+      ext i
+      fin_cases i <;> simp [fallVertical, μ, a, β, ← hx, ← hθ]
+    rw [e, norm_sq_eq_three]
+    simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
+    linear_combination (μ / β / cosh x) ^ 2 * (a ^ 2 + μ ^ 2 * tanh x ^ 2)
+      * sin_sq_add_cos_sq θ
+
 /-- The equations of the heavy top do not depend on the time: a shifted solution is a solution. -/
 theorem IsHeavyTop.comp_sub {I : Space →L[ℝ] Space} {d : Space} {Ω Γ : ℝ → Space}
     (h : IsHeavyTop I d univ Ω Γ) (T : ℝ) :
@@ -376,34 +448,6 @@ theorem unstable_sleepingTop (hI : HasPrincipalMoments I J) (hsym : J 1 = J 0) (
   set β := 2 * lam / J 0 with hβ
   have hβ0 : 0 < β := div_pos (mul_pos two_pos hlam) hJ0
   have hsol := isHeavyTop_fall hI hsym hJ0 hW
-  have hnormsq : ∀ y : Space, ‖y‖ ^ 2 = y 0 ^ 2 + y 1 ^ 2 + y 2 ^ 2 := fun y => by
-    rw [EuclideanSpace.real_norm_sq_eq, Fin.sum_univ_three]
-  -- the values of the solution
-  have hΓ : ∀ t, ‖fallVelocity (J 0) (J 2) lam W t - W • unitVec 2‖ ^ 2
-        = μ ^ 2 * (cosh (μ * t / 2))⁻¹ ^ 2
-      ∧ ‖fallVertical (J 0) (J 2) lam W t - unitVec 2‖ ^ 2
-        = (μ / β) ^ 2 * (cosh (μ * t / 2))⁻¹ ^ 2 * (a ^ 2 + μ ^ 2 * tanh (μ * t / 2) ^ 2)
-          + (μ ^ 2 / β) ^ 2 * (cosh (μ * t / 2))⁻¹ ^ 4 := by
-    intro t
-    set x := μ * t / 2 with hx
-    set θ := (a / 2 - W) * t with hθ
-    constructor
-    · have e : fallVelocity (J 0) (J 2) lam W t - W • unitVec 2
-          = WithLp.toLp 2 ![μ / cosh x * cos θ, μ / cosh x * sin θ, 0] := by
-        ext i
-        fin_cases i <;> simp [fallVelocity, ← hμ, ← ha, ← hx, ← hθ]
-      rw [e, hnormsq]
-      simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
-      linear_combination (μ / cosh x) ^ 2 * sin_sq_add_cos_sq θ
-    · have e : fallVertical (J 0) (J 2) lam W t - unitVec 2
-          = WithLp.toLp 2 ![μ / β / cosh x * (a * cos θ + μ * tanh x * sin θ),
-            μ / β / cosh x * (a * sin θ - μ * tanh x * cos θ), -(μ ^ 2 / β / cosh x ^ 2)] := by
-        ext i
-        fin_cases i <;> simp [fallVertical, ← hμ, ← ha, ← hβ, ← hx, ← hθ]
-      rw [e, hnormsq]
-      simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
-      linear_combination (μ / β / cosh x) ^ 2 * (a ^ 2 + μ ^ 2 * tanh x ^ 2)
-        * sin_sq_add_cos_sq θ
   -- long before the fall the solution is close to the upright rotation
   have hinv : Tendsto (fun T => (cosh (μ * -T / 2))⁻¹) atTop (𝓝 0) := by
     have hc : Tendsto (fun T => cosh (μ * -T / 2)) atTop atTop := by
@@ -427,8 +471,8 @@ theorem unstable_sleepingTop (hI : HasPrincipalMoments I J) (hsym : J 1 = J 0) (
         ≤ K * (cosh (μ * -T / 2))⁻¹ ^ 2
       ∧ ‖fallVertical (J 0) (J 2) lam W (-T) - unitVec 2‖ ^ 2
         ≤ K * (cosh (μ * -T / 2))⁻¹ ^ 2 := by
-    obtain ⟨h1, h2⟩ := hΓ (-T)
-    rw [h1, h2]
+    obtain ⟨h1, h2⟩ := norm_sq_fall_sub (J 0) (J 2) lam W (-T)
+    rw [h1, h2, ← hμ, ← ha, ← hβ]
     set y := (cosh (μ * -T / 2))⁻¹ with hy
     have hy0 : 0 ≤ y := inv_nonneg.2 (cosh_pos _).le
     have hy1 : y ≤ 1 := inv_le_one_of_one_le₀ (one_le_cosh _)
@@ -454,32 +498,7 @@ theorem unstable_sleepingTop (hI : HasPrincipalMoments I J) (hsym : J 1 = J 0) (
       ring
     constructor <;> linarith
   refine ⟨_, _, hsol.comp_sub T, fun t => ?_, fun t => rfl, ?_, ?_, T, hT, ?_⟩
-  · have h : ‖fallVertical (J 0) (J 2) lam W (t - T)‖ ^ 2 = 1 := by
-      set x := μ * (t - T) / 2 with hx
-      set θ := (a / 2 - W) * (t - T) with hθ
-      have hc := (cosh_pos x).ne'
-      have hid : μ ^ 2 = 2 * β - a ^ 2 := hμ2
-      have h1 := cosh_sq_sub_sinh_sq x
-      rw [hnormsq]
-      change (fallVertical (J 0) (J 2) lam W (t - T) 0) ^ 2
-        + (fallVertical (J 0) (J 2) lam W (t - T) 1) ^ 2
-        + (fallVertical (J 0) (J 2) lam W (t - T) 2) ^ 2 = 1
-      have e0 : fallVertical (J 0) (J 2) lam W (t - T) 0
-          = μ / β / cosh x * (a * cos θ + μ * tanh x * sin θ) := rfl
-      have e1 : fallVertical (J 0) (J 2) lam W (t - T) 1
-          = μ / β / cosh x * (a * sin θ - μ * tanh x * cos θ) := rfl
-      have e2 : fallVertical (J 0) (J 2) lam W (t - T) 2 = 1 - μ ^ 2 / β / cosh x ^ 2 := rfl
-      rw [e0, e1, e2, tanh_eq_sinh_div_cosh]
-      have hsum : (μ / β / cosh x * (a * cos θ + μ * (sinh x / cosh x) * sin θ)) ^ 2
-          + (μ / β / cosh x * (a * sin θ - μ * (sinh x / cosh x) * cos θ)) ^ 2
-          = (μ / β / cosh x) ^ 2 * (a ^ 2 + μ ^ 2 * (sinh x / cosh x) ^ 2) := by
-        linear_combination (μ / β / cosh x) ^ 2 * (a ^ 2 + μ ^ 2 * (sinh x / cosh x) ^ 2)
-          * sin_sq_add_cos_sq θ
-      rw [hsum]
-      have hβ' := hβ0.ne'
-      linear_combination (norm := (field_simp; ring))
-        (μ ^ 2 / (β ^ 2 * cosh x ^ 2)) * hid - (μ ^ 4 / (β ^ 2 * cosh x ^ 4)) * h1
-    exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1 h
+  · exact norm_fallVertical hJ0 hW (t - T)
   · rw [zero_sub]
     exact lt_of_pow_lt_pow_left₀ 2 hδ.le (hbound.1.trans_lt hsmall)
   · rw [zero_sub]
