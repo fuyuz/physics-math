@@ -116,6 +116,9 @@ theorem zValue_congr {Z : Finset (Site N)} {σ τ : Config (Spins N)} (h : ∀ i
 noncomputable def zString (Z : Finset (Site N)) : Op (Spins N) :=
   diagonal fun σ => (zValue Z σ : ℂ)
 
+/-- `σ⁺` of the site `i`: it raises a spin that points down. -/
+noncomputable def sigmaPlus (i : Site N) : Op (Spins N) := onSite i !![0, 1; 0, 0]
+
 /-- `σᶻ_i` is diagonal in the basis of configurations. -/
 theorem sigmaZ_eq_diagonal (i : Site N) :
     sigmaZ i = diagonal fun σ : Config (Spins N) => (spinSign (σ i) : ℂ) := by

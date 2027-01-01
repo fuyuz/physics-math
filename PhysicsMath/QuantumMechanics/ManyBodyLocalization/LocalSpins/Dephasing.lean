@@ -105,9 +105,6 @@ theorem conj_xState_mul_xState (σ τ : Config (Spins N)) :
     ← mul_inv, mul_self_sqrt zero_le_two]
   norm_num
 
-/-- `σ⁺` of the site `i`: it raises a spin that points down. -/
-noncomputable def sigmaPlus (i : Site N) : Op (Spins N) := onSite i !![0, 1; 0, 0]
-
 /-- `⟨v| σ⁺_i |v⟩` is the sum over the configurations with the spin `i` up. -/
 theorem inner_sigmaPlus (i : Site N) (v : EuclideanSpace ℂ (Config (Spins N))) :
     ⟪v, toEuclideanCLM (𝕜 := ℂ) (sigmaPlus i) v⟫_ℂ
