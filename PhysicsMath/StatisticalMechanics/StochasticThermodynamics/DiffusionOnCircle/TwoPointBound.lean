@@ -76,11 +76,8 @@ theorem entropyProduction_eq_mul_affinity (h : IsRatchetLandscape f T ℓ)
 
 /-- `A = J ∫ 1/(T P)`: the affinity has the sign of the current. -/
 theorem affinity_eq (h : IsRatchetLandscape f T ℓ) (hP : IsStationaryRatchet f T ℓ P J)
-    (h1 : ∫ x in 0..ℓ, P x = 1) (hJ : J ≠ 0) :
-    affinity f T ℓ = J * ∫ x in 0..ℓ, (T x * P x)⁻¹ := by
-  refine mul_left_cancel₀ hJ ?_
-  rw [← entropyProduction_eq_mul_affinity h hP h1, entropyProduction_eq_mul]
-  ring
+    (h1 : ∫ x in 0..ℓ, P x = 1) : affinity f T ℓ = J * ∫ x in 0..ℓ, (T x * P x)⁻¹ :=
+  integral_force_div_temperature_eq h hP h1
 
 namespace IsDiffusionMode
 
@@ -97,16 +94,19 @@ theorem two_point_le_normSq (hq : IsDiffusionMode f T ℓ lam q c) (h : IsRatche
   have h2 := (hq.isPeriodicMode h hP h1).winding_mul_le
   rw [periodWinding_div (hq.continuous h) hq.periodic (hq.apply_ne_zero h him)
     (continuous_stationary h hP) hP.periodic (hP.pos h h1), h1, mul_one, abs_neg] at h2
-  rw [affinity_eq h hP h1 hJ, abs_mul, abs_mul]
+  rw [affinity_eq h hP h1, abs_mul, abs_mul]
   refine le_of_eq_of_le ?_ h2
   rw [div_pow, div_pow, mul_pow _ |_|, sq_abs, mul_pow |J|, sq_abs, ← mul_pow, ← mul_pow,
     modeWinding]
   ring
 
-/-- The sector `2π|W| λ_I ≤ λ_R |A|` in terms of the affinity. -/
+/-- The sector `2π|W| λ_I ≤ λ_R |A|` in terms of the affinity, for every mode. -/
 theorem two_pi_mul_winding_mul_le (hq : IsDiffusionMode f T ℓ lam q c)
-    (h : IsRatchetLandscape f T ℓ) (him : lam.im ≠ 0) :
+    (h : IsRatchetLandscape f T ℓ) :
     2 * Real.pi * |(modeWinding ℓ q : ℝ)| * |lam.im| ≤ -lam.re * |affinity f T ℓ| := by
+  by_cases him : lam.im = 0
+  · rw [him, abs_zero, mul_zero]
+    exact mul_nonneg (neg_nonneg.2 (hq.re_nonpos h)) (abs_nonneg _)
   obtain ⟨P, J, hP, h1⟩ := exists_stationaryRatchet h
   have hJ := abs_pos.2 (hq.current_ne_zero h hP h1 him)
   have h2 := hq.two_pi_mul_le h hP h1
@@ -121,10 +121,10 @@ theorem two_pi_mul_winding_mul_le (hq : IsDiffusionMode f T ℓ lam q c)
 
 /-- For a mode with `λ_R ≤ λ_I` the sector implies the condition `2π|W| λ_R ≤ λ_I |A|`. -/
 theorem two_pi_mul_winding_mul_le_of_le (hq : IsDiffusionMode f T ℓ lam q c)
-    (h : IsRatchetLandscape f T ℓ) (him : lam.im ≠ 0) (hρ : -lam.re ≤ |lam.im|) :
+    (h : IsRatchetLandscape f T ℓ) (hρ : -lam.re ≤ |lam.im|) :
     2 * Real.pi * |(modeWinding ℓ q : ℝ)| * -lam.re ≤ |lam.im| * |affinity f T ℓ| :=
   (mul_le_mul_of_nonneg_left hρ (by positivity)).trans
-    ((hq.two_pi_mul_winding_mul_le h him).trans (mul_le_mul_of_nonneg_right hρ (abs_nonneg _)))
+    ((hq.two_pi_mul_winding_mul_le h).trans (mul_le_mul_of_nonneg_right hρ (abs_nonneg _)))
 
 /-- The condition `2π|W| λ_R ≤ λ_I |A|` can hold only if the driving is strong enough:
 `2π|W| ≤ |A|`. -/
@@ -132,7 +132,7 @@ theorem two_pi_mul_winding_le_affinity (hq : IsDiffusionMode f T ℓ lam q c)
     (h : IsRatchetLandscape f T ℓ) (him : lam.im ≠ 0)
     (hρ : 2 * Real.pi * |(modeWinding ℓ q : ℝ)| * -lam.re ≤ |lam.im| * |affinity f T ℓ|) :
     2 * Real.pi * |(modeWinding ℓ q : ℝ)| ≤ |affinity f T ℓ| := by
-  have h2 := hq.two_pi_mul_winding_mul_le h him
+  have h2 := hq.two_pi_mul_winding_mul_le h
   have hA := abs_nonneg (affinity f T ℓ)
   have hW : 0 ≤ 2 * Real.pi * |(modeWinding ℓ q : ℝ)| := by positivity
   set Θ := 2 * Real.pi * |(modeWinding ℓ q : ℝ)|
@@ -153,8 +153,8 @@ theorem winding_sq_mul_current_div_affinity_le (hq : IsDiffusionMode f T ℓ lam
     (2 * Real.pi * modeWinding ℓ q) ^ 2 * (J / affinity f T ℓ) ≤ -lam.re := by
   have hJ := hq.current_ne_zero h hP h1 him
   have hk : 0 < ∫ x in 0..ℓ, (T x * P x)⁻¹ := (hq.isPeriodicMode h hP h1).integral_speed_pos
-  have hA0 := affinity_eq h hP h1 hJ
-  have h2 := hq.two_pi_mul_winding_mul_le h him
+  have hA0 := affinity_eq h hP h1
+  have h2 := hq.two_pi_mul_winding_mul_le h
   have h3 := hq.two_point_le_normSq h hP h1
   have hI := abs_pos.2 him
   have hj := abs_pos.2 hJ
@@ -198,7 +198,7 @@ theorem sq_winding_mul_current_le_of_affinity (hq : IsDiffusionMode f T ℓ lam 
     (2 * Real.pi * modeWinding ℓ q * J) ^ 2 ≤ -lam.re * entropyProduction T P J ℓ := by
   have hJ := hq.current_ne_zero h hP h1 him
   have hk : 0 < ∫ x in 0..ℓ, (T x * P x)⁻¹ := (hq.isPeriodicMode h hP h1).integral_speed_pos
-  have hA0 := affinity_eq h hP h1 hJ
+  have hA0 := affinity_eq h hP h1
   have h2 := hq.winding_sq_mul_current_div_affinity_le h hP h1 him hρ
   have hσ : entropyProduction T P J ℓ = J ^ 2 * ∫ x in 0..ℓ, (T x * P x)⁻¹ :=
     entropyProduction_eq_mul

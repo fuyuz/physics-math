@@ -61,7 +61,7 @@ theorem twentySeven_mul_abs_current_le (hq : IsDiffusionMode f T ℓ lam q c)
   have hJ := hq.current_ne_zero h hP h1 him
   have h2 := hq.isPeriodicMode h hP h1
   have h3 := mul_le_mul_of_nonneg_right (h2.twentySeven_le him h1) (abs_nonneg J)
-  rw [affinity_eq h hP h1 hJ, abs_mul, abs_of_pos h2.integral_speed_pos]
+  rw [affinity_eq h hP h1, abs_mul, abs_of_pos h2.integral_speed_pos]
   linarith
 
 /-- **The price of a clock without any condition**: `λ_R ≥ 27 J/A` for every oscillating mode of a
@@ -72,7 +72,7 @@ theorem twentySeven_mul_current_div_affinity_le (hq : IsDiffusionMode f T ℓ la
   have hJ := hq.current_ne_zero h hP h1 him
   have hk := (hq.isPeriodicMode h hP h1).integral_speed_pos
   have h2 := (hq.isPeriodicMode h hP h1).twentySeven_le him h1
-  rw [affinity_eq h hP h1 hJ, div_mul_cancel_left₀ hJ, ← div_eq_mul_inv, div_le_iff₀ hk]
+  rw [affinity_eq h hP h1, div_mul_cancel_left₀ hJ, ← div_eq_mul_inv, div_le_iff₀ hk]
   exact h2
 
 /-- **The entropy production of a clock**: `σ ≥ 27 J² / λ_R` for every oscillating mode of a
