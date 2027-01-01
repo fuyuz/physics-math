@@ -226,8 +226,8 @@ theorem integral_modeNoise (p : ℕ) {t : ℝ} (ht : 0 ≤ t) : ∫ ω, E.modeNo
   exact Finset.sum_eq_zero fun n _ => by
     rw [MeasureTheory.integral_const_mul, E.integral_noiseIntegral _ _ ht, mul_zero]
 
-/-- **The noise of the modes**: `E[Z_p Z_q] = δ_pq (1 - e^{-2t/τ_p}) τ_p / 2`, stated as the
-integral of the squared kernel. -/
+/-- **The noise of the modes**: `E[Z_p Z_q] = δ_pq (1 - e^{-2t/τ_p}) τ_p / 2` for `p ≠ 0`, stated as
+the integral of the squared kernel. -/
 theorem integral_modeNoise_mul_modeNoise (he : Function.Injective e) {p q : ℕ} (hp : p < C.beads)
     (hq : q < C.beads) {t : ℝ} (ht : 0 ≤ t) :
     ∫ ω, E.modeNoise C e p t ω * E.modeNoise C e q t ω ∂P

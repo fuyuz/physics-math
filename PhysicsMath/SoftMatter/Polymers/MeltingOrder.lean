@@ -6,10 +6,11 @@ public import PhysicsMath.SoftMatter.Polymers.Melting
 # The order of the melting transition of DNA
 
 In the model of Poland and Scheraga (`Melting.lean`) the fraction of bound pairs is
-`θ = w G'(w)`. Above the critical weight it is `φ(x)/(x φ'(x))` with `x = e^{-G}`, and as `w → w_c`
-it tends to a positive number exactly if `∑ n q(n) < ∞`: the order of the transition is decided by
-the weights of long loops. For `q n = σ (n-1)^{-c}` there is no transition for `c ≤ 1`, a continuous
-one for `1 < c ≤ 2` and one of first order for `c > 2` (Kafri, Mukamel and Peliti).
+`θ = w G'(w)`. Above the critical weight it is `φ(x)/(x φ'(x))` with `x = e^{-G}`. If
+`φ(1) < ∞`, so that `w_c > 0`, then as `w → w_c` it tends to a positive number exactly if
+`∑ n q(n) < ∞`: the order of the transition is decided by the weights of long loops. For
+`q n = σ (n-1)^{-c}` there is no transition for `c ≤ 1`, a continuous one for `1 < c ≤ 2` and one
+of first order for `c > 2` (Kafri, Mukamel and Peliti).
 
 ## Physical assumptions
 Those of `Melting.lean`.
