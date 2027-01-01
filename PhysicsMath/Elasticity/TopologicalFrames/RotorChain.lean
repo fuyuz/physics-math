@@ -19,8 +19,8 @@ uniform state all angles are `θ̄`.
 To first order the bars keep their length exactly for the zero modes of the chain
 `(a + 2r sin θ̄) δθ n = (a - 2r sin θ̄) δθ (n+1)` of `Chain.lean`. Beyond first order, all bars
 keep their length exactly if `a (sin θ' - sin θ) = r (cos 2θ̄ - cos (θ + θ'))` for neighbouring
-angles `θ, θ'`, and for `2 r sin θ̄ < a` there are walls between `θ̄` and `-θ̄` that can be placed
-anywhere without energy.
+angles `θ, θ'`, and for `0 < θ̄ < π/2` with `2 r sin θ̄ < a` there are walls between `θ̄` and `-θ̄`
+that can be placed anywhere without energy.
 
 ## Physical assumptions
 The rotors turn in a plane on fixed pivots and the bars between their ends are stiff; these are
