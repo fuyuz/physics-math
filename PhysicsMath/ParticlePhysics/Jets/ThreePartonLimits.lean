@@ -81,18 +81,6 @@ theorem tendsto_soft_scalar :
   norm_num at this
   exact this
 
-/-- The integral of the vector shape over the cut triangle grows without bound as the cut is
-removed. -/
-theorem tendsto_vectorCut_atTop : Tendsto vectorCut (𝓝[>] 0) atTop := by
-  have hl : Tendsto (fun y => -Real.log y) (𝓝[>] (0 : ℝ)) atTop :=
-    tendsto_neg_atBot_atTop.comp Real.tendsto_log_nhdsGT_zero
-  have h1 : Tendsto (fun y => -Real.log y * (2 * -Real.log y - 3)) (𝓝[>] (0 : ℝ)) atTop :=
-    hl.atTop_mul_atTop₀ (tendsto_atTop_add_const_right _ _ (hl.const_mul_atTop two_pos))
-  have h2 := (h1.atTop_add (tendsto_const_nhds (x := 5 / 2 - π ^ 2 / 3))).atTop_add
-    tendsto_vectorCut_sub_logs
-  refine h2.congr fun y => ?_
-  ring
-
 /-- **The distribution is not integrable**: without a cut the rate diverges. -/
 theorem not_integrableOn_vectorPoles : ¬IntegrableOn vectorPoles partonTriangle := by
   intro h

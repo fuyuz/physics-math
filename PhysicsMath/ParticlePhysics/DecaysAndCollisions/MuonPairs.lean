@@ -154,6 +154,49 @@ theorem photonSquare_massless (h : IsGammaFamily γ) (hcard : Fintype.card n = 4
   field_simp
   ring
 
+/-- The angular average of the density of a pair of mass `μ`, times `r²`, is continuous in the
+length `r` of the momentum, also at `r = 0` without mass. -/
+private theorem continuous_sq_mul_photonShape (c μ : ℝ) : Continuous fun r =>
+    r ^ 2 * (c * (shellEnergy μ r ^ 2 + μ ^ 2 + r ^ 2 / 3) / shellEnergy μ r ^ 2) := by
+  rcases eq_or_ne μ 0 with h0 | h0
+  · have : (fun r => r ^ 2 * (c * (shellEnergy μ r ^ 2 + μ ^ 2 + r ^ 2 / 3)
+        / shellEnergy μ r ^ 2)) = fun r => c * (4 / 3) * r ^ 2 := by
+      funext r
+      have h1 : shellEnergy μ r ^ 2 = r ^ 2 := by rw [shellEnergy_sq, h0]; ring
+      simp only [h1]
+      rcases eq_or_ne r 0 with hr | hr
+      · simp [hr]
+      · rw [h0]
+        field_simp
+        ring
+    rw [this]
+    fun_prop
+  · have hpos : ∀ r, shellEnergy μ r ^ 2 ≠ 0 := fun r => by
+      rw [shellEnergy_sq]
+      exact (add_pos_of_nonneg_of_pos (sq_nonneg _) (pow_two_pos_of_ne_zero h0)).ne'
+    exact (continuous_pow 2).mul (Continuous.div (by fun_prop) (by fun_prop) hpos)
+
+/-- The bound of the density of a pair of mass `μ`. -/
+private theorem sq_mul_abs_photonShape_le (c μ : ℝ) {r ρ z : ℝ} (hr : 0 ≤ r) (hrρ : r ≤ ρ)
+    (hz : z ∈ Icc (-1 : ℝ) 1) :
+    r ^ 2 * |c * (shellEnergy μ r ^ 2 + μ ^ 2 + r ^ 2 * z ^ 2) / shellEnergy μ r ^ 2|
+      ≤ ρ ^ 2 * (3 * |c|) := by
+  have h1 : r ^ 2 ≤ shellEnergy μ r ^ 2 := by
+    rw [shellEnergy_sq]
+    exact le_add_of_nonneg_right (sq_nonneg _)
+  have h2 : μ ^ 2 ≤ shellEnergy μ r ^ 2 := by
+    rw [shellEnergy_sq]
+    exact le_add_of_nonneg_left (sq_nonneg _)
+  have h3 : r ^ 2 * z ^ 2 ≤ r ^ 2 :=
+    mul_le_of_le_one_right (sq_nonneg _) ((sq_le_one_iff_abs_le_one z).2 (abs_le.2 hz))
+  have h4 : (shellEnergy μ r ^ 2 + μ ^ 2 + r ^ 2 * z ^ 2) / shellEnergy μ r ^ 2 ≤ 3 :=
+    div_le_of_le_mul₀ (sq_nonneg _) (by norm_num) (by linarith)
+  have h5 : 0 ≤ (shellEnergy μ r ^ 2 + μ ^ 2 + r ^ 2 * z ^ 2) / shellEnergy μ r ^ 2 := by
+    positivity
+  rw [mul_div_assoc, abs_mul, abs_of_nonneg h5, mul_comm 3]
+  exact mul_le_mul (pow_le_pow_left₀ hr hrρ 2) (mul_le_mul_of_nonneg_left h4 (abs_nonneg _))
+    (mul_nonneg (abs_nonneg _) h5) (sq_nonneg _)
+
 /-- The golden rule for a multiple `K` of the square of the amplitude. -/
 theorem isCrossSection_photon_iff (h : IsGammaFamily γ) (hcard : Fintype.card n = 4)
     (e K : ℝ) {s μ σ : ℝ} (hμ : 0 ≤ μ) (hs : 4 * μ ^ 2 < s) {k : Momentum}
@@ -186,24 +229,7 @@ theorem isCrossSection_photon_iff (h : IsGammaFamily γ) (hcard : Fintype.card n
     rcases eq_or_ne (shellEnergy μ ‖p‖) 0 with h0 | h0
     · simp [h0]
     · field_simp
-  have hfr : Continuous fun r => r ^ 2 * f r := by
-    rcases eq_or_ne μ 0 with h0 | h0
-    · have : (fun r => r ^ 2 * f r) = fun r => c * (4 / 3) * r ^ 2 := by
-        funext r
-        have h1 : shellEnergy μ r ^ 2 = r ^ 2 := by rw [shellEnergy_sq, h0]; ring
-        simp only [hf, h1]
-        rcases eq_or_ne r 0 with hr | hr
-        · simp [hr]
-        · rw [h0]
-          field_simp
-          ring
-      rw [this]
-      fun_prop
-    · have hpos : ∀ r, shellEnergy μ r ^ 2 ≠ 0 := fun r => by
-        rw [shellEnergy_sq]
-        exact (add_pos_of_nonneg_of_pos (sq_nonneg _) (pow_two_pos_of_ne_zero h0)).ne'
-      rw [hf]
-      exact (continuous_pow 2).mul (Continuous.div (by fun_prop) (by fun_prop) hpos)
+  have hfr : Continuous fun r => r ^ 2 * f r := continuous_sq_mul_photonShape c μ
   -- the density as a function of the length of the momentum and of the angle
   set g : ℝ → ℝ → ℝ := fun r z =>
     c * (shellEnergy μ r ^ 2 + μ ^ 2 + r ^ 2 * z ^ 2) / shellEnergy μ r ^ 2 with hg
@@ -213,26 +239,8 @@ theorem isCrossSection_photon_iff (h : IsGammaFamily γ) (hcard : Fintype.card n
     have h2 : Measurable fun x : ℝ × ℝ => x.1 ^ 2 * x.2 ^ 2 :=
       Continuous.measurable (by fun_prop)
     exact (((h1.add_const _).add h2).const_mul _).div h1
-  have hgb : ∀ ρ, ∃ C, ∀ r z, 0 < r → r ≤ ρ → z ∈ Icc (-1 : ℝ) 1 → r ^ 2 * |g r z| ≤ C := by
-    refine fun ρ => ⟨ρ ^ 2 * (3 * |c|), fun r z hr hrρ hz => ?_⟩
-    have h1 : r ^ 2 ≤ shellEnergy μ r ^ 2 := by
-      rw [shellEnergy_sq]
-      exact le_add_of_nonneg_right (sq_nonneg _)
-    have h2 : μ ^ 2 ≤ shellEnergy μ r ^ 2 := by
-      rw [shellEnergy_sq]
-      exact le_add_of_nonneg_left (sq_nonneg _)
-    have h3 : r ^ 2 * z ^ 2 ≤ r ^ 2 :=
-      mul_le_of_le_one_right (sq_nonneg _) ((sq_le_one_iff_abs_le_one z).2 (abs_le.2 hz))
-    have h4 : (shellEnergy μ r ^ 2 + μ ^ 2 + r ^ 2 * z ^ 2) / shellEnergy μ r ^ 2 ≤ 3 :=
-      div_le_of_le_mul₀ (sq_nonneg _) (by norm_num) (by linarith)
-    have h5 : 0 ≤ (shellEnergy μ r ^ 2 + μ ^ 2 + r ^ 2 * z ^ 2) / shellEnergy μ r ^ 2 := by
-      positivity
-    have h6 : g r z
-        = c * ((shellEnergy μ r ^ 2 + μ ^ 2 + r ^ 2 * z ^ 2) / shellEnergy μ r ^ 2) :=
-      mul_div_assoc _ _ _
-    rw [h6, abs_mul, abs_of_nonneg h5, mul_comm 3]
-    exact mul_le_mul (pow_le_pow_left₀ hr.le hrρ 2) (mul_le_mul_of_nonneg_left h4 (abs_nonneg _))
-      (mul_nonneg (abs_nonneg _) h5) (sq_nonneg _)
+  have hgb : ∀ ρ, ∃ C, ∀ r z, 0 < r → r ≤ ρ → z ∈ Icc (-1 : ℝ) 1 → r ^ 2 * |g r z| ≤ C :=
+    fun ρ => ⟨ρ ^ 2 * (3 * |c|), fun _ _ hr hrρ hz => sq_mul_abs_photonShape_le c μ hr.le hrρ hz⟩
   have hgd : ∀ p : Momentum, p ≠ 0 → density p = g ‖p‖ (⟪u, p⟫ / ‖p‖) := by
     intro p hp
     have h : ‖p‖ ^ 2 * (⟪u, p⟫ / ‖p‖) ^ 2 = ⟪u, p⟫ ^ 2 := by

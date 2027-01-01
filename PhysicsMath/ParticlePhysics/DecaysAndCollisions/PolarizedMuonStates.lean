@@ -118,6 +118,127 @@ private theorem polarizedDensity_le {k c : ℝ} (hk : 0 ≤ k) {S : Set ℝ} [De
           (sq_sum_sub_sq_nonneg x) (by positivity)
     _ = k * (8 * ‖x.1‖ * ‖x.2‖ * ‖x.1 + x.2‖) := by ring
 
+/-- The weight of the lengths `(|p|, |p + q|)` of the momenta of the neutrinos at a fixed
+momentum of length `b` of the electron, whose direction has the cosine `z` with the spin. -/
+private noncomputable def neutrinoWeight (k c : ℝ) (S : Set ℝ) [DecidablePred (· ∈ S)]
+    (E b z : ℝ) : ℝ × ℝ → ℝ≥0∞ :=
+  {w : ℝ × ℝ | w.1 + b + w.2 ≤ E}.indicator fun w =>
+    if b ∈ S ∧ z ≤ c then ENNReal.ofReal (k * ((b + w.2) ^ 2 - w.1 ^ 2))
+      * ENNReal.ofReal (8 * w.1 * b * w.2)⁻¹ else 0
+
+private theorem measurable_neutrinoWeight (k c : ℝ) (S : Set ℝ) [DecidablePred (· ∈ S)]
+    (E b z : ℝ) : Measurable (neutrinoWeight k c S E b z) := by
+  refine Measurable.indicator ?_ (measurableSet_le (by fun_prop) measurable_const)
+  split_ifs
+  · exact (Measurable.ennreal_ofReal (by fun_prop)).mul (by fun_prop)
+  · exact measurable_const
+
+/-- The density at a fixed momentum `q` of the electron is a function of the lengths `|p|` and
+`|p + q|` times `|p| + n·p`. -/
+private theorem indicator_polarizedDensity_eq {k c : ℝ} (hk0 : 0 ≤ k) {S : Set ℝ}
+    [DecidablePred (· ∈ S)] (hn : ‖n‖ = 1) (E : ℝ) (p q : Momentum) :
+    {x : Momentum × Momentum | ‖x.1‖ + ‖x.2‖ + ‖x.1 + x.2‖ ≤ E}.indicator
+        (fun x => ENNReal.ofReal (polarizedDensity k c S n x)) (p, q)
+      = neutrinoWeight k c S E ‖q‖ (⟪n, q⟫ / ‖q‖) (‖p‖, ‖p + q‖)
+        * ENNReal.ofReal (‖p‖ + ⟪n, p⟫) := by
+  set z : ℝ := ⟪n, q⟫ / ‖q‖ with hz
+  unfold neutrinoWeight
+  by_cases hx : ‖p‖ + ‖q‖ + ‖p + q‖ ≤ E
+  swap
+  · rw [indicator_of_notMem (show (p, q) ∉ {x : Momentum × Momentum |
+        ‖x.1‖ + ‖x.2‖ + ‖x.1 + x.2‖ ≤ E} from hx)]
+    rw [indicator_of_notMem (show (‖p‖, ‖p + q‖) ∉ {w : ℝ × ℝ | w.1 + ‖q‖ + w.2 ≤ E}
+      from hx), zero_mul]
+  rw [indicator_of_mem (show (p, q) ∈ {x : Momentum × Momentum |
+      ‖x.1‖ + ‖x.2‖ + ‖x.1 + x.2‖ ≤ E} from hx)]
+  rw [indicator_of_mem (show (‖p‖, ‖p + q‖) ∈ {w : ℝ × ℝ | w.1 + ‖q‖ + w.2 ≤ E} from hx),
+    polarizedDensity]
+  dsimp only
+  rw [← hz]
+  split_ifs with hcond
+  swap
+  · rw [zero_div, ENNReal.ofReal_zero, zero_mul]
+  have h1 := (norm_add_inner_bounds hn p).1
+  have h2 := sq_sum_sub_sq_nonneg (p, q)
+  dsimp only at h2
+  rw [← ENNReal.ofReal_mul (mul_nonneg hk0 h2), ← ENNReal.ofReal_mul
+    (mul_nonneg (mul_nonneg hk0 h2) (by positivity))]
+  congr 1
+  ring
+
+/-- The same with `n·p` replaced by the component along the momentum `q` of the electron is the
+sum of the parts `1 ± cos θ`. -/
+private theorem neutrinoWeight_mul_ofReal {k c z : ℝ} (hk0 : 0 ≤ k) {S : Set ℝ}
+    [DecidablePred (· ∈ S)] (E : ℝ) {q : Momentum} (hq : q ≠ 0) (hz1 : -1 ≤ z ∧ z ≤ 1)
+    (p : Momentum) :
+    neutrinoWeight k c S E ‖q‖ z (‖p‖, ‖p + q‖)
+        * ENNReal.ofReal (‖p‖ + z * ((‖p + q‖ ^ 2 - ‖p‖ ^ 2 - ‖q‖ ^ 2) / (2 * ‖q‖)))
+      = energyWeight k 1 S E (‖p‖, ‖q‖, ‖p + q‖) * angleWeight c 1 z
+        + energyWeight k (-1) S E (‖p‖, ‖q‖, ‖p + q‖) * angleWeight c (-1) z := by
+  have hq0 : 0 < ‖q‖ := norm_pos_iff.2 hq
+  set β : Momentum → ℝ := fun p => (‖p + q‖ ^ 2 - ‖p‖ ^ 2 - ‖q‖ ^ 2) / (2 * ‖q‖) with hβ
+  change neutrinoWeight k c S E ‖q‖ z (‖p‖, ‖p + q‖) * ENNReal.ofReal (‖p‖ + z * β p) = _
+  unfold neutrinoWeight
+  by_cases hx : ‖p‖ + ‖q‖ + ‖p + q‖ ≤ E
+  swap
+  · have h1 : ∀ σ, spinWeight k σ S E (‖p‖, ‖q‖, ‖p + q‖) = 0 := fun σ =>
+      indicator_of_notMem (show (‖p‖, ‖q‖, ‖p + q‖)
+        ∉ {e : ℝ × ℝ × ℝ | e.1 + e.2.1 + e.2.2 ≤ E} from hx) _
+    simp only [energyWeight, h1, zero_mul, add_zero]
+    rw [indicator_of_notMem (show (‖p‖, ‖p + q‖) ∉ {w : ℝ × ℝ | w.1 + ‖q‖ + w.2 ≤ E}
+      from hx), zero_mul]
+  by_cases hcond : ‖q‖ ∈ S ∧ z ≤ c
+  swap
+  · have h1 : ∀ σ, energyWeight k σ S E (‖p‖, ‖q‖, ‖p + q‖) * angleWeight c σ z = 0 := by
+      intro σ
+      by_cases hS2 : ‖q‖ ∈ S
+      · have : z ∉ Iic c := fun hz' => hcond ⟨hS2, hz'⟩
+        simp only [angleWeight, indicator_of_notMem this, mul_zero]
+      · have : spinWeight k σ S E (‖p‖, ‖q‖, ‖p + q‖) = 0 := by
+          rw [spinWeight, indicator_of_mem (show (‖p‖, ‖q‖, ‖p + q‖)
+              ∈ {e : ℝ × ℝ × ℝ | e.1 + e.2.1 + e.2.2 ≤ E} from hx),
+            indicator_of_notMem (show (‖p‖, ‖q‖, ‖p + q‖)
+              ∉ Prod.snd ⁻¹' (Prod.fst ⁻¹' S) from hS2)]
+        simp only [energyWeight, this, zero_mul]
+    rw [h1, h1, add_zero]
+    rw [indicator_of_mem (show (‖p‖, ‖p + q‖) ∈ {w : ℝ × ℝ | w.1 + ‖q‖ + w.2 ≤ E}
+      from hx), ite_eq_right hcond, zero_mul]
+  have hβp : |β p| ≤ ‖p‖ := by
+    have h1 : β p = ⟪q, p⟫ / ‖q‖ := by
+      simp only [hβ, norm_add_sq_real, real_inner_comm q p]
+      field_simp
+      ring
+    rw [h1, abs_div, abs_norm, div_le_iff₀ hq0, mul_comm]
+    exact abs_real_inner_le_norm q p
+  have hb := abs_le.1 hβp
+  have h2 := sq_sum_sub_sq_nonneg (p, q)
+  dsimp only at h2
+  have hA : 0 ≤ k * ((‖q‖ + ‖p + q‖) ^ 2 - ‖p‖ ^ 2) := mul_nonneg hk0 h2
+  have hG'eq : ∀ σ : ℝ, σ = 1 ∨ σ = -1 →
+      energyWeight k σ S E (‖p‖, ‖q‖, ‖p + q‖) * angleWeight c σ z
+      = ENNReal.ofReal (k * ((‖q‖ + ‖p + q‖) ^ 2 - ‖p‖ ^ 2))
+        * ENNReal.ofReal (8 * ‖p‖ * ‖q‖ * ‖p + q‖)⁻¹
+        * ENNReal.ofReal ((‖p‖ + σ * β p) * ((1 + σ * z) / 2)) := by
+    intro σ hσ
+    have h3 : 0 ≤ ‖p‖ + σ * β p := by
+      rcases hσ with h | h <;> rw [h] <;> linarith [hb.1, hb.2]
+    have h4 : spinWeight k σ S E (‖p‖, ‖q‖, ‖p + q‖)
+        = ENNReal.ofReal (k * ((‖q‖ + ‖p + q‖) ^ 2 - ‖p‖ ^ 2) * (‖p‖ + σ * β p)) := by
+      rw [spinWeight, indicator_of_mem (show (‖p‖, ‖q‖, ‖p + q‖)
+          ∈ {e : ℝ × ℝ × ℝ | e.1 + e.2.1 + e.2.2 ≤ E} from hx),
+        indicator_of_mem (show (‖p‖, ‖q‖, ‖p + q‖)
+          ∈ Prod.snd ⁻¹' (Prod.fst ⁻¹' S) from hcond.1)]
+    simp only [energyWeight, angleWeight, h4, indicator_of_mem (show z ∈ Iic c from hcond.2)]
+    rw [ENNReal.ofReal_mul hA, ENNReal.ofReal_mul h3]
+    ring
+  rw [hG'eq 1 (Or.inl rfl), hG'eq (-1) (Or.inr rfl), ← mul_add, ← ENNReal.ofReal_add]
+  · rw [indicator_of_mem (show (‖p‖, ‖p + q‖) ∈ {w : ℝ × ℝ | w.1 + ‖q‖ + w.2 ≤ E}
+      from hx), ite_eq_left hcond]
+    congr 2
+    ring
+  · exact mul_nonneg (by linarith [hb.1]) (by linarith [hz1.1])
+  · exact mul_nonneg (by linarith [hb.2]) (by linarith [hz1.2])
+
 /-- **Averaging over the direction of the neutrino**: in the integral over the momenta, the
 component of `p` along the spin can be replaced by its component along the momentum `q` of the
 electron, which splits the density into the parts `1 ± cos θ` of the electron. -/
@@ -150,113 +271,9 @@ private theorem lintegral_polarizedDensity {k c : ℝ} (hk0 : 0 ≤ k) {S : Set 
     have h2 := abs_le.1 h1
     rw [hz, le_div_iff₀ hq0, div_le_one hq0]
     exact ⟨by linarith [h2.1], h2.2⟩
-  set Φ : ℝ × ℝ → ℝ≥0∞ := fun w =>
-    {w : ℝ × ℝ | w.1 + ‖q‖ + w.2 ≤ E}.indicator (fun w =>
-      if ‖q‖ ∈ S ∧ z ≤ c then ENNReal.ofReal (k * ((‖q‖ + w.2) ^ 2 - w.1 ^ 2))
-        * ENNReal.ofReal (8 * w.1 * ‖q‖ * w.2)⁻¹ else 0) w with hΦ
-  have hΦm : Measurable Φ := by
-    refine Measurable.indicator ?_ (measurableSet_le (by fun_prop) measurable_const)
-    split_ifs
-    · exact (Measurable.ennreal_ofReal (by fun_prop)).mul (by fun_prop)
-    · exact measurable_const
-  have hleft : ∀ p : Momentum,
-      {x : Momentum × Momentum | ‖x.1‖ + ‖x.2‖ + ‖x.1 + x.2‖ ≤ E}.indicator
-          (fun x => ENNReal.ofReal (polarizedDensity k c S n x)) (p, q)
-        = Φ (‖p‖, ‖p + q‖) * ENNReal.ofReal (‖p‖ + ⟪n, p⟫) := by
-    intro p
-    by_cases hx : ‖p‖ + ‖q‖ + ‖p + q‖ ≤ E
-    swap
-    · rw [indicator_of_notMem (show (p, q) ∉ {x : Momentum × Momentum |
-          ‖x.1‖ + ‖x.2‖ + ‖x.1 + x.2‖ ≤ E} from hx), hΦ]
-      dsimp only
-      rw [indicator_of_notMem (show (‖p‖, ‖p + q‖) ∉ {w : ℝ × ℝ | w.1 + ‖q‖ + w.2 ≤ E}
-        from hx), zero_mul]
-    rw [indicator_of_mem (show (p, q) ∈ {x : Momentum × Momentum |
-        ‖x.1‖ + ‖x.2‖ + ‖x.1 + x.2‖ ≤ E} from hx), hΦ]
-    dsimp only
-    rw [indicator_of_mem (show (‖p‖, ‖p + q‖) ∈ {w : ℝ × ℝ | w.1 + ‖q‖ + w.2 ≤ E} from hx),
-      polarizedDensity]
-    dsimp only
-    rw [← hz]
-    split_ifs with hcond
-    swap
-    · rw [zero_div, ENNReal.ofReal_zero, zero_mul]
-    have h1 := (norm_add_inner_bounds hn p).1
-    have h2 := sq_sum_sub_sq_nonneg (p, q)
-    dsimp only at h2
-    rw [← ENNReal.ofReal_mul (mul_nonneg hk0 h2), ← ENNReal.ofReal_mul
-      (mul_nonneg (mul_nonneg hk0 h2) (by positivity))]
-    congr 1
-    ring
-  set β : Momentum → ℝ := fun p => (‖p + q‖ ^ 2 - ‖p‖ ^ 2 - ‖q‖ ^ 2) / (2 * ‖q‖) with hβ
-  have hright : ∀ p : Momentum, Φ (‖p‖, ‖p + q‖) * ENNReal.ofReal (‖p‖ + z * β p)
-      = energyWeight k 1 S E (‖p‖, ‖q‖, ‖p + q‖) * angleWeight c 1 z
-        + energyWeight k (-1) S E (‖p‖, ‖q‖, ‖p + q‖) * angleWeight c (-1) z := by
-    intro p
-    by_cases hx : ‖p‖ + ‖q‖ + ‖p + q‖ ≤ E
-    swap
-    · have h1 : ∀ σ, spinWeight k σ S E (‖p‖, ‖q‖, ‖p + q‖) = 0 := fun σ =>
-        indicator_of_notMem (show (‖p‖, ‖q‖, ‖p + q‖)
-          ∉ {e : ℝ × ℝ × ℝ | e.1 + e.2.1 + e.2.2 ≤ E} from hx) _
-      simp only [energyWeight, h1, zero_mul, add_zero, hΦ]
-      rw [indicator_of_notMem (show (‖p‖, ‖p + q‖) ∉ {w : ℝ × ℝ | w.1 + ‖q‖ + w.2 ≤ E}
-        from hx), zero_mul]
-    by_cases hcond : ‖q‖ ∈ S ∧ z ≤ c
-    swap
-    · have h1 : ∀ σ, energyWeight k σ S E (‖p‖, ‖q‖, ‖p + q‖) * angleWeight c σ z = 0 := by
-        intro σ
-        by_cases hS2 : ‖q‖ ∈ S
-        · have : z ∉ Iic c := fun hz' => hcond ⟨hS2, hz'⟩
-          simp only [angleWeight, indicator_of_notMem this, mul_zero]
-        · have : spinWeight k σ S E (‖p‖, ‖q‖, ‖p + q‖) = 0 := by
-            rw [spinWeight, indicator_of_mem (show (‖p‖, ‖q‖, ‖p + q‖)
-                ∈ {e : ℝ × ℝ × ℝ | e.1 + e.2.1 + e.2.2 ≤ E} from hx),
-              indicator_of_notMem (show (‖p‖, ‖q‖, ‖p + q‖)
-                ∉ Prod.snd ⁻¹' (Prod.fst ⁻¹' S) from hS2)]
-          simp only [energyWeight, this, zero_mul]
-      rw [h1, h1, add_zero, hΦ]
-      dsimp only
-      rw [indicator_of_mem (show (‖p‖, ‖p + q‖) ∈ {w : ℝ × ℝ | w.1 + ‖q‖ + w.2 ≤ E}
-        from hx), ite_eq_right hcond, zero_mul]
-    have hβp : |β p| ≤ ‖p‖ := by
-      have h1 : β p = ⟪q, p⟫ / ‖q‖ := by
-        simp only [hβ, norm_add_sq_real, real_inner_comm q p]
-        field_simp
-        ring
-      rw [h1, abs_div, abs_norm, div_le_iff₀ hq0, mul_comm]
-      exact abs_real_inner_le_norm q p
-    have hb := abs_le.1 hβp
-    have h2 := sq_sum_sub_sq_nonneg (p, q)
-    dsimp only at h2
-    have hA : 0 ≤ k * ((‖q‖ + ‖p + q‖) ^ 2 - ‖p‖ ^ 2) := mul_nonneg hk0 h2
-    have hG'eq : ∀ σ : ℝ, σ = 1 ∨ σ = -1 →
-        energyWeight k σ S E (‖p‖, ‖q‖, ‖p + q‖) * angleWeight c σ z
-        = ENNReal.ofReal (k * ((‖q‖ + ‖p + q‖) ^ 2 - ‖p‖ ^ 2))
-          * ENNReal.ofReal (8 * ‖p‖ * ‖q‖ * ‖p + q‖)⁻¹
-          * ENNReal.ofReal ((‖p‖ + σ * β p) * ((1 + σ * z) / 2)) := by
-      intro σ hσ
-      have h3 : 0 ≤ ‖p‖ + σ * β p := by
-        rcases hσ with h | h <;> rw [h] <;> linarith [hb.1, hb.2]
-      have h4 : spinWeight k σ S E (‖p‖, ‖q‖, ‖p + q‖)
-          = ENNReal.ofReal (k * ((‖q‖ + ‖p + q‖) ^ 2 - ‖p‖ ^ 2) * (‖p‖ + σ * β p)) := by
-        rw [spinWeight, indicator_of_mem (show (‖p‖, ‖q‖, ‖p + q‖)
-            ∈ {e : ℝ × ℝ × ℝ | e.1 + e.2.1 + e.2.2 ≤ E} from hx),
-          indicator_of_mem (show (‖p‖, ‖q‖, ‖p + q‖)
-            ∈ Prod.snd ⁻¹' (Prod.fst ⁻¹' S) from hcond.1)]
-      simp only [energyWeight, angleWeight, h4, indicator_of_mem (show z ∈ Iic c from hcond.2)]
-      rw [ENNReal.ofReal_mul hA, ENNReal.ofReal_mul h3]
-      ring
-    rw [hG'eq 1 (Or.inl rfl), hG'eq (-1) (Or.inr rfl), ← mul_add, ← ENNReal.ofReal_add, hΦ]
-    · dsimp only
-      rw [indicator_of_mem (show (‖p‖, ‖p + q‖) ∈ {w : ℝ × ℝ | w.1 + ‖q‖ + w.2 ≤ E}
-        from hx), ite_eq_left hcond]
-      congr 2
-      ring
-    · exact mul_nonneg (by linarith [hb.1]) (by linarith [hz1.1])
-    · exact mul_nonneg (by linarith [hb.2]) (by linarith [hz1.2])
-  simp only [hleft]
-  rw [lintegral_inner_projection hΦm hn hq]
-  exact lintegral_congr hright
+  simp only [indicator_polarizedDensity_eq hk0 hn, ← hz]
+  rw [lintegral_inner_projection (measurable_neutrinoWeight k c S E ‖q‖ z) hn hq]
+  exact lintegral_congr (neutrinoWeight_mul_ofReal hk0 E hq hz1)
 
 /-- The integral of the angular factor over the cosines up to `c`. -/
 private theorem setLIntegral_angleWeight {c σ : ℝ} (hc1 : -1 ≤ c) (hc2 : c ≤ 1)

@@ -127,26 +127,29 @@ theorem integrableOn_regulatedPoles {β : ℝ} (hβ : 0 < β) :
     ((ContinuousOn.div (by fun_prop) (by fun_prop) fun x hx => pow_ne_zero 2 (h x hx).1).add
       (ContinuousOn.div (by fun_prop) (by fun_prop) fun x hx => pow_ne_zero 2 (h x hx).2)))
 
+/-- For `β ≤ 1` both `1 - x₁` and `1 - x₂` lie between `β` and `1` in the region. -/
+theorem one_sub_mem_Icc_of_mem_regulatedTriangle {β : ℝ} (hβ1 : β ≤ 1) {x : ℝ × ℝ}
+    (hx : x ∈ regulatedTriangle β) : 1 - x.1 ∈ Icc β 1 ∧ 1 - x.2 ∈ Icc β 1 := by
+  obtain ⟨h1, h2, h3, h4⟩ := hx
+  have key : ∀ a b : ℝ, 0 ≤ a → β ≤ a * b → a + b ≤ 1 + β → a ∈ Icc β 1 := by
+    intro a b ha hab hs
+    have h : 0 ≤ (a - β) * (1 - a) := by
+      nlinarith [mul_le_mul_of_nonneg_left (show b ≤ 1 + β - a by linarith) ha]
+    rcases mul_nonneg_iff.1 h with ⟨h5, h6⟩ | ⟨h5, h6⟩ <;> exact ⟨by linarith, by linarith⟩
+  exact ⟨key _ _ (sub_nonneg.2 h1) h3 h4,
+    key _ _ (sub_nonneg.2 h2) (by rwa [mul_comm]) (by rwa [add_comm])⟩
+
 /-- The bounds of the second variable, in terms of `a = 1 - x₁`. -/
 private theorem mem_regulatedTriangle_iff {β : ℝ} (hβ : 0 < β) (hβ1 : β ≤ 1) (x₁ x₂ : ℝ) :
     (x₁, x₂) ∈ regulatedTriangle β ↔
       x₁ ∈ Icc 0 (1 - β) ∧ x₂ ∈ Icc (1 - x₁ - β) (1 - β / (1 - x₁)) := by
   constructor
   · intro h
-    have hlt := lt_one_of_mem_regulatedTriangle hβ h
+    have haI := (one_sub_mem_Icc_of_mem_regulatedTriangle hβ1 h).1
     obtain ⟨-, -, h3, h4⟩ := h
-    dsimp only at hlt h3 h4
-    have ha : 0 < 1 - x₁ := sub_pos.2 hlt.1
-    have hb : β / (1 - x₁) ≤ 1 - x₂ := (div_le_iff₀' ha).2 h3
-    have ha1 : 1 - x₁ ≤ 1 := by
-      by_contra hc
-      rw [not_le] at hc
-      nlinarith [mul_pos (sub_pos.2 hc) (show 0 < 1 - x₁ - β by linarith)]
-    have haβ : β ≤ 1 - x₁ := by
-      by_contra hc
-      rw [not_le] at hc
-      nlinarith [mul_pos (sub_pos.2 hc) (show 0 < 1 - (1 - x₁) by linarith)]
-    exact ⟨⟨by linarith, by linarith⟩, by linarith, by linarith⟩
+    dsimp only at haI h3 h4
+    have hb : β / (1 - x₁) ≤ 1 - x₂ := (div_le_iff₀' (hβ.trans_le haI.1)).2 h3
+    exact ⟨⟨by linarith [haI.2], by linarith [haI.1]⟩, by linarith, by linarith⟩
   · rintro ⟨⟨h1, h2⟩, h3, h4⟩
     have ha : 0 < 1 - x₁ := by linarith
     have hb : β / (1 - x₁) ≤ 1 - x₂ := by linarith
@@ -158,29 +161,13 @@ private theorem setIntegral_regulatedTriangle {β : ℝ} (hβ : 0 < β) (hβ1 : 
     {f : ℝ × ℝ → ℝ} (hf : IntegrableOn f (regulatedTriangle β)) :
     ∫ x in regulatedTriangle β, f x
       = ∫ x₁ in (0 : ℝ)..(1 - β), ∫ x₂ in (1 - x₁ - β)..(1 - β / (1 - x₁)), f (x₁, x₂) := by
-  have hm : MeasurableSet (regulatedTriangle β) := (isClosed_regulatedTriangle β).measurableSet
-  have hi : Integrable ((regulatedTriangle β).indicator f) := hf.integrable_indicator hm
-  rw [← MeasureTheory.integral_indicator hm, Measure.volume_eq_prod, integral_prod _ hi,
-    intervalIntegral.integral_of_le (by linarith), ← integral_Icc_eq_integral_Ioc,
-    ← MeasureTheory.integral_indicator measurableSet_Icc]
-  refine integral_congr_ae (ae_of_all _ fun a => ?_)
-  by_cases ha : a ∈ Icc 0 (1 - β)
-  · have ha0 : 0 < 1 - a := by linarith [ha.2]
-    have hle : 1 - a - β ≤ 1 - β / (1 - a) := by
-      have h : β / (1 - a) ≤ a + β := by
-        rw [div_le_iff₀ ha0]
-        nlinarith [mul_nonneg ha.1 (show 0 ≤ 1 - β - a by linarith [ha.2])]
-      linarith
-    rw [indicator_of_mem ha, intervalIntegral.integral_of_le hle,
-      ← integral_Icc_eq_integral_Ioc, ← MeasureTheory.integral_indicator measurableSet_Icc]
-    refine integral_congr_ae (ae_of_all _ fun b => ?_)
-    have h := mem_regulatedTriangle_iff hβ hβ1 a b
-    by_cases hb : b ∈ Icc (1 - a - β) (1 - β / (1 - a))
-    · simp only [indicator_of_mem hb, indicator_of_mem (h.2 ⟨ha, hb⟩)]
-    · simp only [indicator_of_notMem hb, indicator_of_notMem (fun c => hb (h.1 c).2)]
-  · rw [indicator_of_notMem ha]
-    refine integral_eq_zero_of_ae (ae_of_all _ fun b => ?_)
-    exact indicator_of_notMem (fun c => ha ((mem_regulatedTriangle_iff hβ hβ1 a b).1 c).1) f
+  refine setIntegral_eq_intervalIntegral_intervalIntegral (by linarith) (fun a ha => ?_)
+    (isClosed_regulatedTriangle β).measurableSet (mem_regulatedTriangle_iff hβ hβ1) hf
+  have ha0 : 0 < 1 - a := by linarith [ha.2]
+  have h : β / (1 - a) ≤ a + β := by
+    rw [div_le_iff₀ ha0]
+    nlinarith [mul_nonneg ha.1 (show 0 ≤ 1 - β - a by linarith [ha.2])]
+  linarith
 
 /-- The integral over the second variable, as a function of `a = 1 - x₁`. -/
 private noncomputable def regulatedInner (β a : ℝ) : ℝ :=
@@ -247,7 +234,7 @@ theorem integral_regulatedTriangle {β : ℝ} (hβ : 0 < β) (hβ1 : β ≤ 1) :
     rw [uIcc_of_le hβ1] at ha
     exact ⟨hβ.trans_le ha.1, by linarith [ha.2]⟩
   set G : ℝ → ℝ := fun a =>
-    2 * K ^ 2 * (log a ^ 2 / 2 - log β * log a + log K * log a - dilog (a / K))
+    2 * K ^ 2 * (log a ^ 2 / 2 - log β * log a + (log K * log a - dilog (a / K)))
     + (a ^ 2 / 2 * log a - a ^ 2 / 4 - 2 * K * (a * log a - a))
     + ((K - a) ^ 2 / 2 * log (K - a) - (K - a) ^ 2 / 4
       + K * ((K - a) * log (K - a) - (K - a)))
@@ -261,14 +248,8 @@ theorem integral_regulatedTriangle {β : ℝ} (hβ : 0 < β) (hβ1 : β ≤ 1) :
     have hlog := hasDerivAt_log h0.ne'
     have hlogK := hsub.log h1.ne'
     have hsq := hasDerivAt_pow 2 a
-    have hLi : HasDerivAt (fun a => dilog (a / K)) (-(log (K - a) - log K) / a) a := by
-      have hw : a / K ∈ Ioo (0 : ℝ) 1 := ⟨div_pos h0 hK0, (div_lt_one hK0).2 (by linarith)⟩
-      refine ((hasDerivAt_dilog hw).comp a (hid.div_const K)).congr_deriv ?_
-      have := h0.ne'
-      rw [one_sub_div hK0.ne', log_div h1.ne' hK0.ne']
-      field_simp
-    have A := ((((hlog.pow 2).div_const 2).sub (hlog.const_mul (log β))).add
-      (hlog.const_mul (log K))).sub hLi |>.const_mul (2 * K ^ 2)
+    have A := (((hlog.pow 2).div_const 2).sub (hlog.const_mul (log β))).add
+      (hasDerivAt_log_mul_log_sub_dilog h0 (sub_pos.1 h1)) |>.const_mul (2 * K ^ 2)
     have B := (((hsq.div_const 2).mul hlog).sub (hsq.div_const 4)).sub
       (((hid.mul hlog).sub hid).const_mul (2 * K))
     have C := ((((hsub.pow 2).div_const 2).mul hlogK).sub ((hsub.pow 2).div_const 4)).add

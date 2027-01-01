@@ -20,7 +20,7 @@ Three colours; the coupling of the gluons to the quarks by the generators of `SU
 - `gellMann`, `colourGenerator`
 
 ## Main results
-- `colourGenerator_isHermitian`, `trace_colourGenerator_mul`: an orthogonal basis with
+- `colourGenerator_isHermitian`, `trace_colourGenerator_mul`: Hermitian matrices, orthogonal with
   `tr (T^a T^b) = δ_ab/2`
 - `sum_colourGenerator_mul_self`: **`∑ T^a T^a = 4/3`**
 - `colourSum_eq_colourFactor`

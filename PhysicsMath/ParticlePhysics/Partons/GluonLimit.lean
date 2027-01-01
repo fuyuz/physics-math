@@ -5,9 +5,9 @@ public import PhysicsMath.ParticlePhysics.Partons.GluonMoments
 /-!
 # Quarks and gluons at large scales
 
-All moments `∫ x^m` with `m ≥ 1` of the momentum distributions decrease, at least like `e^{-2τ}`:
-the momentum moves to `x = 0`. Since the shares of quarks and gluons in the momentum are fixed
-for large `τ`, the distributions tend weakly to
+All moments `∫ x^m` with `m ≥ 1` of quarks plus gluons are at most their initial value times
+`e^{-2τ}`: the momentum moves to `x = 0`. Since the shares of quarks and gluons in the momentum
+are fixed for large `τ`, the distributions tend weakly to
 
 `S → 3 n_f/(16 + 3 n_f) · M δ₀`, `G → 16/(16 + 3 n_f) · M δ₀`,
 
@@ -17,7 +17,8 @@ where `M` is the total momentum.
 Those of `QuarksGluons.lean`.
 
 ## Main results
-- `IsPairEvolution.moments_le`: the moments `m ≥ 1` of quarks plus gluons fall like `e^{-2τ}`
+- `IsPairEvolution.moments_le`: the moments `m ≥ 1` of quarks plus gluons fall at least like
+  `e^{-2τ}`
 - `IsPairEvolution.tendsto_integral_quarks`, `IsPairEvolution.tendsto_integral_gluons`: **the
   weak limits**
 

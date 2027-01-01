@@ -4,6 +4,7 @@ public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 public import Mathlib.MeasureTheory.Integral.Prod
 public import PhysicsMath.Mathematics.Dilogarithm
+public import PhysicsMath.Mathematics.PlanarRegionIntegral
 
 /-!
 # Integrals with two poles over a cut triangle
@@ -18,6 +19,7 @@ cut. Pure mathematics; no physical assumption is used.
 - `hasDerivAt_vectorCut_one_sub`, `hasDerivAt_scalarCut_one_sub`
 - `tendsto_vectorThrust_one`, `tendsto_scalarThrust_one`
 - `tendsto_vectorCut_sub_logs`: `2 ln² y + 3 ln y + 5/2 - π²/3 + o(1)`
+- `tendsto_vectorCut_atTop`: it grows without bound
 -/
 
 @[expose] public section
@@ -82,32 +84,39 @@ theorem integrableOn_scalarPoles {y : ℝ} (hy : 0 < y) :
     IntegrableOn scalarPoles (cutTriangle y) :=
   integrableOn_cutTriangle_div (p := fun x => (2 - x.1 - x.2) ^ 2) (by fun_prop) hy
 
+theorem measurable_vectorPoles : Measurable vectorPoles := by
+  unfold vectorPoles
+  fun_prop
+
+theorem measurable_scalarPoles : Measurable scalarPoles := by
+  unfold scalarPoles
+  fun_prop
+
 /-- The integral over the cut triangle as two integrals one after the other. -/
 theorem setIntegral_cutTriangle {f : ℝ × ℝ → ℝ} {y : ℝ} (hy : y ≤ 1 / 3)
     (hf : IntegrableOn f (cutTriangle y)) :
     ∫ x in cutTriangle y, f x
       = ∫ a in (2 * y)..(1 - y), ∫ b in (1 + y - a)..(1 - y), f (a, b) := by
-  have hm : MeasurableSet (cutTriangle y) := (isCompact_cutTriangle y).measurableSet
-  have hi : Integrable ((cutTriangle y).indicator f) := hf.integrable_indicator hm
-  rw [← MeasureTheory.integral_indicator hm, Measure.volume_eq_prod, integral_prod _ hi,
-    intervalIntegral.integral_of_le (by linarith), ← integral_Icc_eq_integral_Ioc,
-    ← MeasureTheory.integral_indicator measurableSet_Icc]
-  refine integral_congr_ae (ae_of_all _ fun a => ?_)
-  by_cases ha : a ∈ Icc (2 * y) (1 - y)
-  · rw [indicator_of_mem ha, intervalIntegral.integral_of_le (by linarith [ha.1]),
-      ← integral_Icc_eq_integral_Ioc, ← MeasureTheory.integral_indicator measurableSet_Icc]
-    refine integral_congr_ae (ae_of_all _ fun b => ?_)
-    by_cases hb : b ∈ Icc (1 + y - a) (1 - y)
-    · have : (a, b) ∈ cutTriangle y := ⟨ha.2, hb.2, by dsimp only; linarith [hb.1]⟩
-      simp only [indicator_of_mem hb, indicator_of_mem this]
-    · have : (a, b) ∉ cutTriangle y := fun h => hb ⟨by linarith [h.2.2], h.2.1⟩
-      simp only [indicator_of_notMem hb, indicator_of_notMem this]
-  · rw [indicator_of_notMem ha]
-    refine integral_eq_zero_of_ae (ae_of_all _ fun b => ?_)
-    refine indicator_of_notMem (fun h : (a, b) ∈ cutTriangle y => ha ⟨?_, h.1⟩) f
-    have h2 : b ≤ 1 - y := h.2.1
-    have h3 : 1 + y ≤ a + b := h.2.2
-    linarith
+  refine setIntegral_eq_intervalIntegral_intervalIntegral (by linarith)
+    (fun a ha => by linarith [ha.1]) (isCompact_cutTriangle y).measurableSet (fun a b => ?_) hf
+  exact ⟨fun ⟨h1, h2, h3⟩ => by
+      dsimp only at h1 h2 h3
+      exact ⟨⟨by linarith, h1⟩, by linarith, h2⟩,
+    fun ⟨⟨_, h1⟩, h3, h2⟩ => ⟨h1, h2, by dsimp only; linarith⟩⟩
+
+/-- An antiderivative of `u ln(K - u)`. -/
+theorem hasDerivAt_integral_mul_log_sub {K u : ℝ} (h : u < K) :
+    HasDerivAt (fun u => (u ^ 2 - K ^ 2) / 2 * log (K - u) - u ^ 2 / 4 - K * u / 2)
+      (u * log (K - u)) u := by
+  have h1 : K - u ≠ 0 := (sub_pos.2 h).ne'
+  have hsq := hasDerivAt_pow 2 u
+  have hlog := ((hasDerivAt_id u).const_sub K).log h1
+  refine ((((hsq.sub_const (K ^ 2)).div_const 2).mul hlog).sub (hsq.div_const 4)).sub
+    (((hasDerivAt_id u).const_mul K).div_const 2) |>.congr_deriv ?_
+  simp only [id_eq]
+  push_cast
+  field_simp
+  ring
 
 /-! ### The vector shape -/
 
@@ -156,29 +165,21 @@ theorem integral_cutTriangle_vectorPoles {y : ℝ} (hy : 0 < y) (hy' : y ≤ 1 /
   have hd : ∀ u ∈ uIcc y (1 - 2 * y), HasDerivAt G (g u) u := by
     intro u h
     obtain ⟨h0, h1⟩ := hu u h
-    have hsub : HasDerivAt (fun u => K - u) (-1) u := (hasDerivAt_id u).const_sub K
     have hlog := hasDerivAt_log h0.ne'
-    have hlogK := hsub.log h1.ne'
-    have hLi : HasDerivAt (fun u => dilog (u / K)) (-log (1 - u / K) / (u / K) * (1 / K)) u :=
-      (hasDerivAt_dilog ⟨div_pos h0 hK0, (div_lt_one hK0).2 (by linarith)⟩).comp u
-        ((hasDerivAt_id u).div_const K)
     have hsq := hasDerivAt_pow 2 u
-    have A := ((hlog.const_mul (log K)).sub hLi).const_mul 2
-    have B := (((hsub.mul hlogK).neg).sub (hasDerivAt_id u)).const_mul 2
-    have C := ((((hsq.sub_const (K ^ 2)).div_const 2).mul hlogK).sub (hsq.div_const 4)).sub
-      (((hasDerivAt_id u).const_mul K).div_const 2)
-    have D := (((hlog.const_mul 2).sub ((hasDerivAt_id u).const_mul 2)).add
-      (hsq.div_const 2)).const_mul (log y)
+    have hid := hasDerivAt_id u
+    have hsub := hid.const_sub K
+    have A := (hasDerivAt_log_mul_log_sub_dilog h0 (sub_pos.1 h1)).const_mul 2
+    have B := (((hsub.mul (hsub.log h1.ne')).neg).sub hid).const_mul 2
+    have C := hasDerivAt_integral_mul_log_sub (sub_pos.1 h1)
+    have D := (((hlog.const_mul 2).sub (hid.const_mul 2)).add (hsq.div_const 2)).const_mul (log y)
     have E := hlog.const_mul (3 * (1 - 2 * y) / 2)
-    have F := (hasDerivAt_id u).const_mul (1 + y)
+    have F := hid.const_mul (1 + y)
     refine ((((((A.sub B).add C).sub D).sub E).add F).add (hsq.div_const 4)).congr_deriv ?_
-    have e : log (1 - u / K) = log (K - u) - log K := by
-      rw [one_sub_div hK0.ne', log_div h1.ne' hK0.ne']
-    simp only [hg, e]
+    simp only [hg, id_eq]
     push_cast
     have := h0.ne'
     have := h1.ne'
-    have := hK0.ne'
     field_simp
     ring
   have hint : IntervalIntegrable g volume y (1 - 2 * y) := by
@@ -273,17 +274,14 @@ theorem integral_cutTriangle_scalarPoles {y : ℝ} (hy : 0 < y) (hy' : y ≤ 1 /
     obtain ⟨h0, h1⟩ := hu u h
     have hsq := hasDerivAt_pow 2 u
     have hid := hasDerivAt_id u
-    have hlogK := ((hasDerivAt_id u).const_sub K).log h1.ne'
-    have A := ((((hsq.sub_const (K ^ 2)).div_const 2).mul hlogK).sub (hsq.div_const 4)).sub
-      ((hid.const_mul K).div_const 2)
+    have A := hasDerivAt_integral_mul_log_sub (sub_pos.1 h1)
     have B := ((A.sub ((hsq.div_const 2).mul_const (log y))).add (hid.const_mul (2 * m))).sub hsq
     have C := (((B.add ((hasDerivAt_log h0.ne').const_mul (m / 2))).sub
       ((hid.const_mul (1 + m)).div_const 2)).add (hsq.div_const 4))
     refine C.congr_deriv ?_
-    simp only [hg, id_eq]
+    simp only [hg]
     push_cast
     have := h0.ne'
-    have := h1.ne'
     field_simp
     ring
   have hint : IntervalIntegrable g volume y m := by
@@ -489,6 +487,18 @@ theorem tendsto_vectorCut_sub_logs :
   have h1 : 1 - 2 * y ≠ 0 := by linarith [hy.2]
   have h2 : 1 - y ≠ 0 := by linarith [hy.2]
   rw [vectorCut, log_div hy.1.ne' h1, log_div hy.1.ne' h2]
+  ring
+
+/-- The integral of the vector shape over the cut triangle grows without bound as the cut is
+removed. -/
+theorem tendsto_vectorCut_atTop : Tendsto vectorCut (𝓝[>] 0) atTop := by
+  have hl : Tendsto (fun y => -log y) (𝓝[>] (0 : ℝ)) atTop :=
+    tendsto_neg_atBot_atTop.comp tendsto_log_nhdsGT_zero
+  have h1 : Tendsto (fun y => -log y * (2 * -log y - 3)) (𝓝[>] (0 : ℝ)) atTop :=
+    hl.atTop_mul_atTop₀ (tendsto_atTop_add_const_right _ _ (hl.const_mul_atTop two_pos))
+  have h2 := (h1.atTop_add (tendsto_const_nhds (x := 5 / 2 - π ^ 2 / 3))).atTop_add
+    tendsto_vectorCut_sub_logs
+  refine h2.congr fun y => ?_
   ring
 
 end PhysicsMath.Mathematics

@@ -113,11 +113,6 @@ private theorem integral_thrust_shape {G : ℝ × ℝ → ℝ} {C D : ℝ → �
     intervalIntegral.integral_eq_sub_of_hasDerivAt (fun T hT => hD T (hIcc hT))
       (hDc.mono hIcc).intervalIntegrable]
 
-private theorem ne_one_of_maxFraction_le {x : ℝ × ℝ} {T : ℝ} (hT : T < 1)
-    (h : maxFraction x ≤ T) : x.1 ≠ 1 ∧ x.2 ≠ 1 :=
-  ⟨(((le_max_left _ _).trans h).trans_lt hT).ne,
-    ((((le_max_left _ _).trans (le_max_right _ _)).trans h).trans_lt hT).ne⟩
-
 /-- The condition on the thrust of the partons is the condition on the fractions. -/
 private theorem thrust_mem_iff {T₁ T₂ : ℝ} (h1 : 2 / 3 ≤ T₁) (h2 : T₂ < 1) (p q : Momentum) :
     thrust {p, q, -p - q} ∈ Ioc T₁ T₂
@@ -168,8 +163,7 @@ theorem isDecayRate_thrust_iff (h : IsGammaFamily γ) (hcard : Fintype.card n = 
     (fun _ => hasDerivAt_vectorCut_one_sub) continuousOn_vectorThrust
   simp only [thrust_mem_iff h1 h2]
   rw [isDecayRate_threePartons_iff h hcard e g hs hu hv
-    (S := {x | maxFraction x ∈ Ioc T₁ T₂}) (measurable_maxFraction measurableSet_Ioc)
-    (fun x hx => ne_one_of_maxFraction_le h2 hx.2) hint, hI]
+    (S := {x | maxFraction x ∈ Ioc T₁ T₂}) (measurable_maxFraction measurableSet_Ioc) hint, hI]
 
 /-- **The distribution of the thrust for a gluon of spin zero**. -/
 theorem isDecayRate_thrust_scalar_iff (h : IsGammaFamily γ) (hcard : Fintype.card n = 4)
@@ -188,7 +182,6 @@ theorem isDecayRate_thrust_scalar_iff (h : IsGammaFamily γ) (hcard : Fintype.ca
     (fun _ => hasDerivAt_scalarCut_one_sub) continuousOn_scalarThrust
   simp only [thrust_mem_iff h1 h2]
   rw [isDecayRate_scalarGluon_iff h hcard e g hs hu hv
-    (S := {x | maxFraction x ∈ Ioc T₁ T₂}) (measurable_maxFraction measurableSet_Ioc)
-    (fun x hx => ne_one_of_maxFraction_le h2 hx.2) hint, hI]
+    (S := {x | maxFraction x ∈ Ioc T₁ T₂}) (measurable_maxFraction measurableSet_Ioc) hint, hI]
 
 end PhysicsMath.ParticlePhysics.Jets

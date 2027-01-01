@@ -258,22 +258,14 @@ theorem isDecayRate_muon_electronMass_iff (h : IsGammaFamily γ) (hcard : Fintyp
   have hstates := muon_states_integral h hcard G hM0 hme.le hμ hν he hv (S := univ)
     MeasurableSet.univ
   simp only [h2, preimage_univ, indicator_univ, ← hc] at hstates
-  have hrule : IsDecayRate₃ M 0 me 0 (muonSquare γ G uμ uν ue v)
-      ((2 * M)⁻¹ * ((2 * π) ^ (3 * 3 - 4))⁻¹ * (π ^ 2 * (c * totalSpectrum me M))) := by
-    refine ⟨fun E => (hstates E).1, ?_⟩
-    have hcont : ContinuousOn (fun T => c * totalSpectrum me T) (Ici me) :=
-      continuousOn_const.mul (continuousOn_totalSpectrum hme)
-    have h1 := intervalIntegral.integral_hasDerivAt_right (a := me) (b := M)
-      (f := fun T => c * totalSpectrum me T)
-      ((hcont.mono Icc_subset_Ici_self).intervalIntegrable_of_Icc hM.le)
-      ((hcont.mono Ioi_subset_Ici_self).stronglyMeasurableAtFilter isOpen_Ioi M hM)
-      (hcont.continuousAt (Ici_mem_nhds hM))
-    refine ((h1.const_mul (π ^ 2)).const_mul
-      ((2 * M)⁻¹ * ((2 * π) ^ (3 * 3 - 4))⁻¹)).congr_of_eventuallyEq ?_
-    filter_upwards [eventually_gt_nhds hM] with E hE
+  have heq : ∀ E, me < E → _ = π ^ 2 * ∫ T in me..E, c * totalSpectrum me T := fun E hE => by
     obtain ⟨h3, h4⟩ := electron_integral hme hc0 E hE.le
-    refine congrArg _ ((hstates E).2.trans ?_)
+    refine (hstates E).2.trans ?_
     rw [h3, ENNReal.toReal_ofReal h4]
+  have hrule : IsDecayRate₃ M 0 me 0 (muonSquare γ G uμ uν ue v)
+      ((2 * M)⁻¹ * ((2 * π) ^ (3 * 3 - 4))⁻¹ * (π ^ 2 * (c * totalSpectrum me M))) :=
+    isGoldenRate_of_integral_eq (fun E => (hstates E).1) hM
+      (continuousOn_const.mul (continuousOn_totalSpectrum hme)) heq
   have hval : (2 * M)⁻¹ * ((2 * π) ^ (3 * 3 - 4))⁻¹ * (π ^ 2 * (c * totalSpectrum me M))
       = G ^ 2 * M ^ 5 / (192 * π ^ 3) * electronMassFactor (me ^ 2 / M ^ 2) := by
     have hlog : log (me ^ 2 / M ^ 2) = -(2 * log (M / me)) := by

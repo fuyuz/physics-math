@@ -11,7 +11,8 @@ At the total `T = e₁ + e₂ + e₃ ≥ μ`, with the third mass `μ` and `xᵢ
 the energies is `regulatedTriangle (μ²/T²)`. Pure mathematics; no physical assumption is used.
 
 ## Main results
-- `mem_energyTriangle_fractions_iff`
+- `mem_energyTriangle_two_massless_iff`: the triangle inequalities, squared
+- `mem_energyTriangle_fractions_iff`: they are the inequalities of `regulatedTriangle`
 - `setLIntegral_energyTriangle_fractions`: an integral over the energies of total at most `E`
   as an integral over `T` and the two fractions
 -/
@@ -23,103 +24,67 @@ namespace PhysicsMath.Mathematics
 open Real Set MeasureTheory
 open scoped ENNReal
 
+/-- With two masses zero and the third `μ`, the triangle inequalities for the momenta, squared:
+`(a - b)² ≤ c² - μ² ≤ (a + b)²`. -/
+theorem mem_energyTriangle_two_massless_iff {μ : ℝ} (hμ : 0 ≤ μ) (a b c : ℝ) :
+    (a, b, c) ∈ energyTriangle 0 0 μ ↔
+      0 ≤ a ∧ 0 ≤ b ∧ μ ≤ c ∧ (a - b) ^ 2 ≤ c ^ 2 - μ ^ 2 ∧ c ^ 2 - μ ^ 2 ≤ (a + b) ^ 2 := by
+  have h0 : ∀ e : ℝ, 0 ≤ e → shellRadius 0 e = e := fun e he => by
+    rw [shellRadius, zero_pow two_ne_zero, sub_zero, sqrt_sq he]
+  refine and_congr_right fun ha => and_congr_right fun hb => and_congr_right fun hc => ?_
+  have hr : 0 ≤ c ^ 2 - μ ^ 2 := sub_nonneg.2 (pow_le_pow_left₀ hμ hc 2)
+  dsimp only
+  rw [h0 a ha, h0 b hb, shellRadius, le_sqrt (abs_nonneg _) hr, sq_abs,
+    sqrt_le_left (add_nonneg ha hb)]
+
+/-- The energies `T x₁/2`, `T x₂/2` and `T - T x₁/2 - T x₂/2` obey the triangle inequalities
+exactly if `(x₁, x₂)` lies in `regulatedTriangle (μ²/T²)`. -/
 theorem mem_energyTriangle_fractions_iff {μ T : ℝ} (hμ : 0 ≤ μ) (hT : 0 < T) (hμT : μ ≤ T)
     (x₁ x₂ : ℝ) :
     (T / 2 * x₁, T / 2 * x₂, T - T / 2 * x₁ - T / 2 * x₂) ∈ energyTriangle 0 0 μ ↔
       (x₁, x₂) ∈ regulatedTriangle (μ ^ 2 / T ^ 2) := by
-  have h0 : ∀ e : ℝ, 0 ≤ e → shellRadius 0 e = e := fun e he => by
-    rw [shellRadius, zero_pow two_ne_zero, sub_zero, sqrt_sq he]
   set β := μ ^ 2 / T ^ 2 with hβ
-  have hβ0 : 0 ≤ β := by positivity
-  have hμβ : μ ^ 2 = β * T ^ 2 := by rw [hβ]; field_simp
   have hT2 : 0 < T ^ 2 := pow_pos hT 2
+  have hμβ : μ ^ 2 = β * T ^ 2 := by rw [hβ]; field_simp
   set e₁ := T / 2 * x₁ with he₁
   set e₂ := T / 2 * x₂ with he₂
   set e₃ := T - e₁ - e₂ with he₃
-  -- the two inequalities of the triangle, squared
-  have d : e₃ ^ 2 - μ ^ 2 - (e₁ - e₂) ^ 2 = T ^ 2 * ((1 - x₁) * (1 - x₂) - β) := by
-    rw [hμβ, he₃, he₁, he₂]
-    ring
-  have s : (e₁ + e₂) ^ 2 - (e₃ ^ 2 - μ ^ 2) = T ^ 2 * (β + 1 - (1 - x₁) - (1 - x₂)) := by
-    rw [hμβ, he₃, he₁, he₂]
-    ring
+  -- the two inequalities of the triangle in the fractions
+  have d : (e₁ - e₂) ^ 2 ≤ e₃ ^ 2 - μ ^ 2 ↔ β ≤ (1 - x₁) * (1 - x₂) := by
+    have e : e₃ ^ 2 - μ ^ 2 - (e₁ - e₂) ^ 2 = T ^ 2 * ((1 - x₁) * (1 - x₂) - β) := by
+      rw [hμβ, he₃, he₁, he₂]
+      ring
+    rw [← sub_nonneg, e, mul_nonneg_iff_of_pos_left hT2, sub_nonneg]
+  have s : e₃ ^ 2 - μ ^ 2 ≤ (e₁ + e₂) ^ 2 ↔ (1 - x₁) + (1 - x₂) ≤ 1 + β := by
+    have e : (e₁ + e₂) ^ 2 - (e₃ ^ 2 - μ ^ 2) = T ^ 2 * (1 + β - ((1 - x₁) + (1 - x₂))) := by
+      rw [hμβ, he₃, he₁, he₂]
+      ring
+    rw [← sub_nonneg, e, mul_nonneg_iff_of_pos_left hT2, sub_nonneg]
+  rw [mem_energyTriangle_two_massless_iff hμ, d, s]
   constructor
   · rintro ⟨h1, h2, h3, h4, h5⟩
-    dsimp only at h1 h2 h3 h4 h5
-    rw [h0 _ h1, h0 _ h2] at h4 h5
-    have hr : shellRadius μ e₃ ^ 2 = e₃ ^ 2 - μ ^ 2 := by
-      rw [shellRadius, sq_sqrt (sub_nonneg.2 (pow_le_pow_left₀ hμ h3 2))]
-    have hr0 : 0 ≤ shellRadius μ e₃ := sqrt_nonneg _
-    have h6 := sq_le_sq' (abs_le.1 h4).1 (abs_le.1 h4).2
-    have h7 := pow_le_pow_left₀ hr0 h5 2
-    rw [hr] at h6 h7
-    have hprod : β ≤ (1 - x₁) * (1 - x₂) :=
-      sub_nonneg.1 (nonneg_of_mul_nonneg_right (d ▸ sub_nonneg.2 h6) hT2)
-    have hsum : (1 - x₁) + (1 - x₂) ≤ 1 + β := by
-      have := nonneg_of_mul_nonneg_right (s ▸ sub_nonneg.2 h7) hT2
-      linarith
     have he3 : 0 ≤ e₃ := hμ.trans h3
-    have hr3 : shellRadius μ e₃ ≤ e₃ := by
-      refine (pow_le_pow_iff_left₀ hr0 he3 two_ne_zero).1 ?_
-      rw [hr]
-      exact sub_le_self _ (sq_nonneg _)
-    have hx₁ : x₁ ≤ 1 := by
-      have : e₁ ≤ e₂ + e₃ := by linarith [(abs_le.1 h4).2, hr3]
-      rw [he₃] at this
-      have : T * x₁ ≤ T * 1 := by rw [he₁] at this; linarith
-      exact le_of_mul_le_mul_left this hT
-    have hx₂ : x₂ ≤ 1 := by
-      have : e₂ ≤ e₁ + e₃ := by linarith [(abs_le.1 h4).1, hr3]
-      rw [he₃] at this
-      have : T * x₂ ≤ T * 1 := by rw [he₂] at this; linarith
-      exact le_of_mul_le_mul_left this hT
-    exact ⟨hx₁, hx₂, hprod, hsum⟩
-  · rintro ⟨hx₁, hx₂, hprod, hsum⟩
-    dsimp only at hx₁ hx₂ hprod hsum
-    set a := 1 - x₁ with ha
-    set b := 1 - x₂ with hb
-    have ha0 : 0 ≤ a := sub_nonneg.2 hx₁
-    have hb0 : 0 ≤ b := sub_nonneg.2 hx₂
-    have hβ1 : β ≤ 1 := by
-      rw [hβ, div_le_one hT2]
-      exact pow_le_pow_left₀ hμ hμT 2
-    have hab : a ≤ 1 ∧ b ≤ 1 := by
-      constructor
-      · by_contra h
-        rw [not_le] at h
-        have hbβ : b < β := by linarith
-        nlinarith [mul_nonneg (sub_nonneg.2 h.le) hb0,
-          mul_nonneg (sub_nonneg.2 h.le) (sub_nonneg.2 hbβ.le)]
-      · by_contra h
-        rw [not_le] at h
-        have haβ : a < β := by linarith
-        nlinarith [mul_nonneg (sub_nonneg.2 h.le) ha0,
-          mul_nonneg (sub_nonneg.2 h.le) (sub_nonneg.2 haβ.le)]
-    have hx₁0 : 0 ≤ x₁ := by linarith [hab.1]
-    have hx₂0 : 0 ≤ x₂ := by linarith [hab.2]
-    have h1 : 0 ≤ e₁ := mul_nonneg (by linarith) hx₁0
-    have h2 : 0 ≤ e₂ := mul_nonneg (by linarith) hx₂0
-    have he3 : e₃ = T / 2 * (a + b) := by rw [he₃, he₁, he₂, ha, hb]; ring
-    have h3 : μ ≤ e₃ := by
-      refine (pow_le_pow_iff_left₀ hμ (he3 ▸ mul_nonneg (by linarith) (add_nonneg ha0 hb0))
-        two_ne_zero).1 ?_
-      rw [hμβ, he3, mul_pow, div_pow]
-      have : 4 * β ≤ (a + b) ^ 2 := by nlinarith [sq_nonneg (a - b)]
-      nlinarith [mul_le_mul_of_nonneg_left this hT2.le]
-    have hr : shellRadius μ e₃ ^ 2 = e₃ ^ 2 - μ ^ 2 := by
-      rw [shellRadius, sq_sqrt (sub_nonneg.2 (pow_le_pow_left₀ hμ h3 2))]
-    have hr0 : 0 ≤ shellRadius μ e₃ := sqrt_nonneg _
-    refine ⟨h1, h2, h3, ?_, ?_⟩
-    · dsimp only
-      rw [h0 _ h1, h0 _ h2]
-      refine abs_le_of_sq_le_sq ?_ hr0
-      rw [hr]
-      exact sub_nonneg.1 (d ▸ mul_nonneg hT2.le (sub_nonneg.2 hprod))
-    · dsimp only
-      rw [h0 _ h1, h0 _ h2]
-      refine (pow_le_pow_iff_left₀ hr0 (add_nonneg h1 h2) two_ne_zero).1 ?_
-      rw [hr]
-      exact sub_nonneg.1 (s ▸ mul_nonneg hT2.le (by linarith))
+    have h6 : |e₁ - e₂| ≤ e₃ :=
+      abs_le_of_sq_le_sq ((d.2 h4).trans (sub_le_self _ (sq_nonneg _))) he3
+    have hx : ∀ x : ℝ, T / 2 * x ≤ T / 2 → x ≤ 1 := fun x h =>
+      le_of_mul_le_mul_left (h.trans_eq (mul_one _).symm) (half_pos hT)
+    exact ⟨hx x₁ (by linarith [(abs_le.1 h6).2]), hx x₂ (by linarith [(abs_le.1 h6).1]), h4, h5⟩
+  · intro h
+    have hβ1 : β ≤ 1 := (div_le_one hT2).2 (pow_le_pow_left₀ hμ hμT 2)
+    obtain ⟨ha, hb⟩ := one_sub_mem_Icc_of_mem_regulatedTriangle hβ1 h
+    obtain ⟨-, -, h4, h5⟩ := h
+    dsimp only at ha hb h4 h5
+    have hβ0 : 0 ≤ β := by positivity
+    have h1 : 0 ≤ e₁ := mul_nonneg (half_pos hT).le (by linarith [ha.2])
+    have h2 : 0 ≤ e₂ := mul_nonneg (half_pos hT).le (by linarith [hb.2])
+    have he3 : e₃ = T / 2 * ((1 - x₁) + (1 - x₂)) := by rw [he₃, he₁, he₂]; ring
+    refine ⟨h1, h2, ?_, h4, h5⟩
+    refine (pow_le_pow_iff_left₀ hμ (he3 ▸ mul_nonneg (half_pos hT).le
+      (add_nonneg (hβ0.trans ha.1) (hβ0.trans hb.1))) two_ne_zero).1 ?_
+    have : 4 * β ≤ ((1 - x₁) + (1 - x₂)) ^ 2 := by
+      nlinarith [sq_nonneg ((1 - x₁) - (1 - x₂))]
+    rw [hμβ, he3]
+    nlinarith [mul_le_mul_of_nonneg_left this hT2.le]
 
 /-- The integral over the energies of two massless particles and one of mass `μ` of total at
 most `E`, as an integral over the total `T` and the fractions `xᵢ = 2eᵢ/T`. -/

@@ -32,6 +32,10 @@ from Maxwell's equations. The units are Heaviside's and Lorentz's, `α = e²/(4�
 - `thomson_classical`: the classical cross section of a free charge is `8πα²/(3m²)`
 
 ## References
+- J. Larmor, *On the theory of the magnetic influence on spectra; and on the radiation from moving
+  ions*, Phil. Mag. **44**, 503 (1897)
+- J. J. Thomson, *Conduction of Electricity through Gases*, 2nd ed., Cambridge University Press
+  (1906)
 - O. Klein, Y. Nishina, *Über die Streuung von Strahlung durch freie Elektronen nach der neuen
   relativistischen Quantendynamik von Dirac*, Z. Phys. **52**, 853 (1929)
 - M. E. Peskin, D. V. Schroeder, *An Introduction to Quantum Field Theory*, §5.5

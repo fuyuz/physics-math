@@ -62,6 +62,25 @@ private theorem sqrt_twoShellKallen_div_mem_Icc {m₁ m₂ s : ℝ} (h₁ : 0 �
   exact mul_le_mul (sub_le_self _ (sq_nonneg _)) (sub_le_self _ (sq_nonneg _))
     (sub_nonneg.2 (h2.trans h1.le)) hs0.le
 
+/-- `√λ(s)/s g` is integrable up to every energy, with `s = T² - a²`, if `g` is continuous. -/
+private theorem integrableOn_sqrt_twoShellKallen_div_mul {m₁ m₂ a T₀ : ℝ} (h₁ : 0 ≤ m₁)
+    (h₂ : 0 ≤ m₂) {g : ℝ → ℝ} (hg : Continuous g) (E : ℝ)
+    (hs : ∀ T, T₀ < T → (m₁ + m₂) ^ 2 < T ^ 2 - a ^ 2) :
+    IntegrableOn (fun T => √(twoShellKallen m₁ m₂ (T ^ 2 - a ^ 2)) / (T ^ 2 - a ^ 2) * g T)
+      (Ioc T₀ E) := by
+  have hm : Measurable fun T =>
+      √(twoShellKallen m₁ m₂ (T ^ 2 - a ^ 2)) / (T ^ 2 - a ^ 2) * g T := by
+    have := hg.measurable
+    have := (continuous_twoShellKallen m₁ m₂).measurable
+    fun_prop
+  obtain ⟨C, hC⟩ := (isCompact_Icc (a := T₀) (b := E)).exists_bound_of_continuousOn
+    hg.continuousOn
+  refine Measure.integrableOn_of_bounded measure_Ioc_lt_top.ne hm.aestronglyMeasurable (M := C) ?_
+  filter_upwards [ae_restrict_mem measurableSet_Ioc] with T hT
+  have h1 := sqrt_twoShellKallen_div_mem_Icc h₁ h₂ (hs T hT.1)
+  rw [norm_mul, Real.norm_of_nonneg h1.1]
+  exact (mul_le_of_le_one_left (norm_nonneg _) h1.2).trans (hC T (Ioc_subset_Icc_self hT))
+
 /-- The integral over the two-particle states with total energy at most `E`, for a density that is
 a function `g` of the total energy divided by `4 E₁ E₂`, as an integral over that energy. -/
 private theorem lintegral_two_shells_energy_le {m₁ m₂ : ℝ} (h₁ : 0 ≤ m₁) (h₂ : 0 ≤ m₂)
@@ -146,16 +165,8 @@ theorem isMovingDecayRate₂_invariant_iff {M m₁ m₂ Γ : ℝ} (h₁ : 0 ≤ 
       √(twoShellKallen m₁ m₂ (T ^ 2 - a ^ 2)) / (T ^ 2 - a ^ 2) ∈ Icc (0 : ℝ) 1 := fun T hT =>
     sqrt_twoShellKallen_div_mem_Icc h₁ h₂ (hs T hT)
   have hk0 : ∀ T, T₀ < T → 0 ≤ k T := fun T hT => mul_nonneg (hfac T hT).1 (hg0 T hT)
-  have hkint : ∀ E, IntegrableOn k (Ioc T₀ E) := by
-    intro E
-    obtain ⟨C, hC⟩ := (isCompact_Icc (a := T₀) (b := E)).exists_bound_of_continuousOn
-      hgc.continuousOn
-    refine Measure.integrableOn_of_bounded measure_Ioc_lt_top.ne hkm.aestronglyMeasurable
-      (M := C) ?_
-    filter_upwards [ae_restrict_mem measurableSet_Ioc] with T hT
-    have h1 := hfac T hT.1
-    rw [hk, norm_mul, Real.norm_of_nonneg h1.1]
-    exact (mul_le_of_le_one_left (norm_nonneg _) h1.2).trans (hC T (Ioc_subset_Icc_self hT))
+  have hkint : ∀ E, IntegrableOn k (Ioc T₀ E) := fun E =>
+    integrableOn_sqrt_twoShellKallen_div_mul h₁ h₂ hgc E hs
   -- the integral over the states
   set total : Momentum → ℝ := fun p => particleEnergy m₁ p + particleEnergy m₂ (P - p) with htot
   set density : Momentum → ℝ := fun p =>
@@ -172,9 +183,8 @@ theorem isMovingDecayRate₂_invariant_iff {M m₁ m₂ Γ : ℝ} (h₁ : 0 ≤ 
     have h3 := minkowski_pair m₁ m₂ p (P - p)
     rw [add_sub_cancel, ← ha] at h3
     simp only [htot]
-    rw [← h3, minkowski_fourMomentum]
-    refine sub_nonneg.2 ((real_inner_le_norm _ _).trans (mul_le_mul ?_ ?_ (norm_nonneg _)
-      (hE _ _))) <;> exact le_shellEnergy _ _
+    rw [← h3]
+    exact minkowski_fourMomentum_nonneg _ _ _ _
   have hd0 : ∀ p, 0 ≤ density p := fun p => by
     rw [hdens]
     exact mul_nonneg (inv_nonneg.2 (mul_nonneg (mul_nonneg (by norm_num) (hE _ _)) (hE _ _)))
@@ -249,7 +259,7 @@ theorem isMovingDecayRate₂_iff_isDecayRate₂ {M m₁ m₂ Γ : ℝ} (h₁ : 0
   have hM0 : 0 < M := (add_nonneg h₁ h₂).trans_lt hM
   have hE0 : particleEnergy M 0 = M := particleEnergy_at_rest hM0.le
   have hE : 0 < particleEnergy M P :=
-    hM0.trans_le (le_sqrt_of_sq_le (le_add_of_nonneg_left (sq_nonneg _)))
+    hM0.trans_le (mass_le_particleEnergy _ _)
   rw [← isMovingDecayRate₂_zero_iff hM0.le,
     isMovingDecayRate₂_invariant_iff h₁ h₂ hM P hc h0 hW,
     isMovingDecayRate₂_invariant_iff h₁ h₂ hM 0 hc h0 hW, hE0]
@@ -271,7 +281,7 @@ theorem IsDecayRate₂.moving {M m₁ m₂ Γ : ℝ} (h₁ : 0 ≤ m₁) (h₂ :
     IsMovingDecayRate₂ M m₁ m₂ P W (Γ * √(1 - ‖(particleEnergy M P)⁻¹ • P‖ ^ 2)) := by
   have hM0 : 0 < M := (add_nonneg h₁ h₂).trans_lt hM
   have hE : 0 < particleEnergy M P :=
-    hM0.trans_le (le_sqrt_of_sq_le (le_add_of_nonneg_left (sq_nonneg _)))
+    hM0.trans_le (mass_le_particleEnergy _ _)
   have hsq : particleEnergy M P ^ 2 = ‖P‖ ^ 2 + M ^ 2 := shellEnergy_sq _ _
   have hv : √(1 - ‖(particleEnergy M P)⁻¹ • P‖ ^ 2) = M / particleEnergy M P := by
     rw [sqrt_eq_iff_mul_self_eq]
@@ -301,7 +311,7 @@ theorem isMovingDecayRate_pion_iff (h : IsGammaFamily γ) (hcard : Fintype.card 
         * (M / particleEnergy M P) := by
   have hM0 : 0 < M := hml.trans_lt hM
   have hE : 0 < particleEnergy M P :=
-    hM0.trans_le (le_sqrt_of_sq_le (le_add_of_nonneg_left (sq_nonneg _)))
+    hM0.trans_le (mass_le_particleEnergy _ _)
   rw [isMovingDecayRate₂_iff_isDecayRate₂ hml le_rfl (by rwa [add_zero]) P
     (h := fun x => 4 * G ^ 2 * fV ^ 2 * ml ^ 2 * x) (by fun_prop)
     (fun x hx => mul_nonneg (by positivity) hx) (pionSquare_eq h hcard G fV ml hu hv),
