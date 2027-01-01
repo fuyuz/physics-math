@@ -23,7 +23,8 @@ coordinates used at the end the axes are east, north and up at the latitude `λ`
 - `isFallingMotion_fallPosition`: **the exact solution**, for all initial values
 - `east_deflection`: released at rest, the body is displaced to the east by
   `(1/3) Ω g cos λ t³`, with an error of at most `g |cos λ| Ω³ t⁵/15`
-- `north_deflection_le`: the displacement to the south is of the order `g Ω² t⁴`
+- `north_deflection_le`: the displacement in the north–south direction is at most of the order
+  `g Ω² t⁴`
 - `east_fall_100m`: after a fall of 100 m at the equator, between `2.1` and `2.3` cm
 -/
 

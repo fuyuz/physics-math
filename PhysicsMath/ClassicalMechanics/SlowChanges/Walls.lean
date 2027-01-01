@@ -151,7 +151,7 @@ theorem hit_eq (h : IsBouncingMotion L₀ u v₀ a b s) (hu : 0 < u) (hv : 0 < v
   field_simp at o
   linear_combination o
 
-/-- The collisions accumulate at the time `L₀/u`: every earlier time lies on one of the ways. -/
+/-- The collisions accumulate at the time `L₀/u`: the times of departure tend to it. -/
 theorem tendsto_departure (h : IsBouncingMotion L₀ u v₀ a b s) (hu : 0 < u) (hv : 0 < v₀) :
     Tendsto a atTop (𝓝 (L₀ / u)) := by
   have d : Tendsto (fun n : ℕ => v₀ + 2 * n * u) atTop atTop :=
