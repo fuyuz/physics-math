@@ -162,7 +162,7 @@ theorem eq_min_iff_of_lt (hΔ : Δ ≠ 0) {u : ℝ × ℝ} (hu : u ∈ twoSiteSt
   rw [← sub_eq_zero, e, mul_eq_zero, or_iff_right (div_ne_zero hΔ two_ne_zero), sq_eq_zero_iff,
     sub_eq_zero]
 
-/-- **Self-trapping for `t < Δ`**: the minimum is `-Δ - t²/(2Δ)`. -/
+/-- **Self-trapping for `|t| < Δ`**: the minimum is `-Δ - t²/(2Δ)`. -/
 theorem isLeast_twoSiteFunctional_of_lt (h : |t| < Δ) :
     IsLeast (twoSiteFunctional t Δ '' twoSiteStates) (-Δ - t ^ 2 / (2 * Δ)) := by
   have hΔ : 0 < Δ := (abs_nonneg t).trans_lt h
@@ -181,7 +181,7 @@ theorem isLeast_twoSiteFunctional_of_lt (h : |t| < Δ) :
     have h2 := mul_nonneg (half_pos hΔ).le (sq_nonneg (s - t / Δ))
     linarith
 
-/-- **The minimizers for `t < Δ` are not symmetric**: the weights of the two sites differ. -/
+/-- **The minimizers for `|t| < Δ` are not symmetric**: the weights of the two sites differ. -/
 theorem sq_ne_sq_of_min (h : |t| < Δ) {u : ℝ × ℝ} (hu : u ∈ twoSiteStates)
     (hm : twoSiteFunctional t Δ u = -Δ - t ^ 2 / (2 * Δ)) : u.1 ^ 2 ≠ u.2 ^ 2 := by
   have hΔ : 0 < Δ := (abs_nonneg t).trans_lt h
