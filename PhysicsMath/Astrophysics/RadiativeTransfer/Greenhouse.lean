@@ -27,6 +27,13 @@ The only solution is `x_i = i S`: the outermost layer has the temperature `T_e` 
 ## Main results
 - `isLayerBalance_iff`
 - `greenhouse_temperatures`, `earth_effective_temperature`, `earth_surface_temperature`
+
+## References
+- G. Kopp, J. L. Lean, *A new, lower value of total solar irradiance: Evidence and climate
+  significance*, Geophys. Res. Lett. 38, L01706 (2011): the solar constant
+- G. L. Stephens et al., *The albedo of Earth*, Rev. Geophys. 53, 141 (2015): the albedo, about 0.3
+- E. Tiesinga et al., *CODATA recommended values of the fundamental physical constants: 2018*,
+  Rev. Mod. Phys. 93, 025010 (2021): the constant of Stefan and Boltzmann
 -/
 
 @[expose] public section

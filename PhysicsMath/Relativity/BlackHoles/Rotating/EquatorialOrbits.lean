@@ -199,8 +199,7 @@ theorem kerr_radial_equation {y w : Fin 4 → ℝ} (hr : y 1 ≠ 0) (hu : y 2 = 
 /-- **The radial equation of a geodesic in the equatorial plane**, with its constant energy,
 angular momentum and norm. -/
 theorem IsGeodesicOn.kerr_radial_equation (hx : IsGeodesicOn (kerrMetric M a) x s) (hs : IsOpen s)
-    (hs' : IsPreconnected s) (hplane : ∀ t ∈ s, x t 2 = 0) (hl : l ∈ s) (h₀ : l₀ ∈ s)
-    (hr : x l 1 ≠ 0) :
+    (hs' : IsPreconnected s) (hplane : ∀ t ∈ s, x t 2 = 0) (hl : l ∈ s) (h₀ : l₀ ∈ s) :
     deriv x l 1 ^ 2 = kerrRadialPotential M a (kerrEnergy M a (x l₀) (deriv x l₀))
       (kerrAngularMomentum M a (x l₀) (deriv x l₀))
       (deriv x l₀ ⬝ᵥ ((kerrMetric M a).toFun (x l₀) *ᵥ deriv x l₀)) (x l 1) := by
@@ -209,6 +208,10 @@ theorem IsGeodesicOn.kerr_radial_equation (hx : IsGeodesicOn (kerrMetric M a) x 
       eventually_of_mem (hs.mem_nhds hl) hplane
     exact (hasDerivAt_pi.1 (hx.differentiableAt l hl).hasDerivAt 2).unique
       ((hasDerivAt_const l (0 : ℝ)).congr_of_eventuallyEq h)
+  -- `Σ = r²` in the equatorial plane, and `Σ > 0` on the chart
+  have hr : x l 1 ≠ 0 := fun h0 => by
+    have hS : 0 < kerrSigma a (x l 1) (x l 2) := (hx.mem_domain l hl).1
+    simp [kerrSigma, h0, hplane l hl] at hS
   rw [BlackHoles.kerr_radial_equation (M := M) (a := a) hr (hplane l hl) hw,
     kerrEnergy_eq_of_isGeodesicOn hx hs hs' hl h₀,
     kerrAngularMomentum_eq_of_isGeodesicOn hx hs hs' hl h₀, ← hx.metric_velocity_eq hs hs' hl h₀]

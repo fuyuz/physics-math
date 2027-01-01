@@ -256,7 +256,7 @@ noncomputable def ringEnergy (μ m H : ℝ) : ℝ := -(μ ^ 2 * m ^ 3) / (2 * H 
 
 /-- On the circle of radius `r`, with `H = m r² Ω`, the energy of the ring is the sum of kinetic
 and potential energy, and its derivative with respect to `H` is the angular velocity. -/
-theorem ringEnergy_keplerian {m : ℝ} (hμ : 0 < μ) (hm : 0 < m) (hr : 0 < r) :
+theorem ringEnergy_keplerian {m : ℝ} (hμ : 0 < μ) (hm : m ≠ 0) (hr : 0 < r) :
     ringEnergy μ m (m * (r ^ 2 * keplerFrequency μ r))
         = m * ((r * keplerFrequency μ r) ^ 2 / 2 - μ / r) ∧
       HasDerivAt (ringEnergy μ m) (keplerFrequency μ r)
@@ -268,10 +268,9 @@ theorem ringEnergy_keplerian {m : ℝ} (hμ : 0 < μ) (hm : 0 < m) (hr : 0 < r) 
     field_simp
   generalize keplerFrequency μ r = w at hμ' hΩ0 ⊢
   have hH : m * (r ^ 2 * w) ≠ 0 :=
-    mul_ne_zero hm.ne' (mul_ne_zero (pow_ne_zero 2 hr.ne') hΩ0)
+    mul_ne_zero hm (mul_ne_zero (pow_ne_zero 2 hr.ne') hΩ0)
   constructor
   · rw [ringEnergy, hμ']
-    have := hm.ne'
     have := hr.ne'
     field_simp
     ring
@@ -280,7 +279,6 @@ theorem ringEnergy_keplerian {m : ℝ} (hμ : 0 < μ) (hm : 0 < m) (hr : 0 < r) 
       (mul_ne_zero two_ne_zero (pow_ne_zero 2 hH))
     refine hd.congr_deriv ?_
     rw [hμ']
-    have := hm.ne'
     have := hr.ne'
     push_cast
     field_simp
@@ -289,7 +287,7 @@ theorem ringEnergy_keplerian {m : ℝ} (hμ : 0 < μ) (hm : 0 < m) (hr : 0 < r) 
 /-- **Moving angular momentum outwards lowers the energy**: take `s` from the angular momentum of
 the inner ring and give it to the outer one; the energy of the two circular orbits changes at the
 rate `Ω₂ - Ω₁ < 0`. -/
-theorem hasDerivAt_twoRings {m₁ m₂ r₁ r₂ : ℝ} (hμ : 0 < μ) (hm₁ : 0 < m₁) (hm₂ : 0 < m₂)
+theorem hasDerivAt_twoRings {m₁ m₂ r₁ r₂ : ℝ} (hμ : 0 < μ) (hm₁ : m₁ ≠ 0) (hm₂ : m₂ ≠ 0)
     (hr₁ : 0 < r₁) (h : r₁ < r₂) :
     HasDerivAt (fun s => ringEnergy μ m₁ (m₁ * (r₁ ^ 2 * keplerFrequency μ r₁) - s)
         + ringEnergy μ m₂ (m₂ * (r₂ ^ 2 * keplerFrequency μ r₂) + s))

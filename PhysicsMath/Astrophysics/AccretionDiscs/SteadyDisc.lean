@@ -127,84 +127,78 @@ theorem IsSteadyDisc.viscosity_mul_density (h : IsSteadyDisc μ r₀ Mdot ν σ 
 
 /-- **A steady disc exists for every viscosity** `ν ≠ 0`, with the density that the theorem above
 requires. -/
-theorem isSteadyDisc_of_viscosity (hμ : 0 < μ) (hr₀ : 0 < r₀) (hM : Mdot ≠ 0)
-    (hν : ∀ r ∈ Ioi r₀, ν r ≠ 0) :
+theorem isSteadyDisc_of_viscosity (hμ : 0 < μ) (hr₀ : 0 < r₀) (hν : ∀ r ∈ Ioi r₀, ν r ≠ 0) :
     let σ := fun r => Mdot / (3 * π) * (1 - √(r₀ / r)) / ν r
     IsSteadyDisc μ r₀ Mdot ν σ (fun r => -Mdot / (2 * π * r * σ r)) := by
   intro σ
   have hpos : ∀ r ∈ Ioi r₀, 0 < r := fun r hr => hr₀.trans hr
-  have hf : ∀ x ∈ Ioi r₀, √x * ν x * σ x = Mdot / (3 * π) * (√x - √r₀) := by
+  have hνσ : ∀ x ∈ Ioi r₀, ν x * σ x = Mdot / (3 * π) * (1 - √(r₀ / x)) := by
     intro x hx
-    have hs : √x ≠ 0 := (sqrt_pos.2 (hpos x hx)).ne'
     have hv := hν x hx
-    simp only [σ, sqrt_div hr₀.le]
+    simp only [σ]
     field_simp
-  have hfe : ∀ x ∈ Ioi r₀, (fun y => √y * ν y * σ y)
-      =ᶠ[𝓝 x] fun y => Mdot / (3 * π) * (√y - √r₀) := fun x hx =>
-    eventuallyEq_of_mem (isOpen_Ioi.mem_nhds hx) hf
-  have hfd : ∀ x ∈ Ioi r₀,
-      HasDerivAt (fun y => √y * ν y * σ y) (Mdot / (3 * π) * (1 / (2 * √x))) x := fun x hx =>
-    (((hasDerivAt_sqrt (hpos x hx).ne').sub_const _).const_mul _).congr_of_eventuallyEq
-      (hfe x hx)
-  have hge : ∀ x ∈ Ioi r₀, (fun y => √y * deriv (fun z => √z * ν z * σ z) y)
-      =ᶠ[𝓝 x] fun _ => Mdot / (6 * π) := by
+  -- the mass flux
+  have hflux : ∀ x ∈ Ioi r₀, x * σ x * (-Mdot / (2 * π * x * σ x)) = -Mdot / (2 * π) := by
     intro x hx
-    filter_upwards [isOpen_Ioi.mem_nhds hx] with y hy
-    have hs : √y ≠ 0 := (sqrt_pos.2 (hpos y hy)).ne'
-    rw [(hfd y hy).deriv]
+    rcases eq_or_ne Mdot 0 with hM | hM
+    · simp [hM]
+    have h1 : √(r₀ / x) < 1 := by
+      rw [sqrt_lt' one_pos, one_pow, div_lt_one (hpos x hx)]
+      exact hx
+    have hσ : σ x ≠ 0 :=
+      div_ne_zero (mul_ne_zero (div_ne_zero hM (by positivity)) (sub_pos.2 h1).ne') (hν x hx)
+    have := (hpos x hx).ne'
     field_simp
-    ring
-  have hσ : ∀ r ∈ Ioi r₀, σ r ≠ 0 := by
-    intro r hr
-    have hr0 := hpos r hr
-    have h1 : √(r₀ / r) < 1 := by
-      rw [sqrt_lt' one_pos, one_pow, div_lt_one hr0]
-      exact hr
-    exact div_ne_zero (mul_ne_zero (div_ne_zero hM (by positivity)) (sub_pos.2 h1).ne')
-      (hν r hr)
-  have hd := solvesThinDisc_of_diffusion (T := univ) (ν := fun _ => ν) (σ := fun _ => σ) hμ
-    isOpen_Ioi hpos (fun _ _ => hσ) (fun _ _ _ _ => differentiableAt_const _)
-    (fun _ _ x hx => (hfd x hx).differentiableAt)
-    (fun _ _ x hx => (differentiableAt_const _).congr_of_eventuallyEq (hge x hx))
-    (fun _ _ x hx => by rw [(hge x hx).deriv_eq, deriv_const, deriv_const, mul_zero])
-  have hv : ∀ x ∈ Ioi r₀, -3 * √x * deriv (fun y => √y * ν y * σ y) x / (x * σ x)
-      = -Mdot / (2 * π * x * σ x) := by
+  -- the angular momentum that the flow carries, and the torque
+  have hL : ∀ x ∈ Ioi r₀, x * σ x * (-Mdot / (2 * π * x * σ x)) * (x ^ 2 * keplerFrequency μ x)
+      = -Mdot / (2 * π) * √μ * √x := by
     intro x hx
     have hs : √x ≠ 0 := (sqrt_pos.2 (hpos x hx)).ne'
-    have hx0 := (hpos x hx).ne'
-    have := hσ x hx
-    rw [(hfd x hx).deriv]
+    have e : x ^ 2 * keplerFrequency μ x = √μ * √x := by
+      have := (hpos x hx).ne'
+      rw [keplerFrequency_eq hμ.le (hpos x hx)]
+      field_simp
+      rw [sq_sqrt (hpos x hx).le]
+    rw [hflux x hx, e, mul_assoc]
+  have hG : ∀ x ∈ Ioi r₀, x ^ 3 * ν x * σ x * deriv (keplerFrequency μ) x
+      = -Mdot / (2 * π) * √μ * (√x - √r₀) := by
+    intro x hx
+    have hx0 := hpos x hx
+    have hs : √x ≠ 0 := (sqrt_pos.2 hx0).ne'
+    have hq := sq_sqrt hx0.le
+    rw [(hasDerivAt_keplerFrequency hμ.le hx0).deriv, mul_assoc (x ^ 3), hνσ x hx,
+      sqrt_div hr₀.le]
+    generalize √x = q at hs hq ⊢
+    subst hq
     field_simp
-  have hFe : ∀ x ∈ Ioi r₀, (fun y => y * σ y *
-        (-3 * √y * deriv (fun z => √z * ν z * σ z) y / (y * σ y)))
-      =ᶠ[𝓝 x] fun y => y * σ y * (-Mdot / (2 * π * y * σ y)) := fun x hx =>
-    eventuallyEq_of_mem (isOpen_Ioi.mem_nhds hx) fun y hy => by simp only [hv y hy]
-  refine ⟨⟨hd.isOpen_radius, hd.radius_pos, hd.differentiable_rotation,
-    hd.differentiable_density, fun t ht x hx => ?_, hd.differentiable_torque,
-    fun t ht x hx => ?_, fun t ht x hx => ?_⟩, fun x hx => ?_, ?_⟩
-  · exact (hd.differentiable_massFlux t ht x hx).congr_of_eventuallyEq (hFe x hx).symm
-  · rw [← (hFe x hx).deriv_eq]
-    exact hd.mass t ht x hx
-  · have e : (fun y => y * σ y * (-Mdot / (2 * π * y * σ y)) * (y ^ 2 * keplerFrequency μ y))
-        =ᶠ[𝓝 x] fun y => y * σ y *
-          (-3 * √y * deriv (fun z => √z * ν z * σ z) y / (y * σ y))
-          * (y ^ 2 * keplerFrequency μ y) :=
-      (hFe x hx).symm.mul EventuallyEq.rfl
-    rw [e.deriv_eq]
-    exact hd.angularMomentum t ht x hx
-  · have hx0 := (hpos x hx).ne'
-    have := hσ x hx
-    field_simp
+  have hFe : ∀ x ∈ Ioi r₀, (fun y => y * σ y * (-Mdot / (2 * π * y * σ y)))
+      =ᶠ[𝓝 x] fun _ => -Mdot / (2 * π) := fun x hx =>
+    eventuallyEq_of_mem (isOpen_Ioi.mem_nhds hx) hflux
+  have hLe : ∀ x ∈ Ioi r₀, (fun y => y * σ y * (-Mdot / (2 * π * y * σ y))
+        * (y ^ 2 * keplerFrequency μ y)) =ᶠ[𝓝 x] fun y => -Mdot / (2 * π) * √μ * √y :=
+    fun x hx => eventuallyEq_of_mem (isOpen_Ioi.mem_nhds hx) hL
+  have hGe : ∀ x ∈ Ioi r₀, (fun y => y ^ 3 * ν y * σ y * deriv (keplerFrequency μ) y)
+      =ᶠ[𝓝 x] fun y => -Mdot / (2 * π) * √μ * (√y - √r₀) := fun x hx =>
+    eventuallyEq_of_mem (isOpen_Ioi.mem_nhds hx) hG
+  refine ⟨⟨isOpen_Ioi, hpos,
+    fun x hx => (hasDerivAt_keplerFrequency hμ.le (hpos x hx)).differentiableAt,
+    fun _ _ _ _ => differentiableAt_const _,
+    fun _ _ x hx => (differentiableAt_const _).congr_of_eventuallyEq (hFe x hx),
+    fun _ _ x hx => (((hasDerivAt_sqrt (hpos x hx).ne').sub_const _).const_mul
+      _).differentiableAt.congr_of_eventuallyEq (hGe x hx),
+    fun _ _ x hx => ?_, fun _ _ x hx => ?_⟩, fun x hx => ?_, ?_⟩
+  · rw [deriv_const, (hFe x hx).deriv_eq, deriv_const, mul_zero, add_zero]
+  · have d := hasDerivAt_sqrt (hpos x hx).ne'
+    rw [deriv_const, zero_add, (hLe x hx).deriv_eq, (hGe x hx).deriv_eq,
+      (d.const_mul _).deriv, ((d.sub_const _).const_mul _).deriv]
+  · linear_combination (2 * π) * hflux x hx + (mul_div_cancel₀ (-Mdot) Real.two_pi_pos.ne')
   · have hlim : Tendsto (fun r => Mdot / (3 * π) * (1 - √(r₀ / r))) (𝓝[>] r₀) (𝓝 0) := by
       have hc : ContinuousAt (fun r => Mdot / (3 * π) * (1 - √(r₀ / r))) r₀ :=
         (continuousAt_const.sub
           (continuousAt_const.div continuousAt_id hr₀.ne').sqrt).const_mul _
       have := hc.tendsto.mono_left (nhdsWithin_le_nhds (s := Ioi r₀))
       simpa [div_self hr₀.ne'] using this
-    refine hlim.congr' (eventually_nhdsWithin_of_forall fun r hr => ?_)
-    have := hν r hr
-    simp only [σ]
-    field_simp
+    exact hlim.congr' (eventually_nhdsWithin_of_forall fun r hr => (hνσ r hr).symm)
 
 /-- **The heat of a steady disc** `(3 μ Ṁ/4π r³)(1 - √(r₀/r))` does not depend on the
 viscosity. -/
@@ -291,6 +285,29 @@ theorem IsSteadyDisc.tendsto_heating_div_release (h : IsSteadyDisc μ r₀ Mdot 
   field_simp
   ring
 
+/-- The maximum of `x⁶ (1 - x)` over `x > 0` is at `x = 6/7`. -/
+private theorem pow_six_mul_one_sub_lt {x : ℝ} (hx0 : 0 < x) (hx6 : x ≠ 6 / 7) :
+    x ^ 6 * (1 - x) < (6 / 7) ^ 6 * (1 - 6 / 7) := by
+  have hb := one_add_mul_le_pow (a := 6 / (7 * x) - 1)
+    (by have : 0 < 6 / (7 * x) := by positivity
+        linarith) 6
+  rw [add_sub_cancel] at hb
+  have hsq : 0 < (7 * x - 6) ^ 2 / (7 * x) :=
+    div_pos (sq_pos_of_ne_zero fun e => hx6 (by linarith)) (by positivity)
+  have he : 1 + ((6 : ℕ) : ℝ) * (6 / (7 * x) - 1) - (7 - 7 * x) = (7 * x - 6) ^ 2 / (7 * x) := by
+    have := hx0.ne'
+    push_cast
+    field_simp
+    ring
+  have h7 : 7 - 7 * x < (6 / (7 * x)) ^ 6 := by linarith
+  have h' := mul_lt_mul_of_pos_left h7 (pow_pos hx0 6)
+  have e : x ^ 6 * (6 / (7 * x)) ^ 6 = (6 / 7) ^ 6 := by
+    rw [← mul_pow]
+    congr 1
+    field_simp
+  rw [e] at h'
+  linarith
+
 /-- **The hottest place** of a steady disc is `r = (49/36) r₀`. -/
 theorem IsSteadyDisc.viscousHeating_lt_max (h : IsSteadyDisc μ r₀ Mdot ν σ v) (hμ : 0 < μ)
     (hr₀ : 0 < r₀) (hM : 0 < Mdot) (hr : r₀ < r) (hne : r ≠ 49 / 36 * r₀) :
@@ -310,26 +327,7 @@ theorem IsSteadyDisc.viscousHeating_lt_max (h : IsSteadyDisc μ r₀ Mdot ν σ 
     apply hne
     rw [hxr, e]
     ring
-  have key : x ^ 6 * (1 - x) < (6 / 7) ^ 6 * (1 - 6 / 7) := by
-    have hb := one_add_mul_le_pow (a := 6 / (7 * x) - 1)
-      (by have : 0 < 6 / (7 * x) := by positivity
-          linarith) 6
-    rw [add_sub_cancel] at hb
-    have hsq : 0 < (7 * x - 6) ^ 2 / (7 * x) :=
-      div_pos (sq_pos_of_ne_zero fun e => hx6 (by linarith)) (by positivity)
-    have he : 1 + ((6 : ℕ) : ℝ) * (6 / (7 * x) - 1) - (7 - 7 * x) = (7 * x - 6) ^ 2 / (7 * x) := by
-      have := hx0.ne'
-      push_cast
-      field_simp
-      ring
-    have h7 : 7 - 7 * x < (6 / (7 * x)) ^ 6 := by linarith
-    have h' := mul_lt_mul_of_pos_left h7 (pow_pos hx0 6)
-    have e : x ^ 6 * (6 / (7 * x)) ^ 6 = (6 / 7) ^ 6 := by
-      rw [← mul_pow]
-      congr 1
-      field_simp
-    rw [e] at h'
-    linarith
+  have key := pow_six_mul_one_sub_lt hx0 hx6
   have hC : 0 < 3 * μ * Mdot / (4 * π * r₀ ^ 3) := by positivity
   have e1 : 3 * μ * Mdot / (4 * π * r ^ 3) * (1 - x)
       = 3 * μ * Mdot / (4 * π * r₀ ^ 3) * (x ^ 6 * (1 - x)) := by

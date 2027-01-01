@@ -90,6 +90,104 @@ theorem lightRadialSq_critical_pos (hrs : 0 < rs) (hr : 3 * rs / 2 < r) :
   have h2 : 0 < r + 3 * rs := by linarith
   positivity
 
+private theorem continuousOn_inv_sqrt_lightRadialSq {s : Set ℝ} (h0 : ∀ z ∈ s, z ≠ 0)
+    (hpos : ∀ z ∈ s, 0 < lightRadialSq rs b z) :
+    ContinuousOn (fun z => (√(lightRadialSq rs b z))⁻¹) s := by
+  have h1 : ContinuousOn (fun z => lightRadialSq rs b z) s := by
+    refine continuousOn_const.sub (continuousOn_const.mul ?_)
+    exact (continuousOn_const.sub (continuousOn_const.div continuousOn_id h0)).div
+      (continuousOn_id.pow 2) fun r hr => pow_ne_zero 2 (h0 r hr)
+  exact h1.sqrt.inv₀ fun r hr => (sqrt_pos.2 (hpos r hr)).ne'
+
+/-- The parameter `∫ dr/√h` grows without bound with the radius, since `h ≤ 1`. -/
+private theorem exists_neg_integral_lt (hrs : 0 ≤ rs) (hρ : rs ≤ ρ)
+    (hpos : ∀ r, ρ < r → 0 < lightRadialSq rs b r) {R₀ : ℝ} (hR₀ : ρ < R₀) (Λ : ℝ) :
+    ∃ R, ρ < R ∧ -∫ z in R₀..R, (√(lightRadialSq rs b z))⁻¹ < Λ := by
+  have hρ0 : 0 ≤ ρ := hrs.trans hρ
+  set R := R₀ + |Λ| + 1 with hR
+  have hR1 : R₀ ≤ R := by
+    have := abs_nonneg Λ
+    linarith
+  have hsub : uIcc R₀ R ⊆ Ioi ρ := by
+    rw [uIcc_of_le hR1]
+    exact fun z hz => lt_of_lt_of_le hR₀ hz.1
+  have hge : ∀ z ∈ Icc R₀ R, (1 : ℝ) ≤ (√(lightRadialSq rs b z))⁻¹ := fun z hz => by
+    have hz' : ρ < z := lt_of_lt_of_le hR₀ hz.1
+    have hz0 : 0 < z := lt_of_le_of_lt hρ0 hz'
+    have hf : 0 ≤ (1 - rs / z) / z ^ 2 :=
+      div_nonneg (sub_nonneg.2 ((div_le_one hz0).2 (hρ.trans hz'.le))) (sq_nonneg _)
+    refine (one_le_inv₀ (sqrt_pos.2 (hpos z hz'))).2 (sqrt_le_one.2 ?_)
+    unfold lightRadialSq
+    linarith [mul_nonneg (sq_nonneg b) hf]
+  have hcont : ContinuousOn (fun z => (√(lightRadialSq rs b z))⁻¹) (Ioi ρ) :=
+    continuousOn_inv_sqrt_lightRadialSq (fun z hz => (lt_of_le_of_lt hρ0 hz).ne') hpos
+  have h1 := integral_mono_on (μ := volume) (f := fun _ => (1 : ℝ)) hR1 intervalIntegrable_const
+    (hcont.mono hsub).intervalIntegrable hge
+  rw [intervalIntegral.integral_const, smul_eq_mul, mul_one] at h1
+  refine ⟨R, lt_of_lt_of_le hR₀ hR1, ?_⟩
+  linarith [le_abs_self (-Λ), neg_abs_le Λ, abs_neg Λ, le_abs_self Λ]
+
+/-- A radius that falls with `r' = -√h(r)` outside the horizon is the radius of a null geodesic
+with `E = 1` and `L = b`. -/
+private theorem exists_geodesic_of_radius (hrs : 0 ≤ rs) {S : Set ℝ} (hSo : IsOpen S)
+    (hSc : IsPreconnected S) (h0S : (0 : ℝ) ∈ S) {τ : ℝ → ℝ} (hrτ : ∀ l ∈ S, rs < τ l)
+    (hpos : ∀ l ∈ S, 0 < lightRadialSq rs b (τ l))
+    (hdτ : ∀ l ∈ S, HasDerivAt τ (-√(lightRadialSq rs b (τ l))) l) :
+    ∃ x : ℝ → Fin 4 → ℝ, (∀ l, x l 1 = τ l) ∧ IsEquatorialGeodesic rs hrs 0 x S
+      ∧ ∀ l ∈ S, deriv x l 1 = -√(lightRadialSq rs b (x l 1))
+        ∧ BlackHoles.energy rs x l = 1 ∧ BlackHoles.angularMomentum x l = b := by
+  have hsq : ∀ l ∈ S, 0 < √(lightRadialSq rs b (τ l)) := fun l hl => sqrt_pos.2 (hpos l hl)
+  have hτ0 : ∀ l ∈ S, τ l ≠ 0 := fun l hl => (lt_of_le_of_lt hrs (hrτ l hl)).ne'
+  have hf : ∀ l ∈ S, 1 - rs / τ l ≠ 0 := fun l hl => by
+    have h1 : 0 < τ l := lt_of_le_of_lt hrs (hrτ l hl)
+    exact (sub_pos.2 ((div_lt_one h1).2 (hrτ l hl))).ne'
+  have hτc : ContinuousOn τ S := fun l hl => (hdτ l hl).continuousAt.continuousWithinAt
+  have hTc : ContinuousOn (fun l => 1 / (1 - rs / τ l)) S :=
+    continuousOn_const.div (continuousOn_const.sub (continuousOn_const.div hτc hτ0)) hf
+  have hφc : ContinuousOn (fun l => b / τ l ^ 2) S :=
+    continuousOn_const.div (hτc.pow 2) fun l hl => pow_ne_zero 2 (hτ0 l hl)
+  have hgeo := isEquatorialGeodesic_of_equations (rs := rs) (η := 0) (E := 1) (L := b) hrs hSo hSc
+    (T := fun l => ∫ u in (0 : ℝ)..l, 1 / (1 - rs / τ u)) (r := τ)
+    (p := fun l => -√(lightRadialSq rs b (τ l))) (φ := fun l => ∫ u in (0 : ℝ)..l, b / τ u ^ 2)
+    hrτ hdτ
+    (fun l hl => by
+      have hr := hτ0 l hl
+      have hh : HasDerivAt (lightRadialSq rs b)
+          (2 * (b ^ 2 * (τ l - 3 * rs / 2) / τ l ^ 4)) (τ l) := by
+        have h1 := (((hasDerivAt_lapse rs hr).fun_div (hasDerivAt_pow 2 (τ l))
+          (pow_ne_zero 2 hr)).const_mul (b ^ 2)).const_sub 1
+        refine h1.congr_deriv ?_
+        push_cast
+        field_simp
+        ring
+      have hq := hsq l hl
+      refine (((hh.comp l (hdτ l hl)).sqrt (hpos l hl).ne').neg).congr_deriv ?_
+      rw [radialAcceleration, Function.comp_apply]
+      have := hq.ne'
+      field_simp
+      ring)
+    (fun l hl => hasDerivAt_integral_of_continuousOn hSo hSc h0S hTc hl)
+    (fun l hl => hasDerivAt_integral_of_continuousOn hSo hSc h0S hφc hl)
+    (fun l hl => by
+      have hr := hτ0 l hl
+      rw [neg_sq, sq_sqrt (hpos l hl).le, effectivePotential, lightRadialSq]
+      ring)
+  set x : ℝ → Fin 4 → ℝ := fun l => ![∫ u in (0 : ℝ)..l, 1 / (1 - rs / τ u), τ l, π / 2,
+    ∫ u in (0 : ℝ)..l, b / τ u ^ 2] with hx
+  have hx1 : ∀ l, x l 1 = τ l := fun l => by simp [hx]
+  refine ⟨x, hx1, hgeo, fun l hl => ?_⟩
+  have hdr : deriv x l 1 = -√(lightRadialSq rs b (τ l)) :=
+    (hgeo.hasDerivAt_radius hl).unique (by simpa only [hx1] using hdτ l hl)
+  refine ⟨by rw [hdr, hx1], ?_, ?_⟩
+  · have h0 : deriv x l 0 = 1 / (1 - rs / τ l) :=
+      (hasDerivAt_coordinate hgeo.geodesic hl 0).unique
+        (hasDerivAt_integral_of_continuousOn hSo hSc h0S hTc hl)
+    rw [BlackHoles.energy, hx1, h0, mul_one_div_cancel (hf l hl)]
+  · have h3 : deriv x l 3 = b / τ l ^ 2 :=
+      (hasDerivAt_coordinate hgeo.geodesic hl 3).unique
+        (hasDerivAt_integral_of_continuousOn hSo hSc h0S hφc hl)
+    rw [hgeo.angularMomentum_apply hl, hx1, h3, mul_div_cancel₀ _ (pow_ne_zero 2 (hτ0 l hl))]
+
 /-- **The infalling ray**: if `h > 0` on `(ρ, ∞)`, there is a null geodesic with `E = 1`, `L = b`
 on an interval `S` of parameter values that reaches back to `-∞`, on which `r' = -√h(r) < 0` and
 the radius takes every value `R > ρ`. At `λ = 0` it is at `R₀`. The last statement says how `λ`
@@ -105,12 +203,8 @@ theorem exists_infallingRay (hrs : 0 ≤ rs) (hρ : rs ≤ ρ) (hpos : ∀ r, ρ
   have hρ0 : 0 ≤ ρ := hrs.trans hρ
   have hsq : ∀ r ∈ Ioi ρ, 0 < √(lightRadialSq rs b r) := fun r hr => sqrt_pos.2 (hpos r hr)
   have hr0 : ∀ r ∈ Ioi ρ, r ≠ 0 := fun r hr => (lt_of_le_of_lt hρ0 hr).ne'
-  have hcont : ContinuousOn (fun z => (√(lightRadialSq rs b z))⁻¹) (Ioi ρ) := by
-    have h1 : ContinuousOn (fun z => lightRadialSq rs b z) (Ioi ρ) := by
-      refine continuousOn_const.sub (continuousOn_const.mul ?_)
-      exact (continuousOn_const.sub (continuousOn_const.div continuousOn_id hr0)).div
-        (continuousOn_id.pow 2) fun r hr => pow_ne_zero 2 (hr0 r hr)
-    exact h1.sqrt.inv₀ fun r hr => (hsq r hr).ne'
+  have hcont : ContinuousOn (fun z => (√(lightRadialSq rs b z))⁻¹) (Ioi ρ) :=
+    continuousOn_inv_sqrt_lightRadialSq hr0 hpos
   set lam : ℝ → ℝ := fun r => -∫ z in R₀..r, (√(lightRadialSq rs b z))⁻¹ with hlam
   have hdlam : ∀ r ∈ Ioi ρ, HasDerivAt lam (-(√(lightRadialSq rs b r))⁻¹) r := fun r hr =>
     (hasDerivAt_integral_of_continuousOn isOpen_Ioi isPreconnected_Ioi hR₀ hcont hr).neg
@@ -137,84 +231,15 @@ theorem exists_infallingRay (hrs : 0 ≤ rs) (hρ : rs ≤ ρ) (hpos : ∀ r, ρ
     exact h
   have h0S : (0 : ℝ) ∈ S := ⟨R₀, hR₀, by simp [hlam]⟩
   have hrτ : ∀ l ∈ S, rs < τ l := fun l hl => lt_of_le_of_lt hρ (hτmem l hl)
-  have hτ0 : ∀ l ∈ S, τ l ≠ 0 := fun l hl => (lt_of_le_of_lt hrs (hrτ l hl)).ne'
-  have hf : ∀ l ∈ S, 1 - rs / τ l ≠ 0 := fun l hl => by
-    have h1 : 0 < τ l := lt_of_le_of_lt hrs (hrτ l hl)
-    exact (sub_pos.2 ((div_lt_one h1).2 (hrτ l hl))).ne'
-  have hτc : ContinuousOn τ S := fun l hl => (hdτ l hl).continuousAt.continuousWithinAt
-  have hTc : ContinuousOn (fun l => 1 / (1 - rs / τ l)) S :=
-    continuousOn_const.div (continuousOn_const.sub (continuousOn_const.div hτc hτ0)) hf
-  have hφc : ContinuousOn (fun l => b / τ l ^ 2) S :=
-    continuousOn_const.div (hτc.pow 2) fun l hl => pow_ne_zero 2 (hτ0 l hl)
-  have hgeo := isEquatorialGeodesic_of_equations (rs := rs) (η := 0) (E := 1) (L := b) hrs hSo hSc
-    (T := fun l => ∫ u in (0 : ℝ)..l, 1 / (1 - rs / τ u)) (r := τ)
-    (p := fun l => -√(lightRadialSq rs b (τ l))) (φ := fun l => ∫ u in (0 : ℝ)..l, b / τ u ^ 2)
-    hrτ hdτ
-    (fun l hl => by
-      have hr := hτ0 l hl
-      have hh : HasDerivAt (lightRadialSq rs b)
-          (2 * (b ^ 2 * (τ l - 3 * rs / 2) / τ l ^ 4)) (τ l) := by
-        have h1 := (((hasDerivAt_lapse rs hr).fun_div (hasDerivAt_pow 2 (τ l))
-          (pow_ne_zero 2 hr)).const_mul (b ^ 2)).const_sub 1
-        refine h1.congr_deriv ?_
-        push_cast
-        field_simp
-        ring
-      have hq := hsq _ (hτmem l hl)
-      refine (((hh.comp l (hdτ l hl)).sqrt (hpos _ (hτmem l hl)).ne').neg).congr_deriv ?_
-      rw [radialAcceleration, Function.comp_apply]
-      have := hq.ne'
-      field_simp
-      ring)
-    (fun l hl => hasDerivAt_integral_of_continuousOn hSo hSc h0S hTc hl)
-    (fun l hl => hasDerivAt_integral_of_continuousOn hSo hSc h0S hφc hl)
-    (fun l hl => by
-      have hr := hτ0 l hl
-      rw [neg_sq, sq_sqrt (hpos _ (hτmem l hl)).le, effectivePotential, lightRadialSq]
-      ring)
-  set x : ℝ → Fin 4 → ℝ := fun l => ![∫ u in (0 : ℝ)..l, 1 / (1 - rs / τ u), τ l, π / 2,
-    ∫ u in (0 : ℝ)..l, b / τ u ^ 2] with hx
-  have hx1 : ∀ l, x l 1 = τ l := fun l => by simp [hx]
+  obtain ⟨x, hx1, hgeo, hx⟩ := exists_geodesic_of_radius hrs hSo hSc h0S hrτ
+    (fun l hl => hpos _ (hτmem l hl)) hdτ
   have hmem : ∀ R, ρ < R → lam R ∈ S ∧ x (lam R) 1 = R := fun R hR =>
     ⟨⟨R, hR, rfl⟩, by rw [hx1, hτlam R hR]⟩
   -- the affine parameter is unbounded below
-  have hlow : ∀ Λ, ∃ R, ρ < R ∧ lam R < Λ := fun Λ => by
-    set R := R₀ + |Λ| + 1 with hR
-    have hR1 : R₀ ≤ R := by
-      have := abs_nonneg Λ
-      linarith
-    have hsub : uIcc R₀ R ⊆ Ioi ρ := by
-      rw [uIcc_of_le hR1]
-      exact fun z hz => lt_of_lt_of_le hR₀ hz.1
-    have hge : ∀ z ∈ Icc R₀ R, (1 : ℝ) ≤ (√(lightRadialSq rs b z))⁻¹ := fun z hz => by
-      have hz' : ρ < z := lt_of_lt_of_le hR₀ hz.1
-      have hz0 : 0 < z := lt_of_le_of_lt hρ0 hz'
-      have hf : 0 ≤ (1 - rs / z) / z ^ 2 :=
-        div_nonneg (sub_nonneg.2 ((div_le_one hz0).2 (hρ.trans hz'.le))) (sq_nonneg _)
-      refine (one_le_inv₀ (hsq z hz')).2 (sqrt_le_one.2 ?_)
-      unfold lightRadialSq
-      linarith [mul_nonneg (sq_nonneg b) hf]
-    have h1 := integral_mono_on (μ := volume) (f := fun _ => (1 : ℝ)) hR1 intervalIntegrable_const
-      (hcont.mono hsub).intervalIntegrable hge
-    rw [intervalIntegral.integral_const, smul_eq_mul, mul_one] at h1
-    refine ⟨R, lt_of_lt_of_le hR₀ hR1, ?_⟩
-    simp only [hlam]
-    linarith [le_abs_self (-Λ), neg_abs_le Λ, abs_neg Λ, le_abs_self Λ]
   have hunb : ∀ Λ, ∃ l ∈ S, l < Λ := fun Λ => by
-    obtain ⟨R, hR, h⟩ := hlow Λ
+    obtain ⟨R, hR, h⟩ := exists_neg_integral_lt hrs hρ hpos hR₀ Λ
     exact ⟨_, (hmem R hR).1, h⟩
-  refine ⟨x, S, hgeo, fun l hl => ?_, hunb, ?_, hmem⟩
-  · have hdr : deriv x l 1 = -√(lightRadialSq rs b (τ l)) :=
-      (hgeo.hasDerivAt_radius hl).unique (by simpa only [hx1] using hdτ l hl)
-    refine ⟨by rw [hx1]; exact hτmem l hl, by rw [hdr, hx1], ?_, ?_⟩
-    · have h0 : deriv x l 0 = 1 / (1 - rs / τ l) :=
-        (hasDerivAt_coordinate hgeo.geodesic hl 0).unique
-          (hasDerivAt_integral_of_continuousOn hSo hSc h0S hTc hl)
-      rw [BlackHoles.energy, hx1, h0, mul_one_div_cancel (hf l hl)]
-    · have h3 : deriv x l 3 = b / τ l ^ 2 :=
-        (hasDerivAt_coordinate hgeo.geodesic hl 3).unique
-          (hasDerivAt_integral_of_continuousOn hSo hSc h0S hφc hl)
-      rw [hgeo.angularMomentum_apply hl, hx1, h3, mul_div_cancel₀ _ (pow_ne_zero 2 (hτ0 l hl))]
+  refine ⟨x, S, hgeo, fun l hl => ⟨by rw [hx1]; exact hτmem l hl, hx l hl⟩, hunb, ?_, hmem⟩
   · rw [tendsto_atTop]
     intro M
     set R := max M (ρ + 1) with hR
@@ -282,13 +307,9 @@ theorem exists_infallingRay_critical (hrs : 0 < rs) :
       have h9 := inv_anti₀ (sqrt_pos.2 (hpos z hz')) h8
       rwa [mul_inv, inv_div] at h9
     have hci : ContinuousOn (fun z => (√(lightRadialSq rs (criticalImpact rs) z))⁻¹)
-        (uIcc R (2 * ρ)) := by
-      have h1 : ∀ z ∈ uIcc R (2 * ρ), z ≠ 0 := fun z hz => (hρ0.trans (hsub hz)).ne'
-      refine ContinuousOn.inv₀ (ContinuousOn.sqrt ?_) fun z hz =>
-        (sqrt_pos.2 (hpos z (hsub hz))).ne'
-      refine continuousOn_const.sub (continuousOn_const.mul ?_)
-      exact (continuousOn_const.sub (continuousOn_const.div continuousOn_id h1)).div
-        (continuousOn_id.pow 2) fun z hz => pow_ne_zero 2 (h1 z hz)
+        (uIcc R (2 * ρ)) :=
+      continuousOn_inv_sqrt_lightRadialSq (fun z hz => (hρ0.trans (hsub hz)).ne')
+        fun z hz => hpos z (hsub hz)
     have hlog : ∫ z in R..(2 * ρ), ρ / 2 * (z - ρ)⁻¹ = |l| := by
       have h1 := integral_comp_sub_right (a := R) (b := 2 * ρ) (fun u => u⁻¹) ρ
       have h2 : 0 < R - ρ := sub_pos.2 hRρ

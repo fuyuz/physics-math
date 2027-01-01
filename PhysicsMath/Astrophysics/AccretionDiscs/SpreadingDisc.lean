@@ -142,9 +142,19 @@ private theorem hasDerivAt_spreadingDensity (hr₁ : r₁ ≠ 0) (hτ : 0 < spre
   ring
 
 /-- **The spreading disc** solves the equations of the thin disc at all times with `τ > 0`. -/
-theorem solvesThinDisc_spreading (hμ : 0 < μ) (hC : C ≠ 0) (hν : ν₁ ≠ 0) (hr₁ : r₁ ≠ 0) :
+theorem solvesThinDisc_spreading (hμ : 0 < μ) (hν : ν₁ ≠ 0) (hr₁ : r₁ ≠ 0) :
     SolvesThinDisc (keplerFrequency μ) (spreadingViscosity ν₁ r₁) (spreadingDensity C ν₁ r₁)
       (spreadingVelocity C ν₁ r₁) {t | 0 < spreadingTime ν₁ r₁ t} (Ioi 0) := by
+  -- without mass all fields vanish
+  rcases eq_or_ne C 0 with rfl | hC
+  · have e : spreadingDensity 0 ν₁ r₁ = fun _ _ => 0 := by
+      funext t r
+      simp [spreadingDensity]
+    rw [e]
+    refine ⟨isOpen_Ioi, fun _ h => h,
+      fun r hr => (hasDerivAt_keplerFrequency hμ.le hr).differentiableAt,
+      fun _ _ _ _ => by simp, fun _ _ _ _ => by simp, fun _ _ _ _ => by simp,
+      fun _ _ _ _ => by simp, fun _ _ _ _ => by simp⟩
   refine solvesThinDisc_of_diffusion hμ isOpen_Ioi (fun _ h => h) ?_ ?_ ?_ ?_ ?_
   · intro t (ht : 0 < spreadingTime ν₁ r₁ t) r (hr : 0 < r)
     have hs : √(spreadingTime ν₁ r₁ t) ≠ 0 := (sqrt_pos.2 ht).ne'
@@ -205,10 +215,12 @@ theorem hasDerivAt_mass_spreading (hν : ν₁ ≠ 0) (hr₁ : 0 < r₁)
 
 /-- The mass that crosses a small circle inwards per time tends to `C τ^(-3/2)`: what the disc
 loses flows into the centre. -/
-theorem tendsto_accretionRate_spreading (hC : C ≠ 0) (hν : ν₁ ≠ 0) (hr₁ : r₁ ≠ 0)
+theorem tendsto_accretionRate_spreading (hν : ν₁ ≠ 0) (hr₁ : r₁ ≠ 0)
     (hτ : 0 < spreadingTime ν₁ r₁ t) :
     Tendsto (fun r => -(2 * π * r * spreadingDensity C ν₁ r₁ t r * spreadingVelocity C ν₁ r₁ t r))
       (𝓝[>] 0) (𝓝 (C * (spreadingTime ν₁ r₁ t * √(spreadingTime ν₁ r₁ t))⁻¹)) := by
+  rcases eq_or_ne C 0 with rfl | hC
+  · simp [spreadingDensity]
   set K := C * (spreadingTime ν₁ r₁ t * √(spreadingTime ν₁ r₁ t))⁻¹ with hK
   have hc : ContinuousAt (fun r => K * (exp (-r / (r₁ * spreadingTime ν₁ r₁ t))
       * (1 - 2 * (r / (r₁ * spreadingTime ν₁ r₁ t))))) 0 := by fun_prop
@@ -265,14 +277,13 @@ theorem integral_angularMomentum_spreading (μ : ℝ) (hr₁ : 0 < r₁)
 
 /-- **The angular momentum leaves every bounded region**: the part inside the radius `R` tends to
 zero, although the total does not change. -/
-theorem tendsto_innerAngularMomentum_spreading (μ R : ℝ) (hC : 0 ≤ C) (hν : 0 < ν₁)
-    (hr₁ : 0 < r₁) :
+theorem tendsto_innerAngularMomentum_spreading (μ R : ℝ) (hν : 0 < ν₁) (hr₁ : 0 < r₁) :
     Tendsto (fun t => ∫ r in Ioo 0 R, 2 * π * r * spreadingDensity C ν₁ r₁ t r * √(μ * r))
       atTop (𝓝 0) := by
   have hτ : Tendsto (spreadingTime ν₁ r₁) atTop atTop :=
     tendsto_atTop_add_const_left _ _
       ((tendsto_id.const_mul_atTop (by positivity)).atTop_div_const (pow_pos hr₁ 2))
-  set K := 2 * C * r₁ * √μ / (3 * ν₁) * √R with hK
+  set K := |C| * (2 * r₁ * √μ / (3 * ν₁) * √R) with hK
   have hK0 : 0 ≤ K := by positivity
   have hlim : Tendsto (fun t => K * (spreadingTime ν₁ r₁ t * √(spreadingTime ν₁ r₁ t))⁻¹
       * volume.real (Ioo 0 R)) atTop (𝓝 0) := by
@@ -287,17 +298,18 @@ theorem tendsto_innerAngularMomentum_spreading (μ R : ℝ) (hC : 0 ≤ C) (hν 
   refine norm_setIntegral_le_of_norm_le_const measure_Ioo_lt_top fun r hr => ?_
   have hr0 : 0 < r := hr.1
   have he : 2 * π * r * spreadingDensity C ν₁ r₁ t r * √(μ * r)
-      = 2 * C * r₁ * √μ / (3 * ν₁) * √r
+      = C * (2 * r₁ * √μ / (3 * ν₁) * √r
         * (spreadingTime ν₁ r₁ t * √(spreadingTime ν₁ r₁ t))⁻¹
-        * exp (-r / (r₁ * spreadingTime ν₁ r₁ t)) := by
+        * exp (-r / (r₁ * spreadingTime ν₁ r₁ t))) := by
     have := pi_ne_zero
     have := hr0.ne'
     simp only [spreadingDensity, sqrt_mul' μ hr0.le]
     field_simp
   have hexp : exp (-r / (r₁ * spreadingTime ν₁ r₁ t)) ≤ 1 :=
     exp_le_one_iff.2 (div_nonpos_of_nonpos_of_nonneg (neg_nonpos.2 hr0.le) (mul_pos hr₁ ht).le)
-  rw [he, norm_of_nonneg (by positivity), hK]
-  refine (mul_le_of_le_one_right (by positivity) hexp).trans ?_
+  rw [he, norm_mul, Real.norm_eq_abs C, norm_of_nonneg (by positivity), hK, mul_assoc |C|]
+  refine mul_le_mul_of_nonneg_left ((mul_le_of_le_one_right (by positivity) hexp).trans ?_)
+    (abs_nonneg C)
   gcongr
   exact hr.2.le
 

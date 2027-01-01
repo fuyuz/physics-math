@@ -14,8 +14,9 @@ equation is `L'' = -β'² L`: the wave `β` acts on the **background** `L` exact
 the energy density `T_uu = 2 β'²/κ` does. With `h_xx = -2β`, `h_yy = 2β` this is
 `T_uu = (1/4κ) ((h_xx')² + (h_yy')²)`, Isaacson's energy of the waves.
 
-Consequence (Bondi, Pirani and Robinson): `L` is concave, so if the wave is not absent, `β' ≠ 0`
-somewhere, `L` vanishes at a finite `u`: such coordinates do not cover all of spacetime.
+Consequence (Bondi, Pirani and Robinson): where `L > 0` it is concave, so if the wave is not
+absent, `β' ≠ 0` somewhere, `L` is not positive at every `u`: such coordinates do not cover all of
+spacetime.
 
 ## Physical assumptions
 - Einstein's equation, `SatisfiesEinsteinEquation`, with `Λ = 0`.

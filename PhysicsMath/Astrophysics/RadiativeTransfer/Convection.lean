@@ -41,6 +41,9 @@ The motion far from the starting point, friction, the flux that convection carri
 ## References
 - K. Schwarzschild, *Über das Gleichgewicht der Sonnenatmosphäre*, Nachr. Ges. Wiss. Göttingen,
   Math.-Phys. Kl., 41 (1906)
+- *U.S. Standard Atmosphere, 1976*, NOAA-S/T 76-1562 (1976): the molar mass of dry air
+- E. Tiesinga et al., *CODATA recommended values of the fundamental physical constants: 2018*,
+  Rev. Mod. Phys. 93, 025010 (2021): the gas constant
 -/
 
 @[expose] public section

@@ -26,6 +26,8 @@ The rate of Bernstein, Brown and Feinberg with its factor `255`, `g_*` and the m
 ## References
 - J. Bernstein, L. S. Brown, G. Feinberg, *Cosmological helium production simplified*, Rev. Mod.
   Phys. 61, 25 (1989)
+- S. Navas et al. (Particle Data Group), *Review of Particle Physics*, Phys. Rev. D 110, 030001
+  (2024): the measured numbers; the lifetime of the neutron, `878.4 s` there, is rounded
 -/
 
 @[expose] public section

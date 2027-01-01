@@ -36,6 +36,10 @@ No other planets: their perturbations are much larger than the effect and are no
 - G. M. Clemence, *The Relativity Effect in Planetary Motions*, Rev. Mod. Phys. 19, 361 (1947)
 - C. M. Will, *The Confrontation between General Relativity and Experiment*, Living Rev.
   Relativ. 17, 4 (2014)
+- A. Prša et al., *Nominal values for selected solar and planetary quantities: IAU 2015
+  Resolution B3*, Astron. J. 152, 41 (2016): `G M` of the sun, which gives `r_s`
+- E. M. Standish, J. G. Williams, *Keplerian elements for approximate positions of the major
+  planets* (JPL): the orbit of Mercury
 -/
 
 @[expose] public section

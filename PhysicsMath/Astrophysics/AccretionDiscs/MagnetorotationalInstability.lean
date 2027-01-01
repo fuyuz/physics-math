@@ -328,6 +328,33 @@ private theorem hasDerivAt_sin_mul (k z : ℝ) :
     HasDerivAt (fun z => Real.sin (k * z)) (Real.cos (k * z) * k) z :=
   (((hasDerivAt_id' z).const_mul k).sin).congr_deriv (by ring)
 
+private theorem contDiff_one_of_hasDerivAt {f f' : ℝ → ℝ} (h : ∀ t, HasDerivAt f (f' t) t)
+    (hc : Continuous f') : ContDiff ℝ 1 f :=
+  contDiff_one_iff_deriv.2 ⟨fun t => (h t).differentiableAt,
+    by rwa [show deriv f = f' from funext fun t => (h t).deriv]⟩
+
+/-- A product of a function of the time and one of the height is as smooth as both. -/
+private theorem contDiff_uncurry_mul {f g : ℝ → ℝ} (hf : ContDiff ℝ 1 f) (hg : ContDiff ℝ 1 g) :
+    ContDiff ℝ 1 (uncurry fun t z => f t * g z) :=
+  (hf.comp contDiff_fst).mul (hg.comp contDiff_snd)
+
+private theorem contDiff_channel {ξ vξ vη : ℝ → ℝ} (cξ : ContDiff ℝ 1 ξ)
+    (cvξ : ContDiff ℝ 1 vξ) (cvη : ContDiff ℝ 1 vη) (Ω q B₀ k : ℝ) :
+    ContDiff ℝ 1 (uncurry (channelUx k vξ)) ∧ ContDiff ℝ 1 (uncurry (channelUy Ω q k ξ vη)) ∧
+      ContDiff ℝ 1 (uncurry (channelB B₀ k ξ)) :=
+  ⟨contDiff_uncurry_mul cvξ (contDiff_const.mul contDiff_id).cos,
+    contDiff_uncurry_mul (cvη.add (contDiff_const.mul cξ)) (contDiff_const.mul contDiff_id).cos,
+    contDiff_uncurry_mul (contDiff_const.mul cξ).neg (contDiff_const.mul contDiff_id).sin⟩
+
+private theorem deriv_channelB_time {f : ℝ → ℝ} {f' t : ℝ} (h : HasDerivAt f f' t)
+    (B₀ k z : ℝ) :
+    deriv (fun s => channelB B₀ k f s z) t = -(B₀ * k * f') * Real.sin (k * z) :=
+  ((h.const_mul _).neg.mul_const _).deriv
+
+private theorem deriv_channelB_space (f : ℝ → ℝ) (B₀ k t z : ℝ) :
+    deriv (channelB B₀ k f t) z = -(B₀ * k * f t) * (Real.cos (k * z) * k) :=
+  ((hasDerivAt_sin_mul k z).const_mul _).deriv
+
 /-- **The equations of the spring are the local equations**: for a displacement
 `(ξ, η) cos kz` of the field lines the four equations say that `ξ` and `η` obey Hill's equations
 with `a = ω_A² = k² B₀²/ρ`. -/
@@ -339,51 +366,36 @@ theorem solvesLocalDisc_channel_iff {ξ η vξ vη aξ aη : ℝ → ℝ}
         (channelB B₀ k η) ↔
       ∀ t, aξ t = 2 * Ω * vη t + (2 * q * Ω ^ 2 - k ^ 2 * B₀ ^ 2 / ρ) * ξ t ∧
         aη t = -(2 * Ω * vξ t) - k ^ 2 * B₀ ^ 2 / ρ * η t := by
-  have c1 : ∀ {f f' : ℝ → ℝ}, (∀ t, HasDerivAt f (f' t) t) → Continuous f' → ContDiff ℝ 1 f :=
-    fun {f f'} h hc => contDiff_one_iff_deriv.2 ⟨fun t => (h t).differentiableAt,
-      by rwa [show deriv f = f' from funext fun t => (h t).deriv]⟩
-  have cvξ := c1 hvξ haξ
-  have cvη := c1 hvη haη
-  have cξ := c1 hξ cvξ.continuous
-  have cη := c1 hη cvη.continuous
-  have hc : ContDiff ℝ 1 fun p : ℝ × ℝ => Real.cos (k * p.2) :=
-    (contDiff_const.mul contDiff_snd).cos
-  have hs : ContDiff ℝ 1 fun p : ℝ × ℝ => Real.sin (k * p.2) :=
-    (contDiff_const.mul contDiff_snd).sin
-  have h1 : ContDiff ℝ 1 (uncurry (channelUx k vξ)) := (cvξ.comp contDiff_fst).mul hc
-  have h2 : ContDiff ℝ 1 (uncurry (channelUy Ω q k ξ vη)) :=
-    ((cvη.comp contDiff_fst).add (contDiff_const.mul (cξ.comp contDiff_fst))).mul hc
-  have hB : ∀ {f : ℝ → ℝ}, ContDiff ℝ 1 f → ContDiff ℝ 1 (uncurry (channelB B₀ k f)) :=
-    fun hf => (contDiff_const.mul (hf.comp contDiff_fst)).neg.mul hs
-  -- the four derivatives
+  have cvξ := contDiff_one_of_hasDerivAt hvξ haξ
+  have cvη := contDiff_one_of_hasDerivAt hvη haη
+  have cξ := contDiff_one_of_hasDerivAt hξ cvξ.continuous
+  have cη := contDiff_one_of_hasDerivAt hη cvη.continuous
+  obtain ⟨h1, h2, h3⟩ := contDiff_channel cξ cvξ cvη Ω q B₀ k
+  have h4 := (contDiff_channel cη cvξ cvη Ω q B₀ k).2.2
+  -- the derivatives of the velocity
   have tx : ∀ t z, deriv (fun s => channelUx k vξ s z) t = aξ t * Real.cos (k * z) :=
     fun t z => ((hvξ t).mul_const _).deriv
   have ty : ∀ t z, deriv (fun s => channelUy Ω q k ξ vη s z) t
       = (aη t + q * Ω * vξ t) * Real.cos (k * z) :=
     fun t z => (((hvη t).add ((hξ t).const_mul _)).mul_const _).deriv
-  have tb : ∀ {f f' : ℝ → ℝ}, (∀ t, HasDerivAt f (f' t) t) → ∀ t z,
-      deriv (fun s => channelB B₀ k f s z) t = -(B₀ * k * f' t) * Real.sin (k * z) :=
-    fun h t z => (((h t).const_mul _).neg.mul_const _).deriv
   have zx : ∀ t z, deriv (channelUx k vξ t) z = vξ t * (-Real.sin (k * z) * k) :=
     fun t z => ((hasDerivAt_cos_mul k z).const_mul _).deriv
   have zy : ∀ t z, deriv (channelUy Ω q k ξ vη t) z
       = (vη t + q * Ω * ξ t) * (-Real.sin (k * z) * k) :=
     fun t z => ((hasDerivAt_cos_mul k z).const_mul _).deriv
-  have zb : ∀ (f : ℝ → ℝ) t z,
-      deriv (channelB B₀ k f t) z = -(B₀ * k * f t) * (Real.cos (k * z) * k) :=
-    fun f t z => ((hasDerivAt_sin_mul k z).const_mul _).deriv
   constructor
   · intro h t
     have e1 := h.momentum_x t 0
     have e2 := h.momentum_y t 0
-    rw [tx, zb] at e1
-    rw [ty, zb] at e2
+    rw [tx, deriv_channelB_space] at e1
+    rw [ty, deriv_channelB_space] at e2
     simp only [channelUx, channelUy, mul_zero, Real.cos_zero, mul_one,
       RCLike.ofReal_real_eq_id, id_eq] at e1 e2
     exact ⟨by linear_combination e1, by linear_combination e2⟩
   · intro h
-    refine ⟨h1, h2, hB cξ, hB cη, fun t z => ?_, fun t z => ?_, fun t z => ?_, fun t z => ?_⟩ <;>
-      simp only [tx, ty, tb hξ, tb hη, zx, zy, zb, RCLike.ofReal_real_eq_id, id_eq]
+    refine ⟨h1, h2, h3, h4, fun t z => ?_, fun t z => ?_, fun t z => ?_, fun t z => ?_⟩ <;>
+      simp only [tx, ty, deriv_channelB_time (hξ t), deriv_channelB_time (hη t), zx, zy,
+        deriv_channelB_space, RCLike.ofReal_real_eq_id, id_eq]
     · rw [(h t).1]
       simp only [channelUy]
       ring
@@ -394,16 +406,39 @@ theorem solvesLocalDisc_channel_iff {ξ η vξ vη aξ aη : ℝ → ℝ}
     · simp only [channelB]
       ring
 
+/-- **The growing channel mode**, of any amplitude `c`: `ξ ∝ e^(γt)` with `γ` a root of the
+dispersion relation. -/
+private theorem solvesLocalDisc_growingChannel {γ : ℝ}
+    (heq : (γ ^ 2 + k ^ 2 * B₀ ^ 2 / ρ - 2 * q * Ω ^ 2) * (γ ^ 2 + k ^ 2 * B₀ ^ 2 / ρ)
+      + 4 * Ω ^ 2 * γ ^ 2 = 0) (c : ℝ) :
+    let X := γ ^ 2 + k ^ 2 * B₀ ^ 2 / ρ
+    SolvesLocalDisc Ω q ρ B₀ (channelUx k fun t => c * X * γ * Real.exp (γ * t))
+      (channelUy Ω q k (fun t => c * X * Real.exp (γ * t))
+        fun t => c * -(2 * Ω * γ) * γ * Real.exp (γ * t))
+      (channelB B₀ k fun t => c * X * Real.exp (γ * t))
+      (channelB B₀ k fun t => c * -(2 * Ω * γ) * Real.exp (γ * t)) := by
+  intro X
+  have he : ∀ c t, HasDerivAt (fun t => c * Real.exp (γ * t)) (c * γ * Real.exp (γ * t)) t :=
+    fun c t => ((((hasDerivAt_id' t).const_mul γ).exp).const_mul c).congr_deriv (by ring)
+  have hcont : ∀ c : ℝ, Continuous fun t => c * Real.exp (γ * t) := fun c => by fun_prop
+  refine (solvesLocalDisc_channel_iff (he (c * X)) (he (c * -(2 * Ω * γ))) (he (c * X * γ))
+    (he (c * -(2 * Ω * γ) * γ)) (hcont _) (hcont _)).2 fun t => ⟨?_, ?_⟩
+  · simp only [X]
+    linear_combination c * Real.exp (γ * t) * heq
+  · simp only [X]
+    ring
+
 /-- **The disc is unstable**: for `0 < k² B₀²/ρ < 2qΩ²` the full nonlinear equations have solutions
 that grow without bound, although they begin with a disturbance of the flow and of the field that is
 as small as one likes. -/
-theorem exists_unstable_flow (P : ℝ) {δ : ℝ} (hδ : 0 < δ) (hρ : ρ ≠ 0)
-    (ha : 0 < k ^ 2 * B₀ ^ 2 / ρ) (ha' : k ^ 2 * B₀ ^ 2 / ρ < 2 * q * Ω ^ 2) :
+theorem exists_unstable_flow (P : ℝ) {δ : ℝ} (hδ : 0 < δ) (ha : 0 < k ^ 2 * B₀ ^ 2 / ρ)
+    (ha' : k ^ 2 * B₀ ^ 2 / ρ < 2 * q * Ω ^ 2) :
     ∃ ux uy bx bφ : ℝ → ℝ → ℝ,
       SolvesShearingSheetMHD ρ Ω q (shearVelocity Ω q ux uy) (shearField B₀ bx bφ)
         (shearPressure P bx bφ) ∧
       (∀ z, |ux 0 z| ≤ δ ∧ |uy 0 z| ≤ δ ∧ |bx 0 z| ≤ δ ∧ |bφ 0 z| ≤ δ) ∧
       Tendsto (fun t => ux t 0) atTop atTop := by
+  have hρ : ρ ≠ 0 := fun h => by simp [h] at ha
   set a := k ^ 2 * B₀ ^ 2 / ρ with had
   obtain ⟨γ, hγ, heq, -⟩ := exists_growthRate ha ha'
   set X := γ ^ 2 + a with hX
@@ -424,19 +459,9 @@ theorem exists_unstable_flow (P : ℝ) {δ : ℝ} (hδ : 0 < δ) (hρ : ρ ≠ 0
   have hsmall : ∀ y w : ℝ, |y| ≤ N → |w| ≤ 1 → |c * y * w| ≤ δ := fun y w hy hw => by
     rw [abs_mul, abs_mul, abs_of_pos hc, ← hcN]
     exact (mul_le_of_le_one_right (by positivity) hw).trans (mul_le_mul_of_nonneg_left hy hc.le)
-  have he : ∀ c t, HasDerivAt (fun t => c * Real.exp (γ * t)) (c * γ * Real.exp (γ * t)) t :=
-    fun c t => ((((hasDerivAt_id' t).const_mul γ).exp).const_mul c).congr_deriv (by ring)
-  have hcont : ∀ c : ℝ, Continuous fun t => c * Real.exp (γ * t) := fun c => by fun_prop
-  have hsol := (solvesLocalDisc_channel_iff (Ω := Ω) (q := q) (ρ := ρ) (B₀ := B₀) (k := k)
-    (he (c * X)) (he (c * -(2 * Ω * γ))) (he (c * X * γ)) (he (c * -(2 * Ω * γ) * γ))
-    (hcont _) (hcont _)).2 <| by
-      intro t
-      rw [← had]
-      constructor
-      · simp only [hX] at heq ⊢
-        linear_combination c * Real.exp (γ * t) * heq
-      · simp only [hX]
-        ring
+  have hsol := solvesLocalDisc_growingChannel (Ω := Ω) (q := q) (ρ := ρ) (B₀ := B₀) (k := k)
+    (by simpa only [hX, had] using heq) c
+  simp only [← had, ← hX] at hsol
   refine ⟨_, _, _, _, (solvesShearingSheetMHD_iff hρ hsol.contDiff_ux hsol.contDiff_uy
     hsol.contDiff_bx hsol.contDiff_bφ).2 hsol, fun z => ⟨?_, ?_, ?_, ?_⟩, ?_⟩
   · refine (congrArg abs (?_ : _ = c * y₁ * Real.cos (k * z))).trans_le
@@ -474,7 +499,7 @@ theorem exists_unstable_flow_of_field (P : ℝ) {δ : ℝ} (hδ : 0 < δ) (hρ :
   have e : (√(ρ * (q * Ω ^ 2)) / B₀) ^ 2 * B₀ ^ 2 / ρ = q * Ω ^ 2 := by
     rw [div_pow, Real.sq_sqrt (mul_pos hρ hw).le]
     field_simp
-  exact exists_unstable_flow (k := √(ρ * (q * Ω ^ 2)) / B₀) P hδ hρ.ne' (e.symm ▸ hw)
+  exact exists_unstable_flow (k := √(ρ * (q * Ω ^ 2)) / B₀) P hδ (e.symm ▸ hw)
     (by rw [e]; linarith)
 
 end PhysicsMath.Astrophysics.AccretionDiscs

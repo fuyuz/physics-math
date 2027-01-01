@@ -14,8 +14,8 @@ wave `Φ, Ψ, δρ ∝ cos (k z)`, `v ∝ sin (k z)` with `k ≠ 0`, the equatio
 `Φ'' + 3ℋ (1 + c²) Φ' + (c² k² + 2ℋ' + (1 + 3c²) ℋ²) Φ = 0`.
 
 The combination `ℛ = Φ + ℋ (Φ' + ℋΦ)/(ℋ² - ℋ')` obeys `ℛ' = -c² k² ℋ Φ/(ℋ² - ℋ')`: it is
-constant for `k = 0` through every change of the matter. For a scalar field it is the `ℛ` of
-`CurvaturePerturbation.lean`.
+constant for `k = 0` through every change of the matter, as long as `ρ + p ≠ 0`. For a scalar
+field it is the `ℛ` of `CurvaturePerturbation.lean`.
 
 ## Physical assumptions
 - Einstein's equation, through the equations of `FluidPerturbation.lean`.
@@ -210,7 +210,8 @@ theorem IsFluidPotential.hasDerivAt_curvature (h : IsFluidPotential a c2 k A)
   field_simp
   ring
 
-/-- **For `k = 0` the curvature perturbation is constant**, through every change of the matter. -/
+/-- **For `k = 0` the curvature perturbation is constant**, through every change of the matter with
+`ρ + p ≠ 0`. -/
 theorem IsFluidPotential.curvature_eq_of_wavenumber_zero (h : IsFluidPotential a c2 0 A)
     (hb : IsFluidBackground a κ ρ pr c2) (hκ : κ ≠ 0) {I : Set ℝ} (hρ : ∀ s ∈ I, ρ s + pr s ≠ 0)
     (hI : IsOpen I) (hI' : IsPreconnected I) (hsub : I ⊆ a.times) {η₁ η₂ : ℝ}

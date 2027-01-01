@@ -154,13 +154,15 @@ theorem isGasShock_of_one_lt_machSq (hγ : 1 < γ) (hρ : 0 < ρ₁) (hu : 0 < u
 
 /-- **Strong shocks**: as the pressure of the incoming gas goes to zero (`M → ∞`), the compression
 of the shocks with the given incoming flow tends to `(γ+1)/(γ-1)`. -/
-theorem IsGasShock.tendsto_compression {ρ₂ u₂ p₂ : ℝ → ℝ} (hγ : 1 < γ) (hρ : 0 < ρ₁)
-    (hu : 0 < u₁)
+theorem IsGasShock.tendsto_compression {ρ₂ u₂ p₂ : ℝ → ℝ} (hγ : 1 < γ)
     (h : ∀ᶠ p in 𝓝[>] (0 : ℝ),
       IsGasShock γ ρ₁ u₁ p (ρ₂ p) (u₂ p) (p₂ p) ∧ u₂ p ≠ u₁) :
     Tendsto (fun p => u₁ / u₂ p) (𝓝[>] 0) (𝓝 ((γ + 1) / (γ - 1))) := by
   have hγ0 : 0 < γ := zero_lt_one.trans hγ
   have hγ1 : 0 < γ - 1 := sub_pos.2 hγ
+  obtain ⟨_, h0⟩ := h.exists
+  have hρ := h0.1.density₁_pos
+  have hu := h0.1.speed₁_pos
   have hA : 0 < ρ₁ * u₁ ^ 2 := by positivity
   have hd : (γ - 1) * (ρ₁ * u₁ ^ 2) + 2 * γ * 0 ≠ 0 := by
     rw [mul_zero, add_zero]

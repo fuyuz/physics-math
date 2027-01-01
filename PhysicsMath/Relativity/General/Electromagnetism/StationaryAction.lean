@@ -168,6 +168,70 @@ private theorem trace_mul_potentialField {M : Matrix (Fin n) (Fin n) ℝ} (hM : 
   rw [hswap]
   ring
 
+/-- The trace of `g⁻¹ F g⁻¹ f` is continuous where the entries of `F` and `f` are. -/
+private theorem continuousAt_trace_sandwich {f : (Fin n → ℝ) → Matrix (Fin n) (Fin n) ℝ}
+    (hx : x ∈ g.domain) (hF : ∀ i j, ContinuousAt (fun z => F z i j) x)
+    (hf : ∀ i j, ContinuousAt (fun z => f z i j) x) :
+    ContinuousAt (fun z => (g.inverse z * F z * g.inverse z * f z).trace) x := by
+  have htr : (fun z => (g.inverse z * F z * g.inverse z * f z).trace)
+      = fun z => ∑ i, ∑ j, (∑ k, (∑ l, g.inverse z i l * F z l k) * g.inverse z k j)
+        * f z j i := by
+    funext z
+    simp only [Matrix.trace, Matrix.diag, Matrix.mul_apply]
+  rw [htr]
+  exact tendsto_finsetSum _ fun i _ => tendsto_finsetSum _ fun j _ =>
+    (tendsto_finsetSum _ fun k _ => (tendsto_finsetSum _ fun l _ =>
+      (g.smooth_inverse hx i l).continuousAt.mul (hF l k)).mul
+        (g.smooth_inverse hx k j).continuousAt).mul (hf j i)
+
+/-- Integration by parts against one component of the variation, for a function `D` that is smooth
+on the chart only. -/
+private theorem integral_mul_partialDeriv_variation (ha : ContDiff ℝ ∞ a)
+    (has : HasCompactSupport a) (hsub : tsupport a ⊆ g.domain) {D : (Fin n → ℝ) → ℝ}
+    (hD : ∀ x ∈ g.domain, ContDiffAt ℝ ∞ D x) (c b : Fin n) :
+    (Integrable fun x => D x * partialDeriv c (fun z => a z b) x)
+      ∧ (Integrable fun x => partialDeriv c D x * a x b)
+      ∧ ∫ x, D x * partialDeriv c (fun z => a z b) x
+          = -∫ x, partialDeriv c D x * a x b := by
+  have hab : ContDiff ℝ ∞ fun z => a z b := contDiff_pi.1 ha b
+  have hDa : Integrable fun x => D x * partialDeriv c (fun z => a z b) x := by
+    refine integrable_of_support has hsub (fun x hx => ?_) fun x hx => by
+      simp [partialDeriv_variation_eq_zero hx]
+    exact (hD x hx).continuousAt.mul (contDiffAt_partialDeriv hab.contDiffAt).continuousAt
+  have hdDa : Integrable fun x => partialDeriv c D x * a x b := by
+    refine integrable_of_support has hsub (fun x hx => ?_) fun x hx => by
+      simp [image_eq_zero_of_notMem_tsupport hx]
+    exact (contDiffAt_partialDeriv (hD x hx)).continuousAt.mul hab.continuous.continuousAt
+  refine ⟨hDa, hdDa, ?_⟩
+  set φ : (Fin n → ℝ) → ℝ := fun x => D x * a x b with hφ
+  have hφ0 : ∀ x ∉ tsupport a, φ =ᶠ[𝓝 x] fun _ => 0 := fun x hx => by
+    filter_upwards [notMem_tsupport_iff_eventuallyEq.1 hx] with z hz
+    simp [hφ, hz]
+  have hφsub : tsupport φ ⊆ tsupport a := fun x hx => by
+    by_contra h
+    exact (notMem_tsupport_iff_eventuallyEq.2 (hφ0 x h)) hx
+  have hφ1 : ContDiff ℝ 1 φ := contDiff_iff_contDiffAt.2 fun x => by
+    by_cases h : x ∈ tsupport a
+    · exact ((hD x (hsub h)).mul hab.contDiffAt).of_le (WithTop.coe_le_coe.2 le_top)
+    · exact contDiffAt_const.congr_of_eventuallyEq (hφ0 x h)
+  have hφs : HasCompactSupport φ :=
+    has.isCompact.of_isClosed_subset (isClosed_tsupport φ) hφsub
+  have hprod : ∀ x, partialDeriv c φ x = partialDeriv c D x * a x b
+      + D x * partialDeriv c (fun z => a z b) x := fun x => by
+    by_cases h : x ∈ tsupport a
+    · have h1 := differentiableAt_of_smooth (hD x (hsub h))
+      have h2 : DifferentiableAt ℝ (fun z => a z b) x :=
+        differentiableAt_of_smooth hab.contDiffAt
+      rw [hφ, partialDeriv, fderiv_fun_mul h1 h2]
+      simp only [_root_.add_apply, _root_.smul_apply, smul_eq_mul, partialDeriv]
+      ring
+    · rw [partialDeriv_congr (hφ0 x h), partialDeriv_const, partialDeriv_variation_eq_zero h,
+        image_eq_zero_of_notMem_tsupport h, Pi.zero_apply, mul_zero, mul_zero, add_zero]
+  have h := integral_partialDeriv_eq_zero hφ1 hφs c
+  simp only [hprod] at h
+  rw [integral_add hdDa hDa] at h
+  linear_combination h
+
 /-- **The first variation of the action in the potential**:
 `δS = ∫ ∂_a (√|det g| F^ab) a_b dⁿx`. -/
 theorem hasDerivAt_potentialAction (hA : ContDiffOn ℝ ∞ A g.domain) (ha : ContDiff ℝ ∞ a)
@@ -183,9 +247,8 @@ theorem hasDerivAt_potentialAction (hA : ContDiffOn ℝ ∞ A g.domain) (ha : Co
     g.volumeDensity z * (g.inverse z * F z * g.inverse z) c b with hD
   have hDs : ∀ c b, ∀ x ∈ g.domain, ContDiffAt ℝ ∞ (D c b) x := fun c b _ hx =>
     smooth_density hA hx c b
-  have hab : ∀ b, ContDiff ℝ ∞ fun z => a z b := fun b => contDiff_pi.1 ha b
   have haf : ContDiffOn ℝ ∞ a g.domain := ha.contDiffOn
-  have hcont : ∀ c b, ∀ x ∈ g.domain, ContinuousAt (fun z => f z c b) x := fun c b x hx =>
+  have hcont : ∀ x ∈ g.domain, ∀ c b, ContinuousAt (fun z => f z c b) x := fun x hx c b =>
     (smooth_potentialField haf hx c b).continuousAt
   have hzero : ∀ x ∉ tsupport a, f x = 0 := fun x hx => potentialField_variation_eq_zero hx
   -- the two terms of the change of the action
@@ -196,34 +259,13 @@ theorem hasDerivAt_potentialAction (hA : ContDiffOn ℝ ∞ A g.domain) (ha : Co
   have hL₁i : Integrable L₁ := by
     refine integrable_of_support has hsub (fun x hx => ?_) fun x hx => by
       simp [hL₁, hzero x hx]
-    have htr : (fun z => (g.inverse z * F z * g.inverse z * f z).trace)
-        = fun z => ∑ i, ∑ j, (∑ k, (∑ l, g.inverse z i l * F z l k) * g.inverse z k j)
-          * f z j i := by
-      funext z
-      simp only [Matrix.trace, Matrix.diag, Matrix.mul_apply]
-    have h : ContinuousAt (fun z => (g.inverse z * F z * g.inverse z * f z).trace) x := by
-      rw [htr]
-      exact tendsto_finsetSum _ fun i _ => tendsto_finsetSum _ fun j _ =>
-        (tendsto_finsetSum _ fun k _ => (tendsto_finsetSum _ fun l _ =>
-          (g.smooth_inverse hx i l).continuousAt.mul
-            (smooth_potentialField hA hx l k).continuousAt).mul
-              (g.smooth_inverse hx k j).continuousAt).mul (hcont j i x hx)
-    exact (g.smooth_volumeDensity hx).continuousAt.mul (h.div_const 2)
+    exact (g.smooth_volumeDensity hx).continuousAt.mul ((continuousAt_trace_sandwich hx
+      (fun i j => (smooth_potentialField hA hx i j).continuousAt) (hcont x hx)).div_const 2)
   have hL₂i : Integrable L₂ := by
     refine integrable_of_support has hsub (fun x hx => ?_) fun x hx => by
       simp [hL₂, electromagneticLagrangian, hzero x hx]
-    have htr : electromagneticLagrangian g f
-        = fun z => (∑ i, ∑ j, (∑ k, (∑ l, g.inverse z i l * f z l k) * g.inverse z k j)
-          * f z j i) / 4 := by
-      funext z
-      simp only [electromagneticLagrangian, Matrix.trace, Matrix.diag, Matrix.mul_apply]
-    have h : ContinuousAt (electromagneticLagrangian g f) x := by
-      rw [htr]
-      exact (tendsto_finsetSum _ fun i _ => tendsto_finsetSum _ fun j _ =>
-        (tendsto_finsetSum _ fun k _ => (tendsto_finsetSum _ fun l _ =>
-          (g.smooth_inverse hx i l).continuousAt.mul (hcont l k x hx)).mul
-            (g.smooth_inverse hx k j).continuousAt).mul (hcont j i x hx)).div_const 4
-    exact (g.smooth_volumeDensity hx).continuousAt.mul h
+    exact (g.smooth_volumeDensity hx).continuousAt.mul
+      ((continuousAt_trace_sandwich hx (hcont x hx) (hcont x hx)).div_const 4)
   have hchange : ∀ ε : ℝ, (∫ x, g.volumeDensity x
         * (electromagneticLagrangian g (potentialField (fun y => A y + ε • a y)) x
           - electromagneticLagrangian g F x))
@@ -248,54 +290,17 @@ theorem hasDerivAt_potentialAction (hA : ContDiffOn ℝ ∞ A g.domain) (ha : Co
       simp only [mul_assoc, ← Finset.mul_sum]
       ring
     · simp [hL₁, hzero x h, partialDeriv_variation_eq_zero h]
-  have hDa : ∀ c b, Integrable fun x => D c b x * partialDeriv c (fun z => a z b) x := fun c b => by
-    refine integrable_of_support has hsub (fun x hx => ?_) fun x hx => by
-      simp [partialDeriv_variation_eq_zero hx]
-    exact (hDs c b x hx).continuousAt.mul
-      (contDiffAt_partialDeriv (hab b).contDiffAt).continuousAt
-  have hdDa : ∀ c b, Integrable fun x => partialDeriv c (D c b) x * a x b := fun c b => by
-    refine integrable_of_support has hsub (fun x hx => ?_) fun x hx => by
-      simp [image_eq_zero_of_notMem_tsupport hx]
-    exact (contDiffAt_partialDeriv (hDs c b x hx)).continuousAt.mul (hab b).continuous.continuousAt
-  have hparts : ∀ c b, (∫ x, D c b x * partialDeriv c (fun z => a z b) x)
-      = -∫ x, partialDeriv c (D c b) x * a x b := fun c b => by
-    set φ : (Fin n → ℝ) → ℝ := fun x => D c b x * a x b with hφ
-    have hφ0 : ∀ x ∉ tsupport a, φ =ᶠ[𝓝 x] fun _ => 0 := fun x hx => by
-      filter_upwards [notMem_tsupport_iff_eventuallyEq.1 hx] with z hz
-      simp [hφ, hz]
-    have hφsub : tsupport φ ⊆ tsupport a := fun x hx => by
-      by_contra h
-      exact (notMem_tsupport_iff_eventuallyEq.2 (hφ0 x h)) hx
-    have hφ1 : ContDiff ℝ 1 φ := contDiff_iff_contDiffAt.2 fun x => by
-      by_cases h : x ∈ tsupport a
-      · exact ((hDs c b x (hsub h)).mul (hab b).contDiffAt).of_le (WithTop.coe_le_coe.2 le_top)
-      · exact contDiffAt_const.congr_of_eventuallyEq (hφ0 x h)
-    have hφs : HasCompactSupport φ :=
-      has.isCompact.of_isClosed_subset (isClosed_tsupport φ) hφsub
-    have hprod : ∀ x, partialDeriv c φ x = partialDeriv c (D c b) x * a x b
-        + D c b x * partialDeriv c (fun z => a z b) x := fun x => by
-      by_cases h : x ∈ tsupport a
-      · have h1 := differentiableAt_of_smooth (hDs c b x (hsub h))
-        have h2 : DifferentiableAt ℝ (fun z => a z b) x :=
-          differentiableAt_of_smooth (hab b).contDiffAt
-        rw [hφ, partialDeriv, fderiv_fun_mul h1 h2]
-        simp only [_root_.add_apply, _root_.smul_apply, smul_eq_mul, partialDeriv]
-        ring
-      · rw [partialDeriv_congr (hφ0 x h), partialDeriv_const, partialDeriv_variation_eq_zero h,
-          image_eq_zero_of_notMem_tsupport h, Pi.zero_apply, mul_zero, mul_zero, add_zero]
-    have h := integral_partialDeriv_eq_zero hφ1 hφs c
-    simp only [hprod] at h
-    rw [integral_add (hdDa c b) (hDa c b)] at h
-    linear_combination h
+  have hparts := fun c b => integral_mul_partialDeriv_variation ha has hsub (hDs c b) c b
   have hfirst : (∫ x, L₁ x)
       = ∑ b, ∫ x, (∑ c, partialDeriv c (D c b) x) * a x b := by
     simp only [hL₁D, Finset.sum_mul]
-    rw [integral_neg, integral_finsetSum _ fun b _ => integrable_finsetSum _ fun c _ => hDa c b,
+    rw [integral_neg,
+      integral_finsetSum _ fun b _ => integrable_finsetSum _ fun c _ => (hparts c b).1,
       ← Finset.sum_neg_distrib]
     refine Finset.sum_congr rfl fun b _ => ?_
-    rw [integral_finsetSum _ fun c _ => hDa c b, integral_finsetSum _ fun c _ => hdDa c b,
-      ← Finset.sum_neg_distrib]
-    simp only [hparts, neg_neg]
+    rw [integral_finsetSum _ fun c _ => (hparts c b).1,
+      integral_finsetSum _ fun c _ => (hparts c b).2.1, ← Finset.sum_neg_distrib]
+    simp only [(hparts _ b).2.2, neg_neg]
   simp only [hchange]
   rw [← hfirst]
   refine (((hasDerivAt_id (0 : ℝ)).mul_const (∫ x, L₁ x)).add

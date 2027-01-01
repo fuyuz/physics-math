@@ -20,8 +20,9 @@ equilibrium. So one solution gives the stars for all central densities `ρ_c`:
 - Hydrostatic equilibrium, `Star.IsInEquilibrium` (see `Hydrostatics.lean`).
 
 ## Inputs
-The equation of state `P = K ρ^{1+1/n}`, the central density and a solution of the equation of
-Lane and Emden that reaches zero.
+The equation of state `P = K ρ^{1+1/n}`, the parameter `ρ_c` and a solution of the equation of
+Lane and Emden that reaches zero. `ρ_c` is the central density if `θ(0) = 1`, the usual
+normalization, which `LaneEmdenSolution` does not ask for (the solution `θ = 0` is allowed).
 
 ## Main definitions
 - `LaneEmdenSolution n`: a solution with a surface
@@ -83,7 +84,8 @@ theorem mapsTo_div {a : ℝ} (ha : 0 < a) :
     MapsTo (fun r => r / a) (Icc 0 (a * S.ξ₁)) (Icc 0 S.ξ₁) := fun _ hr =>
   ⟨div_nonneg hr.1 ha.le, (div_le_iff₀' ha).2 hr.2⟩
 
-/-- The **polytrope** with the constant `K` and the central density `ρ_c`. -/
+/-- The **polytrope** with the constant `K` and the density `ρ_c θⁿ`; `ρ_c` is the central density
+if `θ(0) = 1`. -/
 noncomputable def star (hn : 0 < n) (hK : 0 < K) (hG : 0 < G) (hρ : 0 < ρc) : Star where
   R := lengthUnit n K G ρc * S.ξ₁
   R_pos := mul_pos (lengthUnit_pos hn hK hG hρ) S.ξ₁_pos
@@ -207,8 +209,8 @@ theorem totalMass_star : (S.star hn hK hG hρ).totalMass
 
 /-- **For `n = 3` the mass does not depend on the central density**:
 `M = -4π (K/(πG))^{3/2} w(ξ₁)`. -/
-theorem totalMass_star_three (S : LaneEmdenSolution 3) (h3 : (0 : ℝ) < 3) :
-    (S.star h3 hK hG hρ).totalMass = -(4 * π * √(K / (π * G)) ^ 3 * S.w S.ξ₁) := by
+theorem totalMass_star_three (S : LaneEmdenSolution 3) :
+    (S.star three_pos hK hG hρ).totalMass = -(4 * π * √(K / (π * G)) ^ 3 * S.w S.ξ₁) := by
   have ha : lengthUnit 3 K G ρc = √(K / (π * G)) * ρc ^ (-(1 / 3) : ℝ) := by
     have h : ρc ^ (1 / 3 - 1 : ℝ) = (ρc ^ (-(1 / 3) : ℝ)) ^ 2 := by
       rw [← Real.rpow_mul_natCast hρ.le]
@@ -229,13 +231,14 @@ theorem totalMass_star_three (S : LaneEmdenSolution 3) (h3 : (0 : ℝ) < 3) :
   field_simp
 
 /-- **For `n = 3/2`, `M R³` does not depend on the central density**, so `R ∝ M^{-1/3}`. -/
-theorem totalMass_mul_R_pow_star (S : LaneEmdenSolution (3 / 2)) (h : (0 : ℝ) < 3 / 2) :
-    (S.star h hK hG hρ).totalMass * (S.star h hK hG hρ).R ^ 3
+theorem totalMass_mul_R_pow_star (S : LaneEmdenSolution (3 / 2)) :
+    (S.star (by norm_num) hK hG hρ).totalMass * (S.star (by norm_num) hK hG hρ).R ^ 3
       = -(4 * π * (5 * K / (8 * π * G)) ^ 3 * S.ξ₁ ^ 3 * S.w S.ξ₁) := by
   set a := lengthUnit (3 / 2) K G ρc with haa
   have h1 : (ρc ^ (-(1 / 3) : ℝ)) ^ 3 = ρc⁻¹ := by
     rw [← Real.rpow_mul_natCast hρ.le, ← Real.rpow_neg_one]
     norm_num
+  have h : (0 : ℝ) < 3 / 2 := by norm_num
   have ha : a ^ 2 = 5 * K / (8 * π * G) * ρc ^ (-(1 / 3) : ℝ) := by
     rw [haa, lengthUnit_sq h hK hG hρ, show (1 / (3 / 2) - 1 : ℝ) = -(1 / 3) by norm_num]
     ring

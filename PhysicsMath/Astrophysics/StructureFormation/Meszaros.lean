@@ -15,8 +15,8 @@ with `4π G ρ_m` written with `x⁰ = c · time`). With `y` as the variable thi
 
 `δ_yy + (2 + 3y)/(2y(1+y)) δ_y - 3/(2y(1+y)) δ = 0`,
 
-solved by `δ = 1 + 3y/2`: until equality, `y = 1`, the perturbation grows by a factor of at most
-`5/2`.
+solved by `δ = 1 + 3y/2`: from the beginning until equality, `y = 1`, this solution grows only by
+the factor `5/2`.
 
 ## Physical assumptions
 - Einstein's equation, through `FriedmannEquations`.

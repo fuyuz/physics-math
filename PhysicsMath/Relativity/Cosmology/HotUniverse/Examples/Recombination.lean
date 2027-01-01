@@ -17,6 +17,8 @@ The equilibrium of `Recombination.lean`; the true ionized fraction stays larger 
 (Peebles).
 
 ## References
+- S. Navas et al. (Particle Data Group), *Review of Particle Physics*, Phys. Rev. D 110, 030001
+  (2024): the measured numbers
 - D. J. Fixsen, *The Temperature of the Cosmic Microwave Background*, Astrophys. J. 707, 916 (2009)
 - P. J. E. Peebles, *Recombination of the Primeval Plasma*, Astrophys. J. 153, 1 (1968)
 -/
