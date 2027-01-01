@@ -172,7 +172,7 @@ theorem isDecayRate_thrust_scalar_iff (h : IsGammaFamily γ) (hcard : Fintype.ca
     (hu : ∀ p, IsSpinorPair γ 0 (fourMomentum 0 p) (u p))
     (hv : ∀ p, IsSpinorPair γ 0 (fourMomentum 0 p) (v p)) :
     IsDecayRate₃ (√s) 0 0 0 (fun p q => if thrust {p, q, -p - q} ∈ Ioc T₁ T₂
-        then scalarPartonSquare γ (e * g) (fourMomentum 0 p) (fourMomentum 0 q)
+        then scalarGluonSquare γ (e * g) (fourMomentum 0 p) (fourMomentum 0 q)
           (fourMomentum 0 (-p - q)) (u p) (v q) else 0) Γ
       ↔ Γ = bornRate e s * (colourFactor * (g ^ 2 / (4 * π)) / (4 * π)
         * ∫ T in T₁..T₂, scalarThrust T) := by

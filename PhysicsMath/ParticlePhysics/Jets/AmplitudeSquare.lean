@@ -12,7 +12,7 @@ by traces of gamma matrices, as functions of the momenta of the partons.
 Those of `Amplitude.lean`.
 
 ## Main results
-- `threePartonSquare_eq`, `scalarPartonSquare_eq`: the squares with the gluon
+- `threePartonSquare_eq`, `scalarGluonSquare_eq`: the squares with the gluon
 - `quarkPairSquare_eq`: the square without gluon
 
 ## References
@@ -281,10 +281,10 @@ theorem threePartonSquare_eq (h : IsGammaFamily γ) (hcard : Fintype.card n = 4)
   ring
 
 /-- The square for the gluon of spin zero as a function of the momenta, for a massless gluon. -/
-theorem scalarPartonSquare_eq (h : IsGammaFamily γ) (hcard : Fintype.card n = 4) (c : ℝ)
+theorem scalarGluonSquare_eq (h : IsGammaFamily γ) (hcard : Fintype.card n = 4) (c : ℝ)
     {u v : Fin 2 → n → ℂ} (hu : spinSum γ u = slash γ p₁) (hv : spinSum γ v = slash γ p₂)
     (k : FourVector) :
-    scalarPartonSquare γ c p₁ p₂ k u v = 4 * c ^ 2
+    scalarGluonSquare γ c p₁ p₂ k u v = 4 * c ^ 2
       * (8 * (2 * minkowski (p₁ + k) p₂ * minkowski (p₁ + k) p₁
             - minkowski (p₁ + k) (p₁ + k) * minkowski p₁ p₂)
           * ((minkowski (p₁ + k) (p₁ + k))⁻¹) ^ 2
@@ -300,11 +300,11 @@ theorem scalarPartonSquare_eq (h : IsGammaFamily γ) (hcard : Fintype.card n = 4
   set B : ℝ := -(minkowski Q Q)⁻¹ with hB
   set S : ℝ := ∑ α, metricSign α * ∑ s, ∑ t,
     normSq (c * diracBar γ (u s) (scalarOperator γ (unitFour α) p₁ p₂ k) (v t)) with hS
-  have h1 : scalarPartonSquare γ c p₁ p₂ k u v = -(4 * S) := by
+  have h1 : scalarGluonSquare γ c p₁ p₂ k u v = -(4 * S) := by
     have hswap : ∀ f : Fin 8 → Fin 3 → Fin 3 → Fin 2 → Fin 2 → Fin 4 → ℝ,
         ∑ a, ∑ i, ∑ j, ∑ s, ∑ t, ∑ α, f a i j s t α
           = ∑ α, ∑ a, ∑ i, ∑ j, ∑ s, ∑ t, f a i j s t α := sum_comm_last
-    rw [scalarPartonSquare, hswap, hS, Finset.mul_sum]
+    rw [scalarGluonSquare, hswap, hS, Finset.mul_sum]
     refine congrArg _ (Finset.sum_congr rfl fun α _ => ?_)
     simp only [← Finset.mul_sum]
     rw [sum_colour_mul]

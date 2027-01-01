@@ -28,7 +28,7 @@ gluon is an input (rotational invariance), not proved here.
 
 ## Main results
 - `threePartonSquare_momenta`: **the square of the amplitude**
-- `scalarPartonSquare_momenta`
+- `scalarGluonSquare_momenta`
 - `quarkPairSquare_momenta`: the square without gluon
 
 ## References
@@ -134,14 +134,14 @@ theorem threePartonSquare_momenta (h : IsGammaFamily γ) (hcard : Fintype.card n
   ring
 
 /-- **The square for the gluon of spin zero**: `16 c² x₃²/((1-x₁)(1-x₂))`. -/
-theorem scalarPartonSquare_momenta (h : IsGammaFamily γ) (hcard : Fintype.card n = 4) (c : ℝ)
+theorem scalarGluonSquare_momenta (h : IsGammaFamily γ) (hcard : Fintype.card n = 4) (c : ℝ)
     {u v : Fin 2 → n → ℂ} (hu : spinSum γ u = slash γ (fourMomentum 0 p))
     (hv : spinSum γ v = slash γ (fourMomentum 0 q)) (hE : 0 < totalEnergy 0 p q)
     (h1 : (energyFractions 0 p q).1 ≠ 1) (h2 : (energyFractions 0 p q).2 ≠ 1) :
-    scalarPartonSquare γ c (fourMomentum 0 p) (fourMomentum 0 q) (fourMomentum 0 (-p - q)) u v
+    scalarGluonSquare γ c (fourMomentum 0 p) (fourMomentum 0 q) (fourMomentum 0 (-p - q)) u v
       = 16 * c ^ 2 * scalarPoles (energyFractions 0 p q) := by
   obtain ⟨d12, d1k, d2k, dkk, d11, d22⟩ := invariants (μ := 0) hE
-  rw [scalarPartonSquare_eq h hcard c hu hv]
+  rw [scalarGluonSquare_eq h hcard c hu hv]
   have ha : 1 - (energyFractions 0 p q).1 ≠ 0 := sub_ne_zero.2 h1.symm
   have hb : 1 - (energyFractions 0 p q).2 ≠ 0 := sub_ne_zero.2 h2.symm
   have hE0 := hE.ne'

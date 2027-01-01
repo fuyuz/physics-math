@@ -25,7 +25,7 @@ None beyond the definition of the observable.
 ## Main results
 - `exists_thrust_axis`, `thrust_le_one`, `half_le_thrust`
 - `thrust_eq_one_iff`: `T = 1` exactly for momenta on one line
-- `thrust_three`, `two_thirds_le_thrust_three`: three partons
+- `mem_span_pair_of_add_eq_zero`, `thrust_three`, `two_thirds_le_thrust_three`: three partons
 
 ## References
 - E. Farhi, *Quantum chromodynamics test for jets*, Phys. Rev. Lett. **39**, 1587 (1977)
@@ -210,8 +210,14 @@ theorem projectedSum_three (p q r n : Momentum) :
 theorem momentumSum_three (p q r : Momentum) : momentumSum {p, q, r} = ‖p‖ + ‖q‖ + ‖r‖ := by
   simp [momentumSum, add_assoc]
 
-/-- **Three momenta that add up to zero**, which therefore lie in a plane:
-`T = 2 max |pᵢ| / ∑ |pᵢ|`. -/
+/-- Three momenta that add up to zero lie in a plane: the third is in the span of the others. -/
+theorem mem_span_pair_of_add_eq_zero {p q r : Momentum} (h : p + q + r = 0) :
+    r ∈ Submodule.span ℝ {p, q} := by
+  rw [eq_neg_of_add_eq_zero_right h]
+  exact neg_mem (add_mem (Submodule.subset_span (mem_insert _ _))
+    (Submodule.subset_span (mem_insert_of_mem _ rfl)))
+
+/-- **Three momenta that add up to zero**: `T = 2 max |pᵢ| / ∑ |pᵢ|`. -/
 theorem thrust_three {p q r : Momentum} (h : p + q + r = 0) :
     thrust {p, q, r} = 2 * max ‖p‖ (max ‖q‖ ‖r‖) / (‖p‖ + ‖q‖ + ‖r‖) := by
   set m := max ‖p‖ (max ‖q‖ ‖r‖) with hm

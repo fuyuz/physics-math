@@ -403,7 +403,7 @@ theorem isDecayRate_scalarGluon_iff (h : IsGammaFamily γ) (hcard : Fintype.card
     (hS : MeasurableSet S) [DecidablePred (· ∈ S)] (hS1 : ∀ x ∈ S, x.1 ≠ 1 ∧ x.2 ≠ 1)
     (hint : IntegrableOn scalarPoles (partonTriangle ∩ S)) :
     IsDecayRate₃ (√s) 0 0 0 (fun p q => if energyFractions 0 p q ∈ S
-        then scalarPartonSquare γ (e * g) (fourMomentum 0 p) (fourMomentum 0 q)
+        then scalarGluonSquare γ (e * g) (fourMomentum 0 p) (fourMomentum 0 q)
           (fourMomentum 0 (-p - q)) (u p) (v q) else 0) Γ
       ↔ Γ = bornRate e s * (colourFactor * (g ^ 2 / (4 * π)) / (4 * π)
         * ∫ x in partonTriangle ∩ S, scalarPoles x) := by
@@ -416,7 +416,7 @@ theorem isDecayRate_scalarGluon_iff (h : IsGammaFamily γ) (hcard : Fintype.card
     ring
   · split_ifs with hx
     · obtain ⟨h1, h2⟩ := hS1 _ hx
-      rw [scalarPartonSquare_momenta h hcard _ (spinSum_massless h hcard (hu p))
+      rw [scalarGluonSquare_momenta h hcard _ (spinSum_massless h hcard (hu p))
         (spinSum_massless h hcard (hv q)) hE h1 h2]
     · rfl
 

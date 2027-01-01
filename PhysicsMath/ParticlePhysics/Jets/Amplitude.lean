@@ -21,7 +21,7 @@ three colours, and the coupling of a scalar gluon.
 
 ## Main definitions
 - `gluonOperator`, `gluonAmplitude`, `scalarOperator`
-- `threePartonSquare`, `scalarPartonSquare`, `quarkPairSquare`
+- `threePartonSquare`, `scalarGluonSquare`, `quarkPairSquare`
 
 ## Main results
 - `diracBar_gluonOperator_gluon_ward`, `diracBar_gluonOperator_photon_ward`,
@@ -130,8 +130,8 @@ theorem diracBar_gluonOperator_photon_ward (h : IsGammaFamily γ) (εg : FourVec
     have h0 := diracBar_slash_mul (p := p₁) h (M := 0) (u := u)
       (by rw [hu, ofReal_zero, zero_smul]) (slash γ (p₂ + k) * slash γ εg) v
     rw [e2, Matrix.add_mul, Matrix.add_mul, diracBar_add, Matrix.mul_assoc (slash γ p₁), h0,
-      ofReal_zero, zero_mul, zero_add, ← diracBar_smul, ← Matrix.smul_mul, inv_smul_sq h.toIsClifford hQ,
-      Matrix.one_mul]
+      ofReal_zero, zero_mul, zero_add, ← diracBar_smul, ← Matrix.smul_mul,
+      inv_smul_sq h.toIsClifford hQ, Matrix.one_mul]
   rw [gluonOperator, diracBar_add, diracBar_smul, diracBar_smul, h1, ofReal_neg, neg_mul, h2,
     add_neg_cancel]
 
@@ -169,7 +169,7 @@ noncomputable def threePartonSquare (γ : Fin 4 → Matrix n n ℂ) (c : ℝ) (p
       * gluonAmplitude γ c (unitFour α) (unitFour β) p₁ p₂ k (u s) (v t))
 
 /-- The same for the gluon of spin zero; there is one polarization sum, that of the photon. -/
-noncomputable def scalarPartonSquare (γ : Fin 4 → Matrix n n ℂ) (c : ℝ) (p₁ p₂ k : FourVector)
+noncomputable def scalarGluonSquare (γ : Fin 4 → Matrix n n ℂ) (c : ℝ) (p₁ p₂ k : FourVector)
     (u v : Fin 2 → n → ℂ) : ℝ :=
   -∑ a, ∑ i, ∑ j, ∑ s, ∑ t, ∑ α, metricSign α
     * normSq (colourGenerator a j i
