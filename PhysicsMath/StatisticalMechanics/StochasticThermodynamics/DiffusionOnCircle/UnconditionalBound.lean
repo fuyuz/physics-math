@@ -26,8 +26,9 @@ of mass on it, so the curve is at least as long as an equilateral triangle in th
 The bounds were not found in the literature in a search in January 2027.
 
 The constant `27` is the best one: for weakly driven diffusions with a mode whose curve is close to
-an equilateral triangle `λ_R A/J` comes as close to `27` as desired (`BestConstant.lean`). Not
-covered: whether a diffusion with equality exists.
+an equilateral triangle `λ_R A/J` comes as close to `27` as desired (`BestConstant.lean`). For a
+given affinity there is a better bound, `λ_R ≥ min (9/2 · J coth (A/6), 4π² J/A)`
+(`SharpBound.lean`). Not covered: whether a diffusion with equality exists.
 
 ## Physical assumptions
 Those of `Basic.lean`: the Fokker–Planck equation with continuous periodic coefficients.

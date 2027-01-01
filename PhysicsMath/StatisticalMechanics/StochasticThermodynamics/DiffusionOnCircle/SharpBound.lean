@@ -23,7 +23,9 @@ The diffusion is a limit of rings with the same current and the same affinity (`
 and for the rings the bound is in `CoherentOscillations/ThreeOrAllStates.lean`. The bounds were not
 found in the literature in a search in January 2027.
 
-Not covered: whether the value `9/2 · J coth (A/6)` is approached for a smaller affinity.
+The first number is the best possible one for a smaller affinity: for every `A > 0` there are
+diffusions with the affinity `A` for which `λ_R A/J` is as close as desired to `9/2 · A coth (A/6)`
+(`NearTriangle.lean`).
 
 ## Physical assumptions
 Those of `Basic.lean`: the Fokker–Planck equation with continuous periodic coefficients.

@@ -23,7 +23,8 @@ and `CoherentOscillations/SharpCurrentForm.lean`; the proof here does not use th
 
 The second inequality needs a condition: for every affinity `0 < A ≤ 7` there is a diffusion with an
 oscillating mode for which it fails (`BestConstant.lean`). With `27` in the place of `(2πW)²` it
-holds for every oscillating mode (`UnconditionalBound.lean`).
+holds for every oscillating mode (`UnconditionalBound.lean`), and with `(2π)²` for every oscillating
+mode if `|A| ≥ 15/2` (`SharpBound.lean`).
 
 Kolchinsky (2026) states `σ ≥ (2πJ)² / λ_R` for `λ_R ≤ λ_I`, with a proof for weak noise and for
 Gaussian fluctuations. Neither the first inequality nor the second one under the weaker condition

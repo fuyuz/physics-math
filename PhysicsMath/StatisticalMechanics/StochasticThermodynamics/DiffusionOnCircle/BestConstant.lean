@@ -26,8 +26,8 @@ above was found in the literature in a search in January 2027.
 ## Physical assumptions
 Those of `Basic.lean`; drift and diffusion coefficient are constructed.
 
-Not covered: whether a diffusion with an oscillating mode and `λ_R = 27 J/A` exists, and the best
-bound for a given affinity.
+The best bound for a given affinity is in `SharpBound.lean`. Not covered: whether a diffusion with
+an oscillating mode and `λ_R = 27 J/A` exists.
 
 ## Main results
 - `exists_mul_affinity_lt`: `λ_R A < C J` and `λ_R σ < C J²` are possible for every `C > 27`

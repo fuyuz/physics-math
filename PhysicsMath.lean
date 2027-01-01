@@ -1485,6 +1485,7 @@ public import PhysicsMath.Mathematics.HillWeakCoefficient
 public import PhysicsMath.Mathematics.HomogeneousFunctions
 public import PhysicsMath.Mathematics.HomogeneousPolarCoordinates
 public import PhysicsMath.Mathematics.HorizontalLineIntegrals
+public import PhysicsMath.Mathematics.HurwitzZeros
 public import PhysicsMath.Mathematics.HyperbolicBounds
 public import PhysicsMath.Mathematics.HyperbolicCotangent
 public import PhysicsMath.Mathematics.HyperbolicLimits
@@ -1639,9 +1640,11 @@ public import PhysicsMath.Mathematics.OctetMaps
 public import PhysicsMath.Mathematics.OctetTensors
 public import PhysicsMath.Mathematics.OddZetaSums
 public import PhysicsMath.Mathematics.OneAddSinIntegrals
+public import PhysicsMath.Mathematics.OneStepMethod
 public import PhysicsMath.Mathematics.OperatorExponential
 public import PhysicsMath.Mathematics.OperatorMultiplication
 public import PhysicsMath.Mathematics.OperatorSemigroup
+public import PhysicsMath.Mathematics.OperatorSplitting
 public import PhysicsMath.Mathematics.OptimalWeights
 public import PhysicsMath.Mathematics.OrderedFunctional
 public import PhysicsMath.Mathematics.OrderedProductSum
@@ -1685,6 +1688,8 @@ public import PhysicsMath.Mathematics.PeriodicHeat
 public import PhysicsMath.Mathematics.PeriodicLinearEquation
 public import PhysicsMath.Mathematics.PeriodicLinearSource
 public import PhysicsMath.Mathematics.PeriodicModeDecay
+public import PhysicsMath.Mathematics.PeriodicModeFlow
+public import PhysicsMath.Mathematics.PeriodicModeSplitting
 public import PhysicsMath.Mathematics.PeriodicModeTwoPoint
 public import PhysicsMath.Mathematics.PeriodicModulatedMean
 public import PhysicsMath.Mathematics.PeriodicPhase
@@ -1724,6 +1729,7 @@ public import PhysicsMath.Mathematics.PlanckTail
 public import PhysicsMath.Mathematics.PlaneDerivatives
 public import PhysicsMath.Mathematics.PlaneDerivativesAt
 public import PhysicsMath.Mathematics.PlaneEmbedding
+public import PhysicsMath.Mathematics.PlaneFixedVector
 public import PhysicsMath.Mathematics.PlaneFourier
 public import PhysicsMath.Mathematics.PlaneKernel
 public import PhysicsMath.Mathematics.PlaneLinearModes
@@ -1914,6 +1920,7 @@ public import PhysicsMath.Mathematics.SinSqDiv
 public import PhysicsMath.Mathematics.SincIntegral
 public import PhysicsMath.Mathematics.SineBasis
 public import PhysicsMath.Mathematics.SineComparison
+public import PhysicsMath.Mathematics.SineCothMinimum
 public import PhysicsMath.Mathematics.SineOverCosine
 public import PhysicsMath.Mathematics.SineSquareSum
 public import PhysicsMath.Mathematics.SineSquaredLaplace
@@ -3743,6 +3750,7 @@ public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.Coherent
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.CoherentOscillations.SharpFormEveryMode
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.CoherentOscillations.SharpFormWeakDriving
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.CoherentOscillations.SharpUniformRing
+public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.CoherentOscillations.ThreeOrAllStates
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.CoherentOscillations.TwoPointBound
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.CoherentOscillations.UnconditionalBound
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.CoherentOscillations.UniformRing
@@ -3757,6 +3765,8 @@ public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.Diffusio
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.DiffusionOnCircle.CostOfClock
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.DiffusionOnCircle.FromCurve
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.DiffusionOnCircle.NearTriangle
+public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.DiffusionOnCircle.RingLimit
+public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.DiffusionOnCircle.SharpBound
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.DiffusionOnCircle.TwoPointBound
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.DiffusionOnCircle.TwoTurns
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.DiffusionOnCircle.UnconditionalBound

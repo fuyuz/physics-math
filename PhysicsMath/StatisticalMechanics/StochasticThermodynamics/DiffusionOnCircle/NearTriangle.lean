@@ -26,8 +26,9 @@ search in January 2027.
 ## Physical assumptions
 Those of `Basic.lean`; drift and diffusion coefficient are constructed.
 
-Not covered: whether for weak driving `(9/2) A coth (A/6)` is the smallest possible value for a
-given affinity `A`, and whether the mode is the slowest one of its diffusion.
+For `(9/2) A coth (A/6) ≤ 4π²` no oscillating mode of a diffusion with the affinity `A` has a
+smaller value of `λ_R A/J` (`SharpBound.lean`). Not covered: whether the mode is the slowest one of
+its diffusion.
 
 ## Main results
 - `exists_diffusion_near_triangle`: **diffusions with the affinity `A` and with
