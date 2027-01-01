@@ -31,7 +31,7 @@ rounded).
 - `IsProton.charge_eq_one`, `IsProton.baryonNumber_eq_one`
 - `nachtmann`, `four_mul_neutron_eq_iff`
 - `IsProton.gottfried`
-- `IsProton.quarkMomentum_eq`, `IsProton.gluonMomentum_of_measurement`
+- `IsProton.quarkMomentum_eq`, `IsProton.gluonMomentum_eq_of_integral_F₂`
 
 ## Not covered
 Heavy quarks, the dependence on `Q²` (see `Splitting.lean`).
@@ -256,7 +256,7 @@ theorem IsProton.quarkMomentum_eq {P : PartonDensities} (h : IsProton P) :
 /-- **Almost half of the momentum is carried by particles without charge**: with the integrals
 `0.18` and `0.12`, rounded values that serve as an example, the neutral constituents carry
 `0.46 - (3/5) S`. -/
-theorem IsProton.gluonMomentum_of_measurement {P : PartonDensities} (h : IsProton P)
+theorem IsProton.gluonMomentum_eq_of_integral_F₂ {P : PartonDensities} (h : IsProton P)
     (hp : ∫ x in Ioo (0 : ℝ) 1, protonF₂ P x = 18 / 100)
     (hn : ∫ x in Ioo (0 : ℝ) 1, protonF₂ P.neutron x = 12 / 100) :
     ∫ x in Ioo (0 : ℝ) 1, x * P.g x = 23 / 50 - 3 / 5 * P.strangeMomentum := by
