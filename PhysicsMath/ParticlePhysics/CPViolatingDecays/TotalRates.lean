@@ -46,7 +46,8 @@ quantum statistics.
 - `sum_norm_sq_col_eq_row`, `netChargeRate_eq_zero`
 
 ## Not covered
-Higher orders in the weak interaction, and infinitely many final states.
+Higher orders in the weak interaction, and infinitely many final states. That all amplitudes which
+satisfy the relation occur is shown in `CPViolatingDecays/Realization.lean`.
 
 ## References
 - K. M. Watson, *Some general relations between the photoproduction and scattering of π mesons*,

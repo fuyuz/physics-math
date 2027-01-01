@@ -98,26 +98,6 @@ private theorem mesonEvolution_equal_widths
     rw [h, zero_pow two_ne_zero] at hr
     exact mul_ne_zero h01 h10 hr.symm
   have hη : η ≠ 0 := div_ne_zero hr0 h01
-  have hp := eigenvector_add (p := 1) (q := η) hCPT h01 hr (mul_one _).symm
-  have hm := eigenvector_sub (p := 1) (q := η) hCPT h01 hr (mul_one _).symm
-  have evolve : ∀ a b : ℂ,
-      decayEvolution ħ (toEuclideanCLM (𝕜 := ℂ) M) (toEuclideanCLM (𝕜 := ℂ) Γ)
-        (a • !₂[1, η] + b • !₂[1, -η]) t = (a * fp) • !₂[1, η] + (b * fm) • !₂[1, -η] := by
-    intro a b
-    have ep := decayEvolution_of_eigenvector hp ħ t
-    have em := decayEvolution_of_eigenvector hm ħ t
-    rw [decayEvolution] at ep em ⊢
-    rw [map_add, map_smul, map_smul, ep, em, smul_smul, smul_smul]
-  have e0 : (EuclideanSpace.single 0 1 : EuclideanSpace ℂ (Fin 2))
-      = (1 / 2 : ℂ) • !₂[1, η] + (1 / 2 : ℂ) • !₂[1, -η] := by
-    refine WithLp.ofLp_injective 2 (funext fun i => ?_)
-    fin_cases i <;> simp; ring
-  have e1 : (EuclideanSpace.single 1 1 : EuclideanSpace ℂ (Fin 2))
-      = (η⁻¹ / 2) • !₂[1, η] + (-(η⁻¹ / 2)) • !₂[1, -η] := by
-    refine WithLp.ofLp_injective 2 (funext fun i => ?_)
-    fin_cases i <;> simp
-    field_simp
-    ring
   have hr' : r = (r.re : ℂ) := Complex.ext rfl (by simp [hre])
   have hθ : (θ : ℂ) * I = I * r * t / ħ := by
     conv_rhs => rw [hr']
@@ -136,16 +116,11 @@ private theorem mesonEvolution_equal_widths
       rw [hθ]
       ring
     rw [hfm, e, Complex.exp_add, exp_mul_I, ← ofReal_cos, ← ofReal_sin]
-  constructor
-  · rw [mesonEvolution, e0, evolve, ep, em]
-    refine WithLp.ofLp_injective 2 (funext fun i => ?_)
-    fin_cases i <;> simp [-ofReal_cos, -ofReal_sin] <;> ring
-  · rw [mesonEvolution, e1, evolve, ep, em]
-    refine WithLp.ofLp_injective 2 (funext fun i => ?_)
-    fin_cases i <;> simp [-ofReal_cos, -ofReal_sin]
-    · ring
-    · field_simp
-      ring
+  have h := mesonEvolution_eq hCPT h01 h10 hr ħ t
+  have h1 : (fp + fm) / 2 = u * Real.cos θ := by rw [ep, em]; ring
+  have h2 : (fp - fm) / 2 = u * (-I * Real.sin θ) := by rw [ep, em]; ring
+  rw [h.1, h.2, ← hfp, ← hfm, h1, h2]
+  exact ⟨rfl, rfl⟩
 
 /-- `|cos θ - iλ sin θ|² = (1 + |λ|²)/2 (1 + C cos 2θ + S sin 2θ)`. -/
 private theorem norm_sq_cos_sin (l : ℂ) (θ : ℝ) :
@@ -181,12 +156,8 @@ private theorem norm_sq_cos_sin' (l : ℂ) (θ : ℝ) :
 private theorem norm_q_div_p (h01 : effectiveMatrix M Γ 0 1 ≠ 0)
     (hr : r ^ 2 = effectiveMatrix M Γ 0 1 * effectiveMatrix M Γ 1 0)
     (hq : mixingRatio M Γ = 1) : ‖r / effectiveMatrix M Γ 0 1‖ = 1 := by
-  have h := congrArg (‖·‖) hr
-  simp only [norm_pow, norm_mul] at h
-  have h0 := norm_ne_zero_iff.2 h01
-  rw [mixingRatio, div_eq_one_iff_eq h0] at hq
-  rw [hq, ← sq] at h
-  rw [norm_div, (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 h, div_self h0]
+  rw [← sq_eq_sq₀ (norm_nonneg _) zero_le_one, ← normSq_eq_norm_sq, norm_sq_ratio h01 hr, hq,
+    one_pow]
 
 private theorem ne_zero_of_mixingRatio (hq : mixingRatio M Γ = 1) :
     effectiveMatrix M Γ 0 1 ≠ 0 ∧ effectiveMatrix M Γ 1 0 ≠ 0 := by

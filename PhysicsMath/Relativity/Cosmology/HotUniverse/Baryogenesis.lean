@@ -35,8 +35,8 @@ decays.
 - `pairBaryonNumber_eq`, `pairBaryonNumber_eq_zero_iff`
 
 ## Not covered
-A quantum field theory with its baryon number and CPT theorem; sphalerons; the size of the
-asymmetry.
+A quantum field theory with its baryon number and CPT theorem; sphalerons. The size of the
+asymmetry in the decays of heavy neutrinos is in `ParticlePhysics/Leptogenesis/`.
 
 ## References
 - A. D. Sakharov, *Violation of CP invariance, C asymmetry, and baryon asymmetry of the universe*
