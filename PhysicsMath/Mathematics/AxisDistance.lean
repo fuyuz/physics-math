@@ -15,7 +15,8 @@ physical assumption is used.
 - `radSq x`
 
 ## Main results
-- `partialDeriv_comp_radSq`, `partialDeriv_profile`
+- `partialDeriv_comp_radSq`, `partialDeriv_profile`, `partialDeriv_coord_mul_profile`
+- `isCompact_tube`
 -/
 
 @[expose] public section
@@ -77,5 +78,34 @@ theorem partialDeriv_profile (h : Differentiable ℝ (Function.uncurry α)) (i :
   rw [partialDeriv, e, h1, h2, ContinuousLinearMap.comp_apply, ContinuousLinearMap.prod_apply,
     ← hL, key]
   fin_cases i <;> simp [mul_comm]
+
+theorem differentiableAt_profile (h : Differentiable ℝ (Function.uncurry α)) (x : Fin 3 → ℝ) :
+    DifferentiableAt ℝ (fun y => α (radSq y) (y 2)) x :=
+  (h _).comp x (((contDiff_radSq (n := 1)).differentiable one_ne_zero x).prodMk
+    (differentiableAt_apply 2 x))
+
+/-- The partial derivatives of a coordinate times a function of `s` and of `z`. -/
+theorem partialDeriv_coord_mul_profile (h : Differentiable ℝ (Function.uncurry α)) (i j : Fin 3)
+    (x : Fin 3 → ℝ) :
+    partialDeriv i (fun y => y j * α (radSq y) (y 2)) x
+      = (Pi.single i 1 : Fin 3 → ℝ) j * α (radSq x) (x 2)
+        + x j * (deriv (fun s => α s (x 2)) (radSq x) * ![2 * x 0, 2 * x 1, 0] i
+          + deriv (α (radSq x)) (x 2) * ![0, 0, 1] i) := by
+  rw [partialDeriv_mul (f := fun y : Fin 3 → ℝ => y j) (differentiableAt_apply j x)
+    (differentiableAt_profile h x), partialDeriv_coord, partialDeriv_profile h]
+
+/-- A tube of finite length around the axis is bounded. -/
+theorem isCompact_tube (a b : ℝ) : IsCompact {x : Fin 3 → ℝ | radSq x ≤ a ∧ |x 2| ≤ b} := by
+  refine Metric.isCompact_of_isClosed_isBounded
+    ((isClosed_le (contDiff_radSq (n := 0)).continuous continuous_const).inter
+      (isClosed_le (continuous_abs.comp (continuous_apply 2)) continuous_const))
+    (isBounded_iff_forall_norm_le.2 ⟨√a + |b|, fun x hx => ?_⟩)
+  refine (pi_norm_le_iff_of_nonneg (by positivity)).2 fun i => ?_
+  have h : ∀ j : Fin 3, x j ^ 2 ≤ radSq x → ‖x j‖ ≤ √a + |b| := fun j hj =>
+    (Real.abs_le_sqrt (hj.trans hx.1)).trans (le_add_of_nonneg_right (abs_nonneg b))
+  fin_cases i
+  · exact h 0 (le_add_of_nonneg_right (sq_nonneg _))
+  · exact h 1 (le_add_of_nonneg_left (sq_nonneg _))
+  · exact (hx.2.trans (le_abs_self b)).trans (le_add_of_nonneg_left (Real.sqrt_nonneg a))
 
 end PhysicsMath.Mathematics

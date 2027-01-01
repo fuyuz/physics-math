@@ -60,31 +60,19 @@ theorem vecDiv_axisymmetric (hα : Differentiable ℝ (Function.uncurry α))
     vecDiv (axisymmetricDisplacement α β ζ) x
       = 2 * α (radSq x) (x 2) + 2 * radSq x * deriv (fun s => α s (x 2)) (radSq x)
         + deriv (ζ (radSq x)) (x 2) := by
-  have hc : ∀ {a : ℝ → ℝ → ℝ}, Differentiable ℝ (Function.uncurry a) →
-      DifferentiableAt ℝ (fun y => a (radSq y) (y 2)) x := fun ha =>
-    (ha _).comp x (((contDiff_radSq (n := 1)).differentiable one_ne_zero x).prodMk
-      (differentiableAt_apply 2 x))
-  have hx : ∀ i : Fin 3, DifferentiableAt ℝ (fun y : Fin 3 → ℝ => y i) x :=
-    fun i => differentiableAt_apply i x
   have h0 : (fun y => axisymmetricDisplacement α β ζ y 0)
       = fun y => y 0 * α (radSq y) (y 2) - y 1 * β (radSq y) (y 2) := rfl
   have h1 : (fun y => axisymmetricDisplacement α β ζ y 1)
       = fun y => y 1 * α (radSq y) (y 2) + y 0 * β (radSq y) (y 2) := rfl
   have h2 : (fun y => axisymmetricDisplacement α β ζ y 2) = fun y => ζ (radSq y) (y 2) := rfl
-  have hm : ∀ {a : ℝ → ℝ → ℝ}, Differentiable ℝ (Function.uncurry a) → ∀ i j : Fin 3,
+  have hm : ∀ {a : ℝ → ℝ → ℝ}, Differentiable ℝ (Function.uncurry a) → ∀ j : Fin 3,
       DifferentiableAt ℝ (fun y => y j * a (radSq y) (y 2)) x :=
-    fun ha _ j => (hx j).mul (hc ha)
-  have hpm : ∀ {a : ℝ → ℝ → ℝ}, Differentiable ℝ (Function.uncurry a) → ∀ i j : Fin 3,
-      partialDeriv i (fun y => y j * a (radSq y) (y 2)) x
-        = (Pi.single i 1 : Fin 3 → ℝ) j * a (radSq x) (x 2)
-          + x j * (deriv (fun s => a s (x 2)) (radSq x) * ![2 * x 0, 2 * x 1, 0] i
-            + deriv (a (radSq x)) (x 2) * ![0, 0, 1] i) := by
-    intro a ha i j
-    rw [partialDeriv_mul (f := fun y : Fin 3 → ℝ => y j) (hx j) (hc ha),
-      partialDeriv_coord, partialDeriv_profile ha]
+    fun ha j => (differentiableAt_apply j x).mul (differentiableAt_profile ha x)
   rw [vecDiv, Fin.sum_univ_three, h0, h1, h2,
-    partialDeriv_sub (hm hα 0 0) (hm hβ 0 1), partialDeriv_add (hm hα 1 1) (hm hβ 1 0),
-    hpm hα, hpm hα, hpm hβ, hpm hβ, partialDeriv_profile hζ]
+    partialDeriv_sub (hm hα 0) (hm hβ 1), partialDeriv_add (hm hα 1) (hm hβ 0),
+    partialDeriv_coord_mul_profile hα, partialDeriv_coord_mul_profile hα,
+    partialDeriv_coord_mul_profile hβ, partialDeriv_coord_mul_profile hβ,
+    partialDeriv_profile hζ]
   simp [radSq]
   ring
 
@@ -123,18 +111,6 @@ theorem energyDensity_axisymmetric (hf : ContDiff ℝ 1 f) (hP : ContDiff ℝ 1 
   set M := 2 * (deriv (fun s => G s (x 2)) s) + deriv (F s) (x 2) with hM
   have hQ : perturbedField (pinchField f fun _ => 0) (axisymmetricDisplacement α β ζ) x
       = ![x 1 * M, -(x 0 * M), 0] := by
-    have hc : ∀ {a : ℝ → ℝ → ℝ}, Differentiable ℝ (Function.uncurry a) →
-        DifferentiableAt ℝ (fun y => a (radSq y) (y 2)) x := fun ha =>
-      (ha _).comp x (((contDiff_radSq (n := 1)).differentiable one_ne_zero x).prodMk
-        (differentiableAt_apply 2 x))
-    have hpm : ∀ i j : Fin 3, partialDeriv i (fun y => -(y j * F (radSq y) (y 2))) x
-        = -((Pi.single i 1 : Fin 3 → ℝ) j * F s (x 2)
-          + x j * (deriv (fun s => F s (x 2)) s * ![2 * x 0, 2 * x 1, 0] i
-            + deriv (F s) (x 2) * ![0, 0, 1] i)) := by
-      intro i j
-      rw [partialDeriv_neg, partialDeriv_mul (f := fun y : Fin 3 → ℝ => y j)
-        (differentiableAt_apply j x) (hc hFd), partialDeriv_coord,
-        partialDeriv_profile hFd]
     have h0 : (fun y => ![-(y 0 * F (radSq y) (y 2)), -(y 1 * F (radSq y) (y 2)),
         G (radSq y) (y 2)] 0) = fun y => -(y 0 * F (radSq y) (y 2)) := rfl
     have h1 : (fun y => ![-(y 0 * F (radSq y) (y 2)), -(y 1 * F (radSq y) (y 2)),
@@ -146,7 +122,8 @@ theorem energyDensity_axisymmetric (hf : ContDiff ℝ 1 f) (hP : ContDiff ℝ 1 
       G (radSq y) (y 2)]) x = _
     unfold vecCurl
     rw [h0, h1, h2]
-    simp only [hpm, partialDeriv_profile hGd, ← hs]
+    simp only [partialDeriv_neg, partialDeriv_coord_mul_profile hFd,
+      partialDeriv_profile hGd, ← hs]
     funext i
     fin_cases i <;> simp [hM] <;> ring
   have hG' : deriv (fun s => G s (x 2)) s
