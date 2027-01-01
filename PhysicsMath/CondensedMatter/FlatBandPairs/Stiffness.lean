@@ -61,8 +61,8 @@ theorem stiffness_le_diamagnetic {H H' : ℝ → Matrix m m ℂ} {H'' : Matrix m
     {E'' : ℝ} (hH : ∀ᶠ φ in 𝓝 (0 : ℝ), ∀ i j, HasDerivAt (fun s => H s i j) (H' φ i j) φ)
     (hH' : ∀ i j, HasDerivAt (fun s => H' s i j) (H'' i j) 0)
     (hE : ∀ᶠ φ in 𝓝 (0 : ℝ), HasDerivAt E (E' φ) φ) (hE' : HasDerivAt E' E'' 0)
-    (ground : ∀ᶠ φ in 𝓝 (0 : ℝ), IsLeastEnergy (H φ) (fun _ => True) (E φ)) {ψ : m → ℂ} (hψ : sqNorm ψ = 1)
-    (h0 : H 0 *ᵥ ψ = (E 0 : ℂ) • ψ) : E'' ≤ quadForm H'' ψ := by
+    (ground : ∀ᶠ φ in 𝓝 (0 : ℝ), IsLeastEnergy (H φ) (fun _ => True) (E φ))
+    {ψ : m → ℂ} (hψ : sqNorm ψ = 1) (h0 : H 0 *ᵥ ψ = (E 0 : ℂ) • ψ) : E'' ≤ quadForm H'' ψ := by
   set f : ℝ → ℝ := fun φ => E φ - quadForm (H φ) ψ with hf
   have d1 : ∀ᶠ φ in 𝓝 (0 : ℝ), HasDerivAt f (E' φ - quadForm (H' φ) ψ) φ := by
     filter_upwards [hH, hE] with φ h1 h2
