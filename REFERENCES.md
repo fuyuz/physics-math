@@ -412,6 +412,15 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | C. Zener, *Non-adiabatic crossing of energy levels*, [Proc. R. Soc. Lond. A 137, 696 (1932)](https://doi.org/10.1098/rspa.1932.0165) | The same. The proof there compares two exact solutions at the time `0` instead of the asymptotic forms of parabolic cylinder functions | bibliographic data only |
 | E. Majorana, *Atomi orientati in campo magnetico variabile*, [Nuovo Cimento 9, 43 (1932)](https://doi.org/10.1007/BF02960953) | The same | bibliographic data only |
 
+### Conduction of heat in chains of oscillators
+
+| Source | Used for | Read |
+|---|---|---|
+| Z. Rieder, J. L. Lebowitz, E. Lieb, *Properties of a Harmonic Crystal in a Stationary Nonequilibrium State*, [J. Math. Phys. 8, 1073 (1967)](https://doi.org/10.1063/1.1705319) | `StatisticalMechanics/HeatConduction/{ExactMoments,ExactSolution,RiederLebowitzLieb}.lean` | bibliographic data only |
+| C. Bernardin, S. Olla, *Fourier's Law for a Microscopic Model of Heat Conduction*, [J. Stat. Phys. 121, 271 (2005)](https://doi.org/10.1007/s10955-005-7578-9); A. Dhar, K. Venkateshan, J. L. Lebowitz, *Heat conduction in disordered harmonic lattices with energy-conserving noise*, [Phys. Rev. E 83, 021108 (2011)](https://doi.org/10.1103/PhysRevE.83.021108) | `StatisticalMechanics/HeatConduction/{SmallCorrelations,FouriersLaw}.lean` | bibliographic data only |
+| M. Bolsterli, M. Rich, W. M. Visscher, *Simulation of Nonharmonic Interactions in a Crystal by Self-Consistent Reservoirs*, [Phys. Rev. A 1, 1086 (1970)](https://doi.org/10.1103/PhysRevA.1.1086); F. Bonetto, J. L. Lebowitz, J. Lukkarinen, *Fourier's Law for a Harmonic Crystal with Self-Consistent Stochastic Reservoirs*, [J. Stat. Phys. 116, 783 (2004)](https://doi.org/10.1023/B:JOSS.0000037232.14365.10) | `StatisticalMechanics/HeatConduction/{MaximumPrinciple,GaussianStates}.lean` | bibliographic data only |
+| A. Dhar, *Heat transport in low-dimensional systems*, [Adv. Phys. 57, 457 (2008)](https://doi.org/10.1080/00018730802538522); S. Lepri, R. Livi, A. Politi, *Thermal conduction in classical low-dimensional lattices*, [Phys. Rep. 377, 1 (2003)](https://doi.org/10.1016/S0370-1573%2802%2900558-6) | Overview; what is open | bibliographic data only |
+
 ### Periodically driven systems
 
 | Source | Used for | Read |

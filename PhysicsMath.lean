@@ -1344,6 +1344,7 @@ public import PhysicsMath.Mathematics.GaussianProduct
 public import PhysicsMath.Mathematics.GaussianRealBounds
 public import PhysicsMath.Mathematics.GaussianSchwartz
 public import PhysicsMath.Mathematics.GaussianSine
+public import PhysicsMath.Mathematics.GaussianStationary
 public import PhysicsMath.Mathematics.GaussianTilt
 public import PhysicsMath.Mathematics.GaussianWave
 public import PhysicsMath.Mathematics.GeneratedVonNeumann
@@ -1398,6 +1399,7 @@ public import PhysicsMath.Mathematics.IntegrationByParts
 public import PhysicsMath.Mathematics.IntervalHalves
 public import PhysicsMath.Mathematics.IntervalMeasure
 public import PhysicsMath.Mathematics.InverseBranch
+public import PhysicsMath.Mathematics.InverseCorrelation
 public import PhysicsMath.Mathematics.InverseCubeIntegrals
 public import PhysicsMath.Mathematics.InverseDistanceExpansion
 public import PhysicsMath.Mathematics.InverseOnOpen
@@ -1460,6 +1462,7 @@ public import PhysicsMath.Mathematics.LightConeFarField
 public import PhysicsMath.Mathematics.LineGraphMatrix
 public import PhysicsMath.Mathematics.LinearComparison
 public import PhysicsMath.Mathematics.LinearDifferentialInequality
+public import PhysicsMath.Mathematics.LinearDiffusionCutoff
 public import PhysicsMath.Mathematics.LinearFormAverage
 public import PhysicsMath.Mathematics.LinearGrowth
 public import PhysicsMath.Mathematics.LinearODE
@@ -1487,6 +1490,7 @@ public import PhysicsMath.Mathematics.LorentzianFourier
 public import PhysicsMath.Mathematics.LosslessMatrix
 public import PhysicsMath.Mathematics.LowerBound
 public import PhysicsMath.Mathematics.LpReindex
+public import PhysicsMath.Mathematics.LyapunovMatrixEquation
 public import PhysicsMath.Mathematics.MacdonaldImaginary
 public import PhysicsMath.Mathematics.MacdonaldZeroOne
 public import PhysicsMath.Mathematics.MassShellMeasure
@@ -1914,6 +1918,7 @@ public import PhysicsMath.Mathematics.WidthInequality
 public import PhysicsMath.Mathematics.Wielandt
 public import PhysicsMath.Mathematics.WienerCovariance
 public import PhysicsMath.Mathematics.WienerIntegral
+public import PhysicsMath.Mathematics.WindowAverage
 public import PhysicsMath.Mathematics.WindowIntegrals
 public import PhysicsMath.Mathematics.WindowMean
 public import PhysicsMath.Mathematics.Wirtinger
@@ -3182,6 +3187,18 @@ public import PhysicsMath.StatisticalMechanics.HeatBaths.LangevinLimit
 public import PhysicsMath.StatisticalMechanics.HeatBaths.LargeBath
 public import PhysicsMath.StatisticalMechanics.HeatBaths.Noise
 public import PhysicsMath.StatisticalMechanics.HeatBaths.StationaryLangevin
+public import PhysicsMath.StatisticalMechanics.HeatConduction.Basic
+public import PhysicsMath.StatisticalMechanics.HeatConduction.BathsAtEnds
+public import PhysicsMath.StatisticalMechanics.HeatConduction.Correlations
+public import PhysicsMath.StatisticalMechanics.HeatConduction.Equilibrium
+public import PhysicsMath.StatisticalMechanics.HeatConduction.ExactMoments
+public import PhysicsMath.StatisticalMechanics.HeatConduction.ExactSolution
+public import PhysicsMath.StatisticalMechanics.HeatConduction.FouriersLaw
+public import PhysicsMath.StatisticalMechanics.HeatConduction.GaussianStates
+public import PhysicsMath.StatisticalMechanics.HeatConduction.MaximumPrinciple
+public import PhysicsMath.StatisticalMechanics.HeatConduction.RiederLebowitzLieb
+public import PhysicsMath.StatisticalMechanics.HeatConduction.SmallCorrelations
+public import PhysicsMath.StatisticalMechanics.HeatConduction.Stability
 public import PhysicsMath.StatisticalMechanics.IdealGases.BlackBody
 public import PhysicsMath.StatisticalMechanics.IdealGases.BoseCondensation.Box
 public import PhysicsMath.StatisticalMechanics.IdealGases.BoseCondensation.Condensation
