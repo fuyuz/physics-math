@@ -65,12 +65,9 @@ private theorem integral_zonal_ofReal_extend {h : Space3 → ℝ} (hh : Continuo
 /-- `∫ g(n·a) dn = 2π ∫_{-1}^{1} g` for a complex function. -/
 theorem integral_sphere_zonal_complex (ha : a ⬝ᵥ a = 1) (hg : Continuous g) :
     ∫ n, g (n ⬝ᵥ a) ∂sphereMeasure 3 = 2 * π * ∫ z in (-1 : ℝ)..1, g z := by
-  have H : ∀ f : ℝ → ℝ, Continuous f → ∫ n, f (n ⬝ᵥ a) * 1 ∂sphereMeasure 3
-      = 2 * π * ∫ z in (-1 : ℝ)..1, f z * 1 := fun f hf => by
-    simp only [mul_one]
-    exact integral_sphere_zonal ha hf
-  simpa using integral_zonal_ofReal_extend (h := fun _ => 1) (m := fun _ => 1) continuous_const
-    continuous_const H hg
+  rw [integral_sphere_zonal_of_continuousOn ha hg.continuousOn, Complex.real_smul]
+  push_cast
+  rfl
 
 /-- `∫ g(n·a) n_i dn = a_i 2π ∫_{-1}^{1} g(z) z dz`. -/
 theorem integral_sphere_zonal_apply (ha : a ⬝ᵥ a = 1) (hg : Continuous g) (i : Fin 3) :
