@@ -18,7 +18,8 @@ other by reversing directed closed paths one after the other.
 
 ## Main results
 - `netInflow_reversePath`: the net inflow after reversing a path
-- `netInflow_eq_iff_reflTransGen`: equal net inflow if and only if connected by reversing closed paths
+- `netInflow_eq_iff_reflTransGen`: equal net inflow if and only if connected by reversing closed
+  paths
 -/
 
 @[expose] public section
@@ -132,7 +133,8 @@ theorem netInflow_reverseEdge (hε : IsPairing ε) (hs : IsAlternating ε s) {x 
     rcases eq_or_ne y (ε x) with rfl | h2
     · simp [reverseEdge, hs x, hx, h1]
     simp [reverseEdge, h1, h2]
-  rw [netInflow, netInflow, sum_congr rfl fun y _ => h y, sum_add_distrib, ← mul_sum, sum_sub_distrib]
+  rw [netInflow, netInflow, sum_congr rfl fun y _ => h y, sum_add_distrib, ← mul_sum,
+  sum_sub_distrib]
   simp only [sum_ite_eq', mem_filter, mem_univ, true_and]
 
 /-- **Reversing a directed path** from `a` to `b` raises the net inflow at `a` by `2` and lowers
