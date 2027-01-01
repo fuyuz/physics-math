@@ -207,10 +207,11 @@ theorem exists_pairHamiltonian_eigenvector_iff (hA : ∀ s, IsStarProjection (A 
   exact exists_eigenvector_gram_iff _ _ (Complex.ofReal_ne_zero.2 hE)
 
 /-- **The lowest energy of the pair** is the lowest eigenvalue of `-U h`. -/
-theorem isLeastEnergy_pairHamiltonian [Nonempty ι] [Nonempty α]
+theorem isLeastEnergy_pairHamiltonian [Nonempty ι]
     (hA : ∀ s, IsStarProjection (A s)) (hB : ∀ s, IsStarProjection (B s)) (hU : 0 ≤ U) {E : ℝ}
     (h : IsLeastEnergy (-(U : ℂ) • pairMatrix A B) (fun _ => True) E) :
     IsLeastEnergy (pairHamiltonian U A B) (fun _ => True) E := by
+  have := h.nonempty
   rw [pairHamiltonian_eq hA hB]
   rw [← pairFactor_mul_conjTranspose hA hB] at h
   exact isLeastEnergy_neg_gram hU h

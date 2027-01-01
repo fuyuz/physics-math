@@ -19,6 +19,7 @@ and the minimizers are its eigenvectors. Pure linear algebra.
 ## Main results
 - `exists_isLeastEnergy`
 - `IsLeastEnergy.mulVec_eq_of_quadForm_le`: minimizers are eigenvectors
+- `isLeastEnergy_neg_ofReal_smul`: the top of `M` is the ground state of `-c M`
 - `sqNorm_mulVec_le_of_abs_quadForm_le`: a bound of the form bounds the norm
 - `mulVec_eq_zero_of_unique_of_overlap`: a symmetry on a nondegenerate eigenvector
 -/
@@ -75,6 +76,45 @@ theorem IsLeastEnergy.le_of_eigenvector {F : ℝ} (h : IsLeastEnergy M p E) (hs 
   have := h.le_quadForm ψ hs
   rw [quadForm_of_mulVec_eq he] at this
   exact le_of_mul_le_mul_right this (sqNorm_pos h0)
+
+/-- `⟨ψ, -c M ψ⟩ = -c ⟨ψ, M ψ⟩` for a real `c`. -/
+theorem quadForm_neg_ofReal_smul (c : ℝ) (M : Matrix m m ℂ) (ψ : m → ℂ) :
+    quadForm (-(c : ℂ) • M) ψ = -c * quadForm M ψ := by
+  rw [quadForm, quadForm, smul_mulVec, dotProduct_smul, smul_eq_mul, ← Complex.ofReal_neg,
+    Complex.re_ofReal_mul]
+
+/-- The eigenvalue of an eigenvector of a Hermitian matrix is its Rayleigh quotient, so it is
+real. -/
+theorem _root_.Matrix.IsHermitian.mulVec_eq_rayleigh_smul (hM : M.IsHermitian) (h0 : ψ ≠ 0)
+    {c : ℂ} (h : M *ᵥ ψ = c • ψ) : M *ᵥ ψ = ((quadForm M ψ / sqNorm ψ : ℝ) : ℂ) • ψ := by
+  have hz : star ψ ⬝ᵥ ψ = (sqNorm ψ : ℂ) :=
+    Complex.ext rfl (Complex.pos_iff.1 (dotProduct_star_self_pos_iff.2 h0)).2.symm
+  have hc : c.im = 0 := by
+    have := hM.im_star_dotProduct_mulVec_self ψ
+    rw [h, dotProduct_smul, smul_eq_mul, hz] at this
+    exact (mul_eq_zero.1 ((Complex.im_mul_ofReal c _).symm.trans this)).resolve_right
+      (sqNorm_pos h0).ne'
+  have hr : (c.re : ℂ) = c := Complex.ext rfl hc.symm
+  have hq : quadForm M ψ = c.re * sqNorm ψ := quadForm_of_mulVec_eq (by rw [hr, h])
+  rw [h, hq, mul_div_cancel_right₀ _ (sqNorm_pos h0).ne', hr]
+
+/-- A matrix with a lowest energy acts on a nontrivial space. -/
+theorem IsLeastEnergy.nonempty (h : IsLeastEnergy M p E) : Nonempty m := by
+  obtain ⟨ψ, h0, -⟩ := h.exists_eigenvector
+  obtain ⟨i, -⟩ := Function.ne_iff.1 h0
+  exact ⟨i⟩
+
+/-- **An eigenvector at the top of `M` is a ground state of `-c M`**, for `c ≥ 0`. -/
+theorem isLeastEnergy_neg_ofReal_smul {c l : ℝ} (hc : 0 ≤ c) (h0 : ψ ≠ 0)
+    (he : M *ᵥ ψ = (l : ℂ) • ψ) (hle : ∀ φ, quadForm M φ ≤ l * sqNorm φ) :
+    IsLeastEnergy (-(c : ℂ) • M) (fun _ => True) (-(c * l)) := by
+  refine ⟨⟨ψ, h0, fun _ h => absurd trivial h, ?_⟩, fun φ _ => ?_⟩
+  · rw [smul_mulVec, he, smul_smul]
+    congr 1
+    push_cast
+    ring
+  · rw [quadForm_neg_ofReal_smul]
+    linarith [mul_le_mul_of_nonneg_left (hle φ) hc]
 
 /-- The lowest energy is unique. -/
 theorem IsLeastEnergy.unique {E' : ℝ} (h : IsLeastEnergy M p E) (h' : IsLeastEnergy M p E') :

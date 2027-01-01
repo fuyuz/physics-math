@@ -63,11 +63,6 @@ theorem sqNorm_mulVec_le_of_conjTranspose {A : Matrix m n ℂ} {l : ℝ} (hl : 0
     refine le_of_mul_le_mul_left ?_ hl
     nlinarith
 
-private theorem quadForm_neg_smul (c : ℝ) (M : Matrix n n ℂ) (v : n → ℂ) :
-    quadForm (-(c : ℂ) • M) v = -c * quadForm M v := by
-  rw [quadForm, quadForm, smul_mulVec, dotProduct_smul, smul_eq_mul, ← Complex.ofReal_neg,
-    Complex.re_ofReal_mul]
-
 /-- **`-c A†A` has the same least eigenvalue as `-c AA†`**, for `c ≥ 0`. -/
 theorem isLeastEnergy_neg_gram [Nonempty n] {A : Matrix m n ℂ} {c E : ℝ} (hc : 0 ≤ c)
     (h : IsLeastEnergy (-(c : ℂ) • (A * Aᴴ)) (fun _ => True) E) :
@@ -76,10 +71,10 @@ theorem isLeastEnergy_neg_gram [Nonempty n] {A : Matrix m n ℂ} {c E : ℝ} (hc
     intro v
     have := quadForm_conjTranspose_mul_self Aᴴ v
     rw [conjTranspose_conjTranspose] at this
-    rw [quadForm_neg_smul, this]
+    rw [quadForm_neg_ofReal_smul, this]
   have formB : ∀ v : n → ℂ, quadForm (-(c : ℂ) • (Aᴴ * A)) v = -c * sqNorm (A *ᵥ v) := by
     intro v
-    rw [quadForm_neg_smul, quadForm_conjTranspose_mul_self]
+    rw [quadForm_neg_ofReal_smul, quadForm_conjTranspose_mul_self]
   obtain ⟨v, hv, -, hvE⟩ := h.exists_eigenvector
   have hE : E ≤ 0 := by
     have e := quadForm_of_mulVec_eq hvE
