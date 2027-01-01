@@ -160,8 +160,8 @@ theorem smul_arealSq_left (x v : E) :
   module
 
 /-- **The motion stays in a plane through the centre**: there are two vectors whose span contains
-the position at every time. The particle must not pass through the centre, which matters only if the
-angular momentum is zero. Then the motion even stays on a line. -/
+the position at every time. The particle is assumed not to pass through the centre, which matters
+only if the angular momentum is zero. -/
 theorem exists_mem_span (hS : IsCentral S) (hx : IsStationaryOn (natural S hV) s x)
     (hs : IsPreconnected s) (h0 : ∀ t ∈ s, x t ≠ 0) :
     ∃ a b : E, ∀ t ∈ s, x t ∈ Submodule.span ℝ {a, b} := by

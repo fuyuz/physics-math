@@ -6,9 +6,9 @@ public import PhysicsMath.ClassicalMechanics.Oscillations.NormalModes
 # Stability of the equilibrium
 
 The equilibrium `q = 0` is stable in the sense that every motion stays bounded if and only if the
-stiffness matrix `K` is positive definite. If `K(q, q) < 0` for some `q` (a negative eigenvalue)
-there is a solution that grows exponentially; if `K` is only positive semidefinite and
-degenerate, there is one that grows linearly in time.
+stiffness matrix `K` is positive definite. If `K(q, q) ≤ 0` for some `q ≠ 0` there is an unbounded
+solution. The proof uses a mode with an eigenvalue `μ ≤ 0`, which grows exponentially for `μ < 0`
+and linearly for `μ = 0`; these rates are not part of the statements.
 
 ## Physical assumptions
 - The principle of stationary action, `IsStationary` (from `Lagrangian/Postulates.lean`).

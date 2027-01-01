@@ -148,7 +148,8 @@ theorem IsFoucaultMotion.position_eq_swing (h : IsFoucaultMotion Ωz ω₀ q p) 
   rw [h.position_eq, hq, zero_mul, zero_add, mul_zero, add_zero, mul_comm (p 0)]
 
 /-- The time in which the swing plane turns once, at the latitude `lat` for the angular velocity
-`2π/T` of the earth. -/
+`2π/T` of the earth. At the equator, where the plane does not turn, this is the junk value
+`0`. -/
 noncomputable def precessionPeriod (T lat : ℝ) : ℝ := 2 * π / |2 * π / T * Real.sin lat|
 
 /-- After the precession period the phase factor of the swing plane has returned. -/

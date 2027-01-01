@@ -572,6 +572,6 @@ theorem periodic_of_coulombAction {F : Type*} [NormedAddCommGroup F] [InnerProdu
       (angularMomentumNorm m (x t₁) (deriv x t₁)) e) (energy m k (x t₁) (deriv x t₁))) := by
   have l0 : 0 ≤ angularMomentumNorm m (x t₁) (deriv x t₁) := mul_nonneg hm.le (sqrt_nonneg _)
   rw [(hasDerivAt_coulombAction hm hk (l0.lt_of_ne' hℓ) hE h).deriv]
-  exact periodic_of_isStationary hk hx hE hℓ
+  exact periodic_of_isStationary hx hE hℓ
 
 end PhysicsMath.QuantumMechanics.Semiclassics

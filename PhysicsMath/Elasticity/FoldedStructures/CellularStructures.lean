@@ -9,7 +9,8 @@ public import PhysicsMath.Elasticity.FoldedStructures.PoissonRatio
 # Rotating squares and the honeycomb with hinges
 
 Squares that are joined at their corners and turn alternately in opposite senses have the ratio of
-Poisson `-1` in every state (Grima and Evans). A honeycomb with stiff ribs of the lengths `h`
+Poisson `-1` in every state with `|θ| < π/4`
+(Grima and Evans). A honeycomb with stiff ribs of the lengths `h`
 (vertical) and `l` (at the angle `θ` to the horizontal) has the ratio
 `cos² θ / ((h/l + sin θ) sin θ)`, which is negative for the re-entrant cell, `θ < 0`.
 
@@ -101,7 +102,8 @@ theorem squareCorner_period (a θ : ℝ) (i j : ℤ) (s t : ℝ) :
       Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one] <;>
     push_cast <;> ring
 
-/-- **Rotating squares have the ratio of Poisson `-1`** in every state. For `θ ≤ 0` the centres
+/-- **Rotating squares have the ratio of Poisson `-1`** in every state with
+`|θ| < π/4`. For `θ ≤ 0` the centres
 are at least the distance `a` apart, as in a real structure; that the squares then do not overlap
 is not proved here. -/
 theorem rotatingSquares_poissonRatio {a θ : ℝ} (ha : a ≠ 0) (h1 : -(π / 4) < θ)

@@ -11,8 +11,8 @@ public import PhysicsMath.Elasticity.Dislocations.Screw
 A screw dislocation that moves with the speed `v` below the speed `c_t = √(mu/ρ)` of shear waves
 is the static one, contracted along the motion by the factor `1/γ`, `γ = 1/√(1 - v²/c_t²)`: the
 equations of motion of antiplane strain are invariant under the Lorentz transformations with the
-speed `c_t`. Its energy is `γ` times the energy at rest (Frank), so it cannot be accelerated past
-`c_t`.
+speed `c_t`. Its energy is `γ` times the energy at rest (Frank), so the energy grows without
+bound as `v` approaches `c_t`.
 
 ## Physical assumptions
 - Linear isotropic elasticity (`Linear/Postulates.lean`).

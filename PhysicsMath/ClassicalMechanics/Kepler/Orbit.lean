@@ -14,9 +14,9 @@ energy and the angular momentum, the **eccentricity vector**
 periapsis, and its length is the eccentricity.
 
 The orbit satisfies `‖x‖ + ⟪e, x⟫ = ℓ²/(m k)`, where `ℓ = m √(‖x‖²‖v‖² - ⟪x, v⟫²)` is the angular
-momentum, and `‖e‖² = 1 + 2 E ℓ²/(m k²)`. For negative energy it lies on an ellipse with the centre
-of force in a focus: the sum of the distances from the two foci `0` and `-2 a e` is `2 a`, with the
-semi-major axis `a = k/(2|E|)`. Together with `exists_mem_span`, the motion is in a plane through
+momentum, and `‖e‖² = 1 + 2 E ℓ²/(m k²)`. For negative energy, which needs `k > 0`, it lies on an
+ellipse with the centre of force in a focus: the sum of the distances from the two foci `0` and
+`-2 a e` is `2 a`, with the semi-major axis `a = k/(2|E|)`. Together with `exists_mem_span`, the motion is in a plane through
 both foci. If `ℓ = 0` the ellipse is degenerate, a segment (`‖e‖ = 1`).
 
 ## Physical assumptions
@@ -97,10 +97,27 @@ theorem norm_eccentricityVector_sq (hk : k ≠ 0) {x v : E} (hx : x ≠ 0) :
   ring
 
 omit [InnerProductSpace ℝ E] in
+/-- A state of negative energy is away from the centre, where the potential has the Lean value `0`. -/
+theorem ne_zero_of_energy_neg (hm : 0 < m) {x v : E} (hE : energy m k x v < 0) : x ≠ 0 := by
+  rintro rfl
+  have : 0 ≤ m / 2 * ‖v‖ ^ 2 := by positivity
+  rw [energy, norm_zero, div_zero, sub_zero] at hE
+  exact hE.not_ge this
+
+omit [InnerProductSpace ℝ E] in
+/-- Negative energy is possible only if the force is attractive. -/
+theorem pos_of_energy_neg (hm : 0 < m) {x v : E} (hE : energy m k x v < 0) : 0 < k := by
+  by_contra! hk
+  have : 0 ≤ m / 2 * ‖v‖ ^ 2 := by positivity
+  have := div_nonpos_of_nonpos_of_nonneg hk (norm_nonneg x)
+  rw [energy] at hE
+  linarith
+
+omit [InnerProductSpace ℝ E] in
 /-- Orbits of negative energy are **bounded**: `‖x‖ ≤ k/(-E)`. -/
-theorem norm_le_of_energy_neg (hm : 0 < m) {x v : E} (hx : x ≠ 0) (hE : energy m k x v < 0) :
+theorem norm_le_of_energy_neg (hm : 0 < m) {x v : E} (hE : energy m k x v < 0) :
     ‖x‖ ≤ k / -energy m k x v := by
-  have hn : 0 < ‖x‖ := norm_pos_iff.2 hx
+  have hn : 0 < ‖x‖ := norm_pos_iff.2 (ne_zero_of_energy_neg hm hE)
   have h : -energy m k x v ≤ k / ‖x‖ := by
     have : 0 ≤ m / 2 * ‖v‖ ^ 2 := by positivity
     unfold energy
@@ -110,10 +127,11 @@ theorem norm_le_of_energy_neg (hm : 0 < m) {x v : E} (hx : x ≠ 0) (hE : energy
   linarith
 
 /-- With negative energy and nonzero angular momentum the eccentricity is smaller than `1`. -/
-theorem norm_eccentricityVector_lt_one (hm : 0 < m) (hk : k ≠ 0) {x v : E} (hx : x ≠ 0)
+theorem norm_eccentricityVector_lt_one (hm : 0 < m) {x v : E}
     (hE : energy m k x v < 0) (hℓ : angularMomentumNorm m x v ≠ 0) :
     ‖eccentricityVector m k x v‖ < 1 := by
-  have h := norm_eccentricityVector_sq (m := m) (v := v) hk hx
+  have hk := (pos_of_energy_neg hm hE).ne'
+  have h := norm_eccentricityVector_sq (m := m) (v := v) hk (ne_zero_of_energy_neg hm hE)
   have hk2 : 0 < m * k ^ 2 := by positivity
   have hℓ2 : 0 < angularMomentumNorm m x v ^ 2 := by positivity
   have hneg : 2 * energy m k x v * angularMomentumNorm m x v ^ 2 / (m * k ^ 2) < 0 :=
@@ -123,10 +141,11 @@ theorem norm_eccentricityVector_lt_one (hm : 0 < m) (hk : k ≠ 0) {x v : E} (hx
 
 /-- **The focal property of the ellipse**: for negative energy, the distances of the particle from
 the centre of force and from the point `-2 a e` add up to `2 a`, where `a = k/(-2 E)`. -/
-theorem norm_add_norm_eq (hm : 0 < m) (hk : 0 < k) {x v : E} (hx : x ≠ 0)
-    (hE : energy m k x v < 0) :
+theorem norm_add_norm_eq (hm : 0 < m) {x v : E} (hE : energy m k x v < 0) :
     ‖x‖ + ‖x + (2 * (k / (-2 * energy m k x v))) • eccentricityVector m k x v‖
       = 2 * (k / (-2 * energy m k x v)) := by
+  have hk := pos_of_energy_neg hm hE
+  have hx := ne_zero_of_energy_neg hm hE
   set a := k / (-2 * energy m k x v) with ha
   set e := eccentricityVector m k x v with he
   have hE2 : 0 < -2 * energy m k x v := by linarith
@@ -146,7 +165,7 @@ theorem norm_add_norm_eq (hm : 0 < m) (hk : 0 < k) {x v : E} (hx : x ≠ 0)
     ring
   -- the particle is at most `2 a` from the centre
   have hle : ‖x‖ ≤ 2 * a := by
-    have h := norm_le_of_energy_neg hm hx hE
+    have h := norm_le_of_energy_neg hm hE
     have : k / -energy m k x v = 2 * a := by
       have hE0 := hE.ne
       rw [ha]
@@ -233,15 +252,16 @@ theorem eccentricityVector_eq (hk : k ≠ 0)
 /-- **Kepler's first law**: along a motion with negative energy, the particle stays on the ellipse
 with the foci `0` and `-2 a e`, where `a = k/(-2 E)` and `E` and `e` are the energy and the
 eccentricity vector at any time `t₀`. -/
-theorem ellipse (hk : 0 < k) (hx : IsStationaryOn (keplerLagrangian E m k hm) s x)
+theorem ellipse (hx : IsStationaryOn (keplerLagrangian E m k hm) s x)
     (hs : IsPreconnected s) {t₀ t : ℝ} (h₀ : t₀ ∈ s) (ht : t ∈ s)
     (hE : energy m k (x t₀) (deriv x t₀) < 0) :
     ‖x t‖ + ‖x t + (2 * (k / (-2 * energy m k (x t₀) (deriv x t₀))))
         • eccentricityVector m k (x t₀) (deriv x t₀)‖
       = 2 * (k / (-2 * energy m k (x t₀) (deriv x t₀))) := by
+  have hk := pos_of_energy_neg hm hE
   rw [energy_eq hx hs h₀ ht] at hE ⊢
   rw [eccentricityVector_eq hk.ne' hx hs h₀ ht]
-  exact norm_add_norm_eq hm hk (newton_kepler hx ht).1 hE
+  exact norm_add_norm_eq hm hE
 
 end Motion
 
