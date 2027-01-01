@@ -13,10 +13,11 @@ periods produces at least the entropy `4π² 𝒩` in every period. This is the 
 Oberreiter, Seifert and Barato conjectured in 2022, for a single cycle with any number of states.
 The constant cannot be improved (`UniformRing.lean`).
 
-For networks with several cycles the conjecture is false (Shiraishi 2026), and Gu (2026) proved a
-weaker inequality with a factor that depends on the mode. Kolchinsky (2026) states the conjecture in
-the form used here and calls it unproven. A proof for a single cycle with arbitrary rates was not
-found in the literature in a search in January 2027.
+For limit cycles with weak noise the inequality was proved by Santolin and Falasco (2025) and by
+Nagayama and Ito (2025). For networks with several cycles the conjecture is false (Shiraishi 2026),
+and Gu (2026) proved a weaker inequality with a factor that depends on the mode. Kolchinsky (2026)
+states the conjecture in the form used here and calls it unproven. A proof for a single cycle with
+arbitrary rates was not found in the literature in a search in January 2027.
 
 The mode is a polygon that turns once around the origin (`Winding.lean`). In its slopes and weights
 the inequality is an integral inequality over one turn. It follows from Wirtinger's inequality for a
@@ -42,6 +43,11 @@ Modes that are not the slowest and wind more than once around a cycle with at le
 ## References
 - L. Oberreiter, U. Seifert, A. C. Barato, *Universal minimal cost of coherent biochemical
   oscillations*, Phys. Rev. E **106**, 014106 (2022)
+- D. Santolin, G. Falasco, *Dissipation bounds the coherence of stochastic limit cycles*, Phys. Rev.
+  Lett. **135**, 057101 (2025)
+- R. Nagayama, S. Ito, *Duality between dissipation-coherence trade-off and thermodynamic speed
+  limit based on thermodynamic uncertainty relation for stochastic limit cycles*, arXiv:2509.06421
+  (2025)
 - N. Shiraishi, *Second largest eigenvalue does not bound stationary entropy production*,
   arXiv:2609.34352 (2026)
 - J. Gu, *Dissipation-coherence tradeoff for stochastic oscillations*, Phys. Rev. E **113**, 064130
