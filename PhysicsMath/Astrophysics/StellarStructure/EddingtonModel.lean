@@ -302,17 +302,17 @@ theorem w_surface_neg (hθ : 0 < S.θ 0) : S.w S.ξ₁ < 0 := by
 
 /-- **Eddington's quartic**: the polytrope with the constant of the standard model has the mass
 `M > 0` iff `(1 - β)/β⁴ = πG³a m̄⁴M²/(48 w₁²k⁴)`. -/
-theorem totalMass_eddington_iff (h3 : (0 : ℝ) < 3) (hθ : 0 < S.θ 0) (hG : 0 < G) (ha : 0 < a)
+theorem totalMass_eddington_iff (hθ : 0 < S.θ 0) (hG : 0 < G) (ha : 0 < a)
     (hk : 0 < k) (hmb : 0 < mb) (hβ : 0 < β) (hβ1 : β < 1) (hρ : 0 < ρc) (hM : 0 < M) :
-    (S.star h3 (eddingtonConstant_pos ha hk hmb hβ hβ1) hG hρ).totalMass = M ↔
+    (S.star three_pos (eddingtonConstant_pos ha hk hmb hβ hβ1) hG hρ).totalMass = M ↔
       eddingtonParameter G a k mb (S.w S.ξ₁) M * β ^ 4 + β = 1 := by
   set K := eddingtonConstant a k mb β with hKdef
   have hK : 0 < K := eddingtonConstant_pos ha hk hmb hβ hβ1
   have hw := S.w_surface_neg hθ
   have hπ := Real.pi_pos
   have hKG : 0 < K / (π * G) := by positivity
-  set N := (S.star h3 hK hG hρ).totalMass with hN
-  have hN0 : 0 ≤ N := (S.star h3 hK hG hρ).totalMass_nonneg
+  set N := (S.star three_pos hK hG hρ).totalMass with hN
+  have hN0 : 0 ≤ N := (S.star three_pos hK hG hρ).totalMass_nonneg
   have hsq : N ^ 2 = 16 * K ^ 3 * S.w S.ξ₁ ^ 2 / (π * G ^ 3) := by
     rw [hN, totalMass_star_three hK hG hρ]
     have h1 : (√(K / (π * G)) ^ 3) ^ 2 = (K / (π * G)) ^ 3 := by
@@ -350,34 +350,34 @@ theorem totalMass_eddington_iff (h3 : (0 : ℝ) < 3) (hθ : 0 < S.θ 0) (hG : 0 
   exact ⟨fun h => by rw [h], fun h => ((pow_left_inj₀ hM.le hN0 two_ne_zero).1 h).symm⟩
 
 /-- The luminosity of a standard model of the mass `M` is `eddingtonLuminosity`. -/
-theorem eddingtonLuminosity_eq (h3 : (0 : ℝ) < 3) (hθ : 0 < S.θ 0) (hG : 0 < G) (ha : 0 < a)
+theorem eddingtonLuminosity_eq (hθ : 0 < S.θ 0) (hG : 0 < G) (ha : 0 < a)
     (hk : 0 < k) (hmb : 0 < mb) (hβ : 0 < β) (hβ1 : β < 1) (hρ : 0 < ρc) (hM : 0 < M)
-    (h : (S.star h3 (eddingtonConstant_pos ha hk hmb hβ hβ1) hG hρ).totalMass = M) (c κ : ℝ) :
+    (h : (S.star three_pos (eddingtonConstant_pos ha hk hmb hβ hβ1) hG hρ).totalMass = M) (c κ : ℝ) :
     eddingtonLuminosity G c κ a k mb (S.w S.ξ₁) M = (1 - β) * (4 * π * c * G * M / κ) := by
   have hx := eddingtonParameter_pos hG ha hk hmb (S.w_surface_neg hθ).ne hM.ne'
   rw [eddingtonLuminosity, ← eq_quarticRoot hx.le hβ.le
-    ((S.totalMass_eddington_iff h3 hθ hG ha hk hmb hβ hβ1 hρ hM).1 h)]
+    ((S.totalMass_eddington_iff hθ hG ha hk hmb hβ hβ1 hρ hM).1 h)]
 
 /-- **Every mass has exactly one standard model**: there is one `β ∈ (0, 1)` for which the
 polytrope of the standard model has the mass `M`, and it is the root of Eddington's quartic. -/
-theorem existsUnique_eddington (h3 : (0 : ℝ) < 3) (hθ : 0 < S.θ 0) (hG : 0 < G) (ha : 0 < a)
+theorem existsUnique_eddington (hθ : 0 < S.θ 0) (hG : 0 < G) (ha : 0 < a)
     (hk : 0 < k) (hmb : 0 < mb) (hρ : 0 < ρc) (hM : 0 < M) :
     ∃! β : ℝ, ∃ (hβ : 0 < β) (hβ1 : β < 1),
-      (S.star h3 (eddingtonConstant_pos ha hk hmb hβ hβ1) hG hρ).totalMass = M := by
+      (S.star three_pos (eddingtonConstant_pos ha hk hmb hβ hβ1) hG hρ).totalMass = M := by
   have hx := eddingtonParameter_pos hG ha hk hmb (S.w_surface_neg hθ).ne hM.ne'
   have hβ := quarticRoot_pos hx.le
   have hβ1 := quarticRoot_lt_one hx
-  refine ⟨_, ⟨hβ, hβ1, (S.totalMass_eddington_iff h3 hθ hG ha hk hmb hβ hβ1 hρ hM).2
+  refine ⟨_, ⟨hβ, hβ1, (S.totalMass_eddington_iff hθ hG ha hk hmb hβ hβ1 hρ hM).2
     (quarticRoot_eq hx.le)⟩, fun b ⟨hb, hb1, h⟩ => ?_⟩
   exact eq_quarticRoot hx.le hb.le
-    ((S.totalMass_eddington_iff h3 hθ hG ha hk hmb hb hb1 hρ hM).1 h)
+    ((S.totalMass_eddington_iff hθ hG ha hk hmb hb hb1 hρ hM).1 h)
 
 /-- **The standard model exists**: on the polytrope of index `3` with the constant
 `K(β)` there are a temperature, a radiation pressure and a luminosity that satisfy all the
 equations, with the luminosity `(1 - β) 4πcGM/κ` at the surface. -/
-theorem exists_eddingtonModel (h3 : (0 : ℝ) < 3) (hG : 0 < G) (ha : 0 < a) (hk : 0 < k)
+theorem exists_eddingtonModel (hG : 0 < G) (ha : 0 < a) (hk : 0 < k)
     (hmb : 0 < mb) (hβ : 0 < β) (hβ1 : β < 1) (hρ : 0 < ρc) (hc : 0 < c) (hκ : 0 < κ) :
-    let s := S.star h3 (eddingtonConstant_pos ha hk hmb hβ hβ1) hG hρ
+    let s := S.star three_pos (eddingtonConstant_pos ha hk hmb hβ hβ1) hG hρ
     ∃ T Prad L : ℝ → ℝ, s.IsRadiativeDiffusion c (fun _ => κ) L Prad ∧
       (∀ r ∈ Icc 0 s.R, Prad r = a * T r ^ 4 / 3 ∧ Prad r = (1 - β) * s.pressure r ∧
         β * s.pressure r = k / mb * s.density r * T r ∧ 0 ≤ T r) ∧
@@ -393,14 +393,14 @@ theorem exists_eddingtonModel (h3 : (0 : ℝ) < 3) (hG : 0 < G) (ha : 0 < a) (hk
   refine ⟨T, fun r => (1 - β) * s.pressure r,
     fun r => (1 - β) * (4 * π * c * G * s.mass r) / κ, fun r hr => ?_, fun r hr => ?_,
     fun r _ => mul_div_cancel₀ _ hκ.ne'⟩
-  · refine ((S.isInEquilibrium_star h3 hK hG hρ r hr).const_mul (1 - β)).congr_deriv ?_
+  · refine ((S.isInEquilibrium_star three_pos hK hG hρ r hr).const_mul (1 - β)).congr_deriv ?_
     have := hr.1.ne'
     have := Real.pi_pos.ne'
     have := hc.ne'
     have := hκ.ne'
     dsimp only [s]
     field_simp
-  · have hθ0 : 0 ≤ θ r := S.θ_nonneg _ (S.mapsTo_div (lengthUnit_pos h3 hK hG hρ) hr)
+  · have hθ0 : 0 ≤ θ r := S.θ_nonneg _ (S.mapsTo_div (lengthUnit_pos three_pos hK hG hρ) hr)
     have hP : s.pressure r = K * ρc ^ (1 + 1 / 3 : ℝ) * θ r ^ 4 := by
       have e : s.pressure r = K * ρc ^ (1 + 1 / 3 : ℝ) * θ r ^ ((3 : ℝ) + 1) := rfl
       rw [e, show (3 : ℝ) + 1 = ((4 : ℕ) : ℝ) by norm_num, Real.rpow_natCast]
