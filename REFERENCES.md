@@ -51,6 +51,16 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | O. A. McBryan, T. Spencer, *On the decay of correlations in SO(n)-symmetric ferromagnets*, [Commun. Math. Phys. 53, 299 (1977)](https://doi.org/10.1007/BF01609854); N. D. Mermin, *Absence of Ordering in Certain Classical Systems*, [J. Math. Phys. 8, 1061 (1967)](https://doi.org/10.1063/1.1705316) | No order in one and two dimensions | bibliographic data only |
 | F. J. Dyson, E. H. Lieb, B. Simon, *Phase transitions in quantum spin systems with isotropic and nonisotropic interactions*, [J. Stat. Phys. 18, 335 (1978)](https://doi.org/10.1007/BF01106729) | The quantum case, which is not covered | bibliographic data only |
 
+### Networks of classical spins
+
+| Source | Used for | Read |
+|---|---|---|
+| T. S. Tomar, *Positive correlation of bond energies in the O(3) and O(4) models*, [preprint, November 2026, version 5](https://www.alphaxiv.org/abs/2612.bond-energy-correlation-o3-o4) | The question: the location of the zeros of the weight of a network (Conjecture 4.11, for `N = 4`): `StatisticalMechanics/SpinNetworks/` | Sections 1 and 4 |
+| I. D'Ambrosio, *Partition function zeros of ferromagnetic classical rotors with any number of components are purely imaginary*, [preprint, December 2026, version 2](https://hexagonmath.org/abs/2612.05780v2) | A theorem of Grace's type on spheres of every dimension and the theorem of Lee and Yang for spins with any number of components; not formalized here | Sections 1 to 4, proofs not checked in detail |
+| J. Damböck, *Series closure for all entire inputs via the sphere contraction theorem, in every dimension at least two*, [public note, 27 December 2026](https://github.com/OpenRSI-Foundation/physics-commons/issues/10434) | The answer to Tomar's conjecture, for every `N ≥ 2`, as a consequence of D'Ambrosio's theorem. The proofs in `SpinNetworks/` for `N = 2` and `N = 3` are independent of it | the written argument; not reviewed by experts as far as known |
+| J. Zhang, *Positive bond correlations on series-parallel O(n) networks for every n ≥ 3*, [public note, December 2026](https://github.com/powerofjinbo/rotor-series-parallel) | Inequalities between correlations on the same networks, which are not covered | summary |
+| J. H. Grace, *The zeros of a polynomial*, Proc. Cambridge Philos. Soc. 11, 352 (1902); M. Marden, *Geometry of Polynomials*, [Mathematical Surveys and Monographs 3 (1949)](https://doi.org/10.1090/surv/003) | The classical theorems of Grace and Laguerre: `Mathematics/{PolarDerivative,ApolarContraction}.lean` | bibliographic data only |
+
 ### Renormalization group
 
 | Source | Used for | Read |
