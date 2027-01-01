@@ -71,13 +71,20 @@ private theorem cross_dot_effectiveField {v : Space} (hn : n ⬝ᵥ n = 1) (hv :
     rw [cross_cross_eq_smul_sub_smul', hv, hn, zero_smul, one_smul, zero_sub]
   rw [dot_effectiveField, h, dotProduct_neg, sub_neg_eq_add]
 
+/-- The part of the displacement of a probe wave that is of first order in the constants,
+divided by them, without the terms along the amplitudes. -/
+private def probePolarization (c₁ c₂ : ℝ) (E₀ B₀ e b : Space) : Space :=
+  (2 * c₁ * (E₀ ⬝ᵥ e - B₀ ⬝ᵥ b)) • E₀ + (2 * c₂ * (E₀ ⬝ᵥ b + B₀ ⬝ᵥ e)) • B₀
+
+/-- The corresponding part of the magnetizing field. -/
+private def probeMagnetization (c₁ c₂ : ℝ) (E₀ B₀ e b : Space) : Space :=
+  (2 * c₁ * (E₀ ⬝ᵥ e - B₀ ⬝ᵥ b)) • B₀ - (2 * c₂ * (E₀ ⬝ᵥ b + B₀ ⬝ᵥ e)) • E₀
+
 /-- The source of the transverse component along `v` of a plane wave with the wave vector `ν n` and
 the electric amplitude `e`, to first order in the constants. -/
 private def probeSource (c₁ c₂ : ℝ) (E₀ B₀ n v : Space) (p : ℝ × Space) : ℝ :=
-  v ⬝ᵥ ((2 * c₁ * (E₀ ⬝ᵥ p.2 - B₀ ⬝ᵥ (p.1 • (n ⨯₃ p.2)))) • E₀
-      + (2 * c₂ * (E₀ ⬝ᵥ (p.1 • (n ⨯₃ p.2)) + B₀ ⬝ᵥ p.2)) • B₀)
-    - p.1 * ((n ⨯₃ v) ⬝ᵥ ((2 * c₁ * (E₀ ⬝ᵥ p.2 - B₀ ⬝ᵥ (p.1 • (n ⨯₃ p.2)))) • B₀
-      - (2 * c₂ * (E₀ ⬝ᵥ (p.1 • (n ⨯₃ p.2)) + B₀ ⬝ᵥ p.2)) • E₀))
+  v ⬝ᵥ probePolarization c₁ c₂ E₀ B₀ p.2 (p.1 • (n ⨯₃ p.2))
+    - p.1 * ((n ⨯₃ v) ⬝ᵥ probeMagnetization c₁ c₂ E₀ B₀ p.2 (p.1 • (n ⨯₃ p.2)))
 
 /-- The component along a transverse `v` of the equations of a plane wave. -/
 private theorem transverse_component_of_isProbeSolution (hn : n ⬝ᵥ n = 1) {v e b : Space}
@@ -98,7 +105,7 @@ private theorem transverse_component_of_isProbeSolution (hn : n ⬝ᵥ n = 1) {v
     rw [hb, dotProduct_smul, dot_cross_eq_neg, smul_eq_mul, mul_neg]
   have a4 : (n ⨯₃ v) ⬝ᵥ b = ν * (v ⬝ᵥ e) := by
     rw [hb, dotProduct_smul, a2, smul_eq_mul]
-  simp only [probeSource, ← hb]
+  simp only [probeSource, probePolarization, probeMagnetization, ← hb]
   simp only [probeDisplacement, probeMagnetizing, dotProduct_add, dotProduct_sub,
     dotProduct_smul, smul_eq_mul] at h5 ⊢
   rw [a3, a4] at h5
@@ -106,12 +113,13 @@ private theorem transverse_component_of_isProbeSolution (hn : n ⬝ᵥ n = 1) {v
 
 private theorem probeSource_mul (τ : ℝ) (v : Space) (p : ℝ × Space) :
     probeSource (τ * c₁) (τ * c₂) E₀ B₀ n v p = τ * probeSource c₁ c₂ E₀ B₀ n v p := by
-  simp only [probeSource, dotProduct_add, dotProduct_sub, dotProduct_smul, smul_eq_mul]
+  simp only [probeSource, probePolarization, probeMagnetization, dotProduct_add, dotProduct_sub,
+    dotProduct_smul, smul_eq_mul]
   ring
 
 private theorem continuous_probeSource (v : Space) :
     Continuous (probeSource c₁ c₂ E₀ B₀ n v) := by
-  unfold probeSource
+  unfold probeSource probePolarization probeMagnetization
   simp only [dotProduct, Fin.sum_univ_three, cross_apply, Pi.add_apply, Pi.sub_apply,
     Pi.smul_apply, smul_eq_mul, cons_val_zero, cons_val_one, cons_val]
   fun_prop
@@ -125,8 +133,8 @@ private theorem probeSource_one (hn : n ⬝ᵥ n = 1) (hne : n ⬝ᵥ e₀ = 0) 
           * ((n ⨯₃ v) ⬝ᵥ effectiveField n E₀ B₀)) := by
   rw [dot_effectiveField e₀, dot_effectiveField v, cross_dot_effectiveField hn hne,
     cross_dot_effectiveField hn hv]
-  simp only [probeSource, one_smul, dotProduct_add, dotProduct_sub, dotProduct_smul, smul_eq_mul,
-    dotProduct_comm v E₀, dotProduct_comm v B₀, dotProduct_comm (n ⨯₃ v) E₀,
+  simp only [probeSource, probePolarization, probeMagnetization, one_smul, dotProduct_add,
+    dotProduct_sub, dotProduct_smul, smul_eq_mul, dotProduct_comm v E₀, dotProduct_comm v B₀, dotProduct_comm (n ⨯₃ v) E₀,
     dotProduct_comm (n ⨯₃ v) B₀]
   ring
 
@@ -257,6 +265,84 @@ theorem tendsto_index_of_isProbeSolution (hn : n ⬝ᵥ n = 1) (he : e₀ ⬝ᵥ
   rw [hnnf, neg_dotProduct] at h
   linear_combination h / 2
 
+private theorem probeDisplacement_mul (τ : ℝ) (e b : Space) :
+    probeDisplacement (τ * c₁) (τ * c₂) E₀ B₀ e b
+      = (1 + 2 * (τ * c₁) * fieldInvariantS E₀ B₀) • e
+        + (2 * (τ * c₂) * fieldInvariantP E₀ B₀) • b
+        + τ • probePolarization c₁ c₂ E₀ B₀ e b := by
+  simp only [probeDisplacement, probePolarization]
+  module
+
+private theorem probeMagnetizing_mul (τ : ℝ) (e b : Space) :
+    probeMagnetizing (τ * c₁) (τ * c₂) E₀ B₀ e b
+      = (1 + 2 * (τ * c₁) * fieldInvariantS E₀ B₀) • b
+        - (2 * (τ * c₂) * fieldInvariantP E₀ B₀) • e
+        + τ • probeMagnetization c₁ c₂ E₀ B₀ e b := by
+  simp only [probeMagnetizing, probeMagnetization]
+  module
+
+/-- The residuals of Gauss's and Ampère's laws for the amplitudes `e = e₀ + τλn` and
+`b = ν n × e` with `ν = 1 + τμ`: both have the factor `τ`. -/
+private theorem probe_residuals (hn : n ⬝ᵥ n = 1) (hne : n ⬝ᵥ e₀ = 0) (τ μ lam : ℝ) :
+    let ν := 1 + τ * μ
+    let e := e₀ + (τ * lam) • n
+    let b := ν • (n ⨯₃ e₀)
+    let g := 1 + 2 * (τ * c₁) * fieldInvariantS E₀ B₀
+    (ν • n) ⬝ᵥ probeDisplacement (τ * c₁) (τ * c₂) E₀ B₀ e b
+        = ν * (τ * (g * lam + n ⬝ᵥ probePolarization c₁ c₂ E₀ B₀ e b))
+      ∧ (ν • n) ⨯₃ probeMagnetizing (τ * c₁) (τ * c₂) E₀ B₀ e b
+          + (1 : ℝ) • probeDisplacement (τ * c₁) (τ * c₂) E₀ B₀ e b
+        = τ • (-(g * μ * (2 + τ * μ)) • e₀ + (g * lam) • n + probePolarization c₁ c₂ E₀ B₀ e b
+          + ν • (n ⨯₃ probeMagnetization c₁ c₂ E₀ B₀ e b)) := by
+  intro ν e b g
+  have hnf : n ⬝ᵥ (n ⨯₃ e₀) = 0 := dot_self_cross n e₀
+  have hnnf : n ⨯₃ (n ⨯₃ e₀) = -e₀ := by
+    rw [cross_cross_eq_smul_sub_smul', hne, hn, zero_smul, one_smul, zero_sub]
+  have hcross : n ⨯₃ e = n ⨯₃ e₀ := by
+    simp only [e, map_add, map_smul, cross_self, smul_zero, add_zero]
+  have hne' : n ⬝ᵥ e = τ * lam := by
+    simp only [e, dotProduct_add, dotProduct_smul, hne, hn, smul_eq_mul, zero_add, mul_one]
+  constructor
+  · rw [probeDisplacement_mul, smul_dotProduct, smul_eq_mul, dotProduct_add, dotProduct_add,
+      dotProduct_smul, dotProduct_smul, dotProduct_smul, hne']
+    simp only [b, g, dotProduct_smul, hnf, smul_eq_mul, mul_zero, add_zero]
+    ring
+  · rw [probeDisplacement_mul, probeMagnetizing_mul]
+    simp only [b, map_add, map_sub, map_smul, LinearMap.smul_apply, one_smul, hnnf, hcross]
+    simp only [e, g, ν]
+    module
+
+/-- Without perturbation the brackets of the residuals vanish, for the longitudinal component
+`λ = -n·P` and the change `μ` of the index. -/
+private theorem probe_residuals_zero (hn : n ⬝ᵥ n = 1) (he : e₀ ⬝ᵥ e₀ = 1)
+    (hne : n ⬝ᵥ e₀ = 0)
+    (hdiag : (c₁ - c₂) * (e₀ ⬝ᵥ effectiveField n E₀ B₀)
+      * ((n ⨯₃ e₀) ⬝ᵥ effectiveField n E₀ B₀) = 0) :
+    let lam := -(n ⬝ᵥ probePolarization c₁ c₂ E₀ B₀ e₀ (n ⨯₃ e₀));
+    -(2 * indexShift c₁ c₂ n E₀ B₀ e₀) • e₀ + lam • n
+      + probePolarization c₁ c₂ E₀ B₀ e₀ (n ⨯₃ e₀)
+      + n ⨯₃ probeMagnetization c₁ c₂ E₀ B₀ e₀ (n ⨯₃ e₀) = 0 := by
+  intro lam
+  have hS : E₀ ⬝ᵥ e₀ - B₀ ⬝ᵥ (n ⨯₃ e₀) = e₀ ⬝ᵥ effectiveField n E₀ B₀ :=
+    (dot_effectiveField _ _ _ _).symm
+  have hP : E₀ ⬝ᵥ (n ⨯₃ e₀) + B₀ ⬝ᵥ e₀ = (n ⨯₃ e₀) ⬝ᵥ effectiveField n E₀ B₀ :=
+    (cross_dot_effectiveField hn hne).symm
+  have h := probe_bracket_eq hn he hne hdiag
+    (P := probePolarization c₁ c₂ E₀ B₀ e₀ (n ⨯₃ e₀))
+    (M := probeMagnetization c₁ c₂ E₀ B₀ e₀ (n ⨯₃ e₀))
+    (by rw [probePolarization, hS, hP]) (by rw [probeMagnetization, hS, hP])
+  rw [← h]
+  simp only [lam]
+  module
+
+/-- A differentiable function that vanishes at `0`, times `τ`, is of the order `τ²`. -/
+private theorem isBigO_smul_sq {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {u : ℝ → F}
+    (hu : DifferentiableAt ℝ u 0) (h0 : u 0 = 0) :
+    (fun τ => τ • u τ) =O[𝓝 0] fun τ : ℝ => τ ^ 2 := by
+  have hO : u =O[𝓝 0] fun τ : ℝ => τ := by simpa only [h0, sub_zero] using hu.isBigO_sub
+  refine ((isBigO_refl (fun τ : ℝ => τ) _).smul hO).congr_right fun τ => ?_
+  rw [smul_eq_mul, sq]
+
 /-- **Such waves solve the equations up to second order**: for a polarization for which the
 perturbation is diagonal, with `ν = 1 + τ δ`, `δ` the change of the index, there are amplitudes
 `e → e₀` and `b` with Faraday's law and `∇·b = 0` exact, whose residuals in Gauss's and Ampère's
@@ -274,69 +360,34 @@ theorem exists_approximate_probeSolution (hn : n ⬝ᵥ n = 1) (he : e₀ ⬝ᵥ
           + (1 : ℝ) • probeDisplacement (τ * c₁) (τ * c₂) E₀ B₀ (e τ) (b τ))
           =O[𝓝 0] (fun τ => τ ^ 2) := by
   intro ν
-  set Q := effectiveField n E₀ B₀ with hQ
-  set f := n ⨯₃ e₀ with hf
   set μ := indexShift c₁ c₂ n E₀ B₀ e₀ with hμ
-  set lam := -(2 * (c₁ * (e₀ ⬝ᵥ Q) * (n ⬝ᵥ E₀) + c₂ * (f ⬝ᵥ Q) * (n ⬝ᵥ B₀))) with hlam
+  set lam := -(n ⬝ᵥ probePolarization c₁ c₂ E₀ B₀ e₀ (n ⨯₃ e₀)) with hlam
   set e : ℝ → Space := fun τ => e₀ + (τ * lam) • n with hedef
-  set b : ℝ → Space := fun τ => ν τ • (n ⨯₃ e τ) with hbdef
+  set b : ℝ → Space := fun τ => ν τ • (n ⨯₃ e₀) with hbdef
   set g : ℝ → ℝ := fun τ => 1 + 2 * (τ * c₁) * fieldInvariantS E₀ B₀ with hg
-  set θ : ℝ → ℝ := fun τ => 2 * (τ * c₂) * fieldInvariantP E₀ B₀ with hθ
-  set δS : ℝ → ℝ := fun τ => E₀ ⬝ᵥ e τ - B₀ ⬝ᵥ b τ with hδS
-  set δP : ℝ → ℝ := fun τ => E₀ ⬝ᵥ b τ + B₀ ⬝ᵥ e τ with hδP
-  set P : ℝ → Space := fun τ => (2 * c₁ * δS τ) • E₀ + (2 * c₂ * δP τ) • B₀ with hP
-  set M : ℝ → Space := fun τ => (2 * c₁ * δS τ) • B₀ - (2 * c₂ * δP τ) • E₀ with hM
-  have hcross : ∀ τ, n ⨯₃ e τ = f := fun τ => by
-    simp only [hedef, map_add, map_smul, cross_self, smul_zero, add_zero, hf]
-  have hbf : ∀ τ, b τ = ν τ • f := fun τ => by simp only [hbdef, hcross]
-  have hnf : n ⬝ᵥ f = 0 := dot_self_cross n e₀
-  have hnb : ∀ τ, n ⬝ᵥ b τ = 0 := fun τ => by rw [hbf, dotProduct_smul, hnf, smul_zero]
-  have hne' : ∀ τ, n ⬝ᵥ e τ = τ * lam := fun τ => by
-    simp only [hedef, dotProduct_add, dotProduct_smul, hne, hn, smul_eq_mul, zero_add, mul_one]
-  have hnnf : n ⨯₃ f = -e₀ := by
-    rw [hf, cross_cross_eq_smul_sub_smul', hne, hn, zero_smul, one_smul, zero_sub]
-  have hd : ∀ τ, probeDisplacement (τ * c₁) (τ * c₂) E₀ B₀ (e τ) (b τ)
-      = g τ • e τ + θ τ • b τ + τ • P τ := fun τ => by
-    simp only [probeDisplacement, hg, hθ, hP, hδS, hδP]
-    module
-  have hh : ∀ τ, probeMagnetizing (τ * c₁) (τ * c₂) E₀ B₀ (e τ) (b τ)
-      = g τ • b τ - θ τ • e τ + τ • M τ := fun τ => by
-    simp only [probeMagnetizing, hg, hθ, hM, hδS, hδP]
-    module
-  -- the brackets that vanish at `τ = 0`
+  set P : ℝ → Space := fun τ => probePolarization c₁ c₂ E₀ B₀ (e τ) (b τ) with hP
+  set M : ℝ → Space := fun τ => probeMagnetization c₁ c₂ E₀ B₀ (e τ) (b τ) with hM
+  -- the brackets of the residuals, which vanish at `τ = 0`
   set X : ℝ → ℝ := fun τ => g τ * lam + n ⬝ᵥ P τ with hX
   set Y : ℝ → Space := fun τ => -(g τ * μ * (2 + τ * μ)) • e₀ + (g τ * lam) • n + P τ
     + ν τ • (n ⨯₃ M τ) with hY
-  have hgauss : ∀ τ, (ν τ • n) ⬝ᵥ probeDisplacement (τ * c₁) (τ * c₂) E₀ B₀ (e τ) (b τ)
-      = ν τ * (τ * X τ) := fun τ => by
-    rw [hd, smul_dotProduct, smul_eq_mul, dotProduct_add, dotProduct_add, dotProduct_smul,
-      dotProduct_smul, dotProduct_smul, hne', hX]
-    simp only [dot_self_cross, dotProduct_smul, smul_eq_mul, mul_zero, add_zero]
-    ring
-  have hampere : ∀ τ, (ν τ • n) ⨯₃ probeMagnetizing (τ * c₁) (τ * c₂) E₀ B₀ (e τ) (b τ)
-        + (1 : ℝ) • probeDisplacement (τ * c₁) (τ * c₂) E₀ B₀ (e τ) (b τ)
-      = τ • Y τ := by
-    intro τ
-    rw [hd, hh]
-    simp only [hbf, map_add, map_sub, map_smul, LinearMap.smul_apply, one_smul, hnnf, hcross, hY]
-    simp only [hedef, ν]
-    module
+  have hres := fun τ : ℝ => probe_residuals (c₁ := c₁) (c₂ := c₂) (E₀ := E₀) (B₀ := B₀)
+    hn hne τ μ lam
+  have hcross : ∀ τ, n ⨯₃ e τ = n ⨯₃ e₀ := fun τ => by
+    simp only [hedef, map_add, map_smul, cross_self, smul_zero, add_zero]
+  have hnb : ∀ τ, n ⬝ᵥ b τ = 0 := fun τ => by
+    rw [hbdef, dotProduct_smul, dot_self_cross, smul_zero]
   have hν0 : ν 0 = 1 := by simp [ν]
   have he0 : e 0 = e₀ := by simp [hedef]
+  have hb0 : b 0 = n ⨯₃ e₀ := by simp only [hbdef, hν0, one_smul]
   have hg0 : g 0 = 1 := by simp [hg]
-  have hS0 : δS 0 = e₀ ⬝ᵥ Q := by
-    simp only [hδS, hbf, he0, hν0, one_smul, hQ, hf, dot_effectiveField]
-  have hP0 : δP 0 = f ⬝ᵥ Q := by
-    simp only [hδP, hbf, he0, hν0, one_smul, hQ, hf, cross_dot_effectiveField hn hne]
-  have hnP : n ⬝ᵥ P 0 = -lam := by
-    simp only [hP, hS0, hP0, dotProduct_add, dotProduct_smul, smul_eq_mul, hlam]
-    ring
-  have hX0 : X 0 = 0 := by simp only [hX, hg0, hnP, one_mul, add_neg_cancel]
+  have hX0 : X 0 = 0 := by
+    simp only [hX, hP, hg0, he0, hb0, one_mul, hlam, neg_add_cancel]
   have hY0 : Y 0 = 0 := by
-    have h := probe_bracket_eq hn he hne hdiag (P := P 0) (M := M 0)
-      (by simp only [hP, hS0, hP0, hQ, hf]) (by simp only [hM, hS0, hP0, hQ, hf])
-    rw [← h, ← hμ, hnP]
-    simp only [hY, hg0, hν0, one_mul, one_smul, zero_mul, add_zero]
+    have h := probe_residuals_zero (c₁ := c₁) (c₂ := c₂) hn he hne hdiag
+    simp only [← hμ, ← hlam] at h
+    rw [← h]
+    simp only [hY, hP, hM, hg0, hν0, he0, hb0, one_mul, one_smul, zero_mul, add_zero]
     module
   have hediff : Differentiable ℝ e := by
     simp only [hedef]
@@ -344,22 +395,21 @@ theorem exists_approximate_probeSolution (hn : n ⬝ᵥ n = 1) (he : e₀ ⬝ᵥ
   have hνdiff : Differentiable ℝ ν := by
     simp only [ν]
     fun_prop
-  have hbdiff : Differentiable ℝ b := by
-    have : b = fun τ => ν τ • f := funext hbf
-    rw [this]
-    exact hνdiff.smul_const f
+  have hbdiff : Differentiable ℝ b := hνdiff.smul_const _
   have hdot : ∀ (a : Space) (u : ℝ → Space), Differentiable ℝ u →
       Differentiable ℝ fun τ => a ⬝ᵥ u τ := fun a u hu => by
     have hu' := fun i => differentiable_pi.1 hu i
     simp only [dotProduct]
     fun_prop
-  have hδSd : Differentiable ℝ δS := (hdot _ _ hediff).sub (hdot _ _ hbdiff)
-  have hδPd : Differentiable ℝ δP := (hdot _ _ hbdiff).add (hdot _ _ hediff)
+  have hδS : Differentiable ℝ fun τ => E₀ ⬝ᵥ e τ - B₀ ⬝ᵥ b τ :=
+    (hdot _ _ hediff).sub (hdot _ _ hbdiff)
+  have hδP : Differentiable ℝ fun τ => E₀ ⬝ᵥ b τ + B₀ ⬝ᵥ e τ :=
+    (hdot _ _ hbdiff).add (hdot _ _ hediff)
   have hPd : Differentiable ℝ P := by
-    simp only [hP]
+    simp only [hP, probePolarization]
     fun_prop
   have hMd : Differentiable ℝ M := by
-    simp only [hM]
+    simp only [hM, probeMagnetization]
     fun_prop
   have hgd : Differentiable ℝ g := by
     simp only [hg]
@@ -370,22 +420,17 @@ theorem exists_approximate_probeSolution (hn : n ⬝ᵥ n = 1) (he : e₀ ⬝ᵥ
       (LinearMap.toContinuousLinearMap (crossProduct n)).differentiable.comp hMd
     simp only [hY]
     fun_prop
-  have hXO : X =O[𝓝 0] fun τ : ℝ => τ := by
-    simpa only [hX0, sub_zero] using (hXd 0).isBigO_sub
-  have hYO : Y =O[𝓝 0] fun τ : ℝ => τ := by
-    simpa only [hY0, sub_zero] using (hYd 0).isBigO_sub
   refine ⟨e, b, ?_, fun τ => ⟨?_, ?_⟩, ?_, ?_⟩
   · have := hediff.continuous.tendsto 0
     rwa [he0] at this
-  · rw [map_smul, LinearMap.smul_apply, one_smul, hcross, hbf, sub_self]
+  · rw [map_smul, LinearMap.smul_apply, one_smul, hcross, hbdef, sub_self]
   · rw [smul_dotProduct, hnb, smul_zero]
-  · simp only [hgauss]
-    have hνO : ν =O[𝓝 0] fun _ : ℝ => (1 : ℝ) := (hνdiff.continuous.tendsto 0).isBigO_one ℝ
-    refine (hνO.mul ((isBigO_refl (fun τ : ℝ => τ) _).mul hXO)).congr_right fun τ => ?_
-    rw [one_mul, sq]
-  · simp only [hampere]
-    refine ((isBigO_refl (fun τ : ℝ => τ) _).smul hYO).congr_right fun τ => ?_
-    rw [smul_eq_mul, sq]
+  · have hνX : DifferentiableAt ℝ (fun τ => ν τ * X τ) 0 := (hνdiff 0).mul (hXd 0)
+    refine (isBigO_smul_sq hνX (by rw [hX0, mul_zero])).congr_left fun τ => ?_
+    rw [smul_eq_mul, mul_left_comm]
+    exact ((hres τ).1).symm
+  · refine (isBigO_smul_sq (hYd 0) hY0).congr_left fun τ => ?_
+    exact ((hres τ).2).symm
 
 /-- **Exact families exist**: on a magnetic field `B z`, for a wave along `n ⊥ z` with its
 electric field along `z`, `ν² = 1 + 2τc₂B²/(1 - τc₁B²)`. So the hypotheses of
