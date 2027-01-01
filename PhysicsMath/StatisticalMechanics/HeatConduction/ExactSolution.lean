@@ -240,112 +240,46 @@ private theorem friction_mul_spring_last (hN : 2 ≤ N) {i j : Fin N} (hj : j.va
     eq_sub_of_add_eq hrec]
   split_ifs <;> (field_simp; ring)
 
-/-- The symmetry of `⟨qq⟩`: `K⟨pp⟩ - ⟨pp⟩K = K⟨qp⟩Γ + Γ⟨qp⟩K`. -/
-private theorem spring_velVel_sub (hN : 2 ≤ N) :
-    springMatrix N P.stiffness * P.velVelMatrix N - P.velVelMatrix N * springMatrix N P.stiffness
-      = springMatrix N P.stiffness * P.posVelMatrix N * diagonal (P.chain N).friction
-        - diagonal (P.chain N).friction
-          * (springMatrix N P.stiffness * P.posVelMatrix N)ᵀ := by
-  have hγ := P.friction_pos.ne'
-  have hYK : P.velVelMatrix N * springMatrix N P.stiffness
-      = (springMatrix N P.stiffness * P.velVelMatrix N)ᵀ := by
-    rw [transpose_mul, velVelMatrix_transpose, springMatrix_transpose]
-  rw [hYK]
-  ext i j
-  rw [Matrix.sub_apply, Matrix.sub_apply, transpose_apply, mul_diagonal, diagonal_mul,
-    transpose_apply]
-  rcases eq_or_ne i j with rfl | hij
-  · ring
-  have hij' : i.val ≠ j.val := fun e => hij (Fin.ext e)
-  -- `K ⟨pp⟩` in terms of `φ`
-  have hKY : ∀ i j : Fin N, (springMatrix N P.stiffness * P.velVelMatrix N) i j
-      = P.stiffness * (2 * P.velVelExact N (i + 1) (j + 1) - P.velVelExact N i (j + 1)
-        - P.velVelExact N (i + 2) (j + 1)
-        + (if i.val + 1 = 1 then P.velVelExact N 0 (j + 1) else 0)
-        + (if i.val + 1 = N then P.velVelExact N (N + 1) (j + 1) else 0)) :=
-    fun i j => springMatrix_mul_of _ (P.velVelExact N) i j
-  set c1 : Fin N → ℝ := fun a => P.stiffness / P.friction * P.profile N a
-    - if a.val = 1 then 1 else 0 with hc1
-  set cN : Fin N → ℝ := fun a => (if a.val + 2 = N then 1 else 0)
-    - P.stiffness / P.friction * P.profile N ((N : ℤ) - a - 1) with hcN
-  have hG : ∀ a b : Fin N, a ≠ b → P.friction
-        * ((springMatrix N P.stiffness * P.posVelMatrix N) a b * (P.chain N).friction b)
-          / P.friction
-      = (P.hot - P.cold) / 2 * P.stiffness
-        * ((if b.val = 0 then c1 a else 0) + (if b.val + 1 = N then cN a else 0)) := by
-    intro a b hab
-    have hab' : a.val ≠ b.val := fun e => hab (Fin.ext e)
-    rw [mul_div_cancel_left₀ _ hγ]
-    change _ * (if b.val = 0 ∨ b.val + 1 = N then P.friction else 0) = _
-    by_cases h1 : b.val = 0
-    · rw [ite_eq_left (Or.inl h1), ite_eq_left h1, ite_eq_right (by omega : b.val + 1 ≠ N),
-        add_zero, mul_comm, friction_mul_spring_first hN h1 (by omega)]
-    by_cases h2 : b.val + 1 = N
-    · rw [ite_eq_left (Or.inr h2), ite_eq_right h1, ite_eq_left h2, zero_add, mul_comm,
-        friction_mul_spring_last hN h2 (by omega)]
-    · rw [ite_eq_right (not_or.2 ⟨h1, h2⟩), ite_eq_right h1, ite_eq_right h2, mul_zero, add_zero,
-        mul_zero]
-  have h1 := hG i j hij
-  have h2 := hG j i hij.symm
-  rw [mul_div_cancel_left₀ _ hγ] at h1 h2
-  rw [h1, mul_comm ((P.chain N).friction i), h2]
-  -- the left side
-  set g : ℕ → ℝ := fun c => (P.hot + P.cold) / 2
-    + (P.hot - P.cold) / 2 * ((if c = 1 then 1 else 0) - (if c = N then 1 else 0)) with hg
-  set q : ℤ → ℝ := fun m => (P.hot - P.cold) / 2 * (P.stiffness / P.friction) * P.profile N m
-    with hq
+/-- The part of the diagonal of `⟨pp⟩` that depends on the site. -/
+private noncomputable def diagValue (P : BathsAtEnds) (N c : ℕ) : ℝ :=
+  (P.hot + P.cold) / 2
+    + (P.hot - P.cold) / 2 * ((if c = 1 then 1 else 0) - (if c = N then 1 else 0))
+
+/-- The part of the entries of `⟨pp⟩` that decays with the distance from the ends. -/
+private noncomputable def endValue (P : BathsAtEnds) (N : ℕ) (m : ℤ) : ℝ :=
+  (P.hot - P.cold) / 2 * (P.stiffness / P.friction) * P.profile N m
+
+private theorem velVelExact_eq (c d : ℕ) : P.velVelExact N c d
+    = (if c = d then diagValue P N d else 0) - endValue P N ((c : ℤ) + d - 1) := by
+  rw [velVelExact, diagValue, endValue]
+  by_cases h : c = d
+  · subst h
+    simp only [ite_true, and_self]
+    ring
+  · have e1 : ¬(c = 1 ∧ d = 1) := by omega
+    have eN : ¬(c = N ∧ d = N) := by omega
+    simp only [h, e1, eN, ite_false]
+    ring
+
+/-- `K⟨pp⟩` away from the diagonal. -/
+private theorem springMatrix_mul_velVelMatrix_apply {a b : Fin N} (hab : a ≠ b) :
+    (springMatrix N P.stiffness * P.velVelMatrix N) a b
+      = P.stiffness * (endValue P N ((a : ℤ) + b) + endValue P N ((a : ℤ) + b + 2)
+        - 2 * endValue P N ((a : ℤ) + b + 1)
+        - ((if a.val = b.val + 1 then diagValue P N (b + 1) else 0)
+          + (if a.val + 2 = b.val + 1 then diagValue P N (b + 1) else 0))
+        - (if a.val = 0 then endValue P N b else 0)
+        + (if a.val + 1 = N then endValue P N ((N : ℤ) - b - 1) else 0)) := by
+  have hKY : (springMatrix N P.stiffness * P.velVelMatrix N) a b
+      = P.stiffness * (2 * P.velVelExact N (a + 1) (b + 1) - P.velVelExact N a (b + 1)
+        - P.velVelExact N (a + 2) (b + 1)
+        + (if a.val + 1 = 1 then P.velVelExact N 0 (b + 1) else 0)
+        + (if a.val + 1 = N then P.velVelExact N (N + 1) (b + 1) else 0)) :=
+    springMatrix_mul_of _ (P.velVelExact N) a b
+  set g : ℕ → ℝ := diagValue P N with hg
+  set q : ℤ → ℝ := endValue P N with hq
   have hy : ∀ c d : ℕ, P.velVelExact N c d
-      = (if c = d then g d else 0) - q ((c : ℤ) + d - 1) := by
-    intro c d
-    rw [velVelExact, hg, hq]
-    by_cases h : c = d
-    · subst h
-      simp only [ite_true, and_self]
-      ring
-    · have e1 : ¬(c = 1 ∧ d = 1) := by omega
-      have eN : ¬(c = N ∧ d = N) := by omega
-      simp only [h, e1, eN, ite_false]
-      ring
-  -- the terms on the diagonal of `⟨pp⟩`, which only neighbours see
-  have hadj : ((if i.val = j.val + 1 then g (j + 1) else 0)
-        + (if i.val + 2 = j.val + 1 then g (j + 1) else 0))
-      - ((if j.val = i.val + 1 then g (i + 1) else 0)
-        + (if j.val + 2 = i.val + 1 then g (i + 1) else 0))
-      = (P.hot - P.cold) / 2 * (((if j.val = 0 then if i.val = 1 then 1 else 0 else 0)
-          - (if j.val + 1 = N then if i.val + 2 = N then 1 else 0 else 0))
-        - ((if i.val = 0 then if j.val = 1 then 1 else 0 else 0)
-          - (if i.val + 1 = N then if j.val + 2 = N then 1 else 0 else 0))) := by
-    have key : ∀ i j : ℕ, i < N → j < N → j = i + 1 →
-        g (j + 1) - g (i + 1) = (P.hot - P.cold) / 2
-          * (((if j = 0 then if i = 1 then 1 else 0 else 0)
-              - (if j + 1 = N then if i + 2 = N then 1 else 0 else 0))
-            - ((if i = 0 then if j = 1 then 1 else 0 else 0)
-              - (if i + 1 = N then if j + 2 = N then 1 else 0 else 0))) := by
-      rintro i j hi hj rfl
-      have e1 : ¬i + 1 + 1 = 1 := by omega
-      have e2 : ¬i + 1 = N := by omega
-      have e3 : ¬i + 1 = 0 := by omega
-      simp only [hg, e1, e2, e3, ite_false,
-        show (i + 1 + 1 = N) = (i + 2 = N) from rfl, show (i + 1 = 1) = (i = 0) by simp]
-      split_ifs <;> first | omega | ring
-    by_cases h1 : i.val = j.val + 1
-    · have e1 : ¬i.val + 2 = j.val + 1 := by omega
-      have e2 : ¬j.val = i.val + 1 := by omega
-      have e3 : j.val + 2 = i.val + 1 := by omega
-      rw [ite_eq_left h1, ite_eq_right e1, ite_eq_right e2, ite_eq_left e3, add_zero, zero_add,
-        ← neg_sub, key j i j.isLt i.isLt h1]
-      ring
-    by_cases h2 : j.val = i.val + 1
-    · have e1 : i.val + 2 = j.val + 1 := by omega
-      have e3 : ¬j.val + 2 = i.val + 1 := by omega
-      rw [ite_eq_right h1, ite_eq_left e1, ite_eq_left h2, ite_eq_right e3, add_zero, zero_add,
-        key i j i.isLt j.isLt h2]
-    have e1 : ¬i.val + 2 = j.val + 1 := by omega
-    have e3 : ¬j.val + 2 = i.val + 1 := by omega
-    rw [ite_eq_right h1, ite_eq_right e1, ite_eq_right h2, ite_eq_right e3]
-    have := i.isLt
-    have := j.isLt
-    split_ifs <;> first | omega | ring
+      = (if c = d then g d else 0) - q ((c : ℤ) + d - 1) := velVelExact_eq
   have hF : ∀ a b : Fin N, a ≠ b → P.velVelExact N (a + 1) (b + 1)
       = -q ((a : ℤ) + b + 1) := by
     intro a b hab
@@ -353,7 +287,7 @@ private theorem spring_velVel_sub (hN : 2 ≤ N) :
     rw [hy, ite_eq_right (by omega), zero_sub,
       show ((a.val + 1 : ℕ) : ℤ) + (b.val + 1 : ℕ) - 1 = a + b + 1 by push_cast; ring]
   have hqN : ∀ m : ℤ, q (N + m) = -q (N - m) := fun m => by
-    simp only [hq, profile_length_add, mul_neg]
+    simp only [hq, endValue, profile_length_add, mul_neg]
   have hN1 : ∀ a : Fin N, q (((N + 1 : ℕ) : ℤ) + (a.val + 1 : ℕ) - 1)
       = -q ((N : ℤ) - a - 1) := fun a => by
     rw [show ((N + 1 : ℕ) : ℤ) + (a.val + 1 : ℕ) - 1 = N + ((a : ℤ) + 1) by push_cast; ring, hqN,
@@ -366,16 +300,6 @@ private theorem spring_velVel_sub (hN : 2 ≤ N) :
     congr 1
     push_cast
     ring
-  have hc : ∀ a : Fin N, (P.hot - P.cold) / 2 * P.stiffness * c1 a
-        = P.stiffness * q a - P.stiffness * ((P.hot - P.cold) / 2
-          * (if a.val = 1 then 1 else 0))
-      ∧ (P.hot - P.cold) / 2 * P.stiffness * cN a
-        = P.stiffness * ((P.hot - P.cold) / 2 * (if a.val + 2 = N then 1 else 0))
-          - P.stiffness * q ((N : ℤ) - a - 1) := by
-    intro a
-    simp only [hc1, hcN, hq]
-    constructor <;> ring
-  have e1 : (if i.val + 1 = 0 then g (i + 1) else 0) = 0 := ite_eq_right (by omega)
   have hbd : ∀ a b : Fin N, (if a.val + 1 = 1 then P.velVelExact N 0 (b + 1) else 0)
         = -(if a.val = 0 then q b else 0)
       ∧ (if a.val + 1 = N then P.velVelExact N (N + 1) (b + 1) else 0)
@@ -388,38 +312,110 @@ private theorem spring_velVel_sub (hN : 2 ≤ N) :
       · rw [ite_eq_left (by omega : a.val + 1 = 1), ite_eq_left h]
       · rw [ite_eq_right (by omega : ¬a.val + 1 = 1), ite_eq_right h, neg_zero]
     · rw [hy, hN1, ite_eq_right (by omega : ¬N + 1 = b.val + 1), zero_sub, neg_neg]
-  have hmain : ∀ a b : Fin N, a ≠ b → (springMatrix N P.stiffness * P.velVelMatrix N) a b
-      = P.stiffness * (q ((a : ℤ) + b) + q ((a : ℤ) + b + 2) - 2 * q ((a : ℤ) + b + 1)
-        - ((if a.val = b.val + 1 then g (b + 1) else 0)
-          + (if a.val + 2 = b.val + 1 then g (b + 1) else 0))
-        - (if a.val = 0 then q b else 0)
-        + (if a.val + 1 = N then q ((N : ℤ) - b - 1) else 0)) := by
-    intro a b hab
-    have hab' : a.val ≠ b.val := fun e => hab (Fin.ext e)
-    rw [hKY, (hbd a b).1, (hbd a b).2, hF a b hab, hy a (b + 1), hy (a + 2) (b + 1), hm, hm,
-      show ((a.val + 2 : ℕ) : ℤ) + b.val = (a : ℤ) + b + 2 by push_cast; ring]
+  have hab' : a.val ≠ b.val := fun e => hab (Fin.ext e)
+  rw [hKY, (hbd a b).1, (hbd a b).2, hF a b hab, hy a (b + 1), hy (a + 2) (b + 1), hm, hm,
+    show ((a.val + 2 : ℕ) : ℤ) + b.val = (a : ℤ) + b + 2 by push_cast; ring]
+  ring
+
+/-- The entries of `K⟨qp⟩Γ` away from the diagonal: only the columns of the ends. -/
+private theorem springMatrix_mul_posVelMatrix_mul_friction (hN : 2 ≤ N) {a b : Fin N}
+    (hab : a ≠ b) :
+    (springMatrix N P.stiffness * P.posVelMatrix N) a b * (P.chain N).friction b
+      = (P.hot - P.cold) / 2 * P.stiffness
+        * ((if b.val = 0 then P.stiffness / P.friction * P.profile N a
+              - (if a.val = 1 then 1 else 0) else 0)
+          + (if b.val + 1 = N then (if a.val + 2 = N then 1 else 0)
+              - P.stiffness / P.friction * P.profile N ((N : ℤ) - a - 1) else 0)) := by
+  have hab' : a.val ≠ b.val := fun e => hab (Fin.ext e)
+  change _ * (if b.val = 0 ∨ b.val + 1 = N then P.friction else 0) = _
+  by_cases h1 : b.val = 0
+  · rw [ite_eq_left (Or.inl h1), ite_eq_left h1, ite_eq_right (by omega : b.val + 1 ≠ N),
+      add_zero, mul_comm, friction_mul_spring_first hN h1 (by omega)]
+  by_cases h2 : b.val + 1 = N
+  · rw [ite_eq_left (Or.inr h2), ite_eq_right h1, ite_eq_left h2, zero_add, mul_comm,
+      friction_mul_spring_last hN h2 (by omega)]
+  · rw [ite_eq_right (not_or.2 ⟨h1, h2⟩), ite_eq_right h1, ite_eq_right h2, mul_zero, add_zero,
+      mul_zero]
+
+/-- The terms of `K⟨pp⟩` on the diagonal of `⟨pp⟩`, which only neighbours see. -/
+private theorem diagValue_neighbours (hN : 2 ≤ N) (i j : Fin N) :
+    ((if i.val = j.val + 1 then diagValue P N (j + 1) else 0)
+        + (if i.val + 2 = j.val + 1 then diagValue P N (j + 1) else 0))
+      - ((if j.val = i.val + 1 then diagValue P N (i + 1) else 0)
+        + (if j.val + 2 = i.val + 1 then diagValue P N (i + 1) else 0))
+      = (P.hot - P.cold) / 2 * (((if j.val = 0 then if i.val = 1 then 1 else 0 else 0)
+          - (if j.val + 1 = N then if i.val + 2 = N then 1 else 0 else 0))
+        - ((if i.val = 0 then if j.val = 1 then 1 else 0 else 0)
+          - (if i.val + 1 = N then if j.val + 2 = N then 1 else 0 else 0))) := by
+  set g : ℕ → ℝ := diagValue P N with hg
+  have key : ∀ i j : ℕ, i < N → j < N → j = i + 1 →
+      g (j + 1) - g (i + 1) = (P.hot - P.cold) / 2
+        * (((if j = 0 then if i = 1 then 1 else 0 else 0)
+            - (if j + 1 = N then if i + 2 = N then 1 else 0 else 0))
+          - ((if i = 0 then if j = 1 then 1 else 0 else 0)
+            - (if i + 1 = N then if j + 2 = N then 1 else 0 else 0))) := by
+    rintro i j hi hj rfl
+    have e1 : ¬i + 1 + 1 = 1 := by omega
+    have e2 : ¬i + 1 = N := by omega
+    have e3 : ¬i + 1 = 0 := by omega
+    simp only [hg, diagValue, e1, e2, e3, ite_false,
+      show (i + 1 + 1 = N) = (i + 2 = N) from rfl, show (i + 1 = 1) = (i = 0) by simp]
+    split_ifs <;> first | omega | ring
+  by_cases h1 : i.val = j.val + 1
+  · have e1 : ¬i.val + 2 = j.val + 1 := by omega
+    have e2 : ¬j.val = i.val + 1 := by omega
+    have e3 : j.val + 2 = i.val + 1 := by omega
+    rw [ite_eq_left h1, ite_eq_right e1, ite_eq_right e2, ite_eq_left e3, add_zero, zero_add,
+      ← neg_sub, key j i j.isLt i.isLt h1]
     ring
-  rw [hmain i j hij, hmain j i hij.symm, show ((j : ℤ) + i) = (i : ℤ) + j by ring]
-  have hite : ∀ (c : Prop) [Decidable c] (x : ℝ), P.stiffness * (P.hot - P.cold) / 2
-      * (if c then x else 0) = if c then P.stiffness * (P.hot - P.cold) / 2 * x else 0 :=
-    fun c _ x => mul_ite_zero _ _ _
-  have hr : ∀ (c : Prop) [Decidable c] (a : Fin N), (P.hot - P.cold) / 2 * P.stiffness
-        * (if c then c1 a else 0)
-      = P.stiffness * (if c then q a else 0) - P.stiffness * ((P.hot - P.cold) / 2
-        * (if c then if a.val = 1 then 1 else 0 else 0)) := by
-    intro c _ a
-    by_cases h : c <;> simp only [h, ite_true, ite_false, mul_zero, sub_zero]
-    exact (hc a).1
-  have hr' : ∀ (c : Prop) [Decidable c] (a : Fin N), (P.hot - P.cold) / 2 * P.stiffness
-        * (if c then cN a else 0)
-      = P.stiffness * ((P.hot - P.cold) / 2 * (if c then if a.val + 2 = N then 1 else 0 else 0))
-        - P.stiffness * (if c then q ((N : ℤ) - a - 1) else 0) := by
-    intro c _ a
-    by_cases h : c <;> simp only [h, ite_true, ite_false, mul_zero, sub_zero]
-    exact (hc a).2
+  by_cases h2 : j.val = i.val + 1
+  · have e1 : i.val + 2 = j.val + 1 := by omega
+    have e3 : ¬j.val + 2 = i.val + 1 := by omega
+    rw [ite_eq_right h1, ite_eq_left e1, ite_eq_left h2, ite_eq_right e3, add_zero, zero_add,
+      key i j i.isLt j.isLt h2]
+  have e1 : ¬i.val + 2 = j.val + 1 := by omega
+  have e3 : ¬j.val + 2 = i.val + 1 := by omega
+  rw [ite_eq_right h1, ite_eq_right e1, ite_eq_right h2, ite_eq_right e3]
+  have := i.isLt
+  have := j.isLt
+  split_ifs <;> first | omega | ring
+
+/-- The symmetry of `⟨qq⟩`: `K⟨pp⟩ - ⟨pp⟩K = K⟨qp⟩Γ + Γ⟨qp⟩K`. -/
+private theorem spring_velVel_sub (hN : 2 ≤ N) :
+    springMatrix N P.stiffness * P.velVelMatrix N - P.velVelMatrix N * springMatrix N P.stiffness
+      = springMatrix N P.stiffness * P.posVelMatrix N * diagonal (P.chain N).friction
+        - diagonal (P.chain N).friction
+          * (springMatrix N P.stiffness * P.posVelMatrix N)ᵀ := by
+  have hYK : P.velVelMatrix N * springMatrix N P.stiffness
+      = (springMatrix N P.stiffness * P.velVelMatrix N)ᵀ := by
+    rw [transpose_mul, velVelMatrix_transpose, springMatrix_transpose]
+  rw [hYK]
+  ext i j
+  rw [Matrix.sub_apply, Matrix.sub_apply, transpose_apply, mul_diagonal, diagonal_mul,
+    transpose_apply]
+  rcases eq_or_ne i j with rfl | hij
+  · ring
+  rw [mul_comm ((P.chain N).friction i), springMatrix_mul_posVelMatrix_mul_friction hN hij,
+    springMatrix_mul_posVelMatrix_mul_friction hN hij.symm,
+    springMatrix_mul_velVelMatrix_apply hij, springMatrix_mul_velVelMatrix_apply hij.symm,
+    show ((j : ℤ) + i) = (i : ℤ) + j by ring]
+  have hsplit : ∀ (c d : Prop) [Decidable c] [Decidable d] (m : ℤ),
+      (P.hot - P.cold) / 2 * P.stiffness
+          * (if c then P.stiffness / P.friction * P.profile N m - (if d then 1 else 0) else 0)
+        = P.stiffness * ((if c then endValue P N m else 0)
+          - (P.hot - P.cold) / 2 * (if c then if d then 1 else 0 else 0)) := fun c d _ _ m => by
+    by_cases h : c <;> simp only [h, ite_true, ite_false, mul_zero, sub_zero, endValue]
+    ring
+  have hsplit' : ∀ (c d : Prop) [Decidable c] [Decidable d] (m : ℤ),
+      (P.hot - P.cold) / 2 * P.stiffness
+          * (if c then (if d then 1 else 0) - P.stiffness / P.friction * P.profile N m else 0)
+        = P.stiffness * ((P.hot - P.cold) / 2 * (if c then if d then 1 else 0 else 0)
+          - (if c then endValue P N m else 0)) := fun c d _ _ m => by
+    by_cases h : c <;> simp only [h, ite_true, ite_false, mul_zero, sub_zero, endValue]
+    ring
   rw [mul_add ((P.hot - P.cold) / 2 * P.stiffness), mul_add ((P.hot - P.cold) / 2 * P.stiffness),
-    hr, hr, hr', hr']
-  linear_combination (-P.stiffness) * hadj
+    hsplit, hsplit, hsplit', hsplit']
+  linear_combination (-P.stiffness) * diagValue_neighbours (P := P) hN i j
 
 /-- The exact formulas solve the equations of the second moments. -/
 theorem isStationaryMoments_exactMoments (hN : 2 ≤ N) (hl : P.rate = 0) :
