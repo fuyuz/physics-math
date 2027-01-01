@@ -248,6 +248,14 @@ empty or everything. -/
 def IsLinked (P : K → Matrix α α ℂ) : Prop :=
   ∀ S : Set α, S.Nonempty → (∀ a ∈ S, ∀ b, (∃ k, P k a b ≠ 0) → b ∈ S) → S = Set.univ
 
+omit [Fintype α] [Fintype K] [AddCommGroup K] in
+/-- A function of the orbitals that agrees on any two orbitals joined by the band is constant. -/
+theorem IsLinked.apply_eq {β : Type*} (hlink : IsLinked P) (f : α → β)
+    (h : ∀ a b, (∃ k, P k a b ≠ 0) → f b = f a) (a b : α) : f a = f b := by
+  have all : {x | f x = f b} = Set.univ :=
+    hlink _ ⟨b, rfl⟩ fun x hx y hy => (h x y hy).trans hx
+  exact Set.eq_univ_iff_forall.1 all a
+
 omit [Fintype α] in
 /-- **For linked orbitals the momentum `q` costs nothing only if the band at `k + q` is the band
 at `k` with shifted phases**: `P α β (k+q) = e^{i(θ α - θ β)} P α β k`. -/
@@ -271,9 +279,7 @@ theorem exists_ne_zero_iff_exists_phase [Nonempty α] (hlink : IsLinked P) (q : 
         refine sum_congr rfl fun k _ => ?_
         rw [← mul_pow, ← mul_pow, ← norm_mul, ← norm_mul, h]
       exact (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 (mul_right_cancel₀ S0.ne' e)
-    have all : {a | ‖v a‖ = ‖v a₀‖} = Set.univ :=
-      hlink _ ⟨a₀, rfl⟩ fun a ha b hb => (same a b hb).trans ha
-    have mod : ∀ a, ‖v a‖ = ‖v a₀‖ := Set.eq_univ_iff_forall.1 all
+    have mod : ∀ a, ‖v a‖ = ‖v a₀‖ := fun a => hlink.apply_eq (fun x => ‖v x‖) same a a₀
     have r0 : (‖v a₀‖ : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 (norm_ne_zero_iff.2 ha₀)
     have polar : ∀ a, v a = ‖v a₀‖ * Complex.exp (Complex.I * (v a).arg) := fun a => by
       rw [← mod a, mul_comm Complex.I, Complex.norm_mul_exp_arg_mul_I]

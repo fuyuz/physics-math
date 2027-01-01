@@ -4,6 +4,7 @@ public import Mathlib.Algebra.Order.Star.Real
 public import Mathlib.Analysis.Matrix.PosDef
 public import Mathlib.Analysis.Matrix.Spectrum
 public import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
+public import PhysicsMath.Mathematics.SingularValueDecomposition
 
 /-!
 # The orthogonal polar factor of a bidiagonal matrix
@@ -258,6 +259,55 @@ private theorem gram_mulVec_solution (hh : h ≠ 0) (J s : ℝ) (n : ℕ) :
       simp only [bidiagonalTail]
       ring
 
+private theorem det_bidiagonal (h J : ℝ) (N : ℕ) : (bidiagonal h J N).det = h ^ N := by
+  have htri : (bidiagonal h J N).BlockTriangular id := by
+    intro i j hij
+    have hij' : (j : ℕ) < i := hij
+    simp only [bidiagonal, of_apply]
+    rw [ite_eq_right (fun e => by rw [e] at hij'; omega), ite_eq_right (by omega), sub_zero]
+  rw [det_of_isUpperTriangular htri]
+  have : ∀ i : Fin N, bidiagonal h J N i i = h := fun i => by
+    simp [bidiagonal]
+  simp only [this, prod_const, card_univ, Fintype.card_fin]
+
+/-- The corner of the resolvent `(Mᵀ M + s²)⁻¹` in an orthonormal basis of eigenvectors of
+`Mᵀ M`. -/
+private theorem sum_eigenvectors_div (hh : h ≠ 0) (J s : ℝ) {n : ℕ}
+    {v : Fin (n + 1) → Fin (n + 1) → ℝ} {μ : Fin (n + 1) → ℝ} (hμ0 : ∀ a, 0 < μ a)
+    (hcomplete : ∀ i j, ∑ a, v a i * v a j = if i = j then 1 else 0)
+    (hGv : ∀ a, ((bidiagonal h J (n + 1))ᵀ * bidiagonal h J (n + 1)) *ᵥ v a = μ a • v a) :
+    ∑ a, v a 0 * v a (Fin.last n) / (μ a + s ^ 2)
+      = (h * J) ^ n / bidiagonalDet h J s (n + 1) := by
+  set G := (bidiagonal h J (n + 1))ᵀ * bidiagonal h J (n + 1) with hG
+  set x : Fin (n + 1) → ℝ := fun j => (h * J) ^ (j : ℕ) * bidiagonalTail h J s (n - j)
+    / bidiagonalDet h J s (n + 1) with hx
+  have hGx : (G + (s ^ 2) • 1) *ᵥ x = Pi.single 0 1 := gram_mulVec_solution hh J s n
+  have hcoef : ∀ a, v a ⬝ᵥ x = v a 0 / (μ a + s ^ 2) := by
+    intro a
+    have hpos : 0 < μ a + s ^ 2 := add_pos_of_pos_of_nonneg (hμ0 a) (sq_nonneg s)
+    rw [eq_div_iff hpos.ne']
+    have h1 : v a ⬝ᵥ ((G + (s ^ 2) • 1) *ᵥ x) = v a 0 := by
+      rw [hGx, dotProduct_single, mul_one]
+    have hsym : ((G + (s ^ 2) • 1)ᵀ) = G + (s ^ 2) • 1 := by
+      rw [transpose_add, transpose_smul, transpose_one, hG, transpose_mul, transpose_transpose]
+    rw [dotProduct_mulVec, ← mulVec_transpose, hsym, add_mulVec, smul_mulVec, one_mulVec,
+      hGv, ← add_smul, smul_dotProduct, smul_eq_mul, mul_comm] at h1
+    exact h1
+  have hexp : x (Fin.last n) = ∑ a, (v a ⬝ᵥ x) * v a (Fin.last n) := by
+    simp only [dotProduct, sum_mul]
+    rw [sum_comm]
+    have h2 : ∀ j, ∑ a, v a j * x j * v a (Fin.last n)
+        = (if Fin.last n = j then 1 else 0) * x j := fun j => by
+      rw [← hcomplete, sum_mul]
+      exact sum_congr rfl fun a _ => by ring
+    simp only [h2, ite_mul, one_mul, zero_mul, sum_ite_eq, Finset.mem_univ, ite_true]
+  have hlast : x (Fin.last n) = (h * J) ^ n / bidiagonalDet h J s (n + 1) := by
+    simp only [hx, Fin.val_last, Nat.sub_self, bidiagonalTail, mul_one]
+  rw [← hlast, hexp]
+  refine sum_congr rfl fun a _ => ?_
+  rw [hcoef]
+  ring
+
 /-- **The singular value decomposition of the bidiagonal matrix and the corner of its polar
 factor**: orthonormal bases with `M v_n = λ_n u_n` and `Mᵀ u_n = λ_n v_n`, `λ_n > 0`, and
 `∑_n (u_n)_(N-1) (v_n)_0 = polarCorner h J N`. -/
@@ -270,131 +320,28 @@ theorem exists_singular_pairs_bidiagonal (hh : 0 < h) (J : ℝ) (n : ℕ) :
         ∧ (∀ i j, ∑ a, u a i * u a j = if i = j then 1 else 0)
         ∧ ∑ a, u a (Fin.last n) * v a 0 = polarCorner h J (n + 1) := by
   set M := bidiagonal h J (n + 1) with hM
-  have hdet : M.det = h ^ (n + 1) := by
-    have htri : M.BlockTriangular id := by
-      intro i j hij
-      have hij' : (j : ℕ) < i := hij
-      simp only [hM, bidiagonal, of_apply]
-      rw [ite_eq_right (fun e => by rw [e] at hij'; omega), ite_eq_right (by omega), sub_zero]
-    rw [det_of_isUpperTriangular htri]
-    have : ∀ i : Fin (n + 1), M i i = h := fun i => by
-      simp [hM, bidiagonal]
-    simp only [this, prod_const, card_univ, Fintype.card_fin]
-  set G := Mᵀ * M with hG
-  have hGh : G.IsHermitian := by
-    rw [hG, ← conjTranspose_eq_transpose_of_trivial]
-    exact isHermitian_conjTranspose_mul_self M
-  set v : Fin (n + 1) → Fin (n + 1) → ℝ := fun a => ⇑(hGh.eigenvectorBasis a) with hv
-  set μ := hGh.eigenvalues with hμ
-  have hvv : ∀ a b, v a ⬝ᵥ v b = if a = b then 1 else 0 := by
-    intro a b
-    have h1 := orthonormal_iff_ite.mp hGh.eigenvectorBasis.orthonormal a b
-    rw [EuclideanSpace.inner_eq_star_dotProduct, star_trivial, dotProduct_comm] at h1
-    exact h1
-  have hGv : ∀ a, G *ᵥ v a = μ a • v a := fun a => hGh.mulVec_eigenvectorBasis a
-  have hMv : ∀ a b, (M *ᵥ v a) ⬝ᵥ (M *ᵥ v b) = μ b * if a = b then 1 else 0 := by
-    intro a b
-    rw [dotProduct_mulVec, ← mulVec_transpose, mulVec_mulVec, ← hG, hGv, smul_dotProduct,
-      smul_eq_mul]
-    rw [hvv]
-    by_cases hab : a = b
-    · rw [hab]
-    · rw [ite_eq_right hab, mul_zero, mul_zero]
-  have hμ0 : ∀ a, 0 < μ a := by
-    intro a
-    have h1 := hMv a a
-    rw [ite_eq_left rfl, mul_one] at h1
-    have hv0 : v a ≠ 0 := fun e => by
-      have := hvv a a
-      rw [e, zero_dotProduct, ite_eq_left rfl] at this
-      exact zero_ne_one this
-    have hMv0 : M *ᵥ v a ≠ 0 := fun e =>
-      (hdet ▸ pow_ne_zero _ hh.ne' : M.det ≠ 0) (exists_mulVec_eq_zero_iff.mp ⟨v a, hv0, e⟩)
-    have := dotProduct_star_self_pos_iff.mpr hMv0
-    rwa [star_trivial, h1] at this
-  set l : Fin (n + 1) → ℝ := fun a => √(μ a) with hl
-  have hl0 : ∀ a, 0 < l a := fun a => sqrt_pos.mpr (hμ0 a)
-  have hll : ∀ a, l a * l a = μ a := fun a => mul_self_sqrt (hμ0 a).le
-  set u : Fin (n + 1) → Fin (n + 1) → ℝ := fun a => (l a)⁻¹ • (M *ᵥ v a) with hu
-  have huu : ∀ a b, u a ⬝ᵥ u b = if a = b then 1 else 0 := by
-    intro a b
-    simp only [hu, smul_dotProduct, dotProduct_smul, smul_eq_mul, hMv]
-    split_ifs with hab
-    · subst hab
-      rw [mul_one, ← hll]
-      have := (hl0 a).ne'
-      field_simp
-    · simp
-  have hMvu : ∀ a, M *ᵥ v a = l a • u a := fun a => by
-    simp only [hu]
-    rw [smul_inv_smul₀ (hl0 a).ne']
-  have hMu : ∀ a, Mᵀ *ᵥ u a = l a • v a := fun a => by
-    simp only [hu]
-    rw [mulVec_smul, mulVec_mulVec, ← hG, hGv, smul_smul, ← hll]
-    congr 1
-    have := (hl0 a).ne'
-    field_simp
-  have hcomplete : ∀ (w : Fin (n + 1) → Fin (n + 1) → ℝ),
-      (∀ a b, w a ⬝ᵥ w b = if a = b then 1 else 0)
-        → ∀ i j, ∑ a, w a i * w a j = if i = j then 1 else 0 := by
-    intro w hw i j
-    have h1 : (Matrix.of w) * (Matrix.of w)ᵀ = 1 := by
-      ext a b
-      change w a ⬝ᵥ w b = (1 : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) a b
-      rw [Matrix.one_apply]
-      exact hw a b
-    have h3 : (Matrix.of w)ᵀ * (Matrix.of w) = 1 := mul_eq_one_comm.mp h1
-    have h2 := congrFun (congrFun h3 i) j
-    change ∑ a, w a i * w a j = (1 : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) i j at h2
-    rwa [Matrix.one_apply] at h2
-  refine ⟨u, v, l, hl0, huu, hvv, hMvu, hMu, hcomplete u huu, ?_⟩
-  -- the corner of the resolvent `(Mᵀ M + s²)⁻¹`
+  obtain ⟨u, v, l, hl0, huu, hvv, hMvu, hMu, hucomplete, hvcomplete⟩ :=
+    exists_singular_pairs_of_det_ne_zero M (det_bidiagonal h J _ ▸ pow_ne_zero _ hh.ne')
+  refine ⟨u, v, l, hl0, huu, hvv, hMvu, hMu, hucomplete, ?_⟩
+  set μ : Fin (n + 1) → ℝ := fun a => l a ^ 2 with hμ
+  have hμ0 : ∀ a, 0 < μ a := fun a => pow_pos (hl0 a) 2
+  have hGv : ∀ a, (Mᵀ * M) *ᵥ v a = μ a • v a := fun a => by
+    rw [← mulVec_mulVec, hMvu, mulVec_smul, hMu, smul_smul, ← sq]
   have hres : ∀ s : ℝ, ∑ a, v a 0 * v a (Fin.last n) / (μ a + s ^ 2)
-      = (h * J) ^ n / bidiagonalDet h J s (n + 1) := by
-    intro s
-    set x : Fin (n + 1) → ℝ := fun j => (h * J) ^ (j : ℕ) * bidiagonalTail h J s (n - j)
-      / bidiagonalDet h J s (n + 1) with hx
-    have hGx : (G + (s ^ 2) • 1) *ᵥ x = Pi.single 0 1 := gram_mulVec_solution hh.ne' J s n
-    have hcoef : ∀ a, v a ⬝ᵥ x = v a 0 / (μ a + s ^ 2) := by
-      intro a
-      have hpos : 0 < μ a + s ^ 2 := add_pos_of_pos_of_nonneg (hμ0 a) (sq_nonneg s)
-      rw [eq_div_iff hpos.ne']
-      have h1 : v a ⬝ᵥ ((G + (s ^ 2) • 1) *ᵥ x) = v a 0 := by
-        rw [hGx, dotProduct_single, mul_one]
-      have hsym : ((G + (s ^ 2) • 1)ᵀ) = G + (s ^ 2) • 1 := by
-        rw [transpose_add, transpose_smul, transpose_one, hG, transpose_mul, transpose_transpose]
-      rw [dotProduct_mulVec, ← mulVec_transpose, hsym, add_mulVec, smul_mulVec, one_mulVec,
-        hGv, ← add_smul, smul_dotProduct, smul_eq_mul, mul_comm] at h1
-      exact h1
-    have hexp : x (Fin.last n) = ∑ a, (v a ⬝ᵥ x) * v a (Fin.last n) := by
-      have h1 : ∀ j, ∑ a, v a (Fin.last n) * v a j = if Fin.last n = j then 1 else 0 :=
-        hcomplete v hvv (Fin.last n)
-      simp only [dotProduct, sum_mul]
-      rw [sum_comm]
-      have h2 : ∀ j, ∑ a, v a j * x j * v a (Fin.last n)
-          = (if Fin.last n = j then 1 else 0) * x j := fun j => by
-        rw [← h1, sum_mul]
-        exact sum_congr rfl fun a _ => by ring
-      simp only [h2, ite_mul, one_mul, zero_mul, sum_ite_eq, Finset.mem_univ, ite_true]
-    have hlast : x (Fin.last n) = (h * J) ^ n / bidiagonalDet h J s (n + 1) := by
-      simp only [hx, Fin.val_last, Nat.sub_self, bidiagonalTail, mul_one]
-    rw [← hlast, hexp]
-    refine sum_congr rfl fun a _ => ?_
-    rw [hcoef]
-    ring
+      = (h * J) ^ n / bidiagonalDet h J s (n + 1) := fun s =>
+    sum_eigenvectors_div hh.ne' J s hμ0 hvcomplete hGv
   have hua : ∀ a, u a (Fin.last n) = h * v a (Fin.last n) / l a := by
     intro a
     have h1 : (M *ᵥ v a) (Fin.last n) = h * v a (Fin.last n) := by
       simp only [mulVec, dotProduct, hM, bidiagonal, of_apply, sub_mul, sum_sub_distrib, ite_mul,
         zero_mul, sum_ite_eq', Finset.mem_univ, ite_true, Fin.val_last]
       rw [sum_eq_zero fun b _ => ite_eq_right b.isLt.ne, sub_zero]
-    simp only [hu, Pi.smul_apply, smul_eq_mul, h1]
-    ring
+    rw [hMvu, Pi.smul_apply, smul_eq_mul] at h1
+    rw [← h1, mul_div_cancel_left₀ _ (hl0 a).ne']
   have hint : ∀ a, ∫ s in Ioi (0 : ℝ), (μ a + s ^ 2)⁻¹ = π / (2 * l a) := fun a => by
-    rw [← integral_Ioi_inv_add_sq (hl0 a), sq, hll]
-  have hintg : ∀ a, IntegrableOn (fun s : ℝ => (μ a + s ^ 2)⁻¹) (Ioi 0) := fun a => by
-    have := integrable_inv_add_sq (hl0 a)
-    rwa [sq, hll] at this
+    exact integral_Ioi_inv_add_sq (hl0 a)
+  have hintg : ∀ a, IntegrableOn (fun s : ℝ => (μ a + s ^ 2)⁻¹) (Ioi 0) := fun a =>
+    integrable_inv_add_sq (hl0 a)
   have hI : (h * J) ^ n * ∫ s in Ioi (0 : ℝ), (bidiagonalDet h J s (n + 1))⁻¹
       = ∑ a, v a 0 * v a (Fin.last n) * (π / (2 * l a)) := by
     rw [← integral_const_mul]

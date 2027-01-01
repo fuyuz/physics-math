@@ -14,6 +14,7 @@ basis of the columns of `U`.
 
 ## Main results
 - `exists_unitary_diagonal_unitary`: the decomposition
+- `exists_singular_pairs_of_det_ne_zero`: an invertible real matrix, by pairs of singular vectors
 -/
 
 @[expose] public section
@@ -87,5 +88,78 @@ theorem exists_unitary_diagonal_unitary (M : Matrix n n ℂ) :
   refine ⟨U, V, fun i => √(ev i), hU, hV, fun i => Real.sqrt_nonneg _, ?_⟩
   rw [← hBU, hB, Matrix.mul_assoc, ← star_eq_conjTranspose, mem_unitaryGroup_iff.1 hV,
     Matrix.mul_one]
+
+/-- Orthonormal vectors that are as many as the dimension are complete. -/
+private theorem sum_mul_eq_ite_of_orthonormal {w : n → n → ℝ}
+    (hw : ∀ a b, w a ⬝ᵥ w b = if a = b then 1 else 0) (i j : n) :
+    ∑ a, w a i * w a j = if i = j then 1 else 0 := by
+  have h1 : (Matrix.of w : Matrix n n ℝ) * (Matrix.of w : Matrix n n ℝ)ᵀ = 1 := by
+    ext a b
+    rw [Matrix.one_apply]
+    exact hw a b
+  have h2 := Matrix.ext_iff.2 (mul_eq_one_comm.1 h1) i j
+  simpa only [Matrix.mul_apply, transpose_apply, of_apply, Matrix.one_apply] using h2
+
+/-- **Singular value decomposition of an invertible real matrix**: there are orthonormal bases
+with `M v_a = λ_a u_a` and `Mᵀ u_a = λ_a v_a` and `λ_a > 0`. -/
+theorem exists_singular_pairs_of_det_ne_zero (M : Matrix n n ℝ) (hM : M.det ≠ 0) :
+    ∃ (u v : n → n → ℝ) (l : n → ℝ),
+      (∀ a, 0 < l a) ∧ (∀ a b, u a ⬝ᵥ u b = if a = b then 1 else 0)
+        ∧ (∀ a b, v a ⬝ᵥ v b = if a = b then 1 else 0)
+        ∧ (∀ a, M *ᵥ v a = l a • u a) ∧ (∀ a, Mᵀ *ᵥ u a = l a • v a)
+        ∧ (∀ i j, ∑ a, u a i * u a j = if i = j then 1 else 0)
+        ∧ ∀ i j, ∑ a, v a i * v a j = if i = j then 1 else 0 := by
+  set G := Mᵀ * M with hG
+  have hGh : G.IsHermitian := by
+    rw [hG, ← conjTranspose_eq_transpose_of_trivial]
+    exact isHermitian_conjTranspose_mul_self M
+  set v : n → n → ℝ := fun a => ⇑(hGh.eigenvectorBasis a) with hv
+  set μ := hGh.eigenvalues with hμ
+  have hvv : ∀ a b, v a ⬝ᵥ v b = if a = b then 1 else 0 := by
+    intro a b
+    have h1 := orthonormal_iff_ite.mp hGh.eigenvectorBasis.orthonormal a b
+    rw [EuclideanSpace.inner_eq_star_dotProduct, star_trivial, dotProduct_comm] at h1
+    exact h1
+  have hGv : ∀ a, G *ᵥ v a = μ a • v a := fun a => hGh.mulVec_eigenvectorBasis a
+  have hMv : ∀ a b, (M *ᵥ v a) ⬝ᵥ (M *ᵥ v b) = μ b * if a = b then 1 else 0 := by
+    intro a b
+    rw [dotProduct_mulVec, ← mulVec_transpose, mulVec_mulVec, ← hG, hGv, smul_dotProduct,
+      smul_eq_mul, hvv]
+    by_cases hab : a = b
+    · rw [hab]
+    · rw [ite_eq_right hab, mul_zero, mul_zero]
+  have hμ0 : ∀ a, 0 < μ a := by
+    intro a
+    have h1 := hMv a a
+    rw [ite_eq_left rfl, mul_one] at h1
+    have hv0 : v a ≠ 0 := fun e => by
+      have := hvv a a
+      rw [e, zero_dotProduct, ite_eq_left rfl] at this
+      exact zero_ne_one this
+    have hMv0 : M *ᵥ v a ≠ 0 := fun e => hM (exists_mulVec_eq_zero_iff.mp ⟨v a, hv0, e⟩)
+    have := dotProduct_star_self_pos_iff.mpr hMv0
+    rwa [star_trivial, h1] at this
+  set l : n → ℝ := fun a => √(μ a) with hl
+  have hl0 : ∀ a, 0 < l a := fun a => Real.sqrt_pos.mpr (hμ0 a)
+  have hll : ∀ a, l a * l a = μ a := fun a => Real.mul_self_sqrt (hμ0 a).le
+  set u : n → n → ℝ := fun a => (l a)⁻¹ • (M *ᵥ v a) with hu
+  have huu : ∀ a b, u a ⬝ᵥ u b = if a = b then 1 else 0 := by
+    intro a b
+    simp only [hu, smul_dotProduct, dotProduct_smul, smul_eq_mul, hMv]
+    split_ifs with hab
+    · subst hab
+      rw [mul_one, ← hll]
+      have := (hl0 a).ne'
+      field_simp
+    · simp
+  refine ⟨u, v, l, hl0, huu, hvv, fun a => ?_, fun a => ?_, sum_mul_eq_ite_of_orthonormal huu,
+    sum_mul_eq_ite_of_orthonormal hvv⟩
+  · simp only [hu]
+    rw [smul_inv_smul₀ (hl0 a).ne']
+  · simp only [hu]
+    rw [mulVec_smul, mulVec_mulVec, ← hG, hGv, smul_smul, ← hll]
+    congr 1
+    have := (hl0 a).ne'
+    field_simp
 
 end PhysicsMath.Mathematics

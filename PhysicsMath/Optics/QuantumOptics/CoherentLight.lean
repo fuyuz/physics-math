@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.UnitaryNorm
 public import PhysicsMath.Optics.QuantumOptics.BeamSplitter
 public import PhysicsMath.Optics.QuantumOptics.CoherentStates
 
@@ -99,17 +100,6 @@ theorem splitWave_twoPhotons (U : Matrix.unitaryGroup κ ℂ) (A : Matrix κ κ 
   rw [h, splitWave, h, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec,
     Matrix.dotProduct_mulVec z, Matrix.mulVec_transpose]
 
-private theorem sum_norm_sq_mulVec (U : Matrix.unitaryGroup κ ℂ) (α : κ → ℂ) :
-    ∑ k, ‖(U.1 *ᵥ α) k‖ ^ 2 = ∑ k, ‖α k‖ ^ 2 := by
-  have h : ∀ v : κ → ℂ, ((∑ k, ‖v k‖ ^ 2 : ℝ) : ℂ) = star v ⬝ᵥ v := by
-    intro v
-    rw [dotProduct, Complex.ofReal_sum]
-    exact Finset.sum_congr rfl fun k _ => by
-      rw [Pi.star_apply, RCLike.star_def, Complex.conj_mul', Complex.ofReal_pow]
-  apply Complex.ofReal_injective
-  rw [h, h, star_mulVec, dotProduct_mulVec, vecMul_vecMul, ← star_eq_conjTranspose,
-    Matrix.mem_unitaryGroup_iff'.mp U.2, vecMul_one]
-
 /-- **Coherent states stay coherent states** at a linear splitter, with the amplitudes `U α`. -/
 theorem splitWave_coherentWave (U : Matrix.unitaryGroup κ ℂ) (α : κ → ℂ) :
     splitWave U (coherentWave α) = coherentWave (U.1 *ᵥ α) := by
@@ -118,7 +108,8 @@ theorem splitWave_coherentWave (U : Matrix.unitaryGroup κ ℂ) (α : κ → ℂ
     Finset.sum_add_distrib]
   have hn : ∑ k, (-(‖(U.1 *ᵥ α) k‖ ^ 2 / 2 : ℝ) : ℂ) = ∑ k, (-(‖α k‖ ^ 2 / 2 : ℝ) : ℂ) := by
     rw [Finset.sum_neg_distrib, Finset.sum_neg_distrib, ← Complex.ofReal_sum,
-      ← Complex.ofReal_sum, ← Finset.sum_div, ← Finset.sum_div, sum_norm_sq_mulVec]
+      ← Complex.ofReal_sum, ← Finset.sum_div, ← Finset.sum_div,
+      PhysicsMath.Mathematics.sum_norm_sq_mulVec U.2]
   have hz : α ⬝ᵥ (U.1ᵀ *ᵥ z) = (U.1 *ᵥ α) ⬝ᵥ z := by
     rw [dotProduct_mulVec, vecMul_transpose]
   rw [hn]

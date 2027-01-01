@@ -231,27 +231,6 @@ private theorem exists_lipschitzOnWith_lyapunovRate (h : IsRateSolution P Γ G �
   field_simp
   ring
 
-/-- If `g → 0` and `-g` dominates `(N - N̄)²/N` while `N` stays bounded, then `N → N̄`. -/
-private theorem tendsto_of_tendsto_zero_of_drop {N g : ℝ → ℝ} {Nb M k : ℝ} (hk : 0 < k)
-    (hg : Tendsto g atTop (𝓝 0))
-    (h : ∀ᶠ t in atTop, 0 < N t ∧ N t ≤ M ∧ k * ((N t - Nb) ^ 2 / N t) ≤ -g t) :
-    Tendsto N atTop (𝓝 Nb) := by
-  have hsqlim : Tendsto (fun t => (N t - Nb) ^ 2) atTop (𝓝 0) := by
-    have hbig : Tendsto (fun t => M / k * -g t) atTop (𝓝 0) := by
-      simpa using hg.neg.const_mul (M / k)
-    refine squeeze_zero' (Eventually.of_forall fun t => sq_nonneg _) ?_ hbig
-    filter_upwards [h] with t ⟨hN, hNM, hdrop⟩
-    rw [div_mul_eq_mul_div, le_div_iff₀ hk]
-    calc (N t - Nb) ^ 2 * k
-        = N t * (k * ((N t - Nb) ^ 2 / N t)) := by
-          field_simp
-      _ ≤ M * -g t := mul_le_mul hNM hdrop
-          (mul_nonneg hk.le (div_nonneg (sq_nonneg _) hN.le)) (hN.le.trans hNM)
-  have habs : Tendsto (fun t => |N t - Nb|) atTop (𝓝 0) := by
-    have := hsqlim.sqrt
-    simpa only [sqrt_sq_eq_abs, sqrt_zero] using this
-  exact tendsto_sub_nhds_zero_iff.1 ((tendsto_zero_iff_abs_tendsto_zero _).2 habs)
-
 /-- A solution tends to the steady state `(N̄, n̄)` with `N̄ > 0` that is stable: the common part
 of the cases below and above threshold. -/
 private theorem tendsto_steadyState (h : IsRateSolution P Γ G κ c) (hP : 0 < P) (hΓ : 0 < Γ)
@@ -330,7 +309,7 @@ private theorem tendsto_steadyState (h : IsRateSolution P Γ G κ c) (hP : 0 < P
   obtain ⟨l, hl⟩ := hVlim
   have hglim := tendsto_zero_of_tendsto_of_lipschitzOnWith hl hVd hgL
   have hNlim : Tendsto (fun t => c t 0) atTop (𝓝 Nb) := by
-    refine tendsto_of_tendsto_zero_of_drop (M := M) (g := g) hΓn hglim ?_
+    refine tendsto_of_mul_sq_sub_div_le (M := M) (g := g) hΓn hglim ?_
     filter_upwards [eventually_ge_atTop 1] with t ht
     exact ⟨hNpos t (one_pos.trans_le ht), (hbound t (zero_le_one.trans ht)).1, hdrop t ht⟩
   refine ⟨hNlim, ?_⟩

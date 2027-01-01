@@ -2,7 +2,7 @@ module
 
 public import Mathlib.Analysis.Calculus.Deriv.Comp
 public import Mathlib.Analysis.Calculus.Deriv.Prod
-public import Mathlib.Analysis.ODE.ExistUnique
+public import PhysicsMath.Mathematics.LinearODEUnique
 public import Mathlib.Analysis.Calculus.MeanValue
 public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import Mathlib.Analysis.Normed.Algebra.Exponential
@@ -191,10 +191,8 @@ theorem IsBathMotion.phase_eq (h : IsBathMotion B M 0 x v q p) (hM : 0 < M) (t :
     exact (PiLp.continuousLinearEquiv 2 ℝ fun _ : Option (ι ⊕ ι) => ℝ).symm.hasFDerivAt
       |>.comp_hasDerivAt s hpi
   have hsol : phase B M x v q p = fun s => rotation B M s (phase B M x v q p 0) := by
-    refine ODE_solution_unique_univ (v := fun _ u => generator B M u) (s := fun _ => Set.univ)
-      (t₀ := 0) (K := ‖generator B M‖₊) (fun _ => (generator B M).lipschitzWith.lipschitzOnWith)
-      (fun s => ⟨hd s, trivial⟩) (fun s => ⟨hasDerivAt_rotation B M _ s, trivial⟩) ?_
-    rw [rotation_zero]
+    exact PhysicsMath.Mathematics.eq_of_hasDerivAt_linear (A := fun _ => generator B M)
+      continuous_const hd (hasDerivAt_rotation B M _) (by rw [rotation_zero])
   exact congrFun hsol t
 
 /-- **Conservation of energy** of the free particle and the bath. -/

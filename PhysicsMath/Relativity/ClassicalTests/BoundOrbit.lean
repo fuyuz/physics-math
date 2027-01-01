@@ -1,6 +1,7 @@
 module
 
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
+public import PhysicsMath.Mathematics.PrimitiveOnInterval
 public import PhysicsMath.Relativity.ClassicalTests.OrbitFromAngle
 public import PhysicsMath.Relativity.ClassicalTests.Uniqueness
 
@@ -33,7 +34,7 @@ and a largest value, both attained and different, is one of these orbits.
 
 @[expose] public section
 
-open Real Set Filter intervalIntegral MeasureTheory
+open Real Set Filter intervalIntegral MeasureTheory PhysicsMath.Mathematics
 open PhysicsMath.Relativity.General PhysicsMath.Relativity.BlackHoles
 open scoped Topology
 
@@ -95,6 +96,12 @@ private theorem mul_thirdRoot (hrs : rs ≠ 0) (u₁ u₂ : ℝ) :
 
 private theorem boundInverseRadius_zero (u₁ u₂ : ℝ) : boundInverseRadius u₁ u₂ 0 = u₁ := by
   rw [boundInverseRadius, cos_zero]
+  ring
+
+private theorem hasDerivAt_boundInverseRadius (u₁ u₂ t : ℝ) :
+    HasDerivAt (boundInverseRadius u₁ u₂) ((u₂ - u₁) / 2 * sin t) t := by
+  refine (((hasDerivAt_cos t).const_mul ((u₂ - u₁) / 2)).const_sub
+    ((u₁ + u₂) / 2)).congr_deriv ?_
   ring
 
 namespace IsBoundData
@@ -178,6 +185,66 @@ theorem sq_energy : boundEnergy rs u₁ u₂ ^ 2
   rw [inv_mul_cancel₀ (pow_ne_zero 2 hL.ne')] at h8
   linarith
 
+private theorem rs_div_sq_angularMomentum :
+    rs / boundAngularMomentum rs u₁ u₂ ^ 2
+      = rs * u₁ * u₂ + (u₁ + u₂) * (1 - rs * (u₁ + u₂)) := by
+  rw [div_eq_mul_inv, h.inv_sq_angularMomentum, ← mul_thirdRoot h.rs_pos.ne' u₁ u₂]
+  ring
+
+/-- The equation of the orbit: the derivative of `v = du/dφ`. -/
+private theorem hasDerivAt_boundVelocity (t : ℝ) :
+    HasDerivAt (fun t => (u₂ - u₁) / 2 * sin t * √(boundLapse rs u₁ u₂ t))
+      ((1 * rs / (2 * boundAngularMomentum rs u₁ u₂ ^ 2)
+        + 3 / 2 * rs * boundInverseRadius u₁ u₂ t ^ 2 - boundInverseRadius u₁ u₂ t)
+        * boundWeight rs u₁ u₂ t) t := by
+  have hQ := h.boundLapse_pos t
+  have hq : HasDerivAt (fun t => boundLapse rs u₁ u₂ t)
+      (-(rs * ((u₂ - u₁) / 2 * sin t))) t :=
+    (((hasDerivAt_boundInverseRadius u₁ u₂ t).const_add (u₁ + u₂)).const_mul rs).const_sub 1
+  refine (((hasDerivAt_sin t).const_mul ((u₂ - u₁) / 2)).fun_mul
+    (hq.sqrt hQ.ne')).congr_deriv ?_
+  have hs := (sqrt_pos.2 hQ).ne'
+  have hs2 := sq_sqrt hQ.le
+  rw [boundWeight]
+  set q := √(boundLapse rs u₁ u₂ t)
+  have key : (u₂ - u₁) / 2 * cos t * q ^ 2 - rs * ((u₂ - u₁) / 2) ^ 2 * sin t ^ 2 / 2
+      = 1 * rs / (2 * boundAngularMomentum rs u₁ u₂ ^ 2)
+        + 3 / 2 * rs * boundInverseRadius u₁ u₂ t ^ 2 - boundInverseRadius u₁ u₂ t := by
+    have e : 1 * rs / (2 * boundAngularMomentum rs u₁ u₂ ^ 2)
+        = (rs / boundAngularMomentum rs u₁ u₂ ^ 2) / 2 := by ring
+    rw [e, h.rs_div_sq_angularMomentum, hs2, sin_sq]
+    unfold boundLapse boundInverseRadius
+    ring
+  rw [← key]
+  field_simp
+  ring
+
+/-- The first integral of the equation of the orbit. -/
+private theorem sq_boundVelocity (t : ℝ) :
+    ((u₂ - u₁) / 2 * sin t * √(boundLapse rs u₁ u₂ t)) ^ 2
+      = boundEnergy rs u₁ u₂ ^ 2 / boundAngularMomentum rs u₁ u₂ ^ 2
+        - (1 - rs * boundInverseRadius u₁ u₂ t)
+          * (1 / boundAngularMomentum rs u₁ u₂ ^ 2 + boundInverseRadius u₁ u₂ t ^ 2) := by
+  set L := boundAngularMomentum rs u₁ u₂ with hLdef
+  set u := boundInverseRadius u₁ u₂ t with hu
+  have hL := h.angularMomentum_pos.ne'
+  rw [← hLdef] at hL
+  have hE : boundEnergy rs u₁ u₂ ^ 2 / L ^ 2
+      = (L ^ 2)⁻¹ - rs * u₁ * u₂ * thirdRoot rs u₁ u₂ := by
+    rw [h.sq_energy, ← hLdef]
+    field_simp
+  have hr3 : rs * u₁ * u₂ * thirdRoot rs u₁ u₂ = u₁ * u₂ * (1 - rs * (u₁ + u₂)) := by
+    rw [← mul_thirdRoot h.rs_pos.ne' u₁ u₂]
+    ring
+  have e : (1 - rs * u) * (1 / L ^ 2 + u ^ 2)
+      = (L ^ 2)⁻¹ - rs / L ^ 2 * u + u ^ 2 - rs * u ^ 3 := by ring
+  rw [hE, e, h.rs_div_sq_angularMomentum, hr3, h.inv_sq_angularMomentum, mul_pow, mul_pow,
+    sq_sqrt (h.boundLapse_pos t).le, sin_sq, hu, thirdRoot]
+  unfold boundLapse boundInverseRadius
+  have := h.rs_pos.ne'
+  field_simp
+  ring
+
 end IsBoundData
 
 /-- The geodesic `y` of the bound orbit between `1/u₂` and `1/u₁`, with the parameter `τ λ` of its
@@ -245,83 +312,21 @@ theorem exists_isBoundOrbit (h : IsBoundData rs u₁ u₂) (hrs : 0 ≤ rs) :
     calc c ≤ (L * u a ^ 2)⁻¹ := inv_anti₀ h2 h1
       _ = 1 / (L * u a ^ 2) := inv_eq_one_div _
       _ ≤ w a / (L * u a ^ 2) := div_le_div_of_nonneg_right (h.one_le_boundWeight a) h2.le
-  have hle : ∀ a b, a ≤ b → c * (b - a) ≤ ∫ z in a..b, g z := fun a b hab => by
-    have := integral_mono_on hab intervalIntegrable_const (hgi a b) fun z _ => hcg z
-    rwa [intervalIntegral.integral_const, smul_eq_mul, mul_comm] at this
-  have hsurj : ∀ l : ℝ, ∃ t ∈ (univ : Set ℝ), ∫ a in (0 : ℝ)..t, g a = l := fun l => by
-    have hcont : Continuous fun t => ∫ a in (0 : ℝ)..t, g a :=
-      continuous_primitive hgi 0
-    have hcc : c * (|l| / c) = |l| := mul_div_cancel₀ _ hc0.ne'
-    have h0 : 0 ≤ |l| / c := div_nonneg (abs_nonneg l) hc0.le
-    have h1 := hle 0 (|l| / c) h0
-    have h2 := hle (-(|l| / c)) 0 (neg_nonpos.2 h0)
-    rw [sub_zero, hcc] at h1
-    rw [zero_sub, neg_neg, hcc, integral_symm] at h2
-    obtain ⟨t, -, ht⟩ := intermediate_value_Icc (show -(|l| / c) ≤ |l| / c by linarith)
-      hcont.continuousOn (show l ∈ Icc (∫ a in (0 : ℝ)..(-(|l| / c)), g a)
-          (∫ a in (0 : ℝ)..(|l| / c), g a) from
-        ⟨by linarith [neg_abs_le l], (le_abs_self l).trans h1⟩)
-    exact ⟨t, mem_univ t, ht⟩
-  have hrs3 := mul_thirdRoot h.rs_pos.ne' u₁ u₂
-  have hinv : (L ^ 2)⁻¹ = u₁ * u₂ + (u₁ + u₂) * thirdRoot rs u₁ u₂ :=
-    h.inv_sq_angularMomentum
-  have hrsL : rs / L ^ 2 = rs * u₁ * u₂ + (u₁ + u₂) * (1 - rs * (u₁ + u₂)) := by
-    rw [div_eq_mul_inv, hinv, ← hrs3]
-    ring
+  have hsurj : ∀ l : ℝ, ∃ t ∈ (univ : Set ℝ), ∫ a in (0 : ℝ)..t, g a = l := fun l =>
+    let ⟨t, ht⟩ := surjective_integral_of_le hgc hc0 hcg 0 l
+    ⟨t, mem_univ t, ht⟩
   obtain ⟨y, τ, hgeo, hy, hτ, hτc, hτm⟩ := exists_isEquatorialGeodesic_of_angle
     (rs := rs) (η := 1) (E := E) (L := L) hrs hL isOpen_univ isPreconnected_univ (mem_univ 0)
     (u := u) (v := fun t => (u₂ - u₁) / 2 * sin t * √(boundLapse rs u₁ u₂ t)) (w := w)
     (fun t _ => hu0 t) (fun t _ => h.rs_mul_inverseRadius_lt t)
     (fun t _ => inv_pos.2 (sqrt_pos.2 (hQ t))) hwc.continuousOn
     (fun t _ => by
-      have h1 : HasDerivAt u ((u₂ - u₁) / 2 * sin t) t := by
-        refine (((hasDerivAt_cos t).const_mul ((u₂ - u₁) / 2)).const_sub
-          ((u₁ + u₂) / 2)).congr_deriv ?_
-        ring
-      refine h1.congr_deriv ?_
+      refine (hasDerivAt_boundInverseRadius u₁ u₂ t).congr_deriv ?_
       have := (sqrt_pos.2 (hQ t)).ne'
       rw [hwdef, boundWeight]
       field_simp)
-    (fun t _ => by
-      have hq : HasDerivAt (fun t => boundLapse rs u₁ u₂ t)
-          (-(rs * ((u₂ - u₁) / 2 * sin t))) t := by
-        refine (((((((hasDerivAt_cos t).const_mul ((u₂ - u₁) / 2)).const_sub
-          ((u₁ + u₂) / 2)).const_add (u₁ + u₂)).const_mul rs).const_sub 1)).congr_deriv ?_
-        ring
-      refine (((hasDerivAt_sin t).const_mul ((u₂ - u₁) / 2)).fun_mul
-        (hq.sqrt (hQ t).ne')).congr_deriv ?_
-      have hs := (sqrt_pos.2 (hQ t)).ne'
-      have hs2 := sq_sqrt (hQ t).le
-      have hsin : sin t ^ 2 = 1 - cos t ^ 2 := sin_sq t
-      rw [hwdef, boundWeight]
-      set q := √(boundLapse rs u₁ u₂ t) with hqdef
-      have key : (u₂ - u₁) / 2 * cos t * q ^ 2 - rs * ((u₂ - u₁) / 2) ^ 2 * sin t ^ 2 / 2
-          = 1 * rs / (2 * L ^ 2) + 3 / 2 * rs * u t ^ 2 - u t := by
-        have e : 1 * rs / (2 * L ^ 2) = (rs / L ^ 2) / 2 := by ring
-        rw [e, hrsL, hs2, hsin, hudef]
-        unfold boundLapse boundInverseRadius
-        ring
-      rw [← key]
-      field_simp
-      ring)
-    (fun t _ => by
-      have hs2 := sq_sqrt (hQ t).le
-      have hsin : sin t ^ 2 = 1 - cos t ^ 2 := sin_sq t
-      have hE : E ^ 2 / L ^ 2 = (L ^ 2)⁻¹ - rs * u₁ * u₂ * thirdRoot rs u₁ u₂ := by
-        rw [hEdef, h.sq_energy, ← hLdef]
-        have := hL.ne'
-        field_simp
-      have hur : u t = (u₁ + u₂) / 2 - (u₂ - u₁) / 2 * cos t := rfl
-      have hr3 : rs * u₁ * u₂ * thirdRoot rs u₁ u₂ = u₁ * u₂ * (1 - rs * (u₁ + u₂)) := by
-        rw [← hrs3]
-        ring
-      have e : (1 - rs * u t) * (1 / L ^ 2 + u t ^ 2)
-          = (L ^ 2)⁻¹ - rs / L ^ 2 * u t + u t ^ 2 - rs * u t ^ 3 := by ring
-      rw [hE, e, hrsL, hr3, hinv, mul_pow, mul_pow, hs2, hsin, hur, thirdRoot]
-      unfold boundLapse boundInverseRadius
-      have := h.rs_pos.ne'
-      field_simp
-      ring)
+    (fun t _ => h.hasDerivAt_boundVelocity t)
+    (fun t _ => h.sq_boundVelocity t)
     hsurj
   have hτ0 : τ 0 = 0 := by simpa using hτ 0 (mem_univ _)
   have hτs : Function.Surjective τ := fun t => ⟨_, hτ t (mem_univ t)⟩
@@ -334,7 +339,7 @@ theorem exists_isBoundOrbit (h : IsBoundData rs u₁ u₂) (hrs : 0 ≤ rs) :
     simp only [hg, hwdef, hudef, boundWeight_periodic rs u₁ u₂ a,
       boundInverseRadius_periodic u₁ u₂ a]
   refine ⟨∫ a in (0 : ℝ)..(2 * π), g a, ?_, fun l => ?_⟩
-  · have h1 := hle 0 (2 * π) (by positivity)
+  · have h1 := mul_sub_le_integral hgc hcg (show (0 : ℝ) ≤ 2 * π by positivity)
     rw [sub_zero] at h1
     exact lt_of_lt_of_le (mul_pos hc0 (by positivity)) h1
   · have e : ∫ a in (0 : ℝ)..(τ l + 2 * π), g a

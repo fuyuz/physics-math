@@ -1,6 +1,7 @@
 module
 
 public import Mathlib.Analysis.Calculus.Deriv.MeanValue
+public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Topology.MetricSpace.Lipschitz
 public import Mathlib.Topology.Order.OrderClosed
 
@@ -12,11 +13,12 @@ derivative tends to zero. Pure analysis; no physical assumption is used.
 
 ## Main results
 - `tendsto_zero_of_tendsto_of_lipschitzOnWith`
+- `tendsto_of_mul_sq_sub_div_le`: from the dissipation to the limit of the variable
 -/
 
 @[expose] public section
 
-open Set Filter
+open Set Filter Real
 open scoped Topology NNReal
 
 namespace PhysicsMath.Mathematics
@@ -58,5 +60,27 @@ theorem tendsto_zero_of_tendsto_of_lipschitzOnWith {f g : ℝ → ℝ} {a L : �
   calc |g t| = |(g t - g s) + g s| := by rw [sub_add_cancel]
     _ ≤ |g t - g s| + |g s| := abs_add_le _ _
     _ < ε := by linarith
+
+/-- If `g → 0` and `-g` dominates `(N - N̄)²/N` while `N` stays positive and bounded, then
+`N → N̄`. -/
+theorem tendsto_of_mul_sq_sub_div_le {N g : ℝ → ℝ} {Nb M k : ℝ} (hk : 0 < k)
+    (hg : Tendsto g atTop (𝓝 0))
+    (h : ∀ᶠ t in atTop, 0 < N t ∧ N t ≤ M ∧ k * ((N t - Nb) ^ 2 / N t) ≤ -g t) :
+    Tendsto N atTop (𝓝 Nb) := by
+  have hsqlim : Tendsto (fun t => (N t - Nb) ^ 2) atTop (𝓝 0) := by
+    have hbig : Tendsto (fun t => M / k * -g t) atTop (𝓝 0) := by
+      simpa using hg.neg.const_mul (M / k)
+    refine squeeze_zero' (Eventually.of_forall fun t => sq_nonneg _) ?_ hbig
+    filter_upwards [h] with t ⟨hN, hNM, hdrop⟩
+    rw [div_mul_eq_mul_div, le_div_iff₀ hk]
+    calc (N t - Nb) ^ 2 * k
+        = N t * (k * ((N t - Nb) ^ 2 / N t)) := by
+          field_simp
+      _ ≤ M * -g t := mul_le_mul hNM hdrop
+          (mul_nonneg hk.le (div_nonneg (sq_nonneg _) hN.le)) (hN.le.trans hNM)
+  have habs : Tendsto (fun t => |N t - Nb|) atTop (𝓝 0) := by
+    have := hsqlim.sqrt
+    simpa only [sqrt_sq_eq_abs, sqrt_zero] using this
+  exact tendsto_sub_nhds_zero_iff.1 ((tendsto_zero_iff_abs_tendsto_zero _).2 habs)
 
 end PhysicsMath.Mathematics
