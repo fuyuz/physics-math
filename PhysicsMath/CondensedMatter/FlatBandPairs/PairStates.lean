@@ -223,13 +223,35 @@ private theorem conj_trace : conj P.trace = P.trace := by
 omit [CompleteSpace K] h hP hΩ in
 private theorem conj_inner_self (x : K) : conj ⟪x, x⟫_ℂ = ⟪x, x⟫_ℂ := inner_conj_symm _ _
 
+omit hP hΩ in
+/-- A pair vanishes if the state of its spin-up electron does. -/
+private theorem pairOperator_zero (v : Λ → ℂ) : pairOperator a 0 v = 0 := by
+  have h0 : spinUp (0 : Λ → ℂ) = 0 := by
+    ext p
+    simp [spinUp]
+  have : a 0 = 0 := by simpa using h.map_smul 0 (0 : EuclideanSpace ℂ (Λ × Fin 2))
+  rw [pairOperator, h0, this, star_zero, zero_mul]
+
+open scoped ComplexOrder in
+omit h hΩ in
+/-- A band without states: its trace vanishes only if it contains no vector. -/
+private theorem eq_zero_of_trace_eq_zero (hr : P.trace = 0) {u : Λ → ℂ} (hu : P *ᵥ u = u) :
+    u = 0 := by
+  have h0 : P = 0 := by
+    refine trace_conjTranspose_mul_self_eq_zero_iff.1 ?_
+    rwa [(show P.IsHermitian from hP.isSelfAdjoint).eq, hP.isIdempotentElem.eq]
+  rw [← hu, h0, zero_mulVec]
+
 /-- `⟨ψₘ₊₁, c†_{u↑} c†_{conj v ↓} ψₘ⟩ = ⟨v, u⟩ |ψₘ₊₁|² / r`. -/
-theorem inner_pairState_pairOperator (hr : P.trace ≠ 0) {u v : Λ → ℂ} (hu : P *ᵥ u = u)
+theorem inner_pairState_pairOperator {u v : Λ → ℂ} (hu : P *ᵥ u = u)
     (hv : P *ᵥ v = v) (m : ℕ) :
     ⟪pairState a P Ω (m + 1), pairOperator a u v (pairState a P Ω m)⟫_ℂ
       = (star v ⬝ᵥ u) * ⟪pairState a P Ω (m + 1), pairState a P Ω (m + 1)⟫_ℂ / P.trace := by
   have c : ∀ x y : Λ → ℂ, conj (star x ⬝ᵥ y) = star y ⬝ᵥ x := fun x y => by
     rw [starRingEnd_apply, star_dotProduct, star_star]
+  rcases eq_or_ne P.trace 0 with hr | hr
+  · rw [eq_zero_of_trace_eq_zero hP hr hu, pairOperator_zero h, hr, div_zero, zero_apply,
+      inner_zero_right]
   induction m generalizing u v with
   | zero =>
     rw [inner_star_apply, annihilate_pair_pairState_one h hP hΩ hu, inner_smul_left, c,
@@ -267,7 +289,7 @@ private theorem pair_annihilate_create (u w : Λ → ℂ) :
     mul_smul_comm, vac, sub_mul, smul_mul_assoc, mul_assoc, smul_sub, smul_smul]
   abel
 
-private theorem inner_annihilate_up (hr : P.trace ≠ 0) {u w : Λ → ℂ} (hu : P *ᵥ u = u)
+private theorem inner_annihilate_up {u w : Λ → ℂ} (hu : P *ᵥ u = u)
     (hw : P *ᵥ w = w) (m : ℕ) :
     ⟪a (spinUp w) (pairState a P Ω m), a (spinUp u) (pairState a P Ω m)⟫_ℂ
       = m * (star u ⬝ᵥ w) * ⟪pairState a P Ω m, pairState a P Ω m⟫_ℂ / P.trace := by
@@ -283,11 +305,11 @@ private theorem inner_annihilate_up (hr : P.trace ≠ 0) {u w : Λ → ℂ} (hu 
   have e : star (a (spinUp w)) (star (a (spinDown u)) (pairState a P Ω m))
       = pairOperator a w u (pairState a P Ω m) := rfl
   rw [annihilate_spinUp_pairState h hP hΩ hu, move, inner_smul_right, back, e,
-    inner_pairState_pairOperator h hP hΩ hr hw hu]
+    inner_pairState_pairOperator h hP hΩ hw hu]
   push_cast
   ring
 
-private theorem inner_annihilate_down (hr : P.trace ≠ 0) {u w : Λ → ℂ} (hu : P *ᵥ u = u)
+private theorem inner_annihilate_down {u w : Λ → ℂ} (hu : P *ᵥ u = u)
     (hw : P *ᵥ w = w) (m : ℕ) :
     ⟪a (spinDown w) (pairState a P Ω m), a (spinDown u) (pairState a P Ω m)⟫_ℂ
       = m * (star w ⬝ᵥ u) * ⟪pairState a P Ω m, pairState a P Ω m⟫_ℂ / P.trace := by
@@ -322,7 +344,7 @@ private theorem inner_annihilate_down (hr : P.trace ≠ 0) {u w : Λ → ℂ} (h
     simpa only [mul_apply_eq_comp, _root_.neg_apply, pairOperator] using this
   have back : ⟪pairOperator a w u (pairState a P Ω m), pairState a P Ω (m + 1)⟫_ℂ
       = (star w ⬝ᵥ u) * ⟪pairState a P Ω (m + 1), pairState a P Ω (m + 1)⟫_ℂ / P.trace := by
-    rw [← inner_conj_symm, inner_pairState_pairOperator h hP hΩ hr hw hu, map_div₀, map_mul,
+    rw [← inner_conj_symm, inner_pairState_pairOperator h hP hΩ hw hu, map_div₀, map_mul,
       conj_trace hP, conj_inner_self, starRingEnd_apply, star_dotProduct, star_star]
   have anti : ⟪star (a (spinUp w)) (pairState a P Ω m),
         a (spinDown u) (pairState a P Ω (m + 1))⟫_ℂ
@@ -333,8 +355,34 @@ private theorem inner_annihilate_down (hr : P.trace ≠ 0) {u w : Λ → ℂ} (h
   push_cast
   ring
 
+/-- The inner product of two pairs added to `(η†)ᵐ Ω`, through the one of two pairs removed. -/
+private theorem inner_pairOperator_pairOperator {u w : Λ → ℂ} (hu : P *ᵥ u = u)
+    (hw : P *ᵥ w = w) (m : ℕ) :
+    ⟪pairOperator a u u (pairState a P Ω m), pairOperator a w w (pairState a P Ω m)⟫_ℂ
+      = (star u ⬝ᵥ w) * (star w ⬝ᵥ u) * ⟪pairState a P Ω m, pairState a P Ω m⟫_ℂ
+          * (1 - 2 * m / P.trace)
+        + ⟪(star (pairOperator a w w)) (pairState a P Ω m),
+            (star (pairOperator a u u)) (pairState a P Ω m)⟫_ℂ := by
+  set ψ := pairState a P Ω with hψ
+  have e := DFunLike.congr_fun (pair_annihilate_create h u w) (ψ m)
+  have adj : ∀ f g : EuclideanSpace ℂ (Λ × Fin 2),
+      ⟪ψ m, (star (a f) * a g) (ψ m)⟫_ℂ = ⟪a f (ψ m), a g (ψ m)⟫_ℂ := fun f g => by
+    rw [mul_apply_eq_comp, inner_star_apply (star (a f)), star_star]
+  have last : ⟪ψ m, pairOperator a w w ((star (pairOperator a u u)) (ψ m))⟫_ℂ
+      = ⟪(star (pairOperator a w w)) (ψ m), (star (pairOperator a u u)) (ψ m)⟫_ℂ :=
+    inner_star_apply _ _ _
+  have lhs : ⟪pairOperator a u u (ψ m), pairOperator a w w (ψ m)⟫_ℂ
+      = ⟪ψ m, (star (pairOperator a u u) * pairOperator a w w) (ψ m)⟫_ℂ := by
+    rw [mul_apply_eq_comp, inner_star_apply (star (pairOperator a u u)), star_star]
+  rw [lhs, e, sub_apply, sub_apply, _root_.add_apply, _root_.smul_apply,
+    _root_.smul_apply, _root_.smul_apply, one_apply_eq_self, inner_sub_right,
+    inner_sub_right, inner_add_right, inner_smul_right, inner_smul_right, inner_smul_right,
+    adj, adj, mul_apply_eq_comp, last, hψ, inner_annihilate_down h hP hΩ hu hw,
+    inner_annihilate_up h hP hΩ hu hw]
+  ring
+
 /-- **The correlation of the pairs of band states** `u` and `w` in the state of `m` pairs. -/
-theorem inner_annihilatedPair (hr : P.trace ≠ 0) (hr' : P.trace - 1 ≠ 0) {u w : Λ → ℂ}
+theorem inner_annihilatedPair (hr' : P.trace - 1 ≠ 0) {u w : Λ → ℂ}
     (hu : P *ᵥ u = u) (hw : P *ᵥ w = w) (m : ℕ) :
     ⟪(star (pairOperator a u u)) (pairState a P Ω m),
         (star (pairOperator a w w)) (pairState a P Ω m)⟫_ℂ
@@ -346,6 +394,10 @@ theorem inner_annihilatedPair (hr : P.trace ≠ 0) (hr' : P.trace - 1 ≠ 0) {u 
     simp [pairState, hΩ]
   have real : ∀ v : Λ → ℂ, conj (star v ⬝ᵥ v) = star v ⬝ᵥ v := fun v =>
     (star_dotProduct v v).symm
+  rcases eq_or_ne P.trace 0 with hr | hr
+  · rw [eq_zero_of_trace_eq_zero hP hr hu, pairOperator_zero h, star_zero, zero_apply,
+      inner_zero_left, star_zero, zero_dotProduct, zero_dotProduct, dotProduct_zero]
+    simp only [zero_mul, mul_zero, add_zero, zero_div]
   induction m using Nat.twoStepInduction generalizing u w with
   | zero => simp [zero]
   | one =>
@@ -358,30 +410,12 @@ theorem inner_annihilatedPair (hr : P.trace ≠ 0) (hr' : P.trace - 1 ≠ 0) {u 
     set ψ := pairState a P Ω with hψ
     have x : ∀ v : Λ → ℂ, P *ᵥ v = v → ⟪ψ (m + 1), pairOperator a v v (ψ m)⟫_ℂ
         = (star v ⬝ᵥ v) * ⟪ψ (m + 1), ψ (m + 1)⟫_ℂ / P.trace := fun v hv =>
-      inner_pairState_pairOperator h hP hΩ hr hv hv m
+      inner_pairState_pairOperator h hP hΩ hv hv m
     have x' : ⟪pairOperator a u u (ψ m), ψ (m + 1)⟫_ℂ
         = (star u ⬝ᵥ u) * ⟪ψ (m + 1), ψ (m + 1)⟫_ℂ / P.trace := by
       rw [← inner_conj_symm, x u hu, map_div₀, map_mul, real, conj_trace hP, conj_inner_self]
-    -- the correlation of two pairs added to `ψ m`
-    have two : ⟪pairOperator a u u (ψ m), pairOperator a w w (ψ m)⟫_ℂ
-        = (star u ⬝ᵥ w) * (star w ⬝ᵥ u) * ⟪ψ m, ψ m⟫_ℂ * (1 - 2 * m / P.trace)
-          + ⟪(star (pairOperator a w w)) (ψ m), (star (pairOperator a u u)) (ψ m)⟫_ℂ := by
-      have e := DFunLike.congr_fun (pair_annihilate_create h u w) (ψ m)
-      have adj : ∀ f g : EuclideanSpace ℂ (Λ × Fin 2),
-          ⟪ψ m, (star (a f) * a g) (ψ m)⟫_ℂ = ⟪a f (ψ m), a g (ψ m)⟫_ℂ := fun f g => by
-        rw [mul_apply_eq_comp, inner_star_apply (star (a f)), star_star]
-      have last : ⟪ψ m, pairOperator a w w ((star (pairOperator a u u)) (ψ m))⟫_ℂ
-          = ⟪(star (pairOperator a w w)) (ψ m), (star (pairOperator a u u)) (ψ m)⟫_ℂ :=
-        inner_star_apply _ _ _
-      have lhs : ⟪pairOperator a u u (ψ m), pairOperator a w w (ψ m)⟫_ℂ
-          = ⟪ψ m, (star (pairOperator a u u) * pairOperator a w w) (ψ m)⟫_ℂ := by
-        rw [mul_apply_eq_comp, inner_star_apply (star (pairOperator a u u)), star_star]
-      rw [lhs, e, sub_apply, sub_apply, _root_.add_apply, _root_.smul_apply,
-        _root_.smul_apply, _root_.smul_apply, one_apply_eq_self, inner_sub_right,
-        inner_sub_right, inner_add_right, inner_smul_right, inner_smul_right, inner_smul_right,
-        adj, adj, mul_apply_eq_comp, last, hψ, inner_annihilate_down h hP hΩ hr hu hw,
-        inner_annihilate_up h hP hΩ hr hu hw]
-      ring
+    have two := inner_pairOperator_pairOperator h hP hΩ hu hw m
+    rw [← hψ] at two
     have step : ((m + 1 : ℕ) : ℂ) + 1 = m + 2 := by
       push_cast
       ring
@@ -398,25 +432,22 @@ theorem inner_annihilatedPair (hr : P.trace ≠ 0) (hr' : P.trace - 1 ≠ 0) {u 
     field_simp
     ring
 
-/-- **Off-diagonal long-range order**: with the pairs `p_i = c̄_{i↓} c̄_{i↑}` and `r = tr P ≥ 2`,
+/-- **Off-diagonal long-range order**: with the pairs `p_i = c̄_{i↓} c̄_{i↑}` and `r = tr P ≠ 1`,
 `⟨p_i† p_j⟩ = (m (r - m) P i i · P j j + m (m - 1) |P i j|²) / (r (r - 1))` in the state of `m`
-pairs. -/
-theorem inner_pairCorrelation (hr : 2 ≤ P.rank) (i j : Λ) (m : ℕ) :
+pairs (for `r = 0` both sides vanish). -/
+theorem inner_pairCorrelation (hr : P.rank ≠ 1) (i j : Λ) (m : ℕ) :
     ⟪(a (spinDown (siteState P i)) * a (spinUp (siteState P i))) (pairState a P Ω m),
         (a (spinDown (siteState P j)) * a (spinUp (siteState P j))) (pairState a P Ω m)⟫_ℂ
       = (m * (P.rank - m) * (P i i * P j j) + m * (m - 1) * (‖P i j‖ : ℂ) ^ 2)
         / (P.rank * (P.rank - 1)) * ⟪pairState a P Ω m, pairState a P Ω m⟫_ℂ := by
   have tr := trace_eq_rank hP
-  have r0 : (P.rank : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
-  have r1 : (P.rank : ℂ) - 1 ≠ 0 := by
-    rw [sub_ne_zero, Ne, Nat.cast_eq_one]
-    omega
+  have r1 : (P.rank : ℂ) - 1 ≠ 0 := by rwa [sub_ne_zero, Ne, Nat.cast_eq_one]
   have e : ∀ l, a (spinDown (siteState P l)) * a (spinUp (siteState P l))
       = star (pairOperator a (siteState P l) (siteState P l)) := fun l => by
     rw [pairOperator, star_mul, star_star, star_star]
   have n : (P i j) * (P j i) = (‖P i j‖ : ℂ) ^ 2 := by
     rw [← (show P.IsHermitian from hP.isSelfAdjoint).apply j i, Complex.star_def, Complex.mul_conj']
-  rw [e, e, inner_annihilatedPair h hP hΩ (tr ▸ r0) (tr ▸ r1) (mulVec_siteState hP i)
+  rw [e, e, inner_annihilatedPair h hP hΩ (tr ▸ r1) (mulVec_siteState hP i)
     (mulVec_siteState hP j), tr]
   simp only [dotProduct_siteState hP, n]
 

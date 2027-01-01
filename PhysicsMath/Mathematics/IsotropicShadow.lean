@@ -107,66 +107,44 @@ theorem rotate (h : IsIsotropicWeight v μ) {ω : ℂ} (hω : ‖ω‖ = 1) :
   sum_mul_normSq := by
     simp only [normSq_mul, normSq_eq_norm_sq ω, hω, one_pow, one_mul, h.sum_mul_normSq]
 
-/-- **Isotropic weights on the unit circle leave no gap of more than `120°`**: every half-open arc
-of this length contains a point that carries a weight. -/
-theorem exists_angle_mem_Ico (h : IsIsotropicWeight p ν) (hp : ∀ k, ν k ≠ 0 → normSq (p k) = 1)
-    (t : ℝ) : ∃ φ ∈ Set.Ico (t - 2 * Real.pi / 3) t,
-      ∃ k, ν k ≠ 0 ∧ p k = ⟨Real.cos φ, Real.sin φ⟩ := by
-  by_contra! hno
+/-- Isotropic weights on the unit circle have a point with the argument in `[-π/3, π/3)`. -/
+private theorem exists_arg_mem (h : IsIsotropicWeight p ν) (hp : ∀ k, ν k ≠ 0 → ‖p k‖ = 1) :
+    ∃ k, ν k ≠ 0 ∧ -(Real.pi / 3) ≤ arg (p k) ∧ arg (p k) < Real.pi / 3 := by
+  by_contra! harg
   have hπ := Real.pi_pos
-  -- the coordinates relative to the middle of the arc
-  set m := t - Real.pi / 3 with hm
-  set ω := exp ((-m : ℝ) * I) with hω
-  have hω1 : ‖ω‖ = 1 := norm_exp_ofReal_mul_I _
-  obtain ⟨h0, h1, ⟨hre, him⟩, ⟨hre2, -⟩, -⟩ := isIsotropicWeight_iff.1 (h.rotate hω1)
-  set q : ι → ℂ := fun k => ω * p k with hq
-  have hq1 : ∀ k, ν k ≠ 0 → ‖q k‖ = 1 := fun k hk => by
-    have h2 := hp k hk
-    rw [normSq_eq_norm_sq] at h2
-    simp only [hq, norm_mul, hω1, one_mul]
-    exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1 h2
-  have harg : ∀ k, ν k ≠ 0 → ¬(-(Real.pi / 3) ≤ arg (q k) ∧ arg (q k) < Real.pi / 3) := by
-    rintro k hk ⟨h2, h3⟩
-    refine hno (m + arg (q k)) ⟨by linarith, by linarith⟩ k hk ?_
-    have h5 : p k = exp ((m + arg (q k) : ℝ) * I) := by
-      have h6 := norm_mul_exp_arg_mul_I (q k)
-      rw [hq1 k hk, ofReal_one, one_mul] at h6
-      rw [ofReal_add, add_mul, exp_add, h6]
-      simp only [hq, hω]
-      rw [← mul_assoc, ← exp_add, ofReal_neg, neg_mul, add_neg_cancel, exp_zero, one_mul]
-    rw [h5, exp_mul_I, ← ofReal_cos, ← ofReal_sin, mk_eq_add_mul_I]
-  have hcos : ∀ k, ν k ≠ 0 → (q k).re ≤ 1 / 2 ∧ ((q k).im < 0 → (q k).re < 1 / 2) := fun k hk => by
-    have hc := norm_mul_cos_arg (q k)
-    rw [hq1 k hk, one_mul] at hc
+  obtain ⟨h0, h1, ⟨hre, him⟩, ⟨hre2, -⟩, -⟩ := isIsotropicWeight_iff.1 h
+  have hcos : ∀ k, ν k ≠ 0 → (p k).re ≤ 1 / 2 ∧ ((p k).im < 0 → (p k).re < 1 / 2) := fun k hk => by
+    have hc := norm_mul_cos_arg (p k)
+    rw [hp k hk, one_mul] at hc
     rw [← hc, ← Real.cos_pi_div_three]
-    rcases le_or_gt (Real.pi / 3) (arg (q k)) with h2 | h2
+    rcases le_or_gt (Real.pi / 3) (arg (p k)) with h2 | h2
     · refine ⟨Real.cos_le_cos_of_nonneg_of_le_pi (by linarith) (arg_le_pi _) h2, fun h3 => ?_⟩
       exact absurd (arg_neg_iff.2 h3) (by linarith)
-    · have h3 : Real.cos (arg (q k)) < Real.cos (Real.pi / 3) := by
+    · have h3 : Real.cos (arg (p k)) < Real.cos (Real.pi / 3) := by
         rw [← Real.cos_neg (arg _)]
-        refine Real.cos_lt_cos_of_nonneg_of_le_pi (by linarith) (by linarith [neg_pi_lt_arg (q k)])
-          (lt_neg.2 (not_le.1 fun h4 => harg k hk ⟨h4, h2⟩))
+        refine Real.cos_lt_cos_of_nonneg_of_le_pi (by linarith) (by linarith [neg_pi_lt_arg (p k)])
+          (lt_neg.2 (not_le.1 fun h4 => (not_lt.2 (harg k hk h4)) h2))
       exact ⟨h3.le, fun _ => h3⟩
-  have hunit : ∀ k, ν k ≠ 0 → (q k).re ^ 2 + (q k).im ^ 2 = 1 := fun k hk => by
-    have h2 := normSq_eq_norm_sq (q k)
-    rw [hq1 k hk, normSq_apply] at h2
+  have hunit : ∀ k, ν k ≠ 0 → (p k).re ^ 2 + (p k).im ^ 2 = 1 := fun k hk => by
+    have h2 := normSq_eq_norm_sq (p k)
+    rw [hp k hk, normSq_apply] at h2
     linarith
   -- the mean of a function that is not positive outside the arc vanishes
-  have hz : ∀ k, ν k * ((1 / 2 - (q k).re) * (1 + (q k).re)) = 0 := by
-    have h2 : ∀ k, 0 ≤ ν k * ((1 / 2 - (q k).re) * (1 + (q k).re)) := fun k => by
+  have hz : ∀ k, ν k * ((1 / 2 - (p k).re) * (1 + (p k).re)) = 0 := by
+    have h2 : ∀ k, 0 ≤ ν k * ((1 / 2 - (p k).re) * (1 + (p k).re)) := fun k => by
       by_cases hk : ν k = 0
       · rw [hk, zero_mul]
       · have h3 := hunit k hk
         exact mul_nonneg (h0 k) (mul_nonneg (sub_nonneg.2 (hcos k hk).1)
-          (by nlinarith [sq_nonneg (q k).im]))
-    have h3 : ∑ k, ν k * ((1 / 2 - (q k).re) * (1 + (q k).re)) = 0 := by
-      have h4 : ∀ k, ν k * ((1 / 2 - (q k).re) * (1 + (q k).re))
-          = 1 / 2 * ν k - 1 / 2 * (ν k * (q k).re) - ν k * (q k).re ^ 2 := fun k => by ring
+          (by nlinarith [sq_nonneg (p k).im]))
+    have h3 : ∑ k, ν k * ((1 / 2 - (p k).re) * (1 + (p k).re)) = 0 := by
+      have h4 : ∀ k, ν k * ((1 / 2 - (p k).re) * (1 + (p k).re))
+          = 1 / 2 * ν k - 1 / 2 * (ν k * (p k).re) - ν k * (p k).re ^ 2 := fun k => by ring
       rw [sum_congr rfl fun k _ => h4 k, sum_sub_distrib, sum_sub_distrib, ← mul_sum, ← mul_sum,
         h1, hre, hre2]
       norm_num
     exact fun k => (sum_eq_zero_iff_of_nonneg fun k _ => h2 k).1 h3 k (mem_univ k)
-  have him0 : ∀ k, 0 ≤ ν k * (q k).im := fun k => by
+  have him0 : ∀ k, 0 ≤ ν k * (p k).im := fun k => by
     by_cases hk : ν k = 0
     · rw [hk, zero_mul]
     · refine mul_nonneg (h0 k) (not_lt.1 fun h2 => ?_)
@@ -174,10 +152,10 @@ theorem exists_angle_mem_Ico (h : IsIsotropicWeight p ν) (hp : ∀ k, ν k ≠ 
       have h4 := ((mul_eq_zero.1 ((mul_eq_zero.1 (hz k)).resolve_left hk)).resolve_left
         (by linarith))
       have h5 := hunit k hk
-      have h6 : (q k).re = -1 := by linarith
+      have h6 : (p k).re = -1 := by linarith
       rw [h6] at h5
       nlinarith
-  have hall : ∀ k, ν k * (q k).re = -ν k := fun k => by
+  have hall : ∀ k, ν k * (p k).re = -ν k := fun k => by
     by_cases hk : ν k = 0
     · rw [hk, zero_mul, neg_zero]
     · have h2 := (mul_eq_zero.1 ((sum_eq_zero_iff_of_nonneg fun k _ => him0 k).1 him k
@@ -186,9 +164,34 @@ theorem exists_angle_mem_Ico (h : IsIsotropicWeight p ν) (hp : ∀ k, ν k ≠ 
       rcases mul_eq_zero.1 ((mul_eq_zero.1 (hz k)).resolve_left hk) with h4 | h4
       · rw [h2, ← sub_eq_zero.1 h4] at h3
         norm_num at h3
-      · rw [show (q k).re = -1 by linarith, mul_neg_one]
+      · rw [show (p k).re = -1 by linarith, mul_neg_one]
   rw [sum_congr rfl fun k _ => hall k, sum_neg_distrib, h1] at hre
   norm_num at hre
+
+/-- **Isotropic weights on the unit circle leave no gap of more than `120°`**: every half-open arc
+of this length contains a point that carries a weight. -/
+theorem exists_angle_mem_Ico (h : IsIsotropicWeight p ν) (hp : ∀ k, ν k ≠ 0 → normSq (p k) = 1)
+    (t : ℝ) : ∃ φ ∈ Set.Ico (t - 2 * Real.pi / 3) t,
+      ∃ k, ν k ≠ 0 ∧ p k = ⟨Real.cos φ, Real.sin φ⟩ := by
+  have hπ := Real.pi_pos
+  -- the coordinates relative to the middle of the arc
+  set m := t - Real.pi / 3 with hm
+  set ω := exp ((-m : ℝ) * I) with hω
+  have hω1 : ‖ω‖ = 1 := norm_exp_ofReal_mul_I _
+  have hq : ∀ k, ν k ≠ 0 → ‖ω * p k‖ = 1 := fun k hk => by
+    have h2 := hp k hk
+    rw [normSq_eq_norm_sq] at h2
+    rw [norm_mul, hω1, one_mul]
+    exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1 h2
+  obtain ⟨k, hk, h2, h3⟩ := (h.rotate hω1).exists_arg_mem hq
+  refine ⟨m + arg (ω * p k), ⟨by linarith, by linarith⟩, k, hk, ?_⟩
+  have h5 : p k = exp ((m + arg (ω * p k) : ℝ) * I) := by
+    have h6 := norm_mul_exp_arg_mul_I (ω * p k)
+    rw [hq k hk, ofReal_one, one_mul] at h6
+    rw [ofReal_add, add_mul, exp_add, h6, hω, ← mul_assoc, ← exp_add, ofReal_neg, neg_mul,
+      add_neg_cancel, exp_zero, one_mul]
+  refine h5.trans ?_
+  rw [exp_mul_I, ← ofReal_cos, ← ofReal_sin, mk_eq_add_mul_I]
 
 end IsIsotropicWeight
 

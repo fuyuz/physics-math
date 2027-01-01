@@ -140,6 +140,58 @@ private theorem arg_exp : arg (1 + ((-2 * lam.re / normSq lam : ℝ) : ℂ) * la
   have := decayAngle_lt (lam := lam)
   exact ⟨⟨by linarith [Real.pi_pos], by linarith⟩, rfl⟩
 
+omit hre him in
+/-- A function that increases up to `a`, decreases up to `b` and increases afterwards is not
+negative if it is not negative at `0` and at `b`. -/
+private theorem nonneg_of_deriv_sign_changes {F F' : ℝ → ℝ} {a b x : ℝ} (ha : 0 ≤ a) (hab : a ≤ b)
+    (hd : ∀ y, 0 ≤ y → HasDerivAt F (F' y) y) (h1 : ∀ y ∈ Ioo 0 a, 0 ≤ F' y)
+    (h2 : ∀ y ∈ Ioo a b, F' y ≤ 0) (h3 : ∀ y ∈ Ioi b, 0 ≤ F' y) (h0 : 0 ≤ F 0) (hb : 0 ≤ F b)
+    (hx : 0 ≤ x) : 0 ≤ F x := by
+  have hc : ∀ s : Set ℝ, s ⊆ Ici 0 → ContinuousOn F s := fun s hs y hy =>
+    (hd y (hs hy)).continuousAt.continuousWithinAt
+  have hdiff : ∀ y, 0 ≤ y → ∀ s : Set ℝ, DifferentiableWithinAt ℝ F s y := fun y hy _ =>
+    (hd y hy).differentiableAt.differentiableWithinAt
+  rcases le_total x a with h | h
+  · refine h0.trans (monotoneOn_of_deriv_nonneg (convex_Icc 0 a) (hc _ fun y hy => hy.1)
+      (fun y hy => ?_) (fun y hy => ?_) ⟨le_rfl, ha⟩ ⟨hx, h⟩ hx)
+    all_goals rw [interior_Icc] at hy
+    · exact hdiff y hy.1.le _
+    · rw [(hd y hy.1.le).deriv]
+      exact h1 y hy
+  rcases le_total x b with h' | h'
+  · refine hb.trans (antitoneOn_of_deriv_nonpos (convex_Icc a b) (hc _ fun y hy => ha.trans hy.1)
+      (fun y hy => ?_) (fun y hy => ?_) ⟨h, h'⟩ ⟨hab, le_rfl⟩ h')
+    all_goals rw [interior_Icc] at hy
+    · exact hdiff y (ha.trans hy.1.le) _
+    · rw [(hd y (ha.trans hy.1.le)).deriv]
+      exact h2 y hy
+  · have hb0 := ha.trans hab
+    refine hb.trans (monotoneOn_of_deriv_nonneg (convex_Ici b) (hc _ fun y hy => hb0.trans hy)
+      (fun y hy => ?_) (fun y hy => ?_) self_mem_Ici h' h')
+    all_goals rw [interior_Ici] at hy
+    · exact hdiff y (hb0.trans (le_of_lt hy)) _
+    · rw [(hd y (hb0.trans (le_of_lt hy))).deriv]
+      exact h3 y hy
+
+omit hre him in
+/-- `(1 - 2 sin² X) X ≤ sin X cos X` for `0 < X < π/2`, that is, `θ cos θ ≤ sin θ` at `θ = 2X`. -/
+private theorem one_sub_two_mul_sin_sq_mul_le {X : ℝ} (hX : 0 < X) (hX2 : X < Real.pi / 2) :
+    (1 - 2 * Real.sin X ^ 2) * X ≤ Real.sin X * Real.cos X := by
+  have hs : 0 < Real.sin X := Real.sin_pos_of_pos_of_lt_pi hX (by linarith [Real.pi_pos])
+  have hc : 0 < Real.cos X := Real.cos_pos_of_mem_Ioo ⟨by linarith, hX2⟩
+  rcases le_or_gt (1 - 2 * Real.sin X ^ 2) 0 with h | h
+  · exact (mul_nonpos_of_nonpos_of_nonneg h hX.le).trans (mul_pos hs hc).le
+  have h7 : Real.cos (2 * X) = 1 - 2 * Real.sin X ^ 2 := by
+    rw [Real.cos_two_mul']
+    linarith [Real.sin_sq_add_cos_sq X]
+  have h8 : 2 * X < Real.pi / 2 := by
+    by_contra! h9
+    have := Real.cos_nonpos_of_pi_div_two_le_of_le h9 (by linarith)
+    linarith
+  have h9 := Real.lt_tan (by linarith : 0 < 2 * X) h8
+  rw [Real.tan_eq_sin_div_cos, lt_div_iff₀ (h7 ▸ h), h7, Real.sin_two_mul] at h9
+  linarith
+
 /-- **The inequality for one number on the ray**, with equality for `1` and `e^{2iX}`. -/
 theorem arg_add_log_norm_le {x : ℝ} (hx : 0 ≤ x) :
     Real.sin (decayAngle lam) ^ 2 / decayAngle lam * arg (1 + x * lam)
@@ -164,18 +216,7 @@ theorem arg_add_log_norm_le {x : ℝ} (hx : 0 ≤ x) :
     exact (mul_le_of_le_one_right hs.le (Real.cos_le_one X)).trans (Real.sin_lt hX).le
   have hq2 : q ≤ 2 * Real.sin X ^ 2 := by
     rw [hq, sub_le_iff_le_add, ← sub_le_iff_le_add', le_div_iff₀ hX]
-    rcases le_or_gt (1 - 2 * Real.sin X ^ 2) 0 with h | h
-    · exact (mul_nonpos_of_nonpos_of_nonneg h hX.le).trans (mul_pos hs hc).le
-    · have h7 : Real.cos (2 * X) = 1 - 2 * Real.sin X ^ 2 := by
-        rw [Real.cos_two_mul']
-        linarith
-      have h8 : 2 * X < Real.pi / 2 := by
-        by_contra! h9
-        have := Real.cos_nonpos_of_pi_div_two_le_of_le h9 (by linarith)
-        linarith
-      have h9 := Real.lt_tan (by linarith : 0 < 2 * X) h8
-      rw [Real.tan_eq_sin_div_cos, lt_div_iff₀ (h7 ▸ h), h7, Real.sin_two_mul] at h9
-      linarith
+    exact one_sub_two_mul_sin_sq_mul_le hX hX2
   have hrq : r * lam.im = (1 - q) * -lam.re := by
     rw [← h1, ← h2, hr, hq]
     field_simp
@@ -216,40 +257,21 @@ theorem arg_add_log_norm_le {x : ℝ} (hx : 0 ≤ x) :
   have hcont : ∀ s : Set ℝ, s ⊆ Ici 0 → ContinuousOn F s := fun s hs y hy =>
     (hd y (hs hy)).continuousAt.continuousWithinAt
   have goal : 0 ≤ F x := by
-    rcases le_total x (q / -lam.re) with h | h
-    · rw [← hF0]
-      refine monotoneOn_of_deriv_nonneg (convex_Icc 0 (q / -lam.re))
-        (hcont _ fun y hy => hy.1) (fun y hy => ?_) (fun y hy => ?_) ⟨le_rfl, hx1⟩ ⟨hx, h⟩ hx
-      all_goals rw [interior_Icc] at hy
-      · exact (hd y hy.1.le).differentiableAt.differentiableWithinAt
-      · rw [(hd y hy.1.le).deriv]
-        refine div_nonneg (mul_nonneg_of_nonpos_of_nonpos (sub_nonpos.2 (hy.2.le.trans hx12))
-          (mul_nonpos_of_nonneg_of_nonpos hNn ?_)) (hpos y hy.1.le).le
-        have := (le_div_iff₀' hκ).1 hy.2.le
-        linarith
-    rcases le_total x (-2 * lam.re / normSq lam) with h' | h'
-    · rw [← hF1]
-      refine antitoneOn_of_deriv_nonpos (convex_Icc (q / -lam.re) (-2 * lam.re / normSq lam))
-        (hcont _ fun y hy => hx1.trans hy.1) (fun y hy => ?_) (fun y hy => ?_) ⟨h, h'⟩
-        ⟨hx12, le_rfl⟩ h'
-      all_goals rw [interior_Icc] at hy
-      · exact (hd y (hx1.trans hy.1.le)).differentiableAt.differentiableWithinAt
-      · rw [(hd y (hx1.trans hy.1.le)).deriv]
-        refine div_nonpos_of_nonpos_of_nonneg (mul_nonpos_of_nonpos_of_nonneg
-          (sub_nonpos.2 hy.2.le) (mul_nonneg hNn ?_)) (hpos y (hx1.trans hy.1.le)).le
-        have := (div_le_iff₀' hκ).1 hy.1.le
-        linarith
-    · rw [← hF1]
-      have h0 := hx1.trans hx12
-      refine monotoneOn_of_deriv_nonneg (convex_Ici (-2 * lam.re / normSq lam))
-        (hcont _ fun y hy => h0.trans hy) (fun y hy => ?_) (fun y hy => ?_) self_mem_Ici h' h'
-      all_goals rw [interior_Ici] at hy
-      · exact (hd y (h0.trans (le_of_lt hy))).differentiableAt.differentiableWithinAt
-      · rw [(hd y (h0.trans (le_of_lt hy))).deriv]
-        refine div_nonneg (mul_nonneg (sub_nonneg.2 (le_of_lt hy)) (mul_nonneg hNn ?_))
-          (hpos y (h0.trans (le_of_lt hy))).le
-        have := (div_le_iff₀' hκ).1 (hx12.trans (le_of_lt hy))
-        linarith
+    refine nonneg_of_deriv_sign_changes hx1 hx12 hd (fun y hy => ?_) (fun y hy => ?_)
+      (fun y hy => ?_) hF0.ge hF1.ge hx
+    · refine div_nonneg (mul_nonneg_of_nonpos_of_nonpos (sub_nonpos.2 (hy.2.le.trans hx12))
+        (mul_nonpos_of_nonneg_of_nonpos hNn ?_)) (hpos y hy.1.le).le
+      have := (le_div_iff₀' hκ).1 hy.2.le
+      linarith
+    · refine div_nonpos_of_nonpos_of_nonneg (mul_nonpos_of_nonpos_of_nonneg
+        (sub_nonpos.2 hy.2.le) (mul_nonneg hNn ?_)) (hpos y (hx1.trans hy.1.le)).le
+      have := (div_le_iff₀' hκ).1 hy.1.le
+      linarith
+    · have h0 := (hx1.trans hx12).trans (le_of_lt hy)
+      refine div_nonneg (mul_nonneg (sub_nonneg.2 (le_of_lt hy)) (mul_nonneg hNn ?_))
+        (hpos y h0).le
+      have := (div_le_iff₀' hκ).1 (hx12.trans (le_of_lt hy))
+      linarith
   simp only [F] at goal
   linarith
 

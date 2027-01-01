@@ -61,14 +61,8 @@ private theorem sum_arg_of_path {X Z : ZMod N → ℂ} (him : 0 < lam.im) (hX : 
     · exact add_pos_of_pos_of_nonneg (mul_pos (sub_pos.2 h4) (hX j))
         (mul_nonneg (sq_nonneg _) him.le)
   · rw [prod_congr rfl fun j _ => (add_assoc x lam (S.nu j)).symm, ← S.det_add_eq_prod_nu]
-    congr 1
-    ext i j
-    rw [Matrix.add_apply, Matrix.scalar_apply, Matrix.diagonal_apply, cyclicTridiagonal_apply,
-      cyclicTridiagonal_apply]
-    by_cases h1 : j = i
-    · rw [ite_eq_left h1, ite_eq_left h1, ite_eq_left h1.symm, one_pow, ofReal_one, one_mul, hXZ]
-      ring
-    · rw [ite_eq_right h1, ite_eq_right h1, ite_eq_right (Ne.symm h1), zero_add]
+    rw [scalar_add_cyclicTridiagonal]
+    simp only [one_pow, ofReal_one, one_mul, hXZ, add_assoc]
 
 omit [NeZero N] in
 /-- The determinant along the path is positive. -/
