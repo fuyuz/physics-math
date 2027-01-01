@@ -28,8 +28,8 @@ product of a coherent state of the mode and spins that all point in one directio
 
 `e(λ) = min_{|c| ≤ 1} (ω₀c/2 - (λ²/ω)(1 - c²))`.
 
-So `E_N/N → e(λ)`. With `λ_c = √(ωω₀)/2`, `e = -ω₀/2` for `λ ≤ λ_c` and
-`e = -(λ²/ω)(1 + λ_c⁴/λ⁴)` for `λ > λ_c`: **a quantum phase transition** (Hepp and Lieb). `e` and
+So `E_N/N → e(λ)`. With `λ_c = √(ωω₀)/2`, `e = -ω₀/2` for `|λ| ≤ λ_c` and
+`e = -(λ²/ω)(1 + λ_c⁴/λ⁴)` for `|λ| > λ_c`: **a quantum phase transition** (Hepp and Lieb). `e` and
 its first derivative are continuous, the second derivative jumps from `0` to `-8/ω`.
 
 ## Physical assumptions

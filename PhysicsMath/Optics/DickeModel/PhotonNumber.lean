@@ -8,7 +8,7 @@ public import PhysicsMath.Optics.DickeModel.GroundState
 
 **The number of photons.** In states with `⟨H⟩ ≤ N e(λ) + o(N)`, for instance in ground states,
 
-`⟨a†a⟩/N → (λ²/ω²)(1 - μ²)` for `λ > λ_c`, `μ = λ_c²/λ²`, and `→ 0` for `λ ≤ λ_c`.
+`⟨a†a⟩/N → (λ²/ω²)(1 - μ²)` for `|λ| > λ_c`, `μ = λ_c²/λ²`, and `→ 0` for `|λ| ≤ λ_c`.
 
 This is the derivative of `e` with respect to `ω`, and the proof compares with the lower bound at a
 slightly different frequency.
