@@ -127,7 +127,8 @@ theorem bandMoment_lowerBand (hd : IsGappedTwoBand d) (i : Fin 2) (k : ℝ × �
 
 private theorem matrixDeriv_sigmaDot {v : ℝ × ℝ → Fin 3 → ℝ} {k e : ℝ × ℝ}
     (hv : ∀ a, DifferentiableAt ℝ (fun q => v q a) k) :
-    matrixDeriv e (fun q => sigmaDot (v q)) k = sigmaDot fun a => fderiv ℝ (fun q => v q a) k e := by
+    matrixDeriv e (fun q => sigmaDot (v q)) k
+      = sigmaDot fun a => fderiv ℝ (fun q => v q a) k e := by
   ext i j
   have h : ∀ a : Fin 3, HasFDerivAt (fun q => (v q a : ℂ) * pauliSigma a i j)
       (pauliSigma a i j • ofRealCLM.comp (fderiv ℝ (fun q => v q a) k)) k := fun a =>

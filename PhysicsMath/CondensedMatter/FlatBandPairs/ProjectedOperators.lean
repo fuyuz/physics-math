@@ -198,7 +198,7 @@ variable (h : IsCAR a)
 include h
 
 /-- `a(f) a(g)† = ⟪f, g⟫ - a(g)† a(f)`. -/
-theorem mul_star (f g : EuclideanSpace ℂ (Λ × Fin 2)) :
+theorem annihilate_mul_create (f g : EuclideanSpace ℂ (Λ × Fin 2)) :
     a f * star (a g) = ⟪f, g⟫_ℂ • 1 - star (a g) * a f :=
   eq_sub_of_add_eq (h.anticomm_star f g)
 
@@ -206,7 +206,7 @@ private theorem mul_swap (f g : EuclideanSpace ℂ (Λ × Fin 2)) : a f * a g = 
   eq_neg_of_add_eq_zero_left (h.anticomm f g)
 
 /-- Creation operators anticommute. -/
-theorem star_swap (f g : EuclideanSpace ℂ (Λ × Fin 2)) :
+theorem create_anticomm (f g : EuclideanSpace ℂ (Λ × Fin 2)) :
     star (a f) * star (a g) = -(star (a g) * star (a f)) :=
   eq_neg_of_add_eq_zero_left (h.anticomm_star_star f g)
 
@@ -215,7 +215,7 @@ private theorem commute_star_pair (f : EuclideanSpace ℂ (Λ × Fin 2)) (φ ψ 
     Commute (star (a f)) (pairOperator a φ ψ) := by
   change star (a f) * (star (a (spinUp φ)) * star (a (spinDown ψ)))
     = star (a (spinUp φ)) * star (a (spinDown ψ)) * star (a f)
-  rw [← mul_assoc, star_swap h f, neg_mul, mul_assoc, star_swap h f, mul_neg, neg_neg, mul_assoc]
+  rw [← mul_assoc, create_anticomm h f, neg_mul, mul_assoc, create_anticomm h f, mul_neg, neg_neg, mul_assoc]
 
 /-- A creation operator commutes with `η†`. -/
 theorem commute_star_eta (f : EuclideanSpace ℂ (Λ × Fin 2)) :
@@ -232,8 +232,8 @@ theorem annihilate_up_pair (x φ ψ : Λ → ℂ) :
     a (spinUp x) * pairOperator a φ ψ
       = pairOperator a φ ψ * a (spinUp x) + (star x ⬝ᵥ φ) • star (a (spinDown ψ)) := by
   have e : a (spinUp x) * star (a (spinDown ψ)) = -(star (a (spinDown ψ)) * a (spinUp x)) := by
-    rw [mul_star h, inner_spinUp_spinDown, zero_smul, zero_sub]
-  rw [pairOperator, ← mul_assoc, mul_star h, inner_spinUp, sub_mul, smul_one_mul, mul_assoc, e,
+    rw [annihilate_mul_create h, inner_spinUp_spinDown, zero_smul, zero_sub]
+  rw [pairOperator, ← mul_assoc, annihilate_mul_create h, inner_spinUp, sub_mul, smul_one_mul, mul_assoc, e,
     mul_neg, sub_neg_eq_add, ← mul_assoc, add_comm]
 
 /-- `c_{v↓}` through a pair. -/
@@ -241,8 +241,8 @@ theorem annihilate_down_pair (y φ ψ : Λ → ℂ) :
     a (spinDown y) * pairOperator a φ ψ
       = pairOperator a φ ψ * a (spinDown y) - (star ψ ⬝ᵥ y) • star (a (spinUp φ)) := by
   have e : a (spinDown y) * star (a (spinUp φ)) = -(star (a (spinUp φ)) * a (spinDown y)) := by
-    rw [mul_star h, inner_spinDown_spinUp, zero_smul, zero_sub]
-  rw [pairOperator, ← mul_assoc, e, neg_mul, mul_assoc, mul_star h, inner_spinDown, mul_sub,
+    rw [annihilate_mul_create h, inner_spinDown_spinUp, zero_smul, zero_sub]
+  rw [pairOperator, ← mul_assoc, e, neg_mul, mul_assoc, annihilate_mul_create h, inner_spinDown, mul_sub,
     mul_smul_one, ← mul_assoc, neg_sub]
 
 variable (hP : IsStarProjection P)
@@ -303,7 +303,7 @@ theorem bandNumberDown_eta (i : Λ) :
         + pairOperator a (siteState P i) (siteState P i) := by
   have e := annihilate_down_eta h hP (mulVec_siteState hP i)
   rw [bandNumberDown, mul_assoc, e, mul_sub, ← mul_assoc, (commute_star_eta h _).eq, mul_assoc,
-    pairOperator, star_swap h (spinUp _), sub_eq_add_neg]
+    pairOperator, create_anticomm h (spinUp _), sub_eq_add_neg]
 
 /-- **`η†` commutes with `n̄_{i↑} - n̄_{i↓}` at every site.** -/
 theorem commute_numberDiff_eta (i : Λ) :

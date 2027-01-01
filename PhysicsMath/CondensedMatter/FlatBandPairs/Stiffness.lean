@@ -55,13 +55,13 @@ private theorem hasDerivAt_quadForm {H : ℝ → Matrix m m ℂ} {H' : Matrix m 
   exact Complex.reCLM.hasFDerivAt.comp_hasDerivAt φ d
 
 /-- **The superfluid weight is at most the diamagnetic term**: let `E(φ)` be the ground-state
-energy of `H(φ)`, twice differentiable at `0`, and `ψ` a normalized ground state of `H(0)`. Then
+energy of `H(φ)` for small `φ`, twice differentiable at `0`, and `ψ` a normalized ground state of `H(0)`. Then
 `E''(0) ≤ ⟨ψ, H''(0) ψ⟩`. -/
 theorem stiffness_le_diamagnetic {H H' : ℝ → Matrix m m ℂ} {H'' : Matrix m m ℂ} {E E' : ℝ → ℝ}
     {E'' : ℝ} (hH : ∀ᶠ φ in 𝓝 (0 : ℝ), ∀ i j, HasDerivAt (fun s => H s i j) (H' φ i j) φ)
     (hH' : ∀ i j, HasDerivAt (fun s => H' s i j) (H'' i j) 0)
     (hE : ∀ᶠ φ in 𝓝 (0 : ℝ), HasDerivAt E (E' φ) φ) (hE' : HasDerivAt E' E'' 0)
-    (ground : ∀ φ, IsLeastEnergy (H φ) (fun _ => True) (E φ)) {ψ : m → ℂ} (hψ : sqNorm ψ = 1)
+    (ground : ∀ᶠ φ in 𝓝 (0 : ℝ), IsLeastEnergy (H φ) (fun _ => True) (E φ)) {ψ : m → ℂ} (hψ : sqNorm ψ = 1)
     (h0 : H 0 *ᵥ ψ = (E 0 : ℂ) • ψ) : E'' ≤ quadForm H'' ψ := by
   set f : ℝ → ℝ := fun φ => E φ - quadForm (H φ) ψ with hf
   have d1 : ∀ᶠ φ in 𝓝 (0 : ℝ), HasDerivAt f (E' φ - quadForm (H' φ) ψ) φ := by
@@ -71,8 +71,8 @@ theorem stiffness_le_diamagnetic {H H' : ℝ → Matrix m m ℂ} {H'' : Matrix m
     (hE'.sub (hasDerivAt_quadForm hH' ψ)).congr_of_eventuallyEq
       (d1.mono fun φ h => h.deriv)
   have max : IsLocalMax f 0 := by
-    refine Eventually.of_forall fun φ => ?_
-    have t := (ground φ).le_quadForm ψ fun _ h => absurd trivial h
+    filter_upwards [ground] with φ hφ
+    have t := hφ.le_quadForm ψ fun _ h => absurd trivial h
     rw [hψ, mul_one] at t
     have z : f 0 = 0 := by
       simp only [hf, quadForm_of_mulVec_eq h0, hψ, mul_one, sub_self]

@@ -260,7 +260,7 @@ private theorem pair_annihilate_create (u w : Λ → ℂ) :
     rw [pairOperator, star_mul, star_star, star_star]
   have vac : a (spinDown u) * star (a (spinDown w))
       = (star w ⬝ᵥ u) • 1 - star (a (spinDown w)) * a (spinDown u) := by
-    rw [mul_star h, inner_spinDown]
+    rw [annihilate_mul_create h, inner_spinDown]
   rw [e, mul_assoc, annihilate_up_pair h, mul_add, ← mul_assoc, annihilate_down_pair h,
     mul_smul_comm, vac, sub_mul, smul_mul_assoc, mul_assoc, smul_sub, smul_smul]
   abel
@@ -316,7 +316,7 @@ private theorem inner_annihilate_down (hr : P.trace ≠ 0) {u w : Λ → ℂ} (h
     exact all m
   have swap : star (a (spinDown u)) (star (a (spinUp w)) (pairState a P Ω m))
       = -pairOperator a w u (pairState a P Ω m) := by
-    have := DFunLike.congr_fun (star_swap h (spinDown u) (spinUp w)) (pairState a P Ω m)
+    have := DFunLike.congr_fun (create_anticomm h (spinDown u) (spinUp w)) (pairState a P Ω m)
     simpa only [mul_apply_eq_comp, _root_.neg_apply, pairOperator] using this
   have back : ⟪pairOperator a w u (pairState a P Ω m), pairState a P Ω (m + 1)⟫_ℂ
       = (star w ⬝ᵥ u) * ⟪pairState a P Ω (m + 1), pairState a P Ω (m + 1)⟫_ℂ / P.trace := by

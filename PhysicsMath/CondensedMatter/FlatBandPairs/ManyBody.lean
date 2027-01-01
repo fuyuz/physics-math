@@ -152,8 +152,8 @@ theorem squareHamiltonian_eq (hν : ∀ i, P i i = ν) (U : ℝ) :
       have cr : ∀ f g : EuclideanSpace ℂ (Λ × Fin 2), ⟪f, g⟫_ℂ = 0 →
           Commute (star (a f) * a f) (star (a g)) := fun f g hfg => by
         change star (a f) * a f * star (a g) = star (a g) * (star (a f) * a f)
-        rw [mul_assoc, mul_star h, hfg, zero_smul, zero_sub, mul_neg, ← mul_assoc,
-          star_swap h f g, neg_mul, neg_neg, mul_assoc]
+        rw [mul_assoc, annihilate_mul_create h, hfg, zero_smul, zero_sub, mul_neg, ← mul_assoc,
+          create_anticomm h f g, neg_mul, neg_neg, mul_assoc]
       have an : ∀ f g : EuclideanSpace ℂ (Λ × Fin 2), ⟪f, g⟫_ℂ = 0 →
           Commute (star (a f) * a f) (a g) := fun f g hfg => by
         have c := congrArg star (cr f g hfg).eq
