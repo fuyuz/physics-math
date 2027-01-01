@@ -16,6 +16,7 @@ to zero. Pure analysis; no physical assumption is used.
 ## Main results
 - `exists_root_of_damped`
 - `forall_root_re_neg_iff_of_complex`: the criterion of Routh and Hurwitz for a complex quadratic
+- `exists_root_re_pos_of_complex`: a root with positive real part if the criterion fails strictly
 - `tendsto_zero_of_damped`
 -/
 
@@ -93,6 +94,23 @@ theorem forall_root_re_neg_iff_of_complex (ha : 0 < a) (c : ℂ) :
       nlinarith [sq_nonneg c.im, mul_nonpos_of_nonneg_of_nonpos (sq_nonneg a) (not_lt.1 h3)]
     have h4 : c.re ≤ z.im ^ 2 := by linarith
     nlinarith [mul_le_mul h1 h4 h3.le (sq_nonneg s)]
+
+/-- **A root in the right half plane** exists if the criterion of Routh and Hurwitz fails strictly,
+`a² Re c < (Im c)²`. -/
+theorem exists_root_re_pos_of_complex (ha : 0 < a) (h : a ^ 2 * c.re < c.im ^ 2) :
+    ∃ z : ℂ, z ^ 2 + a * z + c = 0 ∧ 0 < z.re := by
+  have hnot : ¬ ∀ z : ℂ, z ^ 2 + a * z + c = 0 → z.re < 0 := fun hall =>
+    lt_asymm h ((forall_root_re_neg_iff_of_complex ha c).1 hall)
+  obtain ⟨z, hz⟩ := not_forall.1 hnot
+  obtain ⟨hroot, hre⟩ := Classical.not_imp.1 hz
+  refine ⟨z, hroot, lt_of_le_of_ne (not_lt.1 hre) fun h0 => ?_⟩
+  -- a purely imaginary root would give equality in the criterion
+  obtain ⟨e1, e2⟩ := re_im_of_root hroot
+  rw [← h0] at e1 e2
+  have hre : c.re = z.im ^ 2 + 0 := by linear_combination e1 / 4
+  have him : c.im = -(a * z.im) := by linear_combination e2
+  rw [hre, him] at h
+  exact h.ne (by ring)
 
 /-- The bound on `u` from `u' - z u`, if this grows like `exp (z' t)`. -/
 private theorem norm_le_of_factor {z₁ z₂ d : ℂ} {μ : ℝ} {u U : ℝ → ℂ}

@@ -11,9 +11,10 @@ is perturbed by `ψ = e^{i(qx - δq²t)} (A(t) e^{ikx} + conj B(t) e^{-ikx})`, w
 wave numbers `q + k` and `q - k`. For the linearized equation this gives two coupled ordinary
 differential equations for `A` and `B` with constant coefficients.
 
-**All these modes decay for `k ∉ {0, ±q}` iff `q² ≤ 1/3`**: the Eckhaus boundary of the equilibrium
-model, unchanged by the non-reciprocity `δ`. (The non-conserved real equation of Ginzburg and Landau
-has the same boundary, `StatisticalMechanics/SelfOrganization/AmplitudeEquations/Eckhaus.lean`.)
+**For the waves with `q² < 1`, all these modes with `k ∉ {0, ±q}` decay iff `q² ≤ 1/3`**: the
+Eckhaus boundary of the equilibrium model, unchanged by the non-reciprocity `δ`. (The non-conserved
+real equation of Ginzburg and Landau has the same boundary,
+`StatisticalMechanics/SelfOrganization/AmplitudeEquations/Eckhaus.lean`.)
 The boundary is known from Zimmermann (1997) and quoted by Rana and Golestanian; the proof here is
 by the criterion of Routh and Hurwitz for the characteristic polynomial.
 
@@ -111,6 +112,49 @@ noncomputable def eckhausPerturbation (q k δ : ℝ) (A B : ℝ → ℂ) : ℝ �
   fun t x => A t * cexp (I * ((q + k : ℝ) * x - (δ * q ^ 2 * t : ℝ)))
     + conj (B t) * cexp (I * ((q - k : ℝ) * x - (δ * q ^ 2 * t : ℝ)))
 
+/-- The complex conjugate of a plane wave. -/
+private theorem conj_cexp_phase (p y w : ℝ) :
+    conj (cexp (I * ((p : ℝ) * y - (w : ℝ)))) = cexp (-(I * ((p : ℝ) * y - (w : ℝ)))) := by
+  rw [← exp_conj]
+  congr 1
+  simp only [map_mul, map_sub, conj_I, conj_ofReal]
+  ring
+
+/-- The square of the wave turns the conjugate of the phase `q + p` into the phase `q - p`. -/
+private theorem nrWave_sq_mul_cexp (ρ q p δ t y : ℝ) :
+    nrWave ρ q δ t y ^ 2 * cexp (-(I * ((q + p : ℝ) * y - (δ * q ^ 2 * t : ℝ))))
+      = (ρ : ℂ) ^ 2 * cexp (I * ((q - p : ℝ) * y - (δ * q ^ 2 * t : ℝ))) := by
+  rw [nrWave_eq, mul_pow, sq (cexp _), mul_assoc, ← Complex.exp_add, ← Complex.exp_add]
+  congr 2
+  push_cast
+  ring
+
+/-- The linearized chemical potential of the perturbation of the wave. -/
+private theorem nrLinearPotential_eckhausPerturbation (ρ q k δ t : ℝ) (A B : ℝ → ℂ) :
+    nrLinearPotential δ (nrWave ρ q δ t) (eckhausPerturbation q k δ A B t)
+      = fun x : ℝ => ((-1 + 2 * (ρ : ℂ) ^ 2 + I * δ + ((q : ℂ) + k) ^ 2) * A t
+            + (ρ : ℂ) ^ 2 * B t) * cexp (I * ((q + k : ℝ) * x - (δ * q ^ 2 * t : ℝ)))
+        + ((-1 + 2 * (ρ : ℂ) ^ 2 + I * δ + ((q : ℂ) - k) ^ 2) * conj (B t)
+            + (ρ : ℂ) ^ 2 * conj (A t))
+          * cexp (I * ((q - k : ℝ) * x - (δ * q ^ 2 * t : ℝ))) := by
+  funext y
+  have hfun : eckhausPerturbation q k δ A B t
+      = fun x : ℝ => A t * cexp (I * ((q + k : ℝ) * x - (δ * q ^ 2 * t : ℝ)))
+        + conj (B t) * cexp (I * ((q - k : ℝ) * x - (δ * q ^ 2 * t : ℝ))) := rfl
+  have hsq := nrWave_sq_mul_cexp ρ q k δ t y
+  have hsq' := nrWave_sq_mul_cexp ρ q (-k) δ t y
+  rw [← sub_eq_add_neg, sub_neg_eq_add] at hsq'
+  rw [nrLinearPotential, normSq_nrWave, hfun, deriv_deriv_two_waves]
+  simp only [map_add, map_mul, conj_conj, conj_cexp_phase]
+  push_cast at hsq hsq' ⊢
+  linear_combination (conj (A t)) * hsq + B t * hsq'
+
+private theorem hasDerivAt_cexp_phase (p x w t : ℝ) :
+    HasDerivAt (fun s : ℝ => cexp (I * ((p : ℝ) * x - (w * s : ℝ))))
+      (cexp (I * ((p : ℝ) * x - (w * t : ℝ))) * (I * -w)) t := by
+  have := (((hasDerivAt_id t).const_mul w).ofReal_comp.const_sub ((p : ℂ) * x)).const_mul I
+  simpa using this.cexp
+
 /-- **The two coupled modes**: if `(A, B)` obeys the linear equations with `eckhausMatrix`, the
 perturbation solves the linearized field equation. -/
 theorem isLinearNonreciprocalCH_perturbation {ρ q : ℝ} (h : ρ ^ 2 = 1 - q ^ 2) (k δ : ℝ)
@@ -121,58 +165,16 @@ theorem isLinearNonreciprocalCH_perturbation {ρ q : ℝ} (h : ρ ^ 2 = 1 - q ^ 
       (eckhausMatrix ρ q k δ 1 0 * A t + eckhausMatrix ρ q k δ 1 1 * B t) t) :
     IsLinearNonreciprocalCH δ (nrWave ρ q δ) (eckhausPerturbation q k δ A B) := by
   have hC : (ρ : ℂ) ^ 2 = 1 - (q : ℂ) ^ 2 := by exact_mod_cast h
-  have hfun : ∀ t, eckhausPerturbation q k δ A B t
-      = fun x : ℝ => A t * cexp (I * ((q + k : ℝ) * x - (δ * q ^ 2 * t : ℝ)))
-        + conj (B t) * cexp (I * ((q - k : ℝ) * x - (δ * q ^ 2 * t : ℝ))) := fun t => rfl
-  refine ⟨fun t => ?_, fun t x => ?_⟩
-  · rw [hfun]
-    exact (contDiff_mul_cexp _ _ _).add (contDiff_mul_cexp _ _ _)
-  set α : ℂ := -1 + 2 * (ρ : ℂ) ^ 2 + I * δ with hα
-  have hμ : nrLinearPotential δ (nrWave ρ q δ t) (eckhausPerturbation q k δ A B t)
-      = fun x : ℝ => ((α + ((q : ℂ) + k) ^ 2) * A t + (ρ : ℂ) ^ 2 * B t)
-          * cexp (I * ((q + k : ℝ) * x - (δ * q ^ 2 * t : ℝ)))
-        + ((α + ((q : ℂ) - k) ^ 2) * conj (B t) + (ρ : ℂ) ^ 2 * conj (A t))
-          * cexp (I * ((q - k : ℝ) * x - (δ * q ^ 2 * t : ℝ))) := by
-    funext y
-    have hconj : ∀ p : ℝ, conj (cexp (I * ((p : ℝ) * y - (δ * q ^ 2 * t : ℝ))))
-        = cexp (-(I * ((p : ℝ) * y - (δ * q ^ 2 * t : ℝ)))) := by
-      intro p
-      rw [← exp_conj]
-      congr 1
-      simp only [map_mul, map_sub, conj_I, conj_ofReal]
-      ring
-    have hsq : nrWave ρ q δ t y ^ 2
-        * cexp (-(I * ((q + k : ℝ) * y - (δ * q ^ 2 * t : ℝ))))
-          = (ρ : ℂ) ^ 2 * cexp (I * ((q - k : ℝ) * y - (δ * q ^ 2 * t : ℝ))) := by
-      rw [nrWave_eq, mul_pow, sq (cexp _), mul_assoc, ← Complex.exp_add, ← Complex.exp_add]
-      congr 2
-      push_cast
-      ring
-    have hsq' : nrWave ρ q δ t y ^ 2
-        * cexp (-(I * ((q - k : ℝ) * y - (δ * q ^ 2 * t : ℝ))))
-          = (ρ : ℂ) ^ 2 * cexp (I * ((q + k : ℝ) * y - (δ * q ^ 2 * t : ℝ))) := by
-      rw [nrWave_eq, mul_pow, sq (cexp _), mul_assoc, ← Complex.exp_add, ← Complex.exp_add]
-      congr 2
-      push_cast
-      ring
-    rw [nrLinearPotential, normSq_nrWave, hfun, deriv_deriv_two_waves]
-    simp only [map_add, map_mul, conj_conj, hconj]
-    push_cast [hα] at hsq hsq' ⊢
-    linear_combination (conj (A t)) * hsq + B t * hsq'
-  rw [hμ, deriv_deriv_two_waves]
-  have hphase : ∀ p : ℝ, HasDerivAt (fun s : ℝ => cexp (I * ((p : ℝ) * x - (δ * q ^ 2 * s : ℝ))))
-      (cexp (I * ((p : ℝ) * x - (δ * q ^ 2 * t : ℝ))) * (I * -(δ * q ^ 2))) t := by
-    intro p
-    have := (((hasDerivAt_id t).const_mul (δ * q ^ 2)).ofReal_comp.const_sub
-      ((p : ℂ) * x)).const_mul I
-    simpa using this.cexp
+  refine ⟨fun t => (contDiff_mul_cexp _ _ _).add (contDiff_mul_cexp _ _ _), fun t x => ?_⟩
+  rw [nrLinearPotential_eckhausPerturbation, deriv_deriv_two_waves]
   have hBc : HasDerivAt (fun s => conj (B s))
       (conj (eckhausMatrix ρ q k δ 1 0 * A t + eckhausMatrix ρ q k δ 1 1 * B t)) t :=
     conjCLE.toContinuousLinearMap.hasFDerivAt.comp_hasDerivAt t (hB t)
-  refine (((hA t).fun_mul (hphase (q + k))).fun_add (hBc.fun_mul (hphase (q - k)))).congr_deriv ?_
+  refine (((hA t).fun_mul (hasDerivAt_cexp_phase (q + k) x (δ * q ^ 2) t)).fun_add
+    (hBc.fun_mul (hasDerivAt_cexp_phase (q - k) x (δ * q ^ 2) t))).congr_deriv ?_
   simp only [eckhausMatrix, Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero,
     Matrix.cons_val_fin_one, Matrix.cons_val_one, map_add, map_mul, map_sub, map_neg, conj_I,
-    conj_ofReal, hα]
+    conj_ofReal]
   push_cast
   linear_combination
     (((q : ℂ) + k) ^ 2 * A t * cexp (I * (((q : ℂ) + k) * x - δ * q ^ 2 * t))
@@ -225,46 +227,47 @@ theorem exists_eckhaus_mode {ρ q k δ : ℝ} {lam : ℂ} (h : IsTravellingWaveR
 `eckhausMatrix`; `-k` gives the second. -/
 private noncomputable def eckX (ρ q k : ℝ) : ℝ := (q + k) ^ 2 * (ρ ^ 2 + 2 * q * k + k ^ 2)
 
+/-- The sum of the damping rates of the two coupled modes. -/
+private noncomputable def eckS (q k : ℝ) : ℝ :=
+  eckX (√(1 - q ^ 2)) q k + eckX (√(1 - q ^ 2)) q (-k)
+
+/-- The constant term of the characteristic equation after the shift. -/
+private noncomputable def eckC (q k δ : ℝ) : ℂ :=
+  ⟨eckX (√(1 - q ^ 2)) q k * eckX (√(1 - q ^ 2)) q (-k)
+      - (q + k) ^ 2 * (q - k) ^ 2 * (1 - q ^ 2) ^ 2 + δ ^ 2 * k ^ 4,
+    δ * k ^ 2 * (eckX (√(1 - q ^ 2)) q (-k) - eckX (√(1 - q ^ 2)) q k)⟩
+
 /-- The number whose sign decides the stability. -/
 private noncomputable def eckE (q k δ : ℝ) : ℝ :=
-  (eckX (√(1 - q ^ 2)) q k + eckX (√(1 - q ^ 2)) q (-k)) ^ 2 * (k ^ 2 + 2 - 6 * q ^ 2)
+  eckS q k ^ 2 * (k ^ 2 + 2 - 6 * q ^ 2)
     + 4 * δ ^ 2 * k ^ 2 * ((1 - q ^ 2 + 2 * q * k + k ^ 2) * (1 - q ^ 2 - 2 * q * k + k ^ 2))
 
 /-- The characteristic equation after the shift `λ = z - 2iδqk`. -/
 private theorem isTravellingWaveRate_shift {q : ℝ} (hq : q ^ 2 ≤ 1) (k δ : ℝ) (z : ℂ) :
     IsTravellingWaveRate (√(1 - q ^ 2)) q k δ (z - (2 * δ * q * k : ℝ) * I)
-      ↔ z ^ 2 + (eckX (√(1 - q ^ 2)) q k + eckX (√(1 - q ^ 2)) q (-k) : ℝ) * z
-        + ⟨eckX (√(1 - q ^ 2)) q k * eckX (√(1 - q ^ 2)) q (-k)
-            - (q + k) ^ 2 * (q - k) ^ 2 * (1 - q ^ 2) ^ 2 + δ ^ 2 * k ^ 4,
-          δ * k ^ 2 * (eckX (√(1 - q ^ 2)) q (-k) - eckX (√(1 - q ^ 2)) q k)⟩ = 0 := by
+      ↔ z ^ 2 + (eckS q k : ℂ) * z + eckC q k δ = 0 := by
   have hs : (√(1 - q ^ 2)) ^ 2 = 1 - q ^ 2 := Real.sq_sqrt (by linarith)
   have hsC : ((√(1 - q ^ 2) : ℝ) : ℂ) ^ 2 = 1 - (q : ℂ) ^ 2 := by exact_mod_cast hs
-  set c : ℂ := ⟨eckX (√(1 - q ^ 2)) q k * eckX (√(1 - q ^ 2)) q (-k)
-      - (q + k) ^ 2 * (q - k) ^ 2 * (1 - q ^ 2) ^ 2 + δ ^ 2 * k ^ 4,
-    δ * k ^ 2 * (eckX (√(1 - q ^ 2)) q (-k) - eckX (√(1 - q ^ 2)) q k)⟩ with hc
-  have hc' : c = (eckX (√(1 - q ^ 2)) q k * eckX (√(1 - q ^ 2)) q (-k)
+  have hc : eckC q k δ = (eckX (√(1 - q ^ 2)) q k * eckX (√(1 - q ^ 2)) q (-k)
       - (q + k) ^ 2 * (q - k) ^ 2 * (1 - q ^ 2) ^ 2 + δ ^ 2 * k ^ 4 : ℝ)
       + (δ * k ^ 2 * (eckX (√(1 - q ^ 2)) q (-k) - eckX (√(1 - q ^ 2)) q k) : ℝ) * I :=
-    (re_add_im c).symm
+    (re_add_im _).symm
   unfold IsTravellingWaveRate
-  rw [hc']
+  rw [hc]
   refine Eq.congr_left ?_
   simp only [eckhausMatrix, Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero,
-    Matrix.cons_val_fin_one, Matrix.cons_val_one, eckX]
+    Matrix.cons_val_fin_one, Matrix.cons_val_one, eckS, eckX]
   push_cast
-  rw [show ((√(1 - q ^ 2) : ℝ) : ℂ) ^ 2 = 1 - (q : ℂ) ^ 2 from hsC]
+  rw [hsC]
   linear_combination (-((δ : ℂ) ^ 2 * k ^ 4)) * I_sq
 
 /-- The difference of the two sides of the criterion of Routh and Hurwitz for the shifted
 equation. -/
 private theorem eckhaus_routh {q : ℝ} (hq : q ^ 2 ≤ 1) (k δ : ℝ) :
-    (δ * k ^ 2 * (eckX (√(1 - q ^ 2)) q (-k) - eckX (√(1 - q ^ 2)) q k)) ^ 2
-      - (eckX (√(1 - q ^ 2)) q k + eckX (√(1 - q ^ 2)) q (-k)) ^ 2
-        * (eckX (√(1 - q ^ 2)) q k * eckX (√(1 - q ^ 2)) q (-k)
-          - (q + k) ^ 2 * (q - k) ^ 2 * (1 - q ^ 2) ^ 2 + δ ^ 2 * k ^ 4)
+    (eckC q k δ).im ^ 2 - eckS q k ^ 2 * (eckC q k δ).re
       = -((q + k) ^ 2 * (q - k) ^ 2 * k ^ 2 * eckE q k δ) := by
   have hs : (√(1 - q ^ 2)) ^ 2 = 1 - q ^ 2 := Real.sq_sqrt (by linarith)
-  simp only [eckE, eckX, hs]
+  simp only [eckC, eckE, eckS, eckX, hs]
   ring
 
 /-- **Eckhaus stability**: for `q² ≤ 1/3` every mode with `k ≠ 0, ±q` decays, whatever the
@@ -279,104 +282,87 @@ theorem eckhaus_decay {q k δ : ℝ} (hq : q ^ 2 ≤ 1 / 3) (hk : k ≠ 0) (hkq 
   have hs : (√(1 - q ^ 2)) ^ 2 = 1 - q ^ 2 := Real.sq_sqrt (by linarith)
   have hα : 0 < 1 - q ^ 2 + 2 * q * k + k ^ 2 := by nlinarith [sq_nonneg (q + k)]
   have hβ : 0 < 1 - q ^ 2 - 2 * q * k + k ^ 2 := by nlinarith [sq_nonneg (q - k)]
-  have hX : 0 < eckX (√(1 - q ^ 2)) q k := by
-    rw [eckX, hs]
-    exact mul_pos hP hα
-  have hY : 0 < eckX (√(1 - q ^ 2)) q (-k) := by
-    rw [eckX, hs, ← sub_eq_add_neg, neg_sq, mul_neg, ← sub_eq_add_neg]
-    exact mul_pos hQ hβ
+  have hS : 0 < eckS q k := by
+    refine add_pos ?_ ?_
+    · rw [eckX, hs]
+      exact mul_pos hP hα
+    · rw [eckX, hs, ← sub_eq_add_neg, neg_sq, mul_neg, ← sub_eq_add_neg]
+      exact mul_pos hQ hβ
   have hE : 0 < eckE q k δ := by
     have h1 : 0 < k ^ 2 + 2 - 6 * q ^ 2 := by linarith
-    unfold eckE
     have h2 : 0 ≤ 4 * δ ^ 2 * k ^ 2
         * ((1 - q ^ 2 + 2 * q * k + k ^ 2) * (1 - q ^ 2 - 2 * q * k + k ^ 2)) :=
       mul_nonneg (by positivity) (mul_pos hα hβ).le
-    have h3 := mul_pos (pow_pos (add_pos hX hY) 2) h1
+    have h3 := mul_pos (pow_pos hS 2) h1
+    unfold eckE
     linarith
   have hz := (isTravellingWaveRate_shift hq1 k δ (lam + (2 * δ * q * k : ℝ) * I)).1
     (by rwa [add_sub_cancel_right])
-  have hroot := (forall_root_re_neg_iff_of_complex (add_pos hX hY) _).2 (show _ < _ by
+  have hroot := (forall_root_re_neg_iff_of_complex hS (eckC q k δ)).2 (by
     have hr := eckhaus_routh hq1 k δ
     have hpos : 0 < (q + k) ^ 2 * (q - k) ^ 2 * k ^ 2 * eckE q k δ :=
       mul_pos (mul_pos (mul_pos hP hQ) hk2) hE
-    dsimp only
     linarith) _ hz
   simpa using hroot
 
-/-- **Eckhaus instability**: for `1/3 < q² < 1` there is a wave number `k` and a growing mode,
-whatever the non-reciprocity `δ`. -/
-theorem eckhaus_instability {q : ℝ} (hq : 1 / 3 < q ^ 2) (hq1 : q ^ 2 < 1) (δ : ℝ) :
-    ∃ k : ℝ, k ≠ 0 ∧ k ≠ q ∧ k ≠ -q ∧ ∃ lam : ℂ,
-      IsTravellingWaveRate (√(1 - q ^ 2)) q k δ lam ∧ 0 < lam.re := by
+/-- For `1/3 < q² < 1` the wave numbers near `0`, but not `0`, violate the criterion of Routh and
+Hurwitz. -/
+private theorem exists_eckhaus_wavenumber {q : ℝ} (hq : 1 / 3 < q ^ 2) (hq1 : q ^ 2 < 1) (δ : ℝ) :
+    ∃ k : ℝ, k ≠ 0 ∧ k ≠ q ∧ k ≠ -q ∧ 0 < eckS q k ∧ eckE q k δ < 0 := by
   have hq0 : q ≠ 0 := by
     rintro rfl
     norm_num at hq
   have hq2 : 0 < q ^ 2 := by positivity
   have hs : (√(1 - q ^ 2)) ^ 2 = 1 - q ^ 2 := Real.sq_sqrt (by linarith)
   -- for `k` near `0` the conditions hold by continuity
-  set S : ℝ → ℝ := fun k => eckX (√(1 - q ^ 2)) q k + eckX (√(1 - q ^ 2)) q (-k) with hS
-  have hSc : Continuous S := by
-    unfold S eckX
+  have hSc : Continuous fun k => eckS q k := by
+    unfold eckS eckX
     fun_prop
   have hEc : Continuous fun k => eckE q k δ := by
-    unfold eckE eckX
+    unfold eckE eckS eckX
     fun_prop
-  have hS0 : 0 < S 0 := by
-    have : S 0 = 2 * (q ^ 2 * (1 - q ^ 2)) := by
-      simp only [hS, eckX, hs, neg_zero]
+  have hS0 : 0 < eckS q 0 := by
+    have : eckS q 0 = 2 * (q ^ 2 * (1 - q ^ 2)) := by
+      simp only [eckS, eckX, hs, neg_zero]
       ring
     rw [this]
     have : 0 < q ^ 2 * (1 - q ^ 2) := mul_pos hq2 (by linarith)
     linarith
   have hE0 : eckE q 0 δ < 0 := by
-    have : eckE q 0 δ = S 0 ^ 2 * (2 - 6 * q ^ 2) := by
-      simp only [eckE, hS, neg_zero]
+    have : eckE q 0 δ = eckS q 0 ^ 2 * (2 - 6 * q ^ 2) := by
+      simp only [eckE]
       ring
     rw [this]
     exact mul_neg_of_pos_of_neg (pow_pos hS0 2) (by linarith)
-  have hev : ∀ᶠ k in 𝓝 (0 : ℝ), 0 < S k ∧ eckE q k δ < 0 ∧ |k| < |q| :=
+  have hev : ∀ᶠ k in 𝓝 (0 : ℝ), 0 < eckS q k ∧ eckE q k δ < 0 ∧ |k| < |q| :=
     (hSc.tendsto 0 |>.eventually (lt_mem_nhds hS0)).and
       ((hEc.tendsto 0 |>.eventually (gt_mem_nhds hE0)).and
         (continuous_abs.tendsto 0 |>.eventually (gt_mem_nhds (by simpa using hq0))))
   obtain ⟨k, hk0, hSk, hEk, hkq⟩ :=
     ((eventually_mem_nhdsWithin (a := (0 : ℝ)) (s := {0}ᶜ)).and
       (hev.filter_mono nhdsWithin_le_nhds)).exists
-  have hk : k ≠ 0 := hk0
-  have hkq1 : k ≠ q := by
-    rintro rfl
+  refine ⟨k, hk0, ?_, ?_, hSk, hEk⟩
+  · rintro rfl
     exact lt_irrefl _ hkq
-  have hkq2 : k ≠ -q := by
-    rintro rfl
+  · rintro rfl
     rw [abs_neg] at hkq
     exact lt_irrefl _ hkq
+
+/-- **Eckhaus instability**: for `1/3 < q² < 1` there is a wave number `k` and a growing mode,
+whatever the non-reciprocity `δ`. -/
+theorem eckhaus_instability {q : ℝ} (hq : 1 / 3 < q ^ 2) (hq1 : q ^ 2 < 1) (δ : ℝ) :
+    ∃ k : ℝ, k ≠ 0 ∧ k ≠ q ∧ k ≠ -q ∧ ∃ lam : ℂ,
+      IsTravellingWaveRate (√(1 - q ^ 2)) q k δ lam ∧ 0 < lam.re := by
+  obtain ⟨k, hk, hkq1, hkq2, hSk, hEk⟩ := exists_eckhaus_wavenumber hq hq1 δ
   have hP : 0 < (q + k) ^ 2 := sq_pos_of_ne_zero fun h0 => hkq2 (by linarith)
   have hQ : 0 < (q - k) ^ 2 := sq_pos_of_ne_zero (sub_ne_zero.2 (Ne.symm hkq1))
-  refine ⟨k, hk, hkq1, hkq2, ?_⟩
-  set c : ℂ := ⟨eckX (√(1 - q ^ 2)) q k * eckX (√(1 - q ^ 2)) q (-k)
-      - (q + k) ^ 2 * (q - k) ^ 2 * (1 - q ^ 2) ^ 2 + δ ^ 2 * k ^ 4,
-    δ * k ^ 2 * (eckX (√(1 - q ^ 2)) q (-k) - eckX (√(1 - q ^ 2)) q k)⟩ with hc
-  have hbad : S k ^ 2 * c.re < c.im ^ 2 := by
+  have hbad : eckS q k ^ 2 * (eckC q k δ).re < (eckC q k δ).im ^ 2 := by
     have hr := eckhaus_routh hq1.le k δ
     have hneg : (q + k) ^ 2 * (q - k) ^ 2 * k ^ 2 * eckE q k δ < 0 :=
       mul_neg_of_pos_of_neg (mul_pos (mul_pos hP hQ) (by positivity)) hEk
-    simp only [hc, hS]
     linarith
-  have hnot : ¬ ∀ z : ℂ, z ^ 2 + (S k : ℂ) * z + c = 0 → z.re < 0 := fun hall =>
-    lt_asymm hbad ((forall_root_re_neg_iff_of_complex hSk c).1 hall)
-  obtain ⟨z, hz⟩ := not_forall.1 hnot
-  obtain ⟨hroot, hre⟩ := Classical.not_imp.1 hz
-  refine ⟨z - (2 * δ * q * k : ℝ) * I, (isTravellingWaveRate_shift hq1.le k δ z).2 hroot, ?_⟩
-  have hre' : (z - (2 * δ * q * k : ℝ) * I).re = z.re := by simp
-  rw [hre']
-  refine lt_of_le_of_ne (not_lt.1 hre) fun h0 => ?_
-  -- a purely imaginary root would give equality in the criterion
-  have h1 := congrArg Complex.re hroot
-  have h2 := congrArg Complex.im hroot
-  simp only [sq z, add_re, mul_re, add_im, mul_im, ofReal_re, ofReal_im, ← h0, zero_re,
-    zero_im, mul_zero, zero_mul, sub_zero, zero_sub, add_zero, zero_add] at h1 h2
-  have hre2 : c.re = z.im ^ 2 := by linear_combination h1
-  have him2 : c.im = -(S k * z.im) := by linear_combination h2
-  rw [hre2, him2] at hbad
-  exact lt_irrefl _ (lt_of_lt_of_eq hbad (by ring))
+  obtain ⟨z, hroot, hre⟩ := exists_root_re_pos_of_complex hSk hbad
+  exact ⟨k, hk, hkq1, hkq2, z - (2 * δ * q * k : ℝ) * I,
+    (isTravellingWaveRate_shift hq1.le k δ z).2 hroot, by simpa using hre⟩
 
 end PhysicsMath.SoftMatter.OddMatter
