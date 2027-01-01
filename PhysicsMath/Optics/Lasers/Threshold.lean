@@ -11,14 +11,13 @@ public import PhysicsMath.Optics.Lasers.RateEquations
 /-!
 # The laser threshold and the relaxation oscillations
 
-For the rate equations `N' = P - Γ N - G N n`, `n' = (G N - κ) n` the threshold pump is
-`P_th = Γ κ / G`. Up to it **every solution** tends to `n = 0`, `N = P/Γ`: the laser is dark and
-the inversion grows with the pump. Above it every solution with `n₀ > 0` tends to `N* = κ/G`,
-`n* = (P - P_th)/κ`: the inversion stays at its value at threshold, and every further pump quantum
-becomes a photon. The function of Lyapunov is
-`V = N - N̄ - N̄ log (N/N̄) + n - n̄ - n̄ log (n/n̄)`, with
-`V' = -(Γ + G n̄) (N - N̄)²/N - (κ - G N̄) n` for the limit `(N̄, n̄)`; Barbalat's lemma then gives
-the limit of `N` and of `n`.
+For the rate equations `N' = P - Γ N - G N n`, `n' = (G N - κ) n` the threshold pump is `P_th = Γ κ
+/ G`. For nonnegative initial values, up to it **every solution** tends to `n = 0`, `N = P/Γ`: the
+laser is dark and the inversion grows with the pump. Above it every solution with `n₀ > 0` tends to
+`N* = κ/G`, `n* = (P - P_th)/κ`: the inversion stays at its value at threshold, and every further
+pump quantum becomes a photon. The function of Lyapunov is `V = N - N̄ - N̄ log (N/N̄) + n - n̄ - n̄
+log (n/n̄)`, with `V' = -(Γ + G n̄) (N - N̄)²/N - (κ - G N̄) n` for the limit `(N̄, n̄)`; Barbalat's
+lemma then gives the limit of `N` and of `n`.
 
 Near the state above threshold small deviations obey the linear equations with the
 characteristic polynomial `λ² + (Γ + G n*) λ + G κ n*`: the state is stable, and it is approached
