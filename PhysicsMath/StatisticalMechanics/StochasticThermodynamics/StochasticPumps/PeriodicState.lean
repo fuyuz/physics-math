@@ -22,8 +22,10 @@ Uniqueness of the periodic state and the approach to it; rates that jump in time
 (`ThreeStatePump.lean` solves such a protocol explicitly).
 
 ## References
-- A. Markov, Dokl. Akad. Nauk SSSR **10**, 311 (1936); S. Kakutani, Proc. Imp. Acad. Tokyo **14**,
-  242 (1938), for the fixed point
+- A. Markov, *Quelques théorèmes sur les ensembles abéliens*, Dokl. Akad. Nauk SSSR **10**, 311
+  (1936), for the fixed point
+- S. Kakutani, *Two fixed-point theorems concerning bicompact convex sets*, Proc. Imp. Acad. Tokyo
+  **14**, 242 (1938), for the fixed point
 -/
 
 @[expose] public section

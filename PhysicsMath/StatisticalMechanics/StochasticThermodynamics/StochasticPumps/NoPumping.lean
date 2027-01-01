@@ -4,7 +4,7 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 public import PhysicsMath.Mathematics.FiniteChainPoincare
 public import PhysicsMath.StatisticalMechanics.Canonical.Distribution
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.EntropyProduction
-public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.MpembaEffect.Distance
+public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.SquaredDistance
 
 /-!
 # The no-pumping theorem of stochastic pumps

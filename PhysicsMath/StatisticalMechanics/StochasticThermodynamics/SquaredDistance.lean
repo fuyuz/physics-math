@@ -24,7 +24,8 @@ balance is a hypothesis on the rates.
 - `hasDerivWithinAt_sqDistance`
 
 ## References
-- J. Schnakenberg, Rev. Mod. Phys. **48**, 571 (1976)
+- J. Schnakenberg, *Network theory of microscopic and macroscopic behavior of master equation
+  systems*, Rev. Mod. Phys. **48**, 571 (1976)
 -/
 
 @[expose] public section

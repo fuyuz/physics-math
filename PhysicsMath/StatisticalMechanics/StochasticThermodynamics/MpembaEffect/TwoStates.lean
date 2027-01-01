@@ -1,6 +1,6 @@
 module
 
-public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.MpembaEffect.Distance
+public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.SquaredDistance
 
 /-!
 # Two states never show the Mpemba effect

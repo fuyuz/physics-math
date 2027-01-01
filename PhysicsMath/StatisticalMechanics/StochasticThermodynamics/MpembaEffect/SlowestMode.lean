@@ -1,7 +1,7 @@
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
-public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.MpembaEffect.Distance
+public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.SquaredDistance
 
 /-!
 # The slowest mode decides which of two systems relaxes first
