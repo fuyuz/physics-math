@@ -33,7 +33,8 @@ given by a bounded measurable function `F` that vanishes above some energy (a Fe
 - `elliptic_spin_splitter`: **`σˢ/σ = α`**
 
 ## References
-- R. González-Hernández et al., Phys. Rev. Lett. **126**, 127701 (2021)
+- R. González-Hernández et al., *Efficient electrical spin splitter based on nonrelativistic
+  collinear antiferromagnetism*, Phys. Rev. Lett. **126**, 127701 (2021)
 -/
 
 @[expose] public section

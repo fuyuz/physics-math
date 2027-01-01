@@ -52,14 +52,20 @@ additive group `K`; the periodicity of the zone is a hypothesis on the levels.
 Noncollinear order, spin-orbit coupling, interactions beyond a mean field.
 
 ## References
-- L. Šmejkal, J. Sinova, T. Jungwirth, Phys. Rev. X **12**, 031042 (2022)
-- L. Šmejkal, J. Sinova, T. Jungwirth, Phys. Rev. X **12**, 040501 (2022)
+- L. Šmejkal, J. Sinova, T. Jungwirth, *Beyond conventional ferromagnetism and antiferromagnetism:
+  A phase with nonrelativistic spin and crystal rotation symmetry*, Phys. Rev. X **12**, 031042
+  (2022)
+- L. Šmejkal, J. Sinova, T. Jungwirth, *Emerging research landscape of altermagnetism*, Phys. Rev.
+  X **12**, 040501 (2022)
 - D. B. Litvin, W. Opechowski, *Spin groups*, Physica **76**, 538 (1974)
-- S. Hayami, Y. Yanagi, H. Kusunose, J. Phys. Soc. Jpn. **88**, 123702 (2019)
+- S. Hayami, Y. Yanagi, H. Kusunose, *Momentum-dependent spin splitting by collinear
+  antiferromagnetic ordering*, J. Phys. Soc. Jpn. **88**, 123702 (2019)
 - J. Krempaský et al., *Altermagnetic lifting of Kramers spin degeneracy*, Nature **626**, 517
   (2024)
-- M. Hiraishi et al., Phys. Rev. Lett. **132**, 166702 (2024)
-- P. Keßler et al., npj Spintronics **2**, 50 (2024)
+- M. Hiraishi et al., *Nonmagnetic ground state in RuO₂ revealed by muon spin rotation*, Phys. Rev.
+  Lett. **132**, 166702 (2024)
+- P. Keßler et al., *Absence of magnetic order in RuO₂: insights from μSR spectroscopy and neutron
+  diffraction*, npj Spintronics **2**, 50 (2024)
 -/
 
 @[expose] public section

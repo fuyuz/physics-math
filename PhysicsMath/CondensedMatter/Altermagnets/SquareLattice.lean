@@ -32,8 +32,8 @@ Inputs that describe the system: the Hamiltonian of Roig et al. on the square la
 - `square_integral_sum_level_eq`: **no total moment**
 
 ## References
-- M. Roig, A. Kreisel, Y. Yu, B. M. Andersen, D. F. Agterberg, Phys. Rev. B **110**, 144412
-  (2024)
+- M. Roig, A. Kreisel, Y. Yu, B. M. Andersen, D. F. Agterberg, *Minimal models for altermagnetism*,
+  Phys. Rev. B **110**, 144412 (2024)
 -/
 
 @[expose] public section

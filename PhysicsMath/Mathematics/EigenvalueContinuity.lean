@@ -17,7 +17,8 @@ inequality). Consequently each ordered eigenvalue of a continuous family is cont
 - `continuous_eigenvalues₀`
 
 ## References
-- H. Weyl, Math. Ann. **71**, 441 (1912)
+- H. Weyl, *Das asymptotische Verteilungsgesetz der Eigenwerte linearer partieller
+  Differentialgleichungen*, Math. Ann. **71**, 441 (1912)
 -/
 
 @[expose] public section

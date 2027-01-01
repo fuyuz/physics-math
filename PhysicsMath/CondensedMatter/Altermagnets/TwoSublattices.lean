@@ -30,8 +30,8 @@ coupling; `ε₀`, `t_x`, `t_z`, `J` are given.
 - `blockFamily_neg_eq_conj`: when a symmetry of the crystal exchanges the two spins
 
 ## References
-- M. Roig, A. Kreisel, Y. Yu, B. M. Andersen, D. F. Agterberg, *Minimal models for
-  altermagnetism*, Phys. Rev. B **110**, 144412 (2024)
+- M. Roig, A. Kreisel, Y. Yu, B. M. Andersen, D. F. Agterberg, *Minimal models for altermagnetism*,
+  Phys. Rev. B **110**, 144412 (2024)
 -/
 
 @[expose] public section

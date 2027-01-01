@@ -35,7 +35,9 @@ symmetry under the rotation and the reality of the hoppings.
 - `isRotationOdd_binaryForm_iff` (`Mathematics/RotationOddForms.lean`): the forms of degree `n`
 
 ## References
-- L. Šmejkal, J. Sinova, T. Jungwirth, Phys. Rev. X **12**, 031042 (2022)
+- L. Šmejkal, J. Sinova, T. Jungwirth, *Beyond conventional ferromagnetism and antiferromagnetism:
+  A phase with nonrelativistic spin and crystal rotation symmetry*, Phys. Rev. X **12**, 031042
+  (2022)
 -/
 
 @[expose] public section

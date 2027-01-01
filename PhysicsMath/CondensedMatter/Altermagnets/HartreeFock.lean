@@ -35,8 +35,8 @@ compared (ferromagnetic order with a metal, larger cells, spirals).
   symmetry `R` of the zone has `a ∘ R = a`, `b ∘ R = -b`
 
 ## References
-- M. Roig, A. Kreisel, Y. Yu, B. M. Andersen, D. F. Agterberg, Phys. Rev. B **110**, 144412
-  (2024)
+- M. Roig, A. Kreisel, Y. Yu, B. M. Andersen, D. F. Agterberg, *Minimal models for altermagnetism*,
+  Phys. Rev. B **110**, 144412 (2024)
 -/
 
 @[expose] public section

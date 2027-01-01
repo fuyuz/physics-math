@@ -29,8 +29,8 @@ Those of `HartreeFock.lean`; the average over the zone is a probability measure 
   `1/U_c = ⟨a²/(a² + b²)^{3/2}⟩/2`, possibly infinite), then `J = 0` is not a minimum
 
 ## References
-- M. Roig, A. Kreisel, Y. Yu, B. M. Andersen, D. F. Agterberg, Phys. Rev. B **110**, 144412
-  (2024)
+- M. Roig, A. Kreisel, Y. Yu, B. M. Andersen, D. F. Agterberg, *Minimal models for altermagnetism*,
+  Phys. Rev. B **110**, 144412 (2024)
 -/
 
 @[expose] public section

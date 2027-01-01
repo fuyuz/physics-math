@@ -27,7 +27,9 @@ with the relation above that expresses the reality of the hoppings; the occupati
 Spin-orbit coupling, noncollinear order, extrinsic (scattering) contributions.
 
 ## References
-- L. Šmejkal, R. González-Hernández, T. Jungwirth, J. Sinova, Sci. Adv. **6**, eaaz8809 (2020)
+- L. Šmejkal, R. González-Hernández, T. Jungwirth, J. Sinova, *Crystal time-reversal symmetry
+  breaking and spontaneous Hall effect in collinear antiferromagnets*, Sci. Adv. **6**, eaaz8809
+  (2020)
 -/
 
 @[expose] public section
