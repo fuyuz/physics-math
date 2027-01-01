@@ -58,6 +58,49 @@ private theorem hasDerivAt_im {r : ℝ → ℂ} {r' : ℂ} {x : ℝ} (h : HasDer
     HasDerivAt (fun y => (r y).im) r'.im x :=
   imCLM.hasFDerivAt.comp_hasDerivAt x h
 
+/-- A differentiable function on `[0, ℓ]` with equal values at the two ends attains its maximum at
+a point where its derivative is not negative. -/
+private theorem exists_max_deriv_nonneg {f f' : ℝ → ℝ} {ℓ : ℝ} (hℓ : 0 < ℓ)
+    (hf : ∀ x ∈ Icc 0 ℓ, HasDerivAt f (f' x) x) (hc : f ℓ = f 0) :
+    ∃ x₀ ∈ Icc 0 ℓ, 0 ≤ f' x₀ ∧ ∀ x ∈ Icc 0 ℓ, f x ≤ f x₀ := by
+  obtain ⟨x₁, hx₁, hm₁⟩ := isCompact_Icc.exists_isMaxOn (nonempty_Icc.2 hℓ.le)
+    fun x hx => (hf x hx).continuousAt.continuousWithinAt
+  -- the maximum is not only at the left end
+  obtain ⟨x₀, h0, h1, hm⟩ : ∃ x₀, 0 < x₀ ∧ x₀ ≤ ℓ ∧ ∀ x ∈ Icc 0 ℓ, f x ≤ f x₀ := by
+    rcases hx₁.1.eq_or_lt with h2 | h2
+    · refine ⟨ℓ, hℓ, le_rfl, fun x hx => (hm₁ hx).trans_eq ?_⟩
+      rw [← h2, hc]
+    · exact ⟨x₁, h2, hx₁.2, fun x hx => hm₁ hx⟩
+  exact ⟨x₀, ⟨h0.le, h1⟩, deriv_nonneg_of_max h0 h1 (hf x₀ ⟨h0.le, h1⟩) hm, hm⟩
+
+/-- The algebra at the maximum: `|e|² γ ≤ 2 Re (ē η) y` and `4 |η|² y ≤ C γ²` give
+`|e|² ≤ C y`. -/
+private theorem normSq_le_of_mul_le {e η : ℂ} {y γ C : ℝ} (hy : 0 < y) (hγ : 0 < γ)
+    (h₁ : normSq e * γ ≤ 2 * (e.re * η.re + e.im * η.im) * y)
+    (h₂ : 4 * normSq η * y ≤ C * γ ^ 2) : normSq e ≤ C * y := by
+  set n := normSq e with hn
+  have h6 : (e.re * η.re + e.im * η.im) ^ 2 ≤ n * normSq η := by
+    rw [hn, normSq_apply, normSq_apply]
+    nlinarith [sq_nonneg (e.re * η.im - e.im * η.re)]
+  have hn0 : 0 ≤ n := normSq_nonneg e
+  have hC : 0 ≤ C * γ ^ 2 := le_trans (by have := normSq_nonneg η; positivity) h₂
+  have hγ2 : 0 < γ ^ 2 := pow_pos hγ 2
+  rcases hn0.eq_or_lt with h7 | h7
+  · rw [← h7]
+    exact mul_nonneg (nonneg_of_mul_nonneg_left hC hγ2) hy.le
+  · have h8 : (n * γ) ^ 2 ≤ n * (C * y) * γ ^ 2 :=
+      calc (n * γ) ^ 2 ≤ (2 * (e.re * η.re + e.im * η.im) * y) ^ 2 :=
+            pow_le_pow_left₀ (by positivity) h₁ 2
+        _ = 4 * y ^ 2 * (e.re * η.re + e.im * η.im) ^ 2 := by ring
+        _ ≤ 4 * y ^ 2 * (n * normSq η) := mul_le_mul_of_nonneg_left h6 (by positivity)
+        _ = n * y * (4 * normSq η * y) := by ring
+        _ ≤ n * y * (C * γ ^ 2) := mul_le_mul_of_nonneg_left h₂ (by positivity)
+        _ = n * (C * y) * γ ^ 2 := by ring
+    rw [mul_pow] at h8
+    have h9 := le_of_mul_le_mul_right h8 hγ2
+    rw [pow_two] at h9
+    exact le_of_mul_le_mul_left h9 h7
+
 /-- **A comparison of closed solutions.** Let `E' = h - b E` and `Y' = g - 2 Re b Y` with `Y > 0`
 and `g > 0` on `[0, ℓ]`, and let both functions return to their initial values. If
 `4 |h|² Y ≤ C g²`, then `|E|² ≤ C Y`. -/
@@ -74,58 +117,19 @@ theorem normSq_le_of_closed {E h b : ℝ → ℂ} {Y g : ℝ → ℝ} {ℓ C : �
     have h2 := hasDerivAt_im (hE x hx)
     simp only [normSq_apply]
     exact ((h1.mul h1).add (h2.mul h2)).congr_deriv (by ring)
-  have hc : ContinuousOn (fun x => normSq (E x) / Y x) (Icc 0 ℓ) := fun x hx =>
-    ((hN x hx).div (hY x hx) (hY0 x hx).ne').continuousAt.continuousWithinAt
-  obtain ⟨x₁, hx₁, hm₁⟩ := isCompact_Icc.exists_isMaxOn (nonempty_Icc.2 hℓ.le) hc
-  -- the maximum is not only at the left end
-  obtain ⟨x₀, h0, h1, hm⟩ : ∃ x₀, 0 < x₀ ∧ x₀ ≤ ℓ ∧
-      ∀ x ∈ Icc 0 ℓ, normSq (E x) / Y x ≤ normSq (E x₀) / Y x₀ := by
-    rcases hx₁.1.eq_or_lt with h2 | h2
-    · refine ⟨ℓ, hℓ, le_rfl, fun x hx => (hm₁ hx).trans_eq ?_⟩
-      beta_reduce
-      rw [← h2, hEc, hYc]
-    · exact ⟨x₁, h2, hx₁.2, fun x hx => hm₁ hx⟩
-  have hx₀ : x₀ ∈ Icc 0 ℓ := ⟨h0.le, h1⟩
-  have h2 := deriv_nonneg_of_max h0 h1 ((hN x₀ hx₀).div (hY x₀ hx₀) (hY0 x₀ hx₀).ne') hm
+  obtain ⟨x₀, hx₀, h2, hm⟩ := exists_max_deriv_nonneg hℓ
+    (fun x hx => (hN x hx).div (hY x hx) (hY0 x hx).ne')
+    (show normSq (E ℓ) / Y ℓ = normSq (E 0) / Y 0 by rw [hEc, hYc])
   have hY1 := hY0 x₀ hx₀
-  have hg1 := hg x₀ hx₀
-  have h3 := hh x₀ hx₀
   have h4 := (le_div_iff₀ (pow_pos hY1 2)).1 h2
   rw [zero_mul] at h4
   suffices h5 : normSq (E x₀) ≤ C * Y x₀ from
     (div_le_iff₀ (hY0 x hx)).1 ((hm x hx).trans ((div_le_iff₀ hY1).2 h5))
-  generalize E x₀ = e at h4 ⊢
-  generalize h x₀ = η at h3 h4
-  generalize b x₀ = β at h4
-  generalize Y x₀ = y at h3 h4 hY1 ⊢
-  generalize g x₀ = γ at h3 h4 hg1
-  set n := normSq e with hn
-  have h5 : n * γ ≤ 2 * (e.re * η.re + e.im * η.im) * y := by
-    have h6 : n = e.re * e.re + e.im * e.im := normSq_apply e
-    simp only [sub_re, sub_im, mul_re, mul_im] at h4
-    rw [h6] at h4 ⊢
-    linarith
-  have h6 : (e.re * η.re + e.im * η.im) ^ 2 ≤ n * normSq η := by
-    rw [hn, normSq_apply, normSq_apply]
-    nlinarith [sq_nonneg (e.re * η.im - e.im * η.re)]
-  have hn0 : 0 ≤ n := normSq_nonneg e
-  have hC : 0 ≤ C * γ ^ 2 := le_trans (by have := normSq_nonneg η; positivity) h3
-  have hγ : 0 < γ ^ 2 := pow_pos hg1 2
-  rcases hn0.eq_or_lt with h7 | h7
-  · rw [← h7]
-    exact mul_nonneg (nonneg_of_mul_nonneg_left hC hγ) hY1.le
-  · have h8 : (n * γ) ^ 2 ≤ n * (C * y) * γ ^ 2 :=
-      calc (n * γ) ^ 2 ≤ (2 * (e.re * η.re + e.im * η.im) * y) ^ 2 :=
-            pow_le_pow_left₀ (by positivity) h5 2
-        _ = 4 * y ^ 2 * (e.re * η.re + e.im * η.im) ^ 2 := by ring
-        _ ≤ 4 * y ^ 2 * (n * normSq η) := mul_le_mul_of_nonneg_left h6 (by positivity)
-        _ = n * y * (4 * normSq η * y) := by ring
-        _ ≤ n * y * (C * γ ^ 2) := mul_le_mul_of_nonneg_left h3 (by positivity)
-        _ = n * (C * y) * γ ^ 2 := by ring
-    rw [mul_pow] at h8
-    have h9 := le_of_mul_le_mul_right h8 hγ
-    rw [pow_two] at h9
-    exact le_of_mul_le_mul_left h9 h7
+  refine normSq_le_of_mul_le hY1 (hg x₀ hx₀) ?_ (hh x₀ hx₀)
+  have h6 := normSq_apply (E x₀)
+  simp only [sub_re, sub_im, mul_re, mul_im] at h4
+  rw [h6] at h4 ⊢
+  linarith
 
 /-- **A closed solution of the Riccati equation** `r' = z M - k (r + r²)` on `[0, ℓ]` with values in
 the upper half-plane. -/
@@ -198,6 +202,19 @@ theorem normSq_sub_mul_im_le (h₁ : IsClosedRiccati ℓ k M z₁ r₁) (h₂ : 
     (by rw [h₁.closed, h₂.closed]) (fun x _ => by
       rw [div_mul_cancel₀ _ hzz.ne', normSq_mul, normSq_ofReal, ← pow_two]) hx
   rwa [div_mul_eq_mul_div, le_div_iff₀ hzz] at h3
+
+/-- The inequality of Schwarz and Pick with bounds of the heights of the two solutions and of the
+product of the heights of the two exponents. -/
+theorem normSq_sub_le (h₁ : IsClosedRiccati ℓ k M z₁ r₁) (h₂ : IsClosedRiccati ℓ k M z₂ r₂)
+    (hℓ : 0 < ℓ) (hM : ∀ x ∈ Icc 0 ℓ, 0 < M x) (hz₁ : 0 < z₁.im) (hz₂ : 0 < z₂.im)
+    {c Y₁ Y₂ x : ℝ} (hx : x ∈ Icc 0 ℓ) (hc : 0 < c) (hcz : c ≤ z₁.im * z₂.im)
+    (hY₁ : (r₁ x).im ≤ Y₁) (hY₂ : (r₂ x).im ≤ Y₂) :
+    normSq (r₁ x - r₂ x) ≤ normSq (z₁ - z₂) * (Y₁ * Y₂) / c := by
+  rw [le_div_iff₀ hc]
+  refine (mul_le_mul_of_nonneg_left hcz (normSq_nonneg _)).trans
+    ((h₁.normSq_sub_mul_im_le h₂ hℓ hM hz₁ hz₂ hx).trans
+      (mul_le_mul_of_nonneg_left ?_ (normSq_nonneg _)))
+  exact mul_le_mul hY₁ hY₂ (h₂.im_pos x hx).le ((h₁.im_pos x hx).le.trans hY₁)
 
 /-- **There is at most one closed solution.** -/
 theorem unique (h₁ : IsClosedRiccati ℓ k M z r₁) (h₂ : IsClosedRiccati ℓ k M z r₂) (hℓ : 0 < ℓ)

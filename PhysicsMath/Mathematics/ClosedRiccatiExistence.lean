@@ -141,14 +141,15 @@ private theorem exists_multiplier (hk : Continuous k) (hM : Continuous M) (z : �
     rw [← h5, mul_comm]
     exact mul_le_mul_of_nonneg_left h4 (Real.exp_pos _).le
 
-/-- **Existence of a closed solution** for every exponent in the upper half-plane. -/
-theorem exists_isClosedRiccati (hℓ : 0 < ℓ) (hk : Continuous k) (hM : Continuous M)
-    (hk0 : ∀ x ∈ Icc 0 ℓ, 0 < k x) (hM0 : ∀ x ∈ Icc 0 ℓ, 0 < M x) (hz : 0 < z.im) :
-    ∃ r, IsClosedRiccati ℓ k M z r := by
-  obtain ⟨u, v, μ, h, h0, hu, hv, hμ⟩ := exists_multiplier hk hM z ℓ
-  set G : ℝ → ℝ := fun x =>
-    Real.exp (∫ y in 0..x, k y) * ((u x).re * (v x).im - (u x).im * (v x).re) with hG
-  have hd := h.hasDerivAt_angular hk
+/-- For a solution that does not vanish identically `e^(∫ k) Im (ū v)` is larger at `ℓ` than at
+`0`: it increases and is not constant. -/
+private theorem IsSol.angular_lt {u v : ℝ → ℂ} (h : IsSol k M z u v) (hk : Continuous k)
+    (hℓ : 0 < ℓ) (hk0 : ∀ x ∈ Icc 0 ℓ, 0 < k x) (hM0 : ∀ x ∈ Icc 0 ℓ, 0 < M x) (hz : 0 < z.im)
+    (h0 : u 0 ≠ 0 ∨ v 0 ≠ 0) {G : ℝ → ℝ}
+    (hG : G = fun x => Real.exp (∫ y in 0..x, k y) * ((u x).re * (v x).im - (u x).im * (v x).re)) :
+    MonotoneOn G (Icc 0 ℓ) ∧ G 0 < G ℓ := by
+  have hd : ∀ x, HasDerivAt G (Real.exp (∫ y in 0..x, k y) * (z.im * M x * normSq (u x))) x :=
+    hG ▸ h.hasDerivAt_angular hk
   have hmono : MonotoneOn G (Icc 0 ℓ) := monotoneOn_of_deriv_nonneg (convex_Icc 0 ℓ)
     (fun x _ => (hd x).continuousAt.continuousWithinAt)
     (fun x _ => (hd x).differentiableAt.differentiableWithinAt) fun x hx => by
@@ -158,35 +159,42 @@ theorem exists_isClosedRiccati (hℓ : 0 < ℓ) (hk : Continuous k) (hM : Contin
       positivity
   have hl : (0 : ℝ) ∈ Icc 0 ℓ := left_mem_Icc.2 hℓ.le
   have hr : ℓ ∈ Icc 0 ℓ := right_mem_Icc.2 hℓ.le
+  refine ⟨hmono, (hmono hl hr hℓ.le).lt_of_ne fun h1 => ?_⟩
+  have hconst : ∀ x ∈ Icc 0 ℓ, G x = G 0 := fun x hx =>
+    le_antisymm ((hmono hx hr hx.2).trans_eq h1.symm) (hmono hl hx hx.1)
+  have hu0 : ∀ x ∈ Ioo 0 ℓ, u x = 0 := fun x hx => by
+    have h2 : HasDerivAt G 0 x := (hasDerivAt_const x (G 0)).congr_of_eventuallyEq
+      (Filter.eventually_of_mem (Icc_mem_nhds hx.1 hx.2) hconst)
+    have h3 := (hd x).unique h2
+    have h4 := hM0 x (Ioo_subset_Icc_self hx)
+    exact normSq_eq_zero.1 ((mul_eq_zero.1 ((mul_eq_zero.1 h3).resolve_left
+      (Real.exp_pos _).ne')).resolve_left (by positivity))
+  have hv0 : ∀ x ∈ Ioo 0 ℓ, v x = 0 := fun x hx => by
+    have h2 : HasDerivAt u 0 x := (hasDerivAt_const x (0 : ℂ)).congr_of_eventuallyEq
+      (Filter.eventually_of_mem (Ioo_mem_nhds hx.1 hx.2) hu0)
+    exact (mul_eq_zero.1 ((h.hu x).unique h2)).resolve_left
+      (ofReal_ne_zero.2 (hk0 x (Ioo_subset_Icc_self hx)).ne')
+  have hcl : ∀ f : ℝ → ℂ, Continuous f → (∀ x ∈ Ioo 0 ℓ, f x = 0) → f 0 = 0 := fun f hf hf0 => by
+    have h2 : EqOn f (fun _ => 0) (closure (Ioo 0 ℓ)) := EqOn.closure hf0 hf continuous_const
+    rw [closure_Ioo hℓ.ne] at h2
+    exact h2 hl
+  have huc : Continuous u := continuous_iff_continuousAt.2 fun x => (h.hu x).continuousAt
+  have hvc : Continuous v := continuous_iff_continuousAt.2 fun x => (h.hv x).continuousAt
+  exact h0.elim (fun h2 => h2 (hcl u huc hu0)) fun h2 => h2 (hcl v hvc hv0)
+
+/-- **Existence of a closed solution** for every exponent in the upper half-plane. -/
+theorem exists_isClosedRiccati (hℓ : 0 < ℓ) (hk : Continuous k) (hM : Continuous M)
+    (hk0 : ∀ x ∈ Icc 0 ℓ, 0 < k x) (hM0 : ∀ x ∈ Icc 0 ℓ, 0 < M x) (hz : 0 < z.im) :
+    ∃ r, IsClosedRiccati ℓ k M z r := by
+  obtain ⟨u, v, μ, h, h0, hu, hv, hμ⟩ := exists_multiplier hk hM z ℓ
+  set G : ℝ → ℝ := fun x =>
+    Real.exp (∫ y in 0..x, k y) * ((u x).re * (v x).im - (u x).im * (v x).re) with hG
+  obtain ⟨hmono, hlt⟩ := h.angular_lt hk hℓ hk0 hM0 hz h0 hG
+  have hl : (0 : ℝ) ∈ Icc 0 ℓ := left_mem_Icc.2 hℓ.le
   have hGℓ : G ℓ = Real.exp (∫ y in 0..ℓ, k y) * ‖μ‖ ^ 2 * G 0 := by
     simp only [hG, hu, hv, mul_re, mul_im, intervalIntegral.integral_same, Real.exp_zero, one_mul,
       ← normSq_eq_norm_sq, normSq_apply]
     ring
-  -- the quantity is not constant
-  have hlt : G 0 < G ℓ := by
-    refine (hmono hl hr hℓ.le).lt_of_ne fun h1 => ?_
-    have hconst : ∀ x ∈ Icc 0 ℓ, G x = G 0 := fun x hx =>
-      le_antisymm ((hmono hx hr hx.2).trans_eq h1.symm) (hmono hl hx hx.1)
-    have hu0 : ∀ x ∈ Ioo 0 ℓ, u x = 0 := fun x hx => by
-      have h2 : HasDerivAt G 0 x := (hasDerivAt_const x (G 0)).congr_of_eventuallyEq
-        (Filter.eventually_of_mem (Icc_mem_nhds hx.1 hx.2) hconst)
-      have h3 := (hd x).unique h2
-      have h4 := hM0 x (Ioo_subset_Icc_self hx)
-      exact normSq_eq_zero.1 ((mul_eq_zero.1 ((mul_eq_zero.1 h3).resolve_left
-        (Real.exp_pos _).ne')).resolve_left (by positivity))
-    have hv0 : ∀ x ∈ Ioo 0 ℓ, v x = 0 := fun x hx => by
-      have h2 : HasDerivAt u 0 x := (hasDerivAt_const x (0 : ℂ)).congr_of_eventuallyEq
-        (Filter.eventually_of_mem (Ioo_mem_nhds hx.1 hx.2) hu0)
-      exact (mul_eq_zero.1 ((h.hu x).unique h2)).resolve_left
-        (ofReal_ne_zero.2 (hk0 x (Ioo_subset_Icc_self hx)).ne')
-    have hcl : ∀ f : ℝ → ℂ, Continuous f → (∀ x ∈ Ioo 0 ℓ, f x = 0) → f 0 = 0 := fun f hf hf0 => by
-      have h2 : EqOn f (fun _ => 0) (closure (Ioo 0 ℓ)) :=
-        EqOn.closure hf0 hf continuous_const
-      rw [closure_Ioo hℓ.ne] at h2
-      exact h2 hl
-    have huc : Continuous u := continuous_iff_continuousAt.2 fun x => (h.hu x).continuousAt
-    have hvc : Continuous v := continuous_iff_continuousAt.2 fun x => (h.hv x).continuousAt
-    exact h0.elim (fun h2 => h2 (hcl u huc hu0)) fun h2 => h2 (hcl v hvc hv0)
   have hG0 : 0 < G 0 := by
     rw [hGℓ] at hlt
     refine pos_of_mul_pos_right (a := Real.exp (∫ y in 0..ℓ, k y) * ‖μ‖ ^ 2 - 1) ?_
