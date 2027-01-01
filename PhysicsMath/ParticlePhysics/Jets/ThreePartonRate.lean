@@ -341,13 +341,13 @@ theorem scalarPoles_nonneg {x : ℝ × ℝ} (hx : x ∈ partonTriangle) : 0 ≤ 
   exact div_nonneg (sq_nonneg _) (mul_nonneg (sub_nonneg.2 h1) (sub_nonneg.2 h2))
 
 /-- **The distribution of the energies of the three partons**: the rate to final states with the
-fractions `(x₁, x₂)` in `S`, away from the edges `xᵢ = 1`, is
+fractions `(x₁, x₂)` in `S`, on which the shape is integrable, is
 `Γ₀ (C_F α_s/2π) ∫_S (x₁² + x₂²)/((1-x₁)(1-x₂))`. -/
 theorem isDecayRate_threePartons_iff (h : IsGammaFamily γ) (hcard : Fintype.card n = 4)
     (e g : ℝ) {s Γ : ℝ} (hs : 0 < s) {u v : Momentum → Fin 2 → n → ℂ}
     (hu : ∀ p, IsSpinorPair γ 0 (fourMomentum 0 p) (u p))
     (hv : ∀ p, IsSpinorPair γ 0 (fourMomentum 0 p) (v p)) {S : Set (ℝ × ℝ)}
-    (hS : MeasurableSet S) [DecidablePred (· ∈ S)] (hS1 : ∀ x ∈ S, x.1 ≠ 1 ∧ x.2 ≠ 1)
+    (hS : MeasurableSet S) [DecidablePred (· ∈ S)]
     (hint : IntegrableOn vectorPoles (partonTriangle ∩ S)) :
     IsDecayRate₃ (√s) 0 0 0 (fun p q => if energyFractions 0 p q ∈ S
         then gluonSquare γ (e * g) 0 u v p q else 0) Γ
@@ -360,10 +360,9 @@ theorem isDecayRate_threePartons_iff (h : IsGammaFamily γ) (hcard : Fintype.car
     rw [bornRate, colourFactor]
     field_simp
     ring
-  · split_ifs with hx
-    · obtain ⟨h1, h2⟩ := hS1 _ hx
-      rw [gluonSquare, threePartonSquare_momenta h hcard _ (spinSum_massless h hcard (hu p))
-        (spinSum_massless h hcard (hv q)) hE h1 h2, zero_pow two_ne_zero, zero_div]
+  · split_ifs
+    · rw [gluonSquare, threePartonSquare_momenta h hcard _ (spinSum_massless h hcard (hu p))
+        (spinSum_massless h hcard (hv q)) hE, zero_pow two_ne_zero, zero_div]
       simp only [regulatedPoles, vectorPoles, add_zero, zero_mul, sub_zero]
     · rfl
 
@@ -373,7 +372,7 @@ theorem isDecayRate_scalarGluon_iff (h : IsGammaFamily γ) (hcard : Fintype.card
     (e g : ℝ) {s Γ : ℝ} (hs : 0 < s) {u v : Momentum → Fin 2 → n → ℂ}
     (hu : ∀ p, IsSpinorPair γ 0 (fourMomentum 0 p) (u p))
     (hv : ∀ p, IsSpinorPair γ 0 (fourMomentum 0 p) (v p)) {S : Set (ℝ × ℝ)}
-    (hS : MeasurableSet S) [DecidablePred (· ∈ S)] (hS1 : ∀ x ∈ S, x.1 ≠ 1 ∧ x.2 ≠ 1)
+    (hS : MeasurableSet S) [DecidablePred (· ∈ S)]
     (hint : IntegrableOn scalarPoles (partonTriangle ∩ S)) :
     IsDecayRate₃ (√s) 0 0 0 (fun p q => if energyFractions 0 p q ∈ S
         then scalarGluonSquare γ (e * g) (fourMomentum 0 p) (fourMomentum 0 q)
@@ -387,10 +386,9 @@ theorem isDecayRate_scalarGluon_iff (h : IsGammaFamily γ) (hcard : Fintype.card
     rw [bornRate, colourFactor]
     field_simp
     ring
-  · split_ifs with hx
-    · obtain ⟨h1, h2⟩ := hS1 _ hx
-      rw [scalarGluonSquare_momenta h hcard _ (spinSum_massless h hcard (hu p))
-        (spinSum_massless h hcard (hv q)) hE h1 h2]
+  · split_ifs
+    · rw [scalarGluonSquare_momenta h hcard _ (spinSum_massless h hcard (hu p))
+        (spinSum_massless h hcard (hv q)) hE]
     · rfl
 
 /-- **The rate with a gluon of mass `μ`**: finite without a cut,
@@ -414,23 +412,8 @@ theorem isDecayRate_massiveGluon_iff (h : IsGammaFamily γ) (hcard : Fintype.car
     (by
       unfold regulatedPoles Function.uncurry
       fun_prop)
-    (fun p q hE => by
-      -- a massive gluon keeps both quarks below half of the energy
-      have hlt : ∀ r r' : Momentum, ‖r + r'‖ = ‖p + q‖ → ‖r‖ + ‖r'‖ = ‖p‖ + ‖q‖ →
-          2 * ‖r‖ / totalEnergy μ p q ≠ 1 := by
-        intro r r' h1 h2 hc
-        rw [div_eq_one_iff_eq hE.ne'] at hc
-        have h3 : ‖p + q‖ < particleEnergy μ (-p - q) := by
-          rw [particleEnergy, neg_sub_left, norm_neg, add_comm q]
-          refine lt_sqrt_of_sq_lt (lt_add_of_pos_right _ (pow_pos hμ 2))
-        have h4 : ‖r‖ - ‖r'‖ ≤ ‖p + q‖ := by
-          have := norm_sub_norm_le r (-r')
-          rwa [norm_neg, sub_neg_eq_add, h1] at this
-        rw [totalEnergy, particleEnergy_massless, particleEnergy_massless] at hc
-        linarith
-      exact threePartonSquare_momenta h hcard _ (spinSum_massless h hcard (hu p))
-        (spinSum_massless h hcard (hv q)) hE (hlt p q rfl rfl)
-        (hlt q p (by rw [add_comm]) (add_comm _ _)))
+    (fun p q hE => threePartonSquare_momenta h hcard _ (spinSum_massless h hcard (hu p))
+      (spinSum_massless h hcard (hv q)) hE)
     (fun T hT hμT x hx => mul_nonneg (by positivity) (regulatedPoles_nonneg (hβ T hT hμT).1.le hx))
     (fun T hT hμT => (integrableOn_regulatedPoles (hβ T hT hμT).1).const_mul κ)
     (by

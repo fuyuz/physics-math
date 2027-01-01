@@ -243,14 +243,11 @@ theorem isDecayRate_threeJets_iff (h : IsGammaFamily γ) (hcard : Fintype.card n
     · simp only [threeJetRegion, mem_ofPred_eq, maxFraction, energyFractions, ← hE, div_zero,
         max_lt_iff] at hc
       linarith [hc.2.2]
-  have hne : ∀ x ∈ threeJetRegion y, x.1 ≠ 1 ∧ x.2 ≠ 1 := fun x hx => by
-    simp only [threeJetRegion, mem_ofPred_eq, maxFraction, max_lt_iff] at hx
-    exact ⟨by linarith [hx.1], by linarith [hx.2.1]⟩
   have hint : IntegrableOn vectorPoles (partonTriangle ∩ threeJetRegion y) := by
     rw [partonTriangle_inter_threeJetRegion hy.le]
     exact integrableOn_threeJetRegion hy
   simp only [hiff]
-  rw [isDecayRate_threePartons_iff h hcard e g hs hu hv (measurableSet_threeJetRegion y) hne hint,
+  rw [isDecayRate_threePartons_iff h hcard e g hs hu hv (measurableSet_threeJetRegion y) hint,
     partonTriangle_inter_threeJetRegion hy.le, threeJetIntegral]
 
 /-- **The infrared divergences cancel**: let `R μ` be the rate with a real gluon of mass `μ`, and

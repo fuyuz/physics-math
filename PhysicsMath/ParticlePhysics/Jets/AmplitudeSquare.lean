@@ -199,6 +199,47 @@ private theorem trace_square (a b : ℝ) (X Y X' Y' U V : Matrix n n ℂ) :
   push_cast
   ring
 
+omit [DecidableEq n] in
+/-- The sum over the colours as a factor `4` in front of the sum over spins and polarizations. -/
+private theorem threePartonSquare_eq_sum (c : ℝ) (p₁ p₂ k : FourVector)
+    (u v : Fin 2 → n → ℂ) :
+    threePartonSquare γ c p₁ p₂ k u v = 4 * ∑ α, ∑ β, metricSign α * metricSign β * ∑ s, ∑ t,
+      normSq (c * diracBar γ (u s) (gluonOperator γ (unitFour α) (unitFour β) p₁ p₂ k) (v t)) := by
+  have hswap : ∀ f : Fin 8 → Fin 3 → Fin 3 → Fin 2 → Fin 2 → Fin 4 → Fin 4 → ℝ,
+      ∑ a, ∑ i, ∑ j, ∑ s, ∑ t, ∑ α, ∑ β, f a i j s t α β
+        = ∑ α, ∑ β, ∑ a, ∑ i, ∑ j, ∑ s, ∑ t, f a i j s t α β := fun f => by
+    rw [sum_comm_last fun a i j s t α => ∑ β, f a i j s t α β]
+    exact Finset.sum_congr rfl fun α _ => sum_comm_last fun a i j s t β => f a i j s t α β
+  rw [threePartonSquare, hswap, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun α _ => ?_
+  rw [Finset.mul_sum]
+  refine Finset.sum_congr rfl fun β _ => ?_
+  simp only [← Finset.mul_sum, gluonAmplitude]
+  rw [sum_colour_mul]
+  ring
+
+omit [DecidableEq n] in
+private theorem scalarGluonSquare_eq_sum (c : ℝ) (p₁ p₂ k : FourVector)
+    (u v : Fin 2 → n → ℂ) :
+    scalarGluonSquare γ c p₁ p₂ k u v = -(4 * ∑ α, metricSign α * ∑ s, ∑ t,
+      normSq (c * diracBar γ (u s) (scalarOperator γ (unitFour α) p₁ p₂ k) (v t))) := by
+  have hswap : ∀ f : Fin 8 → Fin 3 → Fin 3 → Fin 2 → Fin 2 → Fin 4 → ℝ,
+      ∑ a, ∑ i, ∑ j, ∑ s, ∑ t, ∑ α, f a i j s t α
+        = ∑ α, ∑ a, ∑ i, ∑ j, ∑ s, ∑ t, f a i j s t α := sum_comm_last
+  rw [scalarGluonSquare, hswap, Finset.mul_sum]
+  refine congrArg _ (Finset.sum_congr rfl fun α _ => ?_)
+  simp only [← Finset.mul_sum]
+  rw [sum_colour_mul]
+  ring
+
+/-- The two polarization sums may be named in either order. -/
+private theorem sum_polarizations_swap (f : Fin 4 → Fin 4 → ℂ) :
+    ∑ α, ∑ β, ((metricSign α * metricSign β : ℝ) : ℂ) * f α β
+      = ∑ α, ∑ β, ((metricSign α * metricSign β : ℝ) : ℂ) * f β α := by
+  rw [Finset.sum_comm]
+  exact Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ => by
+    rw [mul_comm (metricSign b)]
+
 /-- **The square of the amplitude as a function of the momenta**, for massless quarks and a gluon
 of any mass. -/
 theorem threePartonSquare_eq (h : IsGammaFamily γ) (hcard : Fintype.card n = 4) (c : ℝ)
@@ -220,19 +261,7 @@ theorem threePartonSquare_eq (h : IsGammaFamily γ) (hcard : Fintype.card n = 4)
   set S : ℝ := ∑ α, ∑ β, metricSign α * metricSign β * ∑ s, ∑ t,
     normSq (c * diracBar γ (u s) (gluonOperator γ (unitFour α) (unitFour β) p₁ p₂ k) (v t))
     with hS
-  have h1 : threePartonSquare γ c p₁ p₂ k u v = 4 * S := by
-    have hswap : ∀ f : Fin 8 → Fin 3 → Fin 3 → Fin 2 → Fin 2 → Fin 4 → Fin 4 → ℝ,
-        ∑ a, ∑ i, ∑ j, ∑ s, ∑ t, ∑ α, ∑ β, f a i j s t α β
-          = ∑ α, ∑ β, ∑ a, ∑ i, ∑ j, ∑ s, ∑ t, f a i j s t α β := fun f => by
-      rw [sum_comm_last fun a i j s t α => ∑ β, f a i j s t α β]
-      exact Finset.sum_congr rfl fun α _ => sum_comm_last fun a i j s t β => f a i j s t α β
-    rw [threePartonSquare, hswap, hS, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun α _ => ?_
-    rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl fun β _ => ?_
-    simp only [← Finset.mul_sum, gluonAmplitude]
-    rw [sum_colour_mul]
-    ring
+  have h1 : threePartonSquare γ c p₁ p₂ k u v = 4 * S := threePartonSquare_eq_sum c p₁ p₂ k u v
   have hadj : ∀ a q b : FourVector,
       diracAdjoint γ (slash γ a * slash γ q * slash γ b)
         = slash γ b * slash γ q * slash γ a := fun a q b => by
@@ -249,22 +278,8 @@ theorem threePartonSquare_eq (h : IsGammaFamily γ) (hcard : Fintype.card n = 4)
     have e2 := sum_contract_direct h.toIsClifford hcard Q p₁ p₂
     have e3 := sum_contract_cross h.toIsClifford hcard P Q p₁ p₂
     have e4 := sum_contract_cross h.toIsClifford hcard Q P p₁ p₂
-    have e2' : ∑ α, ∑ β, ((metricSign α * metricSign β : ℝ) : ℂ)
-        * (slash γ (unitFour α) * slash γ Q * slash γ (unitFour β) * slash γ p₂
-          * (slash γ (unitFour β) * slash γ Q * slash γ (unitFour α)) * slash γ p₁).trace
-        = ((16 * (2 * minkowski Q p₂ * minkowski Q p₁
-            - minkowski Q Q * minkowski p₁ p₂) : ℝ) : ℂ) := by
-      rw [← e2, Finset.sum_comm]
-      exact Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ => by
-        rw [mul_comm (metricSign b)]
-    have e3' : ∑ α, ∑ β, ((metricSign α * metricSign β : ℝ) : ℂ)
-        * (slash γ (unitFour β) * slash γ P * slash γ (unitFour α) * slash γ p₂
-          * (slash γ (unitFour β) * slash γ Q * slash γ (unitFour α)) * slash γ p₁).trace
-        = ((-32 * minkowski P Q * minkowski p₁ p₂ : ℝ) : ℂ) := by
-      rw [← e3, Finset.sum_comm]
-      exact Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ => by
-        rw [mul_comm (metricSign b)]
-    rw [← e1, ← e2', ← e3', ← e4]
+    rw [sum_polarizations_swap] at e2 e3
+    rw [← e1, ← e2, ← e3, ← e4]
     simp only [hS, ofReal_sum, ofReal_mul (_ * _), sum_spins_normSq h hu hv]
     simp only [mul_add, Finset.mul_sum, ← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun α _ => Finset.sum_congr rfl fun β _ => ?_
@@ -300,15 +315,8 @@ theorem scalarGluonSquare_eq (h : IsGammaFamily γ) (hcard : Fintype.card n = 4)
   set B : ℝ := -(minkowski Q Q)⁻¹ with hB
   set S : ℝ := ∑ α, metricSign α * ∑ s, ∑ t,
     normSq (c * diracBar γ (u s) (scalarOperator γ (unitFour α) p₁ p₂ k) (v t)) with hS
-  have h1 : scalarGluonSquare γ c p₁ p₂ k u v = -(4 * S) := by
-    have hswap : ∀ f : Fin 8 → Fin 3 → Fin 3 → Fin 2 → Fin 2 → Fin 4 → ℝ,
-        ∑ a, ∑ i, ∑ j, ∑ s, ∑ t, ∑ α, f a i j s t α
-          = ∑ α, ∑ a, ∑ i, ∑ j, ∑ s, ∑ t, f a i j s t α := sum_comm_last
-    rw [scalarGluonSquare, hswap, hS, Finset.mul_sum]
-    refine congrArg _ (Finset.sum_congr rfl fun α _ => ?_)
-    simp only [← Finset.mul_sum]
-    rw [sum_colour_mul]
-    ring
+  have h1 : scalarGluonSquare γ c p₁ p₂ k u v = -(4 * S) :=
+    scalarGluonSquare_eq_sum c p₁ p₂ k u v
   have hadj : ∀ a b : FourVector,
       diracAdjoint γ (slash γ a * slash γ b) = slash γ b * slash γ a := fun a b => by
     rw [diracAdjoint_mul h.toIsClifford, diracAdjoint_slash h, diracAdjoint_slash h]
