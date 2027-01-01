@@ -24,6 +24,8 @@ with the current if `λ_I ≥ 2π|J|`, but for uniform rates, for example, `λ_I
 In the slopes of the polygon of the mode the inequality is `Θ² ≤ ρ Λ A`, with the total angle
 `Θ = 2π|W|`, the affinity `A` and `λ_I = J Λ` (`SlopeCycleCurrent.lean`). The proof uses that the
 stationary probabilities are positive: because of this the slope does not increase at the sites.
+The same inequality for a diffusion on a circle is in `DiffusionOnCircle/CostOfClock.lean`, and the
+condition `λ_R ≤ λ_I` is discussed in `NearEquilibrium.lean`.
 
 ## Physical assumptions
 The system is a Markov jump process on a single cycle with arbitrary positive rates, in its

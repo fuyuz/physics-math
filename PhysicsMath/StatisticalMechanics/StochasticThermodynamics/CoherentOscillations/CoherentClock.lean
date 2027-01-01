@@ -28,7 +28,8 @@ The result was not found in the literature in a search in January 2027. For netw
 single cycle it can fail (Shiraishi).
 
 ## Not covered
-Modes with `|W| ≥ 2` and `1/(2π) ≤ 𝒩 < |W|`. They are not the slowest mode (`Winding.lean`).
+Modes with `|W| ≥ 2` and `1/(2π) ≤ 𝒩 < |W|`. They are not the slowest mode (`Winding.lean`), and the
+inequality can fail for them, see `DissipationCoherence.lean`.
 
 ## References
 - L. Oberreiter, U. Seifert, A. C. Barato, *Universal minimal cost of coherent biochemical
