@@ -14,7 +14,8 @@ slowest mode oscillates and whose entropy production is smaller than `(2πJ)² /
 
 For arbitrary rates and `λ_R ≤ λ_I` this relation for uniform rates becomes the inequality
 `λ_R ≥ 2N sin² (π/N) J coth (A/2N)` (`SharpCurrentForm.lean`), which fails without a condition on
-the mode (`SharpFormWeakDriving.lean`).
+the mode (`SharpFormWeakDriving.lean`). The ratio `σ λ_R / J²` is never smaller than `27`
+(`UnconditionalBound.lean`), the limit of the value above for `N = 3` and weak driving.
 
 ## Physical assumptions
 The system is a Markov jump process on a single cycle with uniform positive rates, in its stationary

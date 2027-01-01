@@ -27,7 +27,7 @@ stationary probabilities are positive: because of this the slope does not increa
 The same inequality for a diffusion on a circle is in `DiffusionOnCircle/CostOfClock.lean`, and the
 condition `λ_R ≤ λ_I` is discussed in `NearEquilibrium.lean`. The sharp form for a given number `N`
 of states, `λ_R ≥ 2N sin² (π|W|/N) J coth (A/2N)`, and a weaker condition are in
-`SharpCurrentForm.lean`.
+`SharpCurrentForm.lean`. Without any condition `σ ≥ 27 J² / λ_R` (`UnconditionalBound.lean`).
 
 ## Physical assumptions
 The system is a Markov jump process on a single cycle with arbitrary positive rates, in its
