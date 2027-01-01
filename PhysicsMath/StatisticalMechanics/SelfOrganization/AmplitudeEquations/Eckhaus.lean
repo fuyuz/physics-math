@@ -30,7 +30,8 @@ None. Stability is that of the **linearized** equation.
 - `eckhaus_unstable_ring_iff`: on a ring of length `L` exactly if `q² > 1/3 + (2π/L)²/6`
 
 ## Not covered
-Disturbances as superpositions of different wave numbers; the nonlinear stage.
+Disturbances as superpositions of different wave numbers; the nonlinear stage. A conserved field
+with travelling waves is in `SoftMatter/OddMatter/TravellingStability.lean`.
 
 ## References
 - L. Kramer, W. Zimmermann, *On the Eckhaus instability for spatially periodic patterns*,
