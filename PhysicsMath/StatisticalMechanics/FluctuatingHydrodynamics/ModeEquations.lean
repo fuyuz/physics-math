@@ -34,7 +34,7 @@ The three lines of Rayleigh and Brillouin of a fluid that conducts sound, and th
 and Placzek.
 
 ## References
-- L. D. Landau, E. M. Lifshitz, *Statistical Physics, Part 2*, §88–89
+- E. M. Lifshitz, L. P. Pitaevskii, *Statistical Physics*, Part 2, §88–89
 - R. Kubo, *The fluctuation-dissipation theorem*, Rep. Prog. Phys. **29**, 255 (1966)
 -/
 

@@ -35,7 +35,9 @@ and `Bᵢ` that need not be related. Nothing about a microscopic model is used.
 - `not_integrableOn_steadyCorrelation`: the correlation is not integrable
 
 ## Not covered
-The correlations in real space for three and more dimensions, and nonlinear terms.
+That `steadyCorrelation` is the Fourier transform of the spectrum (both are derived from the same
+equation, the one by modes, the other by heat kernels), the correlations in real space for three and
+more dimensions, and nonlinear terms.
 
 ## References
 - P. L. Garrido, J. L. Lebowitz, C. Maes, H. Spohn, *Long-range correlations for conservative
