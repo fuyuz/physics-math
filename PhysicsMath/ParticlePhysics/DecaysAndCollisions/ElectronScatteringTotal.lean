@@ -77,8 +77,8 @@ private theorem integral_closedBall_pole_window {c c₀ R C : ℝ} (hc0 : 0 ≤ 
       rw [uIcc_of_le hc0] at hz
       have h2 : (1 - z) ≠ 0 := by linarith [hz.2]
       exact mul_ne_zero (by positivity) (pow_ne_zero 2 h2)
-  rw [(closedBall_angle hFm hu hR0.le hFb).2.2, intervalIntegral.integral_congr hz, intervalIntegral.integral_mul_const,
-    integral_pow]
+  rw [(closedBall_angle hFm hu hR0.le hFb).2.2, intervalIntegral.integral_congr hz,
+    intervalIntegral.integral_mul_const, integral_pow]
   have h2 : (1 - c) ≠ 0 := (sub_pos.2 hc1).ne'
   have := hR0.ne'
   push_cast

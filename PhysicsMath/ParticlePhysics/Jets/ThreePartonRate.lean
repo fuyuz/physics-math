@@ -416,7 +416,8 @@ theorem isDecayRate_massiveGluon_iff (h : IsGammaFamily γ) (hcard : Fintype.car
         fun T hT => (hβ T (hμ.trans_le hT) hT).1)
     (fun T hT hμT => by
       rw [integral_const_mul, integral_regulatedTriangle (hβ T hT hμT).1 (hβ T hT hμT).2])
-  have e : (√s) ^ 2 / 4 * (κ * regulatedCut (μ ^ 2 / (√s) ^ 2)) / (64 * π ^ 3 * √s) = bornRate e s * (colourFactor * (g ^ 2 / (4 * π)) / (2 * π)
+  have e : (√s) ^ 2 / 4 * (κ * regulatedCut (μ ^ 2 / (√s) ^ 2)) / (64 * π ^ 3 * √s)
+      = bornRate e s * (colourFactor * (g ^ 2 / (4 * π)) / (2 * π)
         * regulatedCut (μ ^ 2 / s)) := by
     rw [sq_sqrt hs.le]
     have := pi_ne_zero

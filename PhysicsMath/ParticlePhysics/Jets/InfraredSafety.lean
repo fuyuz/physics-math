@@ -178,7 +178,8 @@ theorem IsInfraredSafe.two_parton_limit (hO : IsInfraredSafe O)
     exact hε.not_ge h5
   obtain ⟨δ, hδ, h⟩ := hSc.exists_forall_le'
     (f := fun x : Momentum × Momentum × Momentum => E / 2 - ‖x.2.2‖) (by fun_prop) hlt
-  refine ⟨min δ (E / 4), lt_min hδ (by linarith), fun p q r h0 hsum hclose => not_le.1 fun hge => ?_⟩
+  refine ⟨min δ (E / 4), lt_min hδ (by linarith), fun p q r h0 hsum hclose =>
+    not_le.1 fun hge => ?_⟩
   have hr4 : E / 4 ≤ ‖r‖ := by linarith [min_le_right δ (E / 4)]
   have hfar : δ ≤ E / 2 - ‖r‖ := h (p, q, r) ⟨⟨h0, hsum, hr4⟩, hge⟩
   linarith [min_le_left δ (E / 4)]
