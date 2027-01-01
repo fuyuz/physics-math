@@ -160,7 +160,8 @@ private theorem exists_equilibrium_beyond {s : ℝ} (hs : 0 < s) (hα : α = -(3
 
 /-- Seen from an equilibrium `Ps` beyond `±2s` the force is monotone, with at least the slope
 `α + 3 b Ps²/4 > 0`. -/
-private theorem mul_sq_le_mul_landauForceField_sub {Ps : ℝ} (hb : 0 < b) (hPs : landauForceField α b Ps = E) (x : ℝ) :
+private theorem mul_sq_le_mul_landauForceField_sub {Ps : ℝ} (hb : 0 < b)
+    (hPs : landauForceField α b Ps = E) (x : ℝ) :
     (α + 3 / 4 * b * Ps ^ 2) * (x - Ps) ^ 2 ≤ (x - Ps) * (landauForceField α b x - E) := by
   have e : (x - Ps) * (landauForceField α b x - E) - (α + 3 / 4 * b * Ps ^ 2) * (x - Ps) ^ 2
       = b * (x - Ps) ^ 2 * (x + Ps / 2) ^ 2 := by

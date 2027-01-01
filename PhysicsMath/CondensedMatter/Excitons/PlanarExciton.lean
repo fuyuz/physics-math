@@ -97,8 +97,8 @@ theorem integral_conj_mul_planarHamiltonian (h : ContDiff ℝ 2 ψ) (hc : HasCom
   push_cast
   ring
 
-/-- **The exciton in the plane is bound by at most `2μκ²/ħ²`**, for every continuously differentiable
-function of compact support. -/
+/-- **The exciton in the plane is bound by at most `2μκ²/ħ²`**, for every continuously
+differentiable function of compact support. -/
 theorem le_planarEnergy (hħ : ħ ≠ 0) (hμ : 0 < μ) (h : ContDiff ℝ 1 ψ)
     (hc : HasCompactSupport ψ) :
     -(2 * μ * κ ^ 2 / ħ ^ 2) * ∫ z, ‖ψ z‖ ^ 2 ≤ planarEnergy ħ μ κ ψ := by
