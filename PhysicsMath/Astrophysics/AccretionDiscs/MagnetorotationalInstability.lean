@@ -431,7 +431,8 @@ private theorem solvesLocalDisc_growingChannel {γ : ℝ}
 /-- **The disc is unstable**: for `0 < k² B₀²/ρ < 2qΩ²` the full nonlinear equations have solutions
 that grow without bound, although they begin with a disturbance of the flow and of the field that is
 as small as one likes. -/
-theorem exists_unstable_flow (P : ℝ) {δ : ℝ} (hδ : 0 < δ) (ha : 0 < k ^ 2 * B₀ ^ 2 / ρ) (ha' : k ^ 2 * B₀ ^ 2 / ρ < 2 * q * Ω ^ 2) :
+theorem exists_unstable_flow (P : ℝ) {δ : ℝ} (hδ : 0 < δ) (ha : 0 < k ^ 2 * B₀ ^ 2 / ρ)
+    (ha' : k ^ 2 * B₀ ^ 2 / ρ < 2 * q * Ω ^ 2) :
     ∃ ux uy bx bφ : ℝ → ℝ → ℝ,
       SolvesShearingSheetMHD ρ Ω q (shearVelocity Ω q ux uy) (shearField B₀ bx bφ)
         (shearPressure P bx bφ) ∧

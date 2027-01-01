@@ -188,7 +188,8 @@ theorem exists_photoproduction_iff (hmp : 0 < mp) (hmπ : 0 ≤ mπ) :
     linear_combination h
   · intro h
     have hEpp : 0 < Ep + p := by
-      have : |p| < Ep := abs_lt_of_sq_lt_sq (by rw [hsq]; exact lt_add_of_pos_right _ (by positivity))
+      have : |p| < Ep :=
+        abs_lt_of_sq_lt_sq (by rw [hsq]; exact lt_add_of_pos_right _ (by positivity))
         (shellEnergy_nonneg _ _)
       linarith [neg_abs_le p]
     have hε : 0 ≤ ε := by

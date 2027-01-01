@@ -352,7 +352,8 @@ theorem totalMass_eddington_iff (hθ : 0 < S.θ 0) (hG : 0 < G) (ha : 0 < a)
 /-- The luminosity of a standard model of the mass `M` is `eddingtonLuminosity`. -/
 theorem eddingtonLuminosity_eq (hθ : 0 < S.θ 0) (hG : 0 < G) (ha : 0 < a)
     (hk : 0 < k) (hmb : 0 < mb) (hβ : 0 < β) (hβ1 : β < 1) (hρ : 0 < ρc) (hM : 0 < M)
-    (h : (S.star three_pos (eddingtonConstant_pos ha hk hmb hβ hβ1) hG hρ).totalMass = M) (c κ : ℝ) :
+    (h : (S.star three_pos (eddingtonConstant_pos ha hk hmb hβ hβ1) hG hρ).totalMass = M)
+    (c κ : ℝ) :
     eddingtonLuminosity G c κ a k mb (S.w S.ξ₁) M = (1 - β) * (4 * π * c * G * M / κ) := by
   have hx := eddingtonParameter_pos hG ha hk hmb (S.w_surface_neg hθ).ne hM.ne'
   rw [eddingtonLuminosity, ← eq_quarticRoot hx.le hβ.le
