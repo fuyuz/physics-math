@@ -102,8 +102,7 @@ theorem im_pos (h : IsSlowestZero n c b u p μ) (hc : 2 < c) (hb : 0 < b) (hu : 
   obtain ⟨m, ξ, a, t, hξ⟩ := hp.exists_critical hb
   have hcast : ∀ q : ℝ[X], aeval μ q = ((q.eval μ.re : ℝ) : ℂ) := fun q => by
     have e : μ = (algebraMap ℝ ℂ) μ.re := Complex.ext rfl him
-    conv_lhs => rw [e, aeval_algebraMap_apply, coe_aeval_eq_eval]
-    rfl
+    conv_lhs => rw [e, aeval_algebraMap_apply, coe_aeval_eq_eval, Complex.coe_algebraMap]
   have h1 : p.derivative.eval μ.re = 0 := by
     have := h.aeval_derivative him
     rw [hcast] at this

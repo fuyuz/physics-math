@@ -199,7 +199,7 @@ theorem IsBandPolynomial.exists_comp_eq (h : IsBandPolynomial n c b p) (hb : 0 <
       Nat.cast_ofNat, Nat.add_one_sub_one, pow_one, sub_zero, zero_mul, zero_add, one_mul,
       mul_one] at h1
     refine mul_left_cancel₀ hp0 ?_
-    have h2 : (C 2 : ℝ[X]) = 2 := rfl
+    have h2 : (C 2 : ℝ[X]) = 2 := map_ofNat C 2
     rw [h2] at h1
     linear_combination h1
   have hval : ∀ e, p.derivative.eval e ^ 2 * (((k : ℝ) ^ 2)⁻¹ * ((e - e₀) * (e - e₁))) = 0 →

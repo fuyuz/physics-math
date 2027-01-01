@@ -188,9 +188,8 @@ theorem exists_zero_chebyshev (hA : 0 < A) {k : ℕ} (hk : 3 ≤ k) : ∃ μ : �
       rw [hka]
       push_cast
       ring
-    rw [e1, e2, add_comm, Complex.cos_add_nat_mul_two_pi, Complex.cos_mul_I, ← Complex.ofReal_cosh]
-    push_cast
-    rfl
+    rw [e1, e2, add_comm, Complex.cos_add_nat_mul_two_pi, Complex.cos_mul_I, ← Complex.ofReal_cosh,
+      Complex.coe_algebraMap, ← Complex.ofReal_mul]
   · have h1 : φ = 2 * (Real.pi / k) := by rw [hφ]; ring
     rw [Real.tanh_eq_sinh_div_cosh, div_div_eq_mul_div, mul_div_assoc, h1, Real.cos_two_mul,
       Real.cos_sq']

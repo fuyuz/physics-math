@@ -105,9 +105,8 @@ theorem aeval_bandPolynomial_zero :
     have h2 : |S.affinity| / 2 = |S.affinity / 2| := by rw [abs_div, abs_two]
     rw [h2, Real.cosh_abs, Real.cosh_eq, inv_mul_eq_iff_eq_mul₀ hr]
     linear_combination S.prod_a_eq + S.prod_b_eq
-  rw [aeval_bandPolynomial, mul_zero, aeval_zero_discriminant, ← h1]
-  push_cast
-  rfl
+  rw [aeval_bandPolynomial, mul_zero, aeval_zero_discriminant, ← h1, Complex.ofReal_mul,
+    Complex.ofReal_inv]
 
 /-- In units of the current the slope at zero is `-2 sinh (|A|/2)`. -/
 theorem eval_derivative_bandPolynomial :
