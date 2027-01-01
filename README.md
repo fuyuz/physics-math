@@ -131,6 +131,7 @@ The goal is to start from as few physical assumptions as possible and to derive 
 | The Vlasov equation with Gauss's law for electrons in a neutralizing background, linearized about a uniform state (an input that describes the system) | Phase mixing; the exact density for a Lorentzian distribution of the velocities, damped without collisions (Landau); no growing modes for a distribution with one maximum, such as Maxwell's (one half of Penrose's criterion) |
 | Mobile charges with Boltzmann's distribution in the mean potential, linearized (an input that describes the system) | The screened potential of a point charge, the only radial one that vanishes at infinity; complete screening |
 | Maxwell's equations with cold electrons, or two cold beams, linearized (inputs that describe the system) | Oscillations with the plasma frequency, `ω² = ω_p² + k²` for light in a plasma and no propagation below `ω_p`; the two-stream instability and its largest growth rate |
+| Ideal magnetohydrodynamics with an adiabatic pressure; for a plasma supported against gravity the linearized equations of an incompressible plasma with their conditions at the boundary, and for the surfaces where a disturbance follows the field Suydam's local energy (inputs) | Static equilibria and Bennett's relation between current and pressure; no plasma holds itself together without something outside; the force on a small displacement is self-adjoint, and an equilibrium with a displacement of negative energy is left exponentially fast; every straight column held only by its own current is unstable; Suydam's condition; a field supports a plasma against gravity except for waves across it or long ones |
 | Newton's second law for a lattice of masses and springs | The equations of linear elasticity as the limit of small spacing, with the elastic constants; Cauchy's relations between them |
 | Joints and stiff bars or springs between them, small displacements; a chain of rotors joined by stiff bars (inputs that describe the system) | The number of zero modes minus the number of states of self-stress is `d N − B` (Maxwell, Calladine); how many bars a rigid frame needs, the loads it carries, Laman's condition in the plane; the number of zero modes at the end of a half-infinite chain is a winding number (Kane and Lubensky); a wall in the chain of rotors that can be placed anywhere without energy |
 | Rigid parts joined by hinges (an input that describes the system) | Rotating squares, the re-entrant honeycomb and the fold of Miura become wider when they are stretched: their ratios of Poisson; the sheet of Miura folds without bending its faces |
@@ -565,6 +566,7 @@ PhysicsMath/
 │   └── WeakBosons/                  decays of the W, Z and Higgs bosons and the top quark, the Z resonance, limits of unitarity
 ├── PlasmaPhysics/
 │   ├── ColdPlasma/                  plasma oscillations, light in a plasma, two-stream instability
+│   ├── Confinement/                 static equilibria, virial theorem, energy principle, instability of pinches
 │   ├── Dynamos/                     induction with resistance, slow and plane flows without a dynamo, mean field, Bullard's disc
 │   ├── LandauDamping/               linearized Vlasov equation, phase mixing, damping, Penrose's criterion
 │   ├── Magnetohydrodynamics/        frozen-in field, helicity, Alfvén and magnetosonic waves
@@ -751,7 +753,7 @@ Planned fields are included. A directory is created when its first file is writt
 | `NuclearPhysics/` | Nuclear physics: single files, `BetaDecay/`, `ChainReactions/`, `DoubleBeta/`, `Fission/`, `Pairing/` |
 | `CondensedMatter/` | Condensed matter |
 | `SoftMatter/` | `LiquidCrystals/`, `Polymers/`, `PolymerDynamics/`, `Colloids/`, `Electrolytes/`, `IonTransport/`, `LiquidSurfaces/`, `Jamming/`, `Granular/`, `OddMatter/` |
-| `PlasmaPhysics/` | `Screening/`, `ColdPlasma/`, `LandauDamping/`, `Magnetohydrodynamics/`, `Dynamos/` |
+| `PlasmaPhysics/` | `Screening/`, `ColdPlasma/`, `LandauDamping/`, `Magnetohydrodynamics/`, `Confinement/`, `Dynamos/` |
 
 ## License
 

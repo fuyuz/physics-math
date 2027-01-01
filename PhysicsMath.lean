@@ -1125,6 +1125,7 @@ public import PhysicsMath.Mathematics.ArtanhTail
 public import PhysicsMath.Mathematics.AsymptoticOscillation
 public import PhysicsMath.Mathematics.AutonomousUniqueness
 public import PhysicsMath.Mathematics.AxialMatrix
+public import PhysicsMath.Mathematics.AxisDistance
 public import PhysicsMath.Mathematics.BallOverlap
 public import PhysicsMath.Mathematics.BallotBulk
 public import PhysicsMath.Mathematics.BallotNumbers
@@ -1498,6 +1499,7 @@ public import PhysicsMath.Mathematics.HillWeakCoefficient
 public import PhysicsMath.Mathematics.HomogeneousFunctions
 public import PhysicsMath.Mathematics.HomogeneousPolarCoordinates
 public import PhysicsMath.Mathematics.HorizontalLineIntegrals
+public import PhysicsMath.Mathematics.HorizontalModes
 public import PhysicsMath.Mathematics.HurwitzZeros
 public import PhysicsMath.Mathematics.HyperbolicBounds
 public import PhysicsMath.Mathematics.HyperbolicCotangent
@@ -1598,6 +1600,7 @@ public import PhysicsMath.Mathematics.LiouvilleGreen
 public import PhysicsMath.Mathematics.LipschitzRiemannSum
 public import PhysicsMath.Mathematics.LipschitzSubsequence
 public import PhysicsMath.Mathematics.LocalExtension
+public import PhysicsMath.Mathematics.LogConvexGrowth
 public import PhysicsMath.Mathematics.LogConvexLaplace
 public import PhysicsMath.Mathematics.LogCosIntegral
 public import PhysicsMath.Mathematics.LogCosineSeries
@@ -1682,6 +1685,7 @@ public import PhysicsMath.Mathematics.PairSums
 public import PhysicsMath.Mathematics.Pairings
 public import PhysicsMath.Mathematics.PaleyZygmund
 public import PhysicsMath.Mathematics.ParameterDeriv
+public import PhysicsMath.Mathematics.ParameterFieldDerivatives
 public import PhysicsMath.Mathematics.ParametricHolomorphic
 public import PhysicsMath.Mathematics.ParametricIntervalContinuity
 public import PhysicsMath.Mathematics.ParametricPartialDeriv
@@ -1897,6 +1901,7 @@ public import PhysicsMath.Mathematics.RotorSums
 public import PhysicsMath.Mathematics.RouthHurwitzCubic
 public import PhysicsMath.Mathematics.ScalarAutonomousODE
 public import PhysicsMath.Mathematics.ScalarLinearODE
+public import PhysicsMath.Mathematics.ScaleHardy
 public import PhysicsMath.Mathematics.ScaledDerivatives
 public import PhysicsMath.Mathematics.SchroedingerEstimate
 public import PhysicsMath.Mathematics.SchwartzShift
@@ -1962,6 +1967,7 @@ public import PhysicsMath.Mathematics.SolidHarmonicOrthogonality
 public import PhysicsMath.Mathematics.SolidHarmonics
 public import PhysicsMath.Mathematics.Sommerfeld
 public import PhysicsMath.Mathematics.SortedRoots
+public import PhysicsMath.Mathematics.SpaceCurl
 public import PhysicsMath.Mathematics.SpacetimeOperators
 public import PhysicsMath.Mathematics.SpatialCurlCurl
 public import PhysicsMath.Mathematics.SpecialUnitaryElements
@@ -2106,6 +2112,7 @@ public import PhysicsMath.Mathematics.WaveFields
 public import PhysicsMath.Mathematics.WeakFokkerPlanck
 public import PhysicsMath.Mathematics.WeaklyHarmonic
 public import PhysicsMath.Mathematics.WeightedCommutator
+public import PhysicsMath.Mathematics.WeightedFieldNorm
 public import PhysicsMath.Mathematics.WeightedGraphPoincare
 public import PhysicsMath.Mathematics.WeightedSquares
 public import PhysicsMath.Mathematics.WidthInequality
@@ -2524,6 +2531,16 @@ public import PhysicsMath.ParticlePhysics.WeakBosons.ZResonance
 public import PhysicsMath.PlasmaPhysics.ColdPlasma.Basic
 public import PhysicsMath.PlasmaPhysics.ColdPlasma.TwoStream
 public import PhysicsMath.PlasmaPhysics.ColdPlasma.Waves
+public import PhysicsMath.PlasmaPhysics.Confinement.AxisymmetricDisplacements
+public import PhysicsMath.PlasmaPhysics.Confinement.EnergyPrinciple
+public import PhysicsMath.PlasmaPhysics.Confinement.Equilibrium
+public import PhysicsMath.PlasmaPhysics.Confinement.Interchange
+public import PhysicsMath.PlasmaPhysics.Confinement.Linearization
+public import PhysicsMath.PlasmaPhysics.Confinement.Pinches
+public import PhysicsMath.PlasmaPhysics.Confinement.ResonantSurfaces
+public import PhysicsMath.PlasmaPhysics.Confinement.Sausage
+public import PhysicsMath.PlasmaPhysics.Confinement.Stability
+public import PhysicsMath.PlasmaPhysics.Confinement.Virial
 public import PhysicsMath.PlasmaPhysics.Dynamos.Bullard
 public import PhysicsMath.PlasmaPhysics.Dynamos.EnergyBound
 public import PhysicsMath.PlasmaPhysics.Dynamos.Induction
