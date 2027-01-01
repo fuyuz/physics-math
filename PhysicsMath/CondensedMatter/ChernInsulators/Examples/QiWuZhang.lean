@@ -101,18 +101,10 @@ theorem chernNumber_neg {m : ℝ} (hd : IsGappedTwoBand (d (-m))) (hd' : IsGappe
         projectionCurvature (lowerBand (d m)) (x, y))
       = -∫ x in (0 : ℝ)..2 * π, ∫ y in (0 : ℝ)..2 * π,
         projectionCurvature (lowerBand (d (-m))) (x, y) := by
-    rw [← hP.integral_curvature_period π π]
-    have h1 := intervalIntegral.integral_comp_add_right (a := 0) (b := 2 * π)
-      (fun x => ∫ y in π..π + 2 * π, projectionCurvature (lowerBand (d m)) (x, y)) π
-    rw [zero_add, add_comm (2 * π)] at h1
-    rw [← h1, ← intervalIntegral.integral_neg]
+    rw [← hP.integral_curvature_comp_add π π, ← intervalIntegral.integral_neg]
     refine intervalIntegral.integral_congr fun x _ => ?_
-    have h2 := intervalIntegral.integral_comp_add_right (a := 0) (b := 2 * π)
-      (fun y => projectionCurvature (lowerBand (d m)) (x + π, y)) π
-    rw [zero_add, add_comm (2 * π)] at h2
-    rw [← h2, ← intervalIntegral.integral_neg]
-    refine intervalIntegral.integral_congr fun y _ => ?_
-    exact hF (x, y)
+    rw [← intervalIntegral.integral_neg]
+    exact intervalIntegral.integral_congr fun y _ => hF (x, y)
   rw [chernNumber, chernNumber, chernIntegral, chernIntegral, key, mul_neg]
 
 /-- **`C = -1` for `-2 < m < 0`.** -/
