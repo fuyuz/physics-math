@@ -264,7 +264,7 @@ private theorem conjTranspose_fermion_mul_next {j k : Site N} (h : k.1 = j.1 + 1
     simp only [sitesBefore, mem_insert, mem_filter, mem_univ, true_and, Subtype.ext_iff]
     omega
   have hS : jwString k = jwString j * -sigmaZ j := by
-    rw [jwString_eq_diagonal, jwString_eq_diagonal, sigmaZ_eq_diagonal, diagonal_neg,
+    rw [jwString_eq_diagonal, jwString_eq_diagonal, sigmaZ_eq_diagonal_spinSign, diagonal_neg,
       diagonal_mul_diagonal, hk]
     refine congrArg diagonal (funext fun σ => ?_)
     rw [prod_insert hj]

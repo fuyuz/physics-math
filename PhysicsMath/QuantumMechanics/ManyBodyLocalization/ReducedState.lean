@@ -1,6 +1,7 @@
 module
 
 public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Continuity
+public import PhysicsMath.QuantumMechanics.Entropy.GibbsMatrix
 public import PhysicsMath.QuantumMechanics.Entropy.Measurement
 public import PhysicsMath.QuantumMechanics.ManyBody.Support
 
@@ -72,12 +73,6 @@ theorem trace_reducedMatrix (χ : State (EuclideanSpace ℂ (Config Q))) (X : Fi
   rw [sum_config_split X, sum_comm] at h
   simp only [Matrix.trace, diag_apply, reducedMatrix_apply, Complex.mul_conj']
   exact_mod_cast h
-
-/-- The trace of the operator of a matrix is the trace of the matrix. -/
-theorem tr_toEuclideanCLM {n : Type*} [Fintype n] [DecidableEq n] (M : Matrix n n ℂ) :
-    tr (toEuclideanCLM (𝕜 := ℂ) M) = M.trace := by
-  rw [tr, coe_toEuclideanCLM_eq_toEuclideanLin, toEuclideanLin_eq_toLin_orthonormal,
-    trace_toLin_eq]
 
 /-- The **state of the sites in `X`** when the whole system is in the state `χ`. -/
 noncomputable def reducedState (χ : State (EuclideanSpace ℂ (Config Q))) (X : Finset Λ) :

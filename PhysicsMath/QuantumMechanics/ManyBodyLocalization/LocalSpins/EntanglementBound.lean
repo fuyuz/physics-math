@@ -61,7 +61,7 @@ variable {N : ℕ}
 /-- The product of the states `φ i` of the sites. -/
 noncomputable def productState (φ : Site N → Fin 2 → ℂ) (hφ : ∀ i, ∑ q, ‖φ i q‖ ^ 2 = 1) :
     State (EuclideanSpace ℂ (Config (Spins N))) :=
-  ⟨productVector φ, norm_productVector hφ⟩
+  ⟨piProductVector φ, norm_piProductVector hφ⟩
 
 /-- The sites `i < L`, left of the cut. -/
 def leftSites (N L : ℕ) : Finset (Site N) := univ.filter fun i => i.1 < L
@@ -201,7 +201,7 @@ theorem entanglementEntropy_leftSites_le_of_tail (J : Finset (Site N) → ℝ)
   have hout : ∀ a p (i : {i // i ∉ X}), glue a p i.1 = p i := fun a p i => dite_eq_right i.2
   set φX : {i // i ∈ X} → Fin 2 → ℂ := fun i => φ i.1 with hφX
   set φR : Outside (Spins N) X → ℂ := fun p => ∏ i : {i // i ∉ X}, φ i.1 (p i) with hφR
-  have hprod : ∀ a p, ψ 0 (glue a p) = productVector φX a * φR p := by
+  have hprod : ∀ a p, ψ 0 (glue a p) = piProductVector φX a * φR p := by
     intro a p
     rw [h0]
     change (∏ i, φ i (glue a p i)) = (∏ i : {i // i ∈ X}, φ i.1 (a i)) * φR p
@@ -210,7 +210,7 @@ theorem entanglementEntropy_leftSites_le_of_tail (J : Finset (Site N) → ℝ)
     exact congrArg₂ _ (prod_congr rfl fun i _ => by rw [hin])
       (prod_congr rfl fun i _ => by rw [hout])
   have hR : ∑ p, ‖φR p‖ ^ 2 = 1 := by
-    have h := norm_productVector (f := fun i : {i // i ∉ X} => φ i.1) fun i => hφ i.1
+    have h := norm_piProductVector (f := fun i : {i // i ∉ X} => φ i.1) fun i => hφ i.1
     have h2 := congrArg (· ^ 2) h
     simp only [EuclideanSpace.norm_sq_eq, one_pow] at h2
     exact h2
@@ -244,8 +244,8 @@ theorem entanglementEntropy_leftSites_le_of_tail (J : Finset (Site N) → ℝ)
   -- the basis of the measurement
   set f : {i // i ∈ X} → Fin 2 → Fin 2 → ℂ := fun i => complementBasis (φX i) with hf
   set F : Inside (Spins N) X → EuclideanSpace ℂ (Inside (Spins N) X) :=
-    fun k => productVector fun i => f i (k i) with hF
-  have hFo : Orthonormal ℂ F := orthonormal_productVector fun i =>
+    fun k => piProductVector fun i => f i (k i) with hF
+  have hFo : Orthonormal ℂ F := orthonormal_piProductVector fun i =>
     orthonormal_complementBasis (hφ i.1)
   set b : Inside (Spins N) X → EuclideanSpace ℂ (Inside (Spins N) X) := fun k =>
     WithLp.toLp 2 fun a => oscillation (energy JL (glue a p₀)) (-t) * F k a with hb
@@ -267,7 +267,7 @@ theorem entanglementEntropy_leftSites_le_of_tail (J : Finset (Site N) → ℝ)
     simp [hB]
   -- the left part in the state of the right part `p`
   set u : Outside (Spins N) X → EuclideanSpace ℂ (Inside (Spins N) X) := fun p =>
-    WithLp.toLp 2 fun a => oscillation (energy JC (glue a p)) (-t) * productVector φX a with hu
+    WithLp.toLp 2 fun a => oscillation (energy JC (glue a p)) (-t) * piProductVector φX a with hu
   have hprob : ∀ k, outcomeProb (reducedState χ X) B k
       = ∑ p, ‖φR p‖ ^ 2 * ‖⟪F k, u p⟫_ℂ‖ ^ 2 := by
     intro k
@@ -287,7 +287,7 @@ theorem entanglementEntropy_leftSites_le_of_tail (J : Finset (Site N) → ℝ)
       rw [he]
       simp only [RCLike.inner_apply, hb, hu, map_mul]
       linear_combination conj (F k a) * oscillation (energy JR (glue a₀ p)) (-t)
-        * oscillation (energy JC (glue a p)) (-t) * productVector φX a * φR p
+        * oscillation (energy JC (glue a p)) (-t) * piProductVector φX a * φR p
         * hphase (energy JL (glue a p₀)) (-t)
     change ‖∑ a, conj (B k a) * χ.vec (glue a p)‖ ^ 2 = _
     rw [hamp, norm_mul, norm_mul, norm_oscillation, one_mul, mul_pow]
@@ -337,14 +337,14 @@ theorem entanglementEntropy_leftSites_le_of_tail (J : Finset (Site N) → ℝ)
     intro s
     set Jr : Finset (Site N) → ℝ := fun Z => if Z ∈ farCrossing N L s then 0 else JC Z with hJr
     set v : Outside (Spins N) X → EuclideanSpace ℂ (Inside (Spins N) X) := fun p =>
-      WithLp.toLp 2 fun a => oscillation (energy Jr (glue a p)) (-t) * productVector φX a with hv
+      WithLp.toLp 2 fun a => oscillation (energy Jr (glue a p)) (-t) * piProductVector φX a with hv
     have hvan : ∀ p k, s < m k → ⟪F k, v p⟫_ℂ = 0 := by
       intro p k hk
       obtain ⟨i₀, hk0, hi0⟩ := (hlt k s).1 hk
       rw [PiLp.inner_apply]
       have hterm : ∀ a, ⟪F k a, v p a⟫_ℂ = (∏ i, conj (f i (k i) (a i)) * φX i (a i))
           * oscillation (energy Jr (glue a p)) (-t) := fun a => by
-        simp only [RCLike.inner_apply, hF, hv, productVector_apply, map_prod, prod_mul_distrib]
+        simp only [RCLike.inner_apply, hF, hv, piProductVector_apply, map_prod, prod_mul_distrib]
         ring
       simp only [hterm]
       refine sum_prod_mul_eq_zero (fun i q => conj (f i (k i) q) * φX i q) _ i₀ ?_ fun a q => ?_
@@ -389,15 +389,15 @@ theorem entanglementEntropy_leftSites_le_of_tail (J : Finset (Site N) → ℝ)
         · rw [sub_self, abs_zero]
       have hε0 : 0 ≤ ε s := (mul_nonneg (abs_nonneg t)
         (sum_nonneg fun _ _ => abs_nonneg _)).trans (hε s)
-      have hX1 := norm_productVector (f := φX) fun i => hφ i.1
+      have hX1 := norm_piProductVector (f := φX) fun i => hφ i.1
       refine (sq_le_sq₀ (norm_nonneg _) hε0).1 ?_
-      have hsq : ε s ^ 2 = ∑ a, (ε s * ‖productVector φX a‖) ^ 2 := by
+      have hsq : ε s ^ 2 = ∑ a, (ε s * ‖piProductVector φX a‖) ^ 2 := by
         simp only [mul_pow, ← mul_sum]
         rw [← EuclideanSpace.norm_sq_eq, hX1, one_pow, mul_one]
       rw [hsq, EuclideanSpace.norm_sq_eq]
       refine sum_le_sum fun a _ => pow_le_pow_left₀ (norm_nonneg _) ?_ 2
-      change ‖oscillation (energy JC (glue a p)) (-t) * productVector φX a
-        - oscillation (energy Jr (glue a p)) (-t) * productVector φX a‖ ≤ _
+      change ‖oscillation (energy JC (glue a p)) (-t) * piProductVector φX a
+        - oscillation (energy Jr (glue a p)) (-t) * piProductVector φX a‖ ≤ _
       rw [← sub_mul, norm_mul]
       refine mul_le_mul_of_nonneg_right ((norm_oscillation_sub_le _ _ _).trans ?_) (norm_nonneg _)
       rw [abs_neg]

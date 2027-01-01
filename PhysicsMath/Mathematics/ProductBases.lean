@@ -9,12 +9,12 @@ Functions on the configurations `ι → Fin 2` of the product form `a ↦ ∏ i,
 products of orthonormal vectors. Pure mathematics; no physical assumption is used.
 
 ## Main definitions
-- `productVector f`: the vector `a ↦ ∏ i, f i (a i)`
+- `piProductVector f`: the vector `a ↦ ∏ i, f i (a i)`
 - `complementBasis v`: `v` and a vector orthogonal to it
 
 ## Main results
-- `inner_productVector`: the scalar product of product vectors factorizes
-- `orthonormal_productVector`: products of orthonormal vectors are orthonormal
+- `inner_piProductVector`: the scalar product of product vectors factorizes
+- `orthonormal_piProductVector`: products of orthonormal vectors are orthonormal
 - `sum_prod_mul_eq_zero`: a product whose factor at one coordinate sums to zero, times a function
   that does not depend on that coordinate, sums to zero
 - `orthonormal_complementBasis`: `complementBasis v` is orthonormal if `v` is a unit vector
@@ -30,41 +30,42 @@ namespace PhysicsMath.Mathematics
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- The product vector `a ↦ ∏ i, f i (a i)`. -/
-noncomputable def productVector (f : ι → Fin 2 → ℂ) : EuclideanSpace ℂ (ι → Fin 2) :=
+noncomputable def piProductVector (f : ι → Fin 2 → ℂ) : EuclideanSpace ℂ (ι → Fin 2) :=
   WithLp.toLp 2 fun a => ∏ i, f i (a i)
 
 omit [DecidableEq ι] in
-@[simp] theorem productVector_apply (f : ι → Fin 2 → ℂ) (a : ι → Fin 2) :
-    productVector f a = ∏ i, f i (a i) := rfl
+@[simp] theorem piProductVector_apply (f : ι → Fin 2 → ℂ) (a : ι → Fin 2) :
+    piProductVector f a = ∏ i, f i (a i) := rfl
 
 /-- The scalar product of product vectors is the product of the scalar products. -/
-theorem inner_productVector (f g : ι → Fin 2 → ℂ) :
-    ⟪productVector f, productVector g⟫_ℂ = ∏ i, ∑ q, conj (f i q) * g i q := by
+theorem inner_piProductVector (f g : ι → Fin 2 → ℂ) :
+    ⟪piProductVector f, piProductVector g⟫_ℂ = ∏ i, ∑ q, conj (f i q) * g i q := by
   rw [PiLp.inner_apply, Fintype.prod_sum]
   refine sum_congr rfl fun a _ => ?_
-  rw [productVector_apply, productVector_apply, RCLike.inner_apply, map_prod, ← prod_mul_distrib]
+  rw [piProductVector_apply, piProductVector_apply, RCLike.inner_apply, map_prod,
+    ← prod_mul_distrib]
   exact prod_congr rfl fun i _ => mul_comm _ _
 
 /-- A product vector of unit vectors is a unit vector. -/
-theorem norm_productVector {f : ι → Fin 2 → ℂ} (hf : ∀ i, ∑ q, ‖f i q‖ ^ 2 = 1) :
-    ‖productVector f‖ = 1 := by
-  have h : ⟪productVector f, productVector f⟫_ℂ = 1 := by
-    rw [inner_productVector]
+theorem norm_piProductVector {f : ι → Fin 2 → ℂ} (hf : ∀ i, ∑ q, ‖f i q‖ ^ 2 = 1) :
+    ‖piProductVector f‖ = 1 := by
+  have h : ⟪piProductVector f, piProductVector f⟫_ℂ = 1 := by
+    rw [inner_piProductVector]
     refine prod_eq_one fun i _ => ?_
     simp only [Complex.conj_mul']
     exact_mod_cast hf i
   rw [inner_self_eq_norm_sq_to_K] at h
-  have h' : ‖productVector f‖ ^ 2 = 1 := 
+  have h' : ‖piProductVector f‖ ^ 2 = 1 := 
     Complex.ofReal_injective (by rw [Complex.ofReal_pow]; exact h)
   exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1 h'
 
 /-- Products of orthonormal vectors are orthonormal. -/
-theorem orthonormal_productVector {f : ι → Fin 2 → Fin 2 → ℂ}
+theorem orthonormal_piProductVector {f : ι → Fin 2 → Fin 2 → ℂ}
     (hf : ∀ i q q', ∑ x, conj (f i q x) * f i q' x = if q = q' then 1 else 0) :
-    Orthonormal ℂ fun k : ι → Fin 2 => productVector fun i => f i (k i) := by
+    Orthonormal ℂ fun k : ι → Fin 2 => piProductVector fun i => f i (k i) := by
   rw [orthonormal_iff_ite]
   intro k k'
-  rw [inner_productVector]
+  rw [inner_piProductVector]
   simp only [hf]
   split_ifs with h
   · exact prod_eq_one fun i _ => ite_eq_left (congrFun h i)

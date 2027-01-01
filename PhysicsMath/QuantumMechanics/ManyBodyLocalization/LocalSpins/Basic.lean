@@ -120,7 +120,7 @@ noncomputable def zString (Z : Finset (Site N)) : Op (Spins N) :=
 noncomputable def sigmaPlus (i : Site N) : Op (Spins N) := onSite i !![0, 1; 0, 0]
 
 /-- `σᶻ_i` is diagonal in the basis of configurations. -/
-theorem sigmaZ_eq_diagonal (i : Site N) :
+theorem sigmaZ_eq_diagonal_spinSign (i : Site N) :
     sigmaZ i = diagonal fun σ : Config (Spins N) => (spinSign (σ i) : ℂ) := by
   ext σ τ
   rw [sigmaZ, onSite_apply]
@@ -142,11 +142,11 @@ theorem sigmaZ_eq_diagonal (i : Site N) :
     · rfl
 
 theorem zString_singleton (i : Site N) : zString {i} = sigmaZ i := by
-  simp only [zString, zValue, prod_singleton, sigmaZ_eq_diagonal]
+  simp only [zString, zValue, prod_singleton, sigmaZ_eq_diagonal_spinSign]
 
 theorem zString_insert {i : Site N} {Z : Finset (Site N)} (hi : i ∉ Z) :
     zString (insert i Z) = sigmaZ i * zString Z := by
-  simp only [zString, sigmaZ_eq_diagonal, diagonal_mul_diagonal, zValue, prod_insert hi,
+  simp only [zString, sigmaZ_eq_diagonal_spinSign, diagonal_mul_diagonal, zValue, prod_insert hi,
     Complex.ofReal_mul]
 
 /-- `σᶻ_Z` acts on the sites in `Z` only. -/
@@ -284,7 +284,7 @@ theorem expectation_sigmaZ_single (i : Site N) (σ : Config (Spins N)) :
     refine PiLp.ext fun τ => ?_
     change (sigmaZ i *ᵥ Pi.single σ 1) τ
       = (spinSign (σ i) : ℂ) * (Pi.single σ 1 : Config (Spins N) → ℂ) τ
-    rw [sigmaZ_eq_diagonal, mulVec_diagonal]
+    rw [sigmaZ_eq_diagonal_spinSign, mulVec_diagonal]
     by_cases h : τ = σ
     · rw [h]
     · rw [Pi.single_eq_of_ne h, mul_zero, mul_zero]
