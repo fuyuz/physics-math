@@ -24,10 +24,12 @@ The local equations of `ShearingSheet.lean`.
 - `exists_planeWave_iff`: **the dispersion relation**
 - `exists_unstable_iff`: **unstable iff `0 < ω_A² < 2qΩ²`** (for `q ≤ 2`)
 - `abs_im_le_of_mriPolynomial`, `mriPolynomial_fastest`: **the fastest waves grow at the rate
-  `qΩ/2`**, at `ω_A² = (q - q²/4) Ω²`, whatever the strength of the field
+  `qΩ/2`**, at `ω_A² = (q - q²/4) Ω²` (a wave has this value if `0 < q < 4`), whatever the strength
+  of the field
 - `solvesLocalDisc_channel_iff`: waves `cos kz`, `sin kz` solve the equations iff the amplitudes
   obey the equations of a mass on a spring in orbit
-- `exists_unstable_flow`: a solution of the full nonlinear equations that grows without bound
+- `exists_unstable_flow`: solutions of the full nonlinear equations that begin with a disturbance as
+  small as one likes and grow without bound
 - `exists_unstable_flow_of_field`: this happens for every field `B₀ ≠ 0`, however weak
 - `IsHillOscillator.of_spring`: **two masses joined by a spring** in orbit obey these equations
 
@@ -392,48 +394,87 @@ theorem solvesLocalDisc_channel_iff {ξ η vξ vη aξ aη : ℝ → ℝ}
     · simp only [channelB]
       ring
 
-/-- **The disc is unstable**: for `0 < k² B₀²/ρ < 2qΩ²` the full nonlinear equations have a
-solution, a flow with its field, that grows exponentially. -/
-theorem exists_unstable_flow (P : ℝ) (hρ : ρ ≠ 0) (ha : 0 < k ^ 2 * B₀ ^ 2 / ρ)
-    (ha' : k ^ 2 * B₀ ^ 2 / ρ < 2 * q * Ω ^ 2) :
+/-- **The disc is unstable**: for `0 < k² B₀²/ρ < 2qΩ²` the full nonlinear equations have solutions
+that grow without bound, although they begin with a disturbance of the flow and of the field that is
+as small as one likes. -/
+theorem exists_unstable_flow (P : ℝ) {δ : ℝ} (hδ : 0 < δ) (hρ : ρ ≠ 0)
+    (ha : 0 < k ^ 2 * B₀ ^ 2 / ρ) (ha' : k ^ 2 * B₀ ^ 2 / ρ < 2 * q * Ω ^ 2) :
     ∃ ux uy bx bφ : ℝ → ℝ → ℝ,
       SolvesShearingSheetMHD ρ Ω q (shearVelocity Ω q ux uy) (shearField B₀ bx bφ)
-        (shearPressure P bx bφ) ∧ Tendsto (fun t => ux t 0) atTop atTop := by
+        (shearPressure P bx bφ) ∧
+      (∀ z, |ux 0 z| ≤ δ ∧ |uy 0 z| ≤ δ ∧ |bx 0 z| ≤ δ ∧ |bφ 0 z| ≤ δ) ∧
+      Tendsto (fun t => ux t 0) atTop atTop := by
   set a := k ^ 2 * B₀ ^ 2 / ρ with had
   obtain ⟨γ, hγ, heq, -⟩ := exists_growthRate ha ha'
   set X := γ ^ 2 + a with hX
   have hX0 : 0 < X := by positivity
+  -- the amplitude `c` makes the disturbance small at the beginning
+  set y₁ := X * γ with hy₁
+  set y₂ := -(2 * Ω * γ) * γ + q * Ω * X with hy₂
+  set y₃ := B₀ * k * X with hy₃
+  set y₄ := B₀ * k * (2 * Ω * γ) with hy₄
+  have p₁ := abs_nonneg y₁
+  have p₂ := abs_nonneg y₂
+  have p₃ := abs_nonneg y₃
+  have p₄ := abs_nonneg y₄
+  set N := 1 + |y₁| + |y₂| + |y₃| + |y₄| with hN
+  have hN0 : 0 < N := by positivity
+  obtain ⟨c, hc, hcN⟩ : ∃ c : ℝ, 0 < c ∧ c * N = δ :=
+    ⟨δ / N, div_pos hδ hN0, div_mul_cancel₀ _ hN0.ne'⟩
+  have hsmall : ∀ y w : ℝ, |y| ≤ N → |w| ≤ 1 → |c * y * w| ≤ δ := fun y w hy hw => by
+    rw [abs_mul, abs_mul, abs_of_pos hc, ← hcN]
+    exact (mul_le_of_le_one_right (by positivity) hw).trans (mul_le_mul_of_nonneg_left hy hc.le)
   have he : ∀ c t, HasDerivAt (fun t => c * Real.exp (γ * t)) (c * γ * Real.exp (γ * t)) t :=
     fun c t => ((((hasDerivAt_id' t).const_mul γ).exp).const_mul c).congr_deriv (by ring)
   have hcont : ∀ c : ℝ, Continuous fun t => c * Real.exp (γ * t) := fun c => by fun_prop
   have hsol := (solvesLocalDisc_channel_iff (Ω := Ω) (q := q) (ρ := ρ) (B₀ := B₀) (k := k)
-    (he X) (he (-(2 * Ω * γ))) (he (X * γ)) (he (-(2 * Ω * γ) * γ)) (hcont _) (hcont _)).2 <| by
+    (he (c * X)) (he (c * -(2 * Ω * γ))) (he (c * X * γ)) (he (c * -(2 * Ω * γ) * γ))
+    (hcont _) (hcont _)).2 <| by
       intro t
       rw [← had]
       constructor
       · simp only [hX] at heq ⊢
-        linear_combination Real.exp (γ * t) * heq
+        linear_combination c * Real.exp (γ * t) * heq
       · simp only [hX]
         ring
   refine ⟨_, _, _, _, (solvesShearingSheetMHD_iff hρ hsol.contDiff_ux hsol.contDiff_uy
-    hsol.contDiff_bx hsol.contDiff_bφ).2 hsol, ?_⟩
-  have h : Tendsto (fun t => X * γ * Real.exp (γ * t)) atTop atTop :=
-    (Real.tendsto_exp_atTop.comp (tendsto_id.const_mul_atTop hγ)).const_mul_atTop
-      (mul_pos hX0 hγ)
-  simpa [channelUx] using h
+    hsol.contDiff_bx hsol.contDiff_bφ).2 hsol, fun z => ⟨?_, ?_, ?_, ?_⟩, ?_⟩
+  · refine (congrArg abs (?_ : _ = c * y₁ * Real.cos (k * z))).trans_le
+      (hsmall _ _ (by linarith) (Real.abs_cos_le_one _))
+    simp only [channelUx, mul_zero, Real.exp_zero, hy₁]
+    ring
+  · refine (congrArg abs (?_ : _ = c * y₂ * Real.cos (k * z))).trans_le
+      (hsmall _ _ (by linarith) (Real.abs_cos_le_one _))
+    simp only [channelUy, mul_zero, Real.exp_zero, hy₂]
+    ring
+  · refine (congrArg abs (?_ : _ = c * y₃ * -Real.sin (k * z))).trans_le
+      (hsmall _ _ (by linarith) ((abs_neg _).trans_le (Real.abs_sin_le_one _)))
+    simp only [channelB, mul_zero, Real.exp_zero, hy₃]
+    ring
+  · refine (congrArg abs (?_ : _ = c * y₄ * Real.sin (k * z))).trans_le
+      (hsmall _ _ (by linarith) (Real.abs_sin_le_one _))
+    simp only [channelB, mul_zero, Real.exp_zero, hy₄]
+    ring
+  · have h : Tendsto (fun t => c * X * γ * Real.exp (γ * t)) atTop atTop :=
+      (Real.tendsto_exp_atTop.comp (tendsto_id.const_mul_atTop hγ)).const_mul_atTop
+        (mul_pos (mul_pos hc hX0) hγ)
+    simpa [channelUx] using h
 
 /-- **A field however weak is enough**: for every `B₀ ≠ 0`, every `q > 0` and `Ω ≠ 0` some wave
-length gives a growing solution, although without a field the disc is stable for `q < 2`. -/
-theorem exists_unstable_flow_of_field (P : ℝ) (hρ : 0 < ρ) (hB : B₀ ≠ 0) (hq : 0 < q)
-    (hΩ : Ω ≠ 0) :
+length gives growing solutions, although without a field every wave is stable for `q ≤ 2`
+(`im_eq_zero_of_mriPolynomial` with `a = 0`). -/
+theorem exists_unstable_flow_of_field (P : ℝ) {δ : ℝ} (hδ : 0 < δ) (hρ : 0 < ρ) (hB : B₀ ≠ 0)
+    (hq : 0 < q) (hΩ : Ω ≠ 0) :
     ∃ ux uy bx bφ : ℝ → ℝ → ℝ,
       SolvesShearingSheetMHD ρ Ω q (shearVelocity Ω q ux uy) (shearField B₀ bx bφ)
-        (shearPressure P bx bφ) ∧ Tendsto (fun t => ux t 0) atTop atTop := by
+        (shearPressure P bx bφ) ∧
+      (∀ z, |ux 0 z| ≤ δ ∧ |uy 0 z| ≤ δ ∧ |bx 0 z| ≤ δ ∧ |bφ 0 z| ≤ δ) ∧
+      Tendsto (fun t => ux t 0) atTop atTop := by
   have hw : 0 < q * Ω ^ 2 := mul_pos hq (sq_pos_of_ne_zero hΩ)
   have e : (√(ρ * (q * Ω ^ 2)) / B₀) ^ 2 * B₀ ^ 2 / ρ = q * Ω ^ 2 := by
     rw [div_pow, Real.sq_sqrt (mul_pos hρ hw).le]
     field_simp
-  exact exists_unstable_flow (k := √(ρ * (q * Ω ^ 2)) / B₀) P hρ.ne' (e.symm ▸ hw)
+  exact exists_unstable_flow (k := √(ρ * (q * Ω ^ 2)) / B₀) P hδ hρ.ne' (e.symm ▸ hw)
     (by rw [e]; linarith)
 
 end PhysicsMath.Astrophysics.AccretionDiscs

@@ -34,6 +34,7 @@ oscillates about it with the **epicyclic frequency** `κ² = r⁻³ d(r⁴ Ω²)
 Non-axisymmetric disturbances and pressure waves.
 
 ## References
+- Lord Rayleigh, *On the dynamics of revolving fluids*, Proc. R. Soc. Lond. A **93**, 148 (1917)
 - J. E. Pringle, *Accretion discs in astrophysics*, Annu. Rev. Astron. Astrophys. **19**, 137 (1981)
 - S. A. Balbus, J. F. Hawley, *Instability, turbulence, and enhanced transport in accretion disks*,
   Rev. Mod. Phys. **70**, 1 (1998)

@@ -24,7 +24,7 @@ radiation (Greisen; Zatsepin and Kuzmin).
 - `pairThreshold`: two particles have the invariant mass at least `m₁ + m₂`
 - `exists_photoproduction_iff`: a head-on collision can produce the pion iff
   `2 ε (E + p) ≥ m_π (2 m_p + m_π)`
-- `le_energy_of_photoproduction`: **it needs `E ≥ m_π (2 m_p + m_π)/(4ε)`**
+- `le_energy_of_photoproduction`: **at any angle it needs `E ≥ m_π (2 m_p + m_π)/(4ε)`**
 
 ## Not covered
 Losses by radiation and the time of acceleration (which lower Hillas' limit), the resonances and
@@ -208,18 +208,21 @@ theorem exists_photoproduction_iff (hmp : 0 < mp) (hmπ : 0 ≤ mπ) (hp : 0 ≤
         div_eq_iff hW0.ne']
       linear_combination (Ep + ε) * hsum
 
-/-- **The threshold of Greisen, Zatsepin and Kuzmin**: a proton can produce a pion on a photon of
-energy `ε` only if its energy is at least `m_π (2 m_p + m_π)/(4ε)`. -/
-theorem le_energy_of_photoproduction (hmp : 0 < mp) (hmπ : 0 ≤ mπ) (hp : 0 ≤ p) (hε : 0 < ε)
-    {P Q : EuclideanSpace ℝ (Fin 3)} (hP : P + Q = alongLine (p - ε))
-    (hE : particleEnergy mp P + particleEnergy mπ Q = particleEnergy mp (alongLine p) + ε) :
-    mπ * (2 * mp + mπ) / (4 * ε) ≤ particleEnergy mp (alongLine p) := by
-  have h := (exists_photoproduction_iff hmp hmπ hp hε.le).1 ⟨P, Q, hP, hE⟩
-  have hpE : p ≤ particleEnergy mp (alongLine p) := by
-    refine le_sqrt_of_sq_le ?_
-    rw [norm_alongLine_sq]
-    nlinarith
+/-- **The threshold of Greisen, Zatsepin and Kuzmin**: a proton of momentum `p` can produce a pion on
+a photon of momentum `k`, whatever the angle between them, only if its energy is at least
+`m_π (2 m_p + m_π)/(4ε)`, `ε = |k|`. -/
+theorem le_energy_of_photoproduction {p k P Q : EuclideanSpace ℝ (Fin 3)} (hk : k ≠ 0)
+    (hP : P + Q = p + k)
+    (hE : particleEnergy mp P + particleEnergy mπ Q = particleEnergy mp p + ‖k‖) :
+    mπ * (2 * mp + mπ) / (4 * ‖k‖) ≤ particleEnergy mp p := by
+  have h := pairThreshold mp mπ P Q
+  have hsq : particleEnergy mp p ^ 2 = ‖p‖ ^ 2 + mp ^ 2 := sq_sqrt (by positivity)
+  have hpE : ‖p‖ ≤ particleEnergy mp p := le_sqrt_of_sq_le (by linarith [sq_nonneg mp])
+  have hin : -inner ℝ p k ≤ particleEnergy mp p * ‖k‖ :=
+    (neg_le_abs _).trans ((abs_real_inner_le_norm p k).trans
+      (mul_le_mul_of_nonneg_right hpE (norm_nonneg k)))
+  rw [hE, hP, norm_add_sq_real] at h
   rw [div_le_iff₀ (by positivity)]
-  nlinarith
+  linarith
 
 end PhysicsMath.Astrophysics.CosmicRays

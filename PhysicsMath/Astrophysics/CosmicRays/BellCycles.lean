@@ -223,8 +223,8 @@ theorem cloudReflection_energy {w v : ℝ} (hw : |w| < 1) (E : ℝ) :
   field_simp
   ring
 
-/-- **Fermi's clouds**: a particle of speed `v` meets clouds of speed `V` head on at a rate
-proportional to `v + V`, and overtakes them at a rate proportional to `v - V`. The mean relative
+/-- **Fermi's clouds** (`0 ≤ V < v`): a particle of speed `v` meets clouds of speed `V` head on at a
+rate proportional to `v + V`, and overtakes them at a rate proportional to `v - V`. The mean relative
 gain of a collision is `4V²/(1-V²)`, of **second order** in `V` and the same for all `v`. -/
 theorem fermi_mean_gain {v : ℝ} (hV : |V| < 1) (hv : v ≠ 0) (hE : E ≠ 0) :
     (v + V) / (2 * v) * ((cloudReflection (-V) ![E, v * E, 0, 0] 0 - E) / E)
