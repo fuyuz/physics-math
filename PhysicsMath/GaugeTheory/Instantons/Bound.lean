@@ -35,6 +35,8 @@ fields (Atiyah, Drinfeld, Hitchin and Manin), and quantum corrections.
 ## References
 - A. A. Belavin, A. M. Polyakov, A. S. Schwartz, Yu. S. Tyupkin, *Pseudoparticle solutions of the
   Yang-Mills equations*, Phys. Lett. B **59**, 85 (1975)
+- M. F. Atiyah, N. J. Hitchin, V. G. Drinfeld, Yu. I. Manin, *Construction of instantons*,
+  Phys. Lett. A **65**, 185 (1978)
 -/
 
 @[expose] public section
