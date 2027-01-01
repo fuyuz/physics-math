@@ -129,8 +129,8 @@ theorem exciton_share_lower (hg : g ≠ 0) {v : Fin 2 → ℝ}
 noncomputable def lossyMatrix (E g γx γc : ℝ) : Matrix (Fin 2) (Fin 2) ℂ :=
   !![E - I * (γx / 2), g; g, E - I * (γc / 2)]
 
-/-- **Strong coupling**, `|γ_x - γ_c| ≤ 4|g|`: the complex energies have different real parts
-`E ± √(g² - (γ_x - γ_c)²/16)` and the same width. -/
+/-- **Strong coupling**, `|γ_x - γ_c| ≤ 4|g|`: the complex energies have the real parts
+`E ± √(g² - (γ_x - γ_c)²/16)`, different for a strict inequality, and the same width. -/
 theorem det_lossyMatrix_sub_of_le {E g γx γc : ℝ} (h : |γx - γc| ≤ 4 * |g|) (z : ℂ) :
     (lossyMatrix E g γx γc - z • 1).det
       = (z - ((E + √(g ^ 2 - (γx - γc) ^ 2 / 16) : ℝ) - I * ((γx + γc) / 4)))

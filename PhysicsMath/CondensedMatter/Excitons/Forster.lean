@@ -124,7 +124,7 @@ theorem IsDonorDecay.eq_exp {τ k : ℝ} {p : ℝ → ℝ} (h : IsDonorDecay τ 
 
 /-- **The efficiency of the transfer**: the fraction `∫₀^∞ k p dt` of the excitations that reach
 the acceptor is `1/(1 + (R/R₀)⁶)`. -/
-theorem transfer_efficiency {τ R R₀ : ℝ} (hτ : 0 < τ) (hR : 0 < R) (hR₀ : 0 < R₀) {p : ℝ → ℝ}
+theorem transfer_efficiency {τ R R₀ : ℝ} (hτ : 0 < τ) (hR : R ≠ 0) (hR₀ : R₀ ≠ 0) {p : ℝ → ℝ}
     (h : IsDonorDecay τ ((R₀ / R) ^ 6 / τ) p) :
     ∫ t in Ioi 0, (R₀ / R) ^ 6 / τ * p t = 1 / (1 + (R / R₀) ^ 6) := by
   set k := (R₀ / R) ^ 6 / τ with hk

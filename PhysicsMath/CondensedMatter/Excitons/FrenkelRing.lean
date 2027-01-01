@@ -68,8 +68,7 @@ private theorem stdAddChar_add_neg (k : ZMod N) :
 theorem frenkelHamiltonian_blochState (ε J : ℝ) (k : ZMod N) :
     frenkelHamiltonian ε J (blochState k) = (frenkelEnergy ε J k : ℂ) • blochState k := by
   funext m
-  change (ε : ℂ) * blochState k m + J * (blochState k (m + 1) + blochState k (m - 1))
-    = (frenkelEnergy ε J k : ℂ) * blochState k m
+  simp only [frenkelHamiltonian, LinearMap.coe_mk, AddHom.coe_mk, Pi.smul_apply, smul_eq_mul]
   have hp : blochState k (m + 1) = stdAddChar k * blochState k m := by
     rw [blochState, blochState, mul_add, mul_one, AddChar.map_add_eq_mul]
     ring
