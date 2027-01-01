@@ -251,8 +251,8 @@ private theorem neg_kinetic_sub_le_coupling {m : ℝ} (hm : 0 < m) (v : κ → �
   simp only [e, Finset.sum_sub_distrib, Finset.sum_neg_distrib, ← Finset.sum_div,
     ← Finset.sum_mul, ← Finset.mul_sum, hcC]
 
-/-- **The bound of Lieb and Yamazaki.** For every set `S` of modes with `ω_j > 0` such that the other
-modes have `k_j ≠ 0` and `8 m C ≤ ω_j`, where `C = ∑_{j ∉ S} v_j²/k_j²`, the energy at any
+/-- **The bound of Lieb and Yamazaki.** For every set `S` of modes with `ω_j > 0` such that the
+other modes have `k_j ≠ 0` and `8 m C ≤ ω_j`, where `C = ∑_{j ∉ S} v_j²/k_j²`, the energy at any
 total momentum is at least `-∑_{j ∈ S} v_j²/ω_j - 4 m C`. -/
 theorem lieb_yamazaki {m : ℝ} (hm : 0 < m) {ω v : κ → ℝ} (S : Finset κ) (hS : ∀ j ∈ S, 0 < ω j)
     (hk : ∀ j ∉ S, k j ≠ 0) (hC : ∀ j ∉ S, 8 * m * (∑ l ∈ Sᶜ, v l ^ 2 / ‖k l‖ ^ 2) ≤ ω j)
