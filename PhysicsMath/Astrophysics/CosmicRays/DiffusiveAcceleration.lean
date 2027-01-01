@@ -261,8 +261,9 @@ theorem IsGasShock.spectralIndex (h : IsGasShock (5 / 3) ρ₁ u₁ p₁ ρ₂ u
   rw [div_eq_div_iff hsub hM1]
   linear_combination (-3 / 2 : ℝ) * hc
 
-/-- **Strong shocks give `p⁻⁴`**: the index `4M²/(M²-1)` tends to `4` as the Mach number grows. For
-particles with `E = pc` their number per energy `4πp² f dp/dE` is then `∝ E⁻²`. -/
+/-- **Strong shocks give `p⁻⁴`**: the index `4M²/(M²-1)`, here written with `M` for the square of
+the Mach number, tends to `4` as it grows. A spectrum `f ∝ p⁻⁴` of particles with `E = pc` means a
+number per energy `∝ E⁻²`, which this statement does not include. -/
 theorem tendsto_spectralIndex_strong :
     Tendsto (fun M : ℝ => 4 * M / (M - 1)) atTop (𝓝 4) := by
   have h : Tendsto (fun M : ℝ => 4 + 4 * (M - 1)⁻¹) atTop (𝓝 (4 + 4 * 0)) :=
