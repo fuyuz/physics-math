@@ -163,12 +163,12 @@ theorem eq_min_iff_of_lt (hΔ : Δ ≠ 0) {u : ℝ × ℝ} (hu : u ∈ twoSiteSt
     sub_eq_zero]
 
 /-- **Self-trapping for `t < Δ`**: the minimum is `-Δ - t²/(2Δ)`. -/
-theorem isLeast_twoSiteFunctional_of_lt (ht : 0 ≤ t) (h : t < Δ) :
+theorem isLeast_twoSiteFunctional_of_lt (h : |t| < Δ) :
     IsLeast (twoSiteFunctional t Δ '' twoSiteStates) (-Δ - t ^ 2 / (2 * Δ)) := by
-  have hΔ : 0 < Δ := ht.trans_lt h
+  have hΔ : 0 < Δ := (abs_nonneg t).trans_lt h
   constructor
   · obtain ⟨u, hu, hs⟩ := exists_state (s := t / Δ) (by
-      rw [abs_of_nonneg (div_nonneg ht hΔ.le), div_le_one hΔ]
+      rw [abs_div, abs_of_pos hΔ, div_le_one hΔ]
       exact h.le)
     exact ⟨u, hu, (eq_min_iff_of_lt hΔ.ne' hu).2 hs⟩
   · rintro _ ⟨u, hu, rfl⟩
@@ -182,9 +182,9 @@ theorem isLeast_twoSiteFunctional_of_lt (ht : 0 ≤ t) (h : t < Δ) :
     linarith
 
 /-- **The minimizers for `t < Δ` are not symmetric**: the weights of the two sites differ. -/
-theorem sq_ne_sq_of_min (ht : 0 ≤ t) (h : t < Δ) {u : ℝ × ℝ} (hu : u ∈ twoSiteStates)
+theorem sq_ne_sq_of_min (h : |t| < Δ) {u : ℝ × ℝ} (hu : u ∈ twoSiteStates)
     (hm : twoSiteFunctional t Δ u = -Δ - t ^ 2 / (2 * Δ)) : u.1 ^ 2 ≠ u.2 ^ 2 := by
-  have hΔ : 0 < Δ := ht.trans_lt h
+  have hΔ : 0 < Δ := (abs_nonneg t).trans_lt h
   have h1 := (eq_min_iff_of_lt hΔ.ne' hu).1 hm
   have h2 : u.1 ^ 2 + u.2 ^ 2 = 1 := hu
   intro he
@@ -194,8 +194,9 @@ theorem sq_ne_sq_of_min (ht : 0 ≤ t) (h : t < Δ) {u : ℝ × ℝ} (hu : u ∈
     rw [mul_pow, mul_pow, e1, e2]
     ring
   rw [h1] at h3
-  have h4 : t / Δ < 1 := (div_lt_one hΔ).2 h
-  have h5 := pow_lt_one₀ (div_nonneg ht hΔ.le) h4 two_ne_zero
-  exact h5.ne h3
+  have h4 : |t / Δ| < 1 := by
+    rw [abs_div, abs_of_pos hΔ]
+    exact (div_lt_one hΔ).2 h
+  exact ((sq_lt_one_iff_abs_lt_one _).2 h4).ne h3
 
 end PhysicsMath.CondensedMatter.ElectronPhonon
