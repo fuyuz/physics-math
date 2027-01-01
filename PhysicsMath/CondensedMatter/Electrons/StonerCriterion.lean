@@ -13,6 +13,9 @@ Compare with a flat band (`HubbardModel/FlatBand/`), where the density of states
 energy is infinite: there ferromagnetism at every `U > 0` is an exact statement about the ground
 states, while the present one is a statement about an approximate energy.
 
+In Landau's theory of Fermi liquids the same instability is `F₀ᵃ = -I g(ε_F)/2 → -1`, where the
+susceptibility diverges (`FermiLiquids/Thermodynamics.lean`).
+
 ## Physical assumptions
 - Those of `StonerEnergy.lean`.
 
