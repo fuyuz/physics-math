@@ -20,8 +20,7 @@ The mean over both polarizations and over an isotropic background of energy dens
 
 **`ν - 1 = (44π²α²/2025) T⁴/m⁴`**:
 
-light is slower in hot empty space. This is an index at low frequency, far below `m`; it does not
-contradict causality, which concerns the limit of high frequencies.
+light is slower in hot empty space. This is the index at low frequency, far below `m`.
 
 ## Physical assumptions
 The linearized equations of `ProbeEquations.lean`, with a background that is treated as constant,
@@ -40,8 +39,7 @@ energy density `ρ`, and it is averaged over after the linearization; `ρ` is ta
 - `mean_indexShift_blackBody`: **`(44π²α²/2025) T⁴/m⁴`**
 
 ## Not covered
-The fluctuations of the background in
-time and space; frequencies comparable to `m` or temperatures comparable to `m`; the derivation of
+The fluctuations of the background in time and space; frequencies comparable to `m` or temperatures comparable to `m`; the derivation of
 the Lagrangian from quantum electrodynamics.
 
 ## References
