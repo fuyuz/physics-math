@@ -54,11 +54,6 @@ theorem cyclicGeomMean_succ (f : ZMod N → ℝ) :
     cyclicGeomMean (fun i => f (i + 1)) = cyclicGeomMean f := by
   rw [cyclicGeomMean, sum_cyclic_succ fun i => log (f i), cyclicGeomMean]
 
-theorem cyclicGeomMean_mono (hf : ∀ i, 0 < f i) (h : ∀ i, f i ≤ g i) :
-    cyclicGeomMean f ≤ cyclicGeomMean g :=
-  exp_le_exp.2 (div_le_div_of_nonneg_right
-    (sum_le_sum fun i _ => log_le_log (hf i) (h i)) (Nat.cast_nonneg N))
-
 /-- **The geometric mean is at most the arithmetic mean.** -/
 theorem cyclicGeomMean_le_mean (hf : ∀ i, 0 < f i) : cyclicGeomMean f ≤ (∑ i, f i) / N := by
   have hN : (0 : ℝ) < N := Nat.cast_pos.2 (NeZero.pos N)

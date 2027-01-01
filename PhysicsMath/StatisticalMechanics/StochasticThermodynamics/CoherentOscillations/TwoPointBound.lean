@@ -96,6 +96,7 @@ theorem pi_div_le_halfAngle (h : IsRelaxationMode S.rates lam v) (him : lam.im �
   exact div_le_div_of_nonneg_right
     (le_mul_of_one_le_right Real.pi_pos.le (S.one_le_abs_windingNumber h him)) (Nat.cast_nonneg N)
 
+/-- An oscillating mode needs a driving force. -/
 theorem tanh_abs_affinity_pos (h : IsRelaxationMode S.rates lam v) (him : lam.im ≠ 0) :
     0 < Real.tanh (|S.affinity| / (2 * N)) := by
   have hN : (0 : ℝ) < N := Nat.cast_pos.2 (NeZero.pos N)
@@ -117,10 +118,13 @@ theorem tan_mul_abs_im_le (h : IsRelaxationMode S.rates lam v) (him : lam.im ≠
 
 /-- **The driving force and the number of states bound the coherence of every mode**:
 `2π 𝒩 tan (π/N) ≤ tanh (|A| / 2N)` for the number `𝒩` of coherent periods. -/
-theorem coherentPeriods_le_tanh (h : IsRelaxationMode S.rates lam v) (him : lam.im ≠ 0) :
+theorem coherentPeriods_le_tanh (h : IsRelaxationMode S.rates lam v) :
     2 * Real.pi * coherentPeriods lam * Real.tan (Real.pi / N)
       ≤ Real.tanh (|S.affinity| / (2 * N)) := by
   have hN : (0 : ℝ) < N := Nat.cast_pos.2 (NeZero.pos N)
+  by_cases him : lam.im = 0
+  · rw [coherentPeriods, him, abs_zero, zero_div, mul_zero, zero_mul, ← Real.tanh_zero]
+    exact strictMono_tanh'.monotone (by positivity)
   have hR := neg_pos.2 (S.re_neg h him)
   have hπ := Real.pi_pos
   have h1 := S.pi_div_le_halfAngle h him rfl
@@ -135,12 +139,15 @@ theorem coherentPeriods_le_tanh (h : IsRelaxationMode S.rates lam v) (him : lam.
   linarith
 
 /-- **The inequality for two points**: `2N tan θ (sin² θ / T² + cos² θ) |J| λ_I ≤ |λ|²` with
-`θ = π|W|/N` and `T = tanh (|A| / 2N)`, for every oscillating mode of a ring with arbitrary rates,
-without any condition on `λ_R / λ_I`. -/
-theorem two_point_le_normSq (h : IsRelaxationMode S.rates lam v) (him : lam.im ≠ 0)
+`θ = π|W|/N` and `T = tanh (|A| / 2N)`, for every mode of a ring with arbitrary rates, without any
+condition on `λ_R / λ_I`. -/
+theorem two_point_le_normSq (h : IsRelaxationMode S.rates lam v)
     (hθ : θ = Real.pi * |windingNumber v| / N) :
     2 * N * Real.tan θ * (Real.sin θ ^ 2 / Real.tanh (|S.affinity| / (2 * N)) ^ 2
       + Real.cos θ ^ 2) * (|S.current| * |lam.im|) ≤ normSq lam := by
+  by_cases him : lam.im = 0
+  · rw [him, abs_zero, mul_zero, mul_zero]
+    exact normSq_nonneg _
   have h1 := S.forall_mode_of_cyclicWave (P := fun R I W => ∀ θ, θ = Real.pi * W / N →
       2 * N * Real.tan θ * (Real.sin θ ^ 2 / Real.tanh (|S.affinity| / (2 * N)) ^ 2
         + Real.cos θ ^ 2) * (|S.current| * I) ≤ R * R + I * I)

@@ -9,8 +9,9 @@ public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.Coherent
 # The sharp price of a clock needs its condition
 
 The sharp form `λ_R ≥ 2N sin² (π/N) · J coth (A / 2N)` of `SharpCurrentForm.lean` has the condition
-`λ_R ≤ λ_I`, or a weaker one. For three states it can be left out (`RateMeans.lean`). For four
-states it cannot, not even for the slowest mode: the ring with the rates
+`λ_R ≤ λ_I`, or a weaker one that can hold only for more than four states. For three states the form
+holds without it (`RateMeans.lean`). For four states it does not, not even for the slowest mode: the
+ring with the rates
 
   `a = (36, 26, 32, 144)` forward and `b = (21, 28, 70, 70)` backward
 
@@ -18,7 +19,11 @@ has the exponents `0`, `-72 ± 2i` and `-283`, the current `J = 276/283` and the
 `A = log (89856/60025) ≈ 0.403`. The sharp form would give `λ_R ≥ 77.4`, but `λ_R = 72`. The ring is
 weakly driven, and its slowest mode decays long before it has turned once.
 
-The example was found by a numerical search and is verified here with exact numbers.
+The sector of Kolchinsky, Ohga and Ito and the inequality for two points (`TwoPointBound.lean`) hold
+for this mode as for every mode; they do not exclude a slow decay if `λ_R` is much larger than
+`λ_I`. The example was found by a numerical search and is verified here with exact numbers.
+
+Not covered: examples with more than four states.
 
 ## Physical assumptions
 The system is a Markov jump process on a ring of four states, in its stationary state.

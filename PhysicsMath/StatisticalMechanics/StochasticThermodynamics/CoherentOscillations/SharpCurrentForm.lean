@@ -15,8 +15,8 @@ as for uniform rates with the same current `J` and the same affinity `A`:
 
 It is enough that `λ_R tan θ ≤ λ_I tanh (|A| / 2N)`, which is a weaker condition. For uniform rates
 there is equality (`SharpUniformRing.lean`), so the bound is the best one in terms of `N`, `W`, `J`
-and `A`. Without the condition it can fail for `N ≥ 4` states (`SharpFormWeakDriving.lean`), and for
-three states it always holds (`RateMeans.lean`).
+and `A`. For three states it holds without a condition (`RateMeans.lean`), but not for four
+(`SharpFormWeakDriving.lean`).
 
 The form `σ ≥ (2πWJ)² / λ_R` of `CurrentForm.lean` follows, now with the weaker condition. That
 form does not contain the number of states; Kolchinsky (2026) states it with a proof for weak noise
@@ -26,7 +26,9 @@ found in the literature in a search in January 2027.
 The bound follows from the two inequalities of `TwoPointBound.lean`. With `ρ = λ_R / λ_I` and
 `T = tanh (|A| / 2N)` they are `ρ ≥ tan θ / T` and
 `λ_R (ρ + 1/ρ) ≥ 2N tan θ (sin² θ / T² + cos² θ) |J|`, and `ρ + 1/ρ ≤ tan θ / T + T / tan θ` for `ρ`
-between `tan θ / T` and `T / tan θ`.
+between `tan θ / T` and `T / tan θ`. The first one is due to Ohga, Ito and Kolchinsky (2023) and
+Kolchinsky, Ohga and Ito (2026). The second one is Julia's inequality for a holomorphic map of the
+upper half-plane into itself; the use of such maps for rings is due to Xu and Meng (2026).
 
 ## Physical assumptions
 The system is a Markov jump process on a single cycle with arbitrary positive rates, in its
@@ -39,6 +41,7 @@ stationary state.
 - `SingleCycle.sharp_current_form_of_le`: the same for `λ_R ≤ λ_I`
 - `SingleCycle.sharp_current_form_once`: `2N sin² (π/N) J / tanh (A / 2N) ≤ λ_R` for every mode with
   `λ_R ≤ λ_I`, whatever its winding number is
+- `SingleCycle.four_mul_abs_windingNumber_lt`: the condition can hold only for `N > 4|W|`
 - `SingleCycle.sq_winding_mul_current_le_of_tan`: `(2πWJ)² ≤ λ_R σ` under the weaker condition
 
 ## References
@@ -48,8 +51,9 @@ stationary state.
   generators*, arXiv:2605.15884 (2026)
 - R. Xu, C. Meng, *Kinetic heterogeneity tightens thermodynamic bounds on spectra of Markov cycles*,
   arXiv:2608.22934 (2026)
-- L. Oberreiter, U. Seifert, A. C. Barato, *Universal minimal cost of coherent biochemical
-  oscillations*, Phys. Rev. E **106**, 014106 (2022)
+- N. Ohga, S. Ito, A. Kolchinsky, *Thermodynamic bound on the asymmetry of cross-correlations*,
+  Phys. Rev. Lett. **131**, 077101 (2023)
+- G. Julia, *Extension nouvelle d'un lemme de Schwarz*, Acta Math. **42**, 349 (1920)
 -/
 
 @[expose] public section
@@ -85,6 +89,43 @@ theorem mul_tan_le_of_le (h : IsRelaxationMode S.rates lam v) (him : lam.im ≠ 
     le_of_mul_le_mul_right ((h1.trans (mul_le_mul_of_nonneg_right hρ hT.le)).trans_eq
       (mul_comm _ _)) hI
   exact mul_le_mul hρ h4 ht.le hI.le
+
+/-- The condition `λ_R tan θ ≤ λ_I tanh (|A| / 2N)` can hold only if the driving is strong enough:
+`tan θ ≤ tanh (|A| / 2N)`. -/
+theorem tan_le_tanh (h : IsRelaxationMode S.rates lam v) (him : lam.im ≠ 0)
+    (hθ : θ = Real.pi * |windingNumber v| / N)
+    (hρ : -lam.re * Real.tan θ ≤ |lam.im| * Real.tanh (|S.affinity| / (2 * N))) :
+    Real.tan θ ≤ Real.tanh (|S.affinity| / (2 * N)) := by
+  obtain ⟨h0, h1⟩ := S.halfAngle_mem h him hθ
+  have ht := Real.tan_pos_of_pos_of_lt_pi_div_two h0 h1
+  have hT := S.tanh_abs_affinity_pos h him
+  have h2 := S.tan_mul_abs_im_le h him hθ
+  set T := Real.tanh (|S.affinity| / (2 * N))
+  have h3 : Real.tan θ ^ 2 * |lam.im| ≤ T ^ 2 * |lam.im| :=
+    calc Real.tan θ ^ 2 * |lam.im| = Real.tan θ * (Real.tan θ * |lam.im|) := by ring
+      _ ≤ Real.tan θ * (-lam.re * T) := mul_le_mul_of_nonneg_left h2 ht.le
+      _ = -lam.re * Real.tan θ * T := by ring
+      _ ≤ |lam.im| * T * T := mul_le_mul_of_nonneg_right hρ hT.le
+      _ = T ^ 2 * |lam.im| := by ring
+  exact (sq_le_sq₀ ht.le hT.le).1 (le_of_mul_le_mul_right h3 (abs_pos.2 him))
+
+/-- The condition `λ_R tan θ ≤ λ_I tanh (|A| / 2N)` can hold only if the ring has more than `4|W|`
+states. -/
+theorem four_mul_abs_windingNumber_lt (h : IsRelaxationMode S.rates lam v) (him : lam.im ≠ 0)
+    (hθ : θ = Real.pi * |windingNumber v| / N)
+    (hρ : -lam.re * Real.tan θ ≤ |lam.im| * Real.tanh (|S.affinity| / (2 * N))) :
+    4 * |windingNumber v| < N := by
+  have hN : (0 : ℝ) < N := Nat.cast_pos.2 (NeZero.pos N)
+  have hπ := Real.pi_pos
+  obtain ⟨h0, h1⟩ := S.halfAngle_mem h him hθ
+  have h2 : Real.tan θ < Real.tan (Real.pi / 4) := by
+    rw [Real.tan_pi_div_four]
+    exact (S.tan_le_tanh h him hθ hρ).trans_lt (Real.tanh_lt_one _)
+  have h3 := (Real.strictMonoOn_tan.lt_iff_lt ⟨by linarith, h1⟩
+    ⟨by linarith, by linarith⟩).1 h2
+  rw [hθ, div_lt_iff₀ hN] at h3
+  refine lt_of_mul_lt_mul_left ?_ hπ.le
+  linarith
 
 /-- **The sharp price of a clock**, without division: `2N sin² θ |J| ≤ λ_R tanh (|A| / 2N)` with
 `θ = π|W|/N`, for every mode with `λ_R tan θ ≤ λ_I tanh (|A| / 2N)`. -/
@@ -143,20 +184,8 @@ theorem sq_winding_mul_current_le_of_tan (h : IsRelaxationMode S.rates lam v) (h
     (2 * Real.pi * windingNumber v * S.current) ^ 2 ≤ -lam.re * S.entropyRate := by
   have hN : (0 : ℝ) < N := Nat.cast_pos.2 (NeZero.pos N)
   obtain ⟨h0, h1⟩ := S.halfAngle_mem h him hθ
-  have ht := Real.tan_pos_of_pos_of_lt_pi_div_two h0 h1
   have hT := S.tanh_abs_affinity_pos h him
-  have hI := abs_pos.2 him
-  set T := Real.tanh (|S.affinity| / (2 * N)) with hTdef
-  have h2 := S.tan_mul_abs_im_le h him hθ
-  have htT : Real.tan θ ≤ T := by
-    have h3 : Real.tan θ ^ 2 * |lam.im| ≤ T ^ 2 * |lam.im| :=
-      calc Real.tan θ ^ 2 * |lam.im| = Real.tan θ * (Real.tan θ * |lam.im|) := by ring
-        _ ≤ Real.tan θ * (-lam.re * T) := mul_le_mul_of_nonneg_left h2 ht.le
-        _ = -lam.re * Real.tan θ * T := by ring
-        _ ≤ |lam.im| * T * T := mul_le_mul_of_nonneg_right hρ hT.le
-        _ = T ^ 2 * |lam.im| := by ring
-    exact (sq_le_sq₀ ht.le hT.le).1 (le_of_mul_le_mul_right h3 hI)
-  have h4 := sq_mul_tanh_le h0 h1 htT
+  have h4 := sq_mul_tanh_le h0 h1 (S.tan_le_tanh h him hθ hρ)
   have h5 := S.sin_sq_mul_abs_current_le h him hθ hρ
   have hA := abs_nonneg S.affinity
   have hJ := abs_nonneg S.current
@@ -167,6 +196,7 @@ theorem sq_winding_mul_current_le_of_tan (h : IsRelaxationMode S.rates lam v) (h
     ring
   rw [e1, S.entropyRate_eq_abs]
   refine le_of_mul_le_mul_right ?_ hT
+  set T := Real.tanh (|S.affinity| / (2 * N))
   calc 4 * N ^ 2 * θ ^ 2 * |S.current| ^ 2 * T
       = 4 * N ^ 2 * |S.current| ^ 2 * (θ ^ 2 * T) := by ring
     _ ≤ 4 * N ^ 2 * |S.current| ^ 2 * (Real.sin θ ^ 2 * (|S.affinity| / (2 * N))) :=

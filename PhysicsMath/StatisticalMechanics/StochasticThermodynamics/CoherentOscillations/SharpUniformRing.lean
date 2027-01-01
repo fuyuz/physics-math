@@ -12,7 +12,9 @@ all modes, whatever the ratio of the decay rate and the frequency is. So among a
 same number of states, the same affinity and the same current, and among the modes with the same
 number `W` of turns and with `λ_R ≤ λ_I`, the mode of the uniform ring decays most slowly.
 
-This comparison at a given current was not found in the literature in a search in January 2027.
+That uniform rates give the largest coherence for a given affinity was conjectured by Barato and
+Seifert; Kolchinsky, Ohga and Ito have the form with the winding number. The comparison of the decay
+rates at a given current was not found in the literature in a search in January 2027.
 
 ## Physical assumptions
 The system is a Markov jump process on a single cycle with positive rates, in its stationary state.
