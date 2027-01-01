@@ -180,6 +180,34 @@ theorem sum_mul_chainGenerator_comm (f g : ι → ℝ) :
   rw [sum_mul_chainGenerator hrev, sum_mul_chainGenerator hrev]
   simp only [mul_comm (f _ - f _)]
 
+/-- Adding to a function a multiple of an eigenfunction `L f = -l f` that is orthogonal to it
+adds the parts of the two to the Dirichlet form. -/
+theorem chainDirichletForm_add_mul_eigenfunction {f g : ι → ℝ} {l : ℝ}
+    (hf : ∀ i, chainGenerator r f i = -(l * f i)) (horth : ∑ i, π i * f i * g i = 0) (a : ℝ) :
+    chainDirichletForm r π (fun j => g j + a * f j)
+      = chainDirichletForm r π g + a ^ 2 * (l * ∑ i, π i * f i ^ 2) := by
+  have hL : ∀ i, chainGenerator r (fun j => g j + a * f j) i
+      = chainGenerator r g i - a * (l * f i) := fun i => by
+    rw [show a * (l * f i) = -(a * chainGenerator r f i) by rw [hf]; ring, sub_neg_eq_add,
+      chainGenerator, chainGenerator, chainGenerator, Finset.mul_sum, ← Finset.sum_add_distrib]
+    exact Finset.sum_congr rfl fun j _ => by ring
+  have hcross : ∑ i, π i * f i * chainGenerator r g i = 0 := by
+    rw [sum_mul_chainGenerator_comm hrev]
+    have e : ∀ i, π i * g i * chainGenerator r f i = -l * (π i * f i * g i) := fun i => by
+      rw [hf]
+      ring
+    simp only [e, ← Finset.mul_sum, horth, mul_zero]
+  have e : ∀ i, π i * (g i + a * f i) * chainGenerator r (fun j => g j + a * f j) i
+      = π i * g i * chainGenerator r g i + a * (π i * f i * chainGenerator r g i)
+        - a * l * (π i * f i * g i) - a ^ 2 * l * (π i * f i ^ 2) := fun i => by
+    rw [hL]
+    ring
+  have h := sum_mul_chainGenerator_self hrev (fun j => g j + a * f j)
+  rw [Finset.sum_congr rfl fun i _ => e i] at h
+  simp only [Finset.sum_sub_distrib, Finset.sum_add_distrib, ← Finset.mul_sum, hcross, horth,
+    mul_zero, add_zero, sub_zero, sum_mul_chainGenerator_self hrev g] at h
+  linear_combination h
+
 /-- The mean of `L f` vanishes. -/
 theorem sum_mul_chainGenerator_one (f : ι → ℝ) : ∑ i, π i * chainGenerator r f i = 0 := by
   have h := sum_mul_chainGenerator hrev (fun _ => 1) f
