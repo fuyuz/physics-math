@@ -30,6 +30,8 @@ between `tan θ / T` and `T / tan θ`. The first one is due to Ohga, Ito and Kol
 Kolchinsky, Ohga and Ito (2026). The second one is Julia's inequality for a holomorphic map of the
 upper half-plane into itself; the use of such maps for rings is due to Xu and Meng (2026).
 
+The analogue for a diffusion on a circle is in `DiffusionOnCircle/TwoPointBound.lean`.
+
 ## Physical assumptions
 The system is a Markov jump process on a single cycle with arbitrary positive rates, in its
 stationary state.

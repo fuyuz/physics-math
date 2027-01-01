@@ -1,5 +1,16 @@
 module -- shake: keep-all -- deprecated_module: ignore
 
+public import PhysicsMath.Astrophysics.AccretionDiscs.MagnetorotationalInstability
+public import PhysicsMath.Astrophysics.AccretionDiscs.Radiation
+public import PhysicsMath.Astrophysics.AccretionDiscs.Rayleigh
+public import PhysicsMath.Astrophysics.AccretionDiscs.ShearingSheet
+public import PhysicsMath.Astrophysics.AccretionDiscs.SpreadingDisc
+public import PhysicsMath.Astrophysics.AccretionDiscs.SteadyDisc
+public import PhysicsMath.Astrophysics.AccretionDiscs.ThinDisc
+public import PhysicsMath.Astrophysics.CosmicRays.BellCycles
+public import PhysicsMath.Astrophysics.CosmicRays.DiffusiveAcceleration
+public import PhysicsMath.Astrophysics.CosmicRays.Limits
+public import PhysicsMath.Astrophysics.CosmicRays.Shock
 public import PhysicsMath.Astrophysics.DarkMatter.Examples.TremaineGunn
 public import PhysicsMath.Astrophysics.DarkMatter.Fuzzy
 public import PhysicsMath.Astrophysics.DarkMatter.Halo
@@ -1053,6 +1064,7 @@ public import PhysicsMath.Mathematics.AdiabaticOscillator
 public import PhysicsMath.Mathematics.AdjointComposition
 public import PhysicsMath.Mathematics.AdjointExponential
 public import PhysicsMath.Mathematics.AdjointSU
+public import PhysicsMath.Mathematics.AdvectionDiffusion
 public import PhysicsMath.Mathematics.AiryAsymptotics
 public import PhysicsMath.Mathematics.AiryDecay
 public import PhysicsMath.Mathematics.AiryErrorBound
@@ -1144,6 +1156,9 @@ public import PhysicsMath.Mathematics.ChernTwisted
 public import PhysicsMath.Mathematics.CircularVectors
 public import PhysicsMath.Mathematics.CliffordPairs
 public import PhysicsMath.Mathematics.ClockComparison
+public import PhysicsMath.Mathematics.ClosedRiccati
+public import PhysicsMath.Mathematics.ClosedRiccatiExistence
+public import PhysicsMath.Mathematics.ClosedRiccatiMean
 public import PhysicsMath.Mathematics.CoexistingMaxima
 public import PhysicsMath.Mathematics.CofactorSquares
 public import PhysicsMath.Mathematics.CoinAveraging
@@ -1631,6 +1646,7 @@ public import PhysicsMath.Mathematics.PeriodicContourShift
 public import PhysicsMath.Mathematics.PeriodicDeriv
 public import PhysicsMath.Mathematics.PeriodicHeat
 public import PhysicsMath.Mathematics.PeriodicLinearEquation
+public import PhysicsMath.Mathematics.PeriodicModeTwoPoint
 public import PhysicsMath.Mathematics.PeriodicModulatedMean
 public import PhysicsMath.Mathematics.PeriodicPhase
 public import PhysicsMath.Mathematics.PeriodicPoincare
@@ -3643,6 +3659,7 @@ public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.CurrentM
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.DetailedBalance
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.DiffusionOnCircle.Basic
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.DiffusionOnCircle.CostOfClock
+public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.DiffusionOnCircle.TwoPointBound
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.DiffusionOnCircle.TwoTurns
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.DiffusionOnCircle.Uniform
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.EntropyProduction

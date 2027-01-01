@@ -15,7 +15,9 @@ round. Then `J ≠ 0` and `W ≠ 0`, the mode has no zero, and
 * **`σ ≥ (2πWJ)² / λ_R`** and so **`σ ≥ (2πJ)² / λ_R`** if `λ_R ≤ λ_I`, for any number of turns;
 * **`σ ≥ λ_I² / λ_R`** if `λ_R ≤ λ_I` and the mode turns once.
 
-For constant coefficients all three are equalities (`Uniform.lean`).
+For constant coefficients all three are equalities (`Uniform.lean`). An inequality for every mode
+without a condition, and the form with the current under a weaker condition, are in
+`TwoPointBound.lean`.
 
 Oberreiter, Seifert and Barato (2022) conjecture a bound of the last form for the slowest mode, and
 Santolin and Falasco (2025) prove it for limit cycles with weak noise. Kolchinsky (2026) states the
