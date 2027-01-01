@@ -30,8 +30,8 @@ equations and the tangential conditions up to fields that are constant in time
 `SolvesInterface` may carry a surface charge (`exists_solvesInterface_not_weak`).
 
 Not covered: dispersion, absorption, radiation by sources. Anisotropic media are treated in
-`Optics/Crystals/`, nonlinear response in `Optics/NonlinearOptics/`, and media with negative
-constants in `Optics/NegativeRefraction/`.
+`Optics/Crystals/`, media that vary in space in `Optics/TransformationOptics/`, nonlinear response
+in `Optics/NonlinearOptics/`, and media with negative constants in `Optics/NegativeRefraction/`.
 
 ## Coordinates and units
 Events are `x = (t, x, y, z)` as in `SpaceTime/Minkowski/`, with `c = 1` and Heaviside–Lorentz

@@ -8,14 +8,16 @@ public import PhysicsMath.Optics.TransformationOptics.Transformation
 The static conduction equation `∇·(σ∇u) = 0` keeps its form under a change of coordinates
 `y = F x` with `u' = u∘F⁻¹` and `σ' = (J σ Jᵀ/det J)∘F⁻¹`, and the energy `∫⟨σ∇u, ∇u⟩` is
 unchanged. If `F` is the identity near the boundary, `σ` and `σ'` give the same measurements
-there, although they differ inside: this is why the problem of Calderón, to find the conductivity
-from the measurements at the boundary, needs isotropic conductivities.
+there, although in general they differ inside: this is why the problem of Calderón, to find the
+conductivity from the measurements at the boundary, needs isotropic conductivities. In the shell of
+`ExpandedCloak.lean` the map is the identity on the boundary itself only.
 
 ## Physical assumptions
 Stationary conduction: the current density is `-σ∇u` and is free of divergence. The matrix of
 **conductivities** `σ(x)` is an input that describes the system.
 
-Not covered: sources of current, and an explicit deformation for which `σ' ≠ σ`.
+Not covered: sources of current, and an explicit deformation that is the identity near the boundary
+and for which `σ' ≠ σ`.
 
 ## Main definitions
 - `conductionFlux`, `ConductionAt`, `conductionEnergy`
@@ -23,7 +25,8 @@ Not covered: sources of current, and an explicit deformation for which `σ' ≠ 
 ## Main results
 - `ConductionAt.transform_two`, `ConductionAt.transform_three`
 - `Deformation.conductionEnergy_image`: the energy is unchanged
-- `Deformation.same_measurements`: different conductivities with the same measurements
+- `Deformation.same_measurements`: a deformation inside does not change the
+  measurements
 
 ## References
 - A. Greenleaf, M. Lassas, G. Uhlmann, *On nonuniqueness for Calderón's inverse problem*, Math.

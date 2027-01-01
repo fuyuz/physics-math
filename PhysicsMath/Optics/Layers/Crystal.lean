@@ -18,7 +18,8 @@ Those of `Reflection.lean`.
 - `exists_boundedCrystalWave_iff`: **bounded waves exist exactly if `|Δ| ≤ 1`**, with
   `Δ = cos φ₁ cos φ₂ - (Y₁/Y₂ + Y₂/Y₁) sin φ₁ sin φ₂/2`
 
-The gaps and the transmission in them are in `Gap.lean`.
+The gaps and the transmission in them are in `Gap.lean`, the limit of fine layers and layers of
+metal in `Optics/Metamaterials/`.
 
 ## References
 - M. Born, E. Wolf, *Principles of Optics*

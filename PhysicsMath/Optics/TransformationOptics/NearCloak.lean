@@ -13,7 +13,7 @@ Without the small disk `λ_n = 1`, and `|λ_n - 1| ≤ 2ρ²/(1-ρ²)` for `n �
 `ExpandedCloak.lean` turns this into a shell around a large region.
 
 ## Physical assumptions
-Stationary conduction in the plane: `∇·(σ∇u) = 0` as in `Transformation.lean`, with continuity of
+Stationary conduction in the plane: `∇·(σ∇u) = 0` as in `Conduction.lean`, with continuity of
 the potential and of the normal current at the surfaces between materials. The **conductivities**
 are inputs that describe the system.
 
