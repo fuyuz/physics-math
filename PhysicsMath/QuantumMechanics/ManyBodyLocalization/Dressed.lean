@@ -74,7 +74,8 @@ theorem heisenberg_dressed (U : unitary (Op (Spins N))) (J : Finset (Site N) →
           (star (U : Op (Spins N)) * A * (U : Op (Spins N)))
         * star (U : Op (Spins N)) := by
   have hP : (propagator (dressedHamiltonian U J) t : Op (Spins N))
-      = (U : Op (Spins N)) * (propagator (localSpins J).hamiltonian t : Op (Spins N)) * star (U : Op (Spins N)) := by
+      = (U : Op (Spins N)) * (propagator (localSpins J).hamiltonian t : Op (Spins N))
+        * star (U : Op (Spins N)) := by
     have h := Matrix.exp_units_conj (Unitary.toUnits U)
       (t • (Complex.I • ((localSpins J).hamiltonian : Op (Spins N))))
     have hv : ((Unitary.toUnits U : (Op (Spins N))ˣ) : Op (Spins N)) = (U : Op (Spins N)) := rfl
@@ -171,8 +172,9 @@ theorem norm_commutator_dressed_le (U : unitary (Op (Spins N))) (J : Finset (Sit
   rw [hexp, mul_right_comm, ← hδ] at hAA hBB
   set A₁ := star (U : Op (Spins N)) * A * (U : Op (Spins N)) with hA₁
   set B₁ := star (U : Op (Spins N)) * B * (U : Op (Spins N)) with hB₁
-  have hnorm : ∀ C : Op (Spins N), ‖star (U : Op (Spins N)) * C * (U : Op (Spins N))‖ = ‖C‖ := fun C => by
-    rw [CStarRing.norm_mul_coe_unitary, ← Unitary.coe_star, CStarRing.norm_coe_unitary_mul]
+  have hnorm : ∀ C : Op (Spins N), ‖star (U : Op (Spins N)) * C * (U : Op (Spins N))‖ = ‖C‖ :=
+    fun C => by
+      rw [CStarRing.norm_mul_coe_unitary, ← Unitary.coe_star, CStarRing.norm_coe_unitary_mul]
   set τ := heisenberg (localSpins J).hamiltonian t with hτ
   have hconj : heisenberg (dressedHamiltonian U J) t A * B
         - B * heisenberg (dressedHamiltonian U J) t A
@@ -186,7 +188,8 @@ theorem norm_commutator_dressed_le (U : unitary (Op (Spins N))) (J : Finset (Sit
     rw [heisenberg_dressed, ← hA₁, ← hτ]
     conv_lhs => rw [hB2]
     have hc : ∀ C D : Op (Spins N), (U : Op (Spins N)) * C * star (U : Op (Spins N))
-          * ((U : Op (Spins N)) * D * star (U : Op (Spins N))) = (U : Op (Spins N)) * (C * D) * star (U : Op (Spins N)) := by
+          * ((U : Op (Spins N)) * D * star (U : Op (Spins N)))
+        = (U : Op (Spins N)) * (C * D) * star (U : Op (Spins N)) := by
       intro C D
       simp only [mul_assoc]
       rw [← mul_assoc (star (U : Op (Spins N))) (U : Op (Spins N)), Unitary.coe_star_mul_self,
@@ -294,7 +297,8 @@ theorem norm_commutator_dressed_le (U : unitary (Op (Spins N))) (J : Finset (Sit
 supports of diameter at most `d`. -/
 theorem isQuasiLocalUnitary_noncommProd {ι : Type*} [Fintype ι] [DecidableEq ι]
     (u : ι → unitary (Op (Spins N))) (S : ι → Finset (Site N))
-    (hS : Pairwise fun i j => Disjoint (S i) (S j)) (hu : ∀ i, IsSupportedOn (S i) (u i : Op (Spins N)))
+    (hS : Pairwise fun i j => Disjoint (S i) (S j)) 
+    (hu : ∀ i, IsSupportedOn (S i) (u i : Op (Spins N)))
     {d ζ : ℝ} (hd : ∀ i, ∀ a ∈ S i, ∀ b ∈ S i, dist a b ≤ d) (hζ : 0 < ζ)
     (hcomm : (↑(univ : Finset ι) : Set ι).Pairwise (Function.onFun Commute u)) :
     IsQuasiLocalUnitary (univ.noncommProd u hcomm) (Real.exp (d / ζ)) ζ := by
@@ -312,8 +316,14 @@ theorem isQuasiLocalUnitary_noncommProd {ι : Type*} [Fintype ι] [DecidableEq �
     exact noncommProd_congr (sdiff_union_of_subset (subset_univ I)).symm (fun _ _ => rfl) _
   -- the factors far from `X` commute with everything that lives near `X`
   set T := X ∪ I.biUnion S with hT
+  set P : Op (Spins N) := ((univ.noncommProd u hcomm : unitary (Op (Spins N))) : Op (Spins N))
+    with hP
+  have hPWV : P = W * V := by
+    rw [hP, hUWV]
+    rfl
   have hsupp : ∀ (s : Finset ι) (hs : (↑s : Set ι).Pairwise (Function.onFun Commute u)),
-      (∀ i ∈ s, S i ⊆ T) → IsSupportedOn T ((s.noncommProd u hs : unitary (Op (Spins N))) : Op (Spins N)) := by
+      (∀ i ∈ s, S i ⊆ T) → IsSupportedOn T
+        ((s.noncommProd u hs : unitary (Op (Spins N))) : Op (Spins N)) := by
     intro s hs hsT
     refine noncommProd_induction s u hs (fun v => IsSupportedOn T (v : Op (Spins N)))
       (fun a b ha hb => ha.mul hb) ?_ fun i hi => (hu i).mono (hsT i hi)
@@ -331,25 +341,26 @@ theorem isQuasiLocalUnitary_noncommProd {ι : Type*} [Fintype ι] [DecidableEq �
       exact hiI (mem_filter.2 ⟨mem_univ _, h⟩)
     · exact (disjoint_biUnion_right _ _ _).2 fun j hj => hS fun h => hiI (h ▸ hj)
   have hAT : IsSupportedOn T A := hA.mono subset_union_left
-  have h1 : star ((univ.noncommProd u hcomm : unitary (Op (Spins N))) : Op (Spins N)) * A * ((univ.noncommProd u hcomm : unitary (Op (Spins N))) : Op (Spins N))
+  have h1 : star P * A * P
       = star (V : Op (Spins N)) * A * V := by
     have h := hWc _ ((hVsT.mul hAT).mul hVT)
-    have e : star ((univ.noncommProd u hcomm : unitary (Op (Spins N))) : Op (Spins N)) * A * ((univ.noncommProd u hcomm : unitary (Op (Spins N))) : Op (Spins N))
+    have e : star P * A * P
         = star (V : Op (Spins N)) * (star (W : Op (Spins N)) * A * W) * V := by
-      rw [hUWV]
-      simp only [Submonoid.coe_mul, star_mul, mul_assoc]
+      rw [hPWV]
+      simp only [star_mul, mul_assoc]
     have hWA : star (W : Op (Spins N)) * A * W = A := by
       rw [mul_assoc, ← (hWc A hAT).eq, ← mul_assoc, Unitary.coe_star_mul_self, one_mul]
     rw [e, hWA]
-  have h2 : ((univ.noncommProd u hcomm : unitary (Op (Spins N))) : Op (Spins N)) * A
-        * star ((univ.noncommProd u hcomm : unitary (Op (Spins N))) : Op (Spins N))
+  have h2 : P * A
+        * star P
       = V * A * star (V : Op (Spins N)) := by
-    have e : ((univ.noncommProd u hcomm : unitary (Op (Spins N))) : Op (Spins N)) * A
-          * star ((univ.noncommProd u hcomm : unitary (Op (Spins N))) : Op (Spins N))
+    have e : P * A
+          * star P
         = W * (V * A * star (V : Op (Spins N))) * star (W : Op (Spins N)) := by
-      rw [hUWV]
-      simp only [Submonoid.coe_mul, star_mul, mul_assoc]
-    rw [e, (hWc _ ((hVT.mul hAT).mul hVsT)).eq, mul_assoc, Unitary.mul_star_self_of_mem W.2, mul_one]
+      rw [hPWV]
+      simp only [star_mul, mul_assoc]
+    rw [e, (hWc _ ((hVT.mul hAT).mul hVsT)).eq, mul_assoc, Unitary.mul_star_self_of_mem W.2,
+      mul_one]
   have hKe : Real.exp (d / ζ) * ‖A‖ * Real.exp (-r / ζ) = Real.exp ((d - r) / ζ) * ‖A‖ := by
     rw [mul_right_comm, ← Real.exp_add]
     congr 2

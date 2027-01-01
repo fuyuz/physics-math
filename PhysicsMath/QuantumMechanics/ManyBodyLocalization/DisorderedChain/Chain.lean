@@ -389,7 +389,8 @@ theorem heisenberg_of_commutator_eq_smul (H : selfAdjoint (Op (Spins N))) (d : O
     congr 2
     push_cast
     ring
-  have hU : (propagator H t : Op (Spins N)) = NormedSpace.exp ((t : ℂ) • (I • (H : Op (Spins N)))) := by
+  have hU : (propagator H t : Op (Spins N))
+      = NormedSpace.exp ((t : ℂ) • (I • (H : Op (Spins N)))) := by
     rw [coe_propagator, Complex.coe_smul]
   rw [Matrix.exp_add_of_commute _ _ hc, h1, ← hU, mul_smul_comm, mul_one] at hexp
   rw [heisenberg_apply, ← hexp.eq, mul_smul_comm, smul_mul_assoc, mul_assoc,

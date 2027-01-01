@@ -54,7 +54,8 @@ theorem norm_productVector {f : ι → Fin 2 → ℂ} (hf : ∀ i, ∑ q, ‖f i
     simp only [Complex.conj_mul']
     exact_mod_cast hf i
   rw [inner_self_eq_norm_sq_to_K] at h
-  have h' : ‖productVector f‖ ^ 2 = 1 := Complex.ofReal_injective (by rw [Complex.ofReal_pow]; exact h)
+  have h' : ‖productVector f‖ ^ 2 = 1 := 
+    Complex.ofReal_injective (by rw [Complex.ofReal_pow]; exact h)
   exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1 h'
 
 /-- Products of orthonormal vectors are orthonormal. -/

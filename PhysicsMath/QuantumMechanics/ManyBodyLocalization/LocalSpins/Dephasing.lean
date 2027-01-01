@@ -132,7 +132,8 @@ theorem inner_sigmaPlus_evolution (J : Finset (Site N) → ℝ) (i : Site N)
   refine sum_congr rfl fun σ _ => ?_
   rw [mul_ite, mul_zero]
   refine ite_congr rfl (fun _ => ?_) fun _ => rfl
-  rw [apply_evolution J h t σ, apply_evolution J h t (Function.update σ i 1), h0, map_mul, conj_oscillation,
+  rw [apply_evolution J h t σ, apply_evolution J h t (Function.update σ i 1), h0, map_mul,
+    conj_oscillation,
     mul_mul_mul_comm, conj_xState_mul_xState, oscillation_mul_oscillation, mul_comm]
   congr 1
   rw [oscillation, oscillation]
