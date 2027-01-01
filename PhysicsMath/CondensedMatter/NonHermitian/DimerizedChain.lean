@@ -181,44 +181,17 @@ private theorem sq_sub_mul_sum_le {N : ℕ} (s w : ℝ) (h : |w| ≤ |s|) (u v :
   rw [mul_pow, EuclideanSpace.norm_sq_eq, EuclideanSpace.norm_sq_eq] at this
   exact this
 
-/-- **A gap for `a b > t₂²`**: every eigenvalue `E` of every finite open chain has
-`|E| ≥ √(a b) - |t₂|`. -/
-theorem le_abs_of_asymmetricChain {a b t₂ : ℝ} (hab : t₂ ^ 2 < a * b) {N : ℕ} {E : ℂ}
-    {ψ : Fin N ⊕ Fin N → ℂ} (hψ0 : ψ ≠ 0) (hψ : asymmetricChain a b t₂ N *ᵥ ψ = E • ψ) :
-    √(a * b) - |t₂| ≤ ‖E‖ := by
-  have hab0 : 0 < a * b := (sq_nonneg t₂).trans_lt hab
-  obtain ⟨r, s, hr, ha, hb, hs⟩ := exists_gauge hab0
-  have hsabs : |s| = √(a * b) := by rw [← hs, Real.sqrt_sq_eq_abs]
-  have hts : |t₂| ≤ |s| := by
-    rw [hsabs]
-    exact Real.abs_le_sqrt hab.le
-  set d : Fin N ⊕ Fin N → ℂ := Sum.elim (fun j : Fin N => (r : ℂ) ^ (j : ℕ))
-    fun j : Fin N => (r : ℂ) ^ ((j : ℕ) + 1) with hd
-  set φ : Fin N ⊕ Fin N → ℂ := fun i => (d i)⁻¹ * ψ i with hφ
-  have hd0 : ∀ i, d i ≠ 0 := fun i => by
-    rcases i with i | i <;> exact pow_ne_zero _ (ofReal_ne_zero.mpr hr)
-  have hDφ : diagonal d *ᵥ φ = ψ := funext fun i => by
-    rw [mulVec_diagonal, hφ, mul_inv_cancel_left₀ (hd0 i)]
-  have hH : chainHamiltonian (fun _ => (s : ℂ)) (fun _ => (t₂ : ℂ)) N *ᵥ φ = E • φ := by
-    have h1 : diagonal d *ᵥ (chainHamiltonian (fun _ => (s : ℂ)) (fun _ => (t₂ : ℂ)) N *ᵥ φ)
-        = diagonal d *ᵥ (E • φ) := by
-      rw [mulVec_mulVec, ← asymmetricChain_mul_diagonal t₂ ha hb, ← mulVec_mulVec, hDφ, hψ,
-        mulVec_smul, hDφ]
-    funext i
-    have := congrFun h1 i
-    rw [mulVec_diagonal, mulVec_diagonal] at this
-    exact mul_left_cancel₀ (hd0 i) this
-  have hφ0 : φ ≠ 0 := fun h => hψ0 (by rw [← hDφ, h, mulVec_zero])
-  set A := φ ∘ Sum.inl with hA
-  set B := φ ∘ Sum.inr with hB
-  rw [show φ = Sum.elim A B from (Sum.elim_comp_inl_inr φ).symm, chainHamiltonian_mulVec] at hH
-  set T := chainBlock (fun _ => (s : ℂ)) (fun _ => (t₂ : ℂ)) N with hT
-  have h1 : Tᴴ *ᵥ B = E • A := funext fun i => congrFun hH (Sum.inl i)
-  have h2 : T *ᵥ A = E • B := funext fun i => congrFun hH (Sum.inr i)
-  -- both blocks are `s` plus `t₂` times a shift
-  have hsplit : ∀ (u : Fin N → ℂ) (i : Fin N),
-      (T *ᵥ u) i = s * u i + t₂ * ∑ j : Fin N, if (j : ℕ) = i + 1 then u j else 0 := by
-    intro u i
+/-- The block of a uniform chain moves the amplitudes by at least `|s| - |w|` in the norm, if
+`|w| ≤ |s|`: it is `s` plus `w` times a shift, and so is its adjoint. -/
+private theorem sq_sub_mul_sum_le_chainBlock {N : ℕ} {s w : ℝ} (h : |w| ≤ |s|) (u : Fin N → ℂ) :
+    (|s| - |w|) ^ 2 * ∑ i, ‖u i‖ ^ 2
+        ≤ ∑ i, ‖(chainBlock (fun _ => (s : ℂ)) (fun _ => (w : ℂ)) N *ᵥ u) i‖ ^ 2 ∧
+      (|s| - |w|) ^ 2 * ∑ i, ‖u i‖ ^ 2
+        ≤ ∑ i, ‖((chainBlock (fun _ => (s : ℂ)) (fun _ => (w : ℂ)) N)ᴴ *ᵥ u) i‖ ^ 2 := by
+  set T := chainBlock (fun _ => (s : ℂ)) (fun _ => (w : ℂ)) N with hT
+  have hsplit : ∀ i : Fin N,
+      (T *ᵥ u) i = s * u i + w * ∑ j : Fin N, if (j : ℕ) = i + 1 then u j else 0 := by
+    intro i
     rw [hT, chainBlock_mulVec, conj_ofReal, conj_ofReal]
     congr 1
     split_ifs with h
@@ -227,12 +200,11 @@ theorem le_abs_of_asymmetricChain {a b t₂ : ℝ} (hab : t₂ ^ 2 < a * b) {N :
       · exact fun j _ hj => ite_eq_right fun hj' => hj (Fin.ext hj')
       · simp
     · rw [sum_eq_zero fun j _ => ite_eq_right fun hj => h (by rw [← hj]; exact j.isLt), mul_zero]
-  have hsplit' : ∀ (u : Fin N → ℂ) (i : Fin N),
-      (Tᴴ *ᵥ u) i = s * u i + t₂ * ∑ j : Fin N, if (i : ℕ) = j + 1 then u j else 0 := by
-    intro u i
+  have hsplit' : ∀ i : Fin N,
+      (Tᴴ *ᵥ u) i = s * u i + w * ∑ j : Fin N, if (i : ℕ) = j + 1 then u j else 0 := by
+    intro i
     have hentry : ∀ j, Tᴴ i j * u j
-        = (if j = i then (s : ℂ) * u j else 0)
-          + t₂ * if (i : ℕ) = j + 1 then u j else 0 := by
+        = (if j = i then (s : ℂ) * u j else 0) + w * if (i : ℕ) = j + 1 then u j else 0 := by
       intro j
       simp only [conjTranspose_apply, hT, chainBlock, of_apply, conj_ofReal]
       by_cases h : i = j
@@ -241,14 +213,31 @@ theorem le_abs_of_asymmetricChain {a b t₂ : ℝ} (hab : t₂ ^ 2 < a * b) {N :
       · by_cases h' : (i : ℕ) = j + 1 <;> simp [h, Ne.symm h, h']
     simp only [mulVec, dotProduct, hentry, sum_add_distrib, sum_ite_eq', mem_univ, ite_true,
       mul_sum]
-  have hA' := sq_sub_mul_sum_le s t₂ hts A _ (sum_sq_partialPermutation_le A
-    (fun i j => (j : ℕ) = i + 1) (fun i j k h h' => Fin.ext (h.trans h'.symm))
-    fun i k j h h' => Fin.ext (by omega))
-  have hB' := sq_sub_mul_sum_le s t₂ hts B _ (sum_sq_partialPermutation_le B
-    (fun i j => (i : ℕ) = j + 1) (fun i j k h h' => Fin.ext (by omega))
-    fun i k j h h' => Fin.ext (h.trans h'.symm))
-  simp only [← hsplit, h2, Pi.smul_apply, smul_eq_mul, norm_mul, mul_pow, ← mul_sum] at hA'
-  simp only [← hsplit', h1, Pi.smul_apply, smul_eq_mul, norm_mul, mul_pow, ← mul_sum] at hB'
+  simp only [hsplit, hsplit']
+  exact ⟨sq_sub_mul_sum_le s w h u _ (sum_sq_partialPermutation_le u
+      (fun i j => (j : ℕ) = i + 1) (fun i j k h h' => Fin.ext (h.trans h'.symm))
+      fun i k j h h' => Fin.ext (by omega)),
+    sq_sub_mul_sum_le s w h u _ (sum_sq_partialPermutation_le u
+      (fun i j => (i : ℕ) = j + 1) (fun i j k h h' => Fin.ext (by omega))
+      fun i k j h h' => Fin.ext (h.trans h'.symm))⟩
+
+/-- **The gap of the Hermitian chain**: every eigenvalue of the uniform open chain with
+`|w| ≤ |s|` has `|E| ≥ |s| - |w|`. -/
+private theorem le_abs_of_uniformChain {N : ℕ} {s w : ℝ} (h : |w| ≤ |s|) {E : ℂ}
+    {φ : Fin N ⊕ Fin N → ℂ} (hφ0 : φ ≠ 0)
+    (hH : chainHamiltonian (fun _ => (s : ℂ)) (fun _ => (w : ℂ)) N *ᵥ φ = E • φ) :
+    |s| - |w| ≤ ‖E‖ := by
+  set A := φ ∘ Sum.inl with hA
+  set B := φ ∘ Sum.inr with hB
+  rw [show φ = Sum.elim A B from (Sum.elim_comp_inl_inr φ).symm, chainHamiltonian_mulVec] at hH
+  set T := chainBlock (fun _ => (s : ℂ)) (fun _ => (w : ℂ)) N with hT
+  have h1 : Tᴴ *ᵥ B = E • A := funext fun i => congrFun hH (Sum.inl i)
+  have h2 : T *ᵥ A = E • B := funext fun i => congrFun hH (Sum.inr i)
+  have hA' := (sq_sub_mul_sum_le_chainBlock h A).1
+  have hB' := (sq_sub_mul_sum_le_chainBlock h B).2
+  rw [← hT, h2] at hA'
+  rw [← hT, h1] at hB'
+  simp only [Pi.smul_apply, smul_eq_mul, norm_mul, mul_pow, ← mul_sum] at hA' hB'
   have hpos : 0 < ∑ i, ‖A i‖ ^ 2 + ∑ i, ‖B i‖ ^ 2 := by
     obtain ⟨i, hi⟩ := Function.ne_iff.mp hφ0
     have key : ∀ (u : Fin N → ℂ) (j : Fin N), u j ≠ 0 → 0 < ∑ i, ‖u i‖ ^ 2 := fun u j hj =>
@@ -256,11 +245,41 @@ theorem le_abs_of_asymmetricChain {a b t₂ : ℝ} (hab : t₂ ^ 2 < a * b) {N :
     rcases i with i | i
     · exact add_pos_of_pos_of_nonneg (key A i hi) (sum_nonneg fun _ _ => sq_nonneg _)
     · exact add_pos_of_nonneg_of_pos (sum_nonneg fun _ _ => sq_nonneg _) (key B i hi)
-  have hsum : (|s| - |t₂|) ^ 2 ≤ ‖E‖ ^ 2 := by
-    refine le_of_mul_le_mul_right ?_ hpos
-    linear_combination hA' + hB'
+  refine (sq_le_sq₀ (sub_nonneg.mpr h) (norm_nonneg _)).mp (le_of_mul_le_mul_right ?_ hpos)
+  linear_combination hA' + hB'
+
+/-- The similarity carries every eigenvector of the chain with asymmetric hopping to one of the
+Hermitian chain. -/
+private theorem exists_hermitian_eigenvector {a b r s : ℝ} (t₂ : ℝ) (hr : r ≠ 0)
+    (ha : a * r = s) (hb : r * s = b) {N : ℕ} {E : ℂ} {ψ : Fin N ⊕ Fin N → ℂ} (hψ0 : ψ ≠ 0)
+    (hψ : asymmetricChain a b t₂ N *ᵥ ψ = E • ψ) :
+    ∃ φ ≠ 0, chainHamiltonian (fun _ => (s : ℂ)) (fun _ => (t₂ : ℂ)) N *ᵥ φ = E • φ := by
+  set d : Fin N ⊕ Fin N → ℂ := Sum.elim (fun j : Fin N => (r : ℂ) ^ (j : ℕ))
+    fun j : Fin N => (r : ℂ) ^ ((j : ℕ) + 1) with hd
+  set φ : Fin N ⊕ Fin N → ℂ := fun i => (d i)⁻¹ * ψ i with hφ
+  have hd0 : ∀ i, d i ≠ 0 := fun i => by
+    rcases i with i | i <;> exact pow_ne_zero _ (ofReal_ne_zero.mpr hr)
+  have hDφ : diagonal d *ᵥ φ = ψ := funext fun i => by
+    rw [mulVec_diagonal, hφ, mul_inv_cancel_left₀ (hd0 i)]
+  refine ⟨φ, fun h => hψ0 (by rw [← hDφ, h, mulVec_zero]), funext fun i => ?_⟩
+  have h1 : diagonal d *ᵥ (chainHamiltonian (fun _ => (s : ℂ)) (fun _ => (t₂ : ℂ)) N *ᵥ φ)
+      = diagonal d *ᵥ (E • φ) := by
+    rw [mulVec_mulVec, ← asymmetricChain_mul_diagonal t₂ ha hb, ← mulVec_mulVec, hDφ, hψ,
+      mulVec_smul, hDφ]
+  have := congrFun h1 i
+  rw [mulVec_diagonal, mulVec_diagonal] at this
+  exact mul_left_cancel₀ (hd0 i) this
+
+/-- **A gap for `a b > t₂²`**: every eigenvalue `E` of every finite open chain has
+`|E| ≥ √(a b) - |t₂|`. -/
+theorem le_abs_of_asymmetricChain {a b t₂ : ℝ} (hab : t₂ ^ 2 < a * b) {N : ℕ} {E : ℂ}
+    {ψ : Fin N ⊕ Fin N → ℂ} (hψ0 : ψ ≠ 0) (hψ : asymmetricChain a b t₂ N *ᵥ ψ = E • ψ) :
+    √(a * b) - |t₂| ≤ ‖E‖ := by
+  obtain ⟨r, s, hr, ha, hb, hs⟩ := exists_gauge ((sq_nonneg t₂).trans_lt hab)
+  have hsabs : |s| = √(a * b) := by rw [← hs, Real.sqrt_sq_eq_abs]
+  obtain ⟨φ, hφ0, hH⟩ := exists_hermitian_eigenvector t₂ hr ha hb hψ0 hψ
   rw [← hsabs]
-  exact (sq_le_sq₀ (sub_nonneg.mpr hts) (norm_nonneg _)).mp hsum
+  exact le_abs_of_uniformChain (hsabs ▸ Real.abs_le_sqrt hab.le) hφ0 hH
 
 /-! ### The ring -/
 
