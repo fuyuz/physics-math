@@ -22,7 +22,8 @@ quanta with Poisson distributions of mean `|f_j|²`. Its mean is the recoil ener
 `E_R = ħ²k²/(2M)` of a free atom (Lamb, Lipkin), but with the probability `e^{-∑ |f_j|²}` nothing
 is excited at all: the whole crystal takes up the momentum, and the line is emitted without recoil
 (Mössbauer). For Debye's density of modes this fraction is `e^{-3E_R/(2ħω_D)}`. For a chain of atoms
-`∑ |f_j|²` grows without bound, at least like `log N`: in one dimension no line without recoil remains.
+`∑ |f_j|²` grows without bound, at least like `log N`: in one dimension no line without recoil
+remains.
 
 ## Physical input
 The crystal is harmonic (an approximation), the recoil is that of a sudden change of momentum (an

@@ -11,7 +11,8 @@ A chain with masses `m j` and springs `K j` (between the masses `j` and `j+1`), 
 approximants: the ring of the first `N` masses and springs. Suppose that `m` is bounded away from
 zero and `K` is bounded and bounded away from zero, and that the averages of `m` and of `1/K` over
 `ℓ` consecutive sites tend to `⟨m⟩` and `⟨1/K⟩` as `ℓ → ∞`, **uniformly in where the block
-starts** (`HasUniformAverage`; then `m` is bounded too). Then at low frequency the chain cannot be told from a uniform one with sound speed
+starts** (`HasUniformAverage`; then `m` is bounded too). Then at low frequency the chain cannot
+be told from a uniform one with sound speed
 `c = 1/√(⟨m⟩⟨1/K⟩)`: the fraction `n_N(ω)` of modes with frequency at most `ω` satisfies
 
 `n_N(ω)/ω → √(⟨m⟩⟨1/K⟩)/π`,
