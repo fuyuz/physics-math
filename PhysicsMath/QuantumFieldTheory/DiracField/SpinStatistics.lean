@@ -34,6 +34,8 @@ Other choices of the fields; interactions; Lorentz boosts and rotations (so "spi
 
 ## References
 - W. Pauli, *The connection between spin and statistics*, Phys. Rev. **58**, 716 (1940)
+- G. Lüders, B. Zumino, *Connection between spin and statistics*, Phys. Rev. **110**, 1450 (1958)
+- N. Burgoyne, *On the connection of spin with statistics*, Nuovo Cimento **8**, 607 (1958)
 -/
 
 @[expose] public noncomputable section

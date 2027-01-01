@@ -197,10 +197,10 @@ theorem shiftEquiv_add (h : IsHermitianDirac α β) (hM : 0 < M) (a b : ℝ × S
 theorem continuous_shiftEquiv (h : IsHermitianDirac α β) (hM : 0 < M) (u : Solutions m) :
     Continuous fun a => shiftEquiv h hM a u := by
   simp only [shiftEquiv_apply]
-  refine continuous_mulFamily_apply (isBddContinuous_shiftFamily h hM) (C := 3)
+  refine continuous_mulFamily_apply (isBddContinuous_shiftFamily h hM) (C := 1)
     (fun a ξ => ?_) (fun ξ v => ?_) u
   · rw [shiftFamily_eq_smul, norm_smul, Complex.norm_exp_ofReal_mul_I, one_mul]
-    exact norm_evolution_le h hM _ _
+    exact norm_evolution_le_one h hM _ _
   · have h1 : Continuous fun a : ℝ × Space 3 =>
         Complex.exp ((spacePhase a.2 ξ : ℂ) * Complex.I) := by
       unfold spacePhase
