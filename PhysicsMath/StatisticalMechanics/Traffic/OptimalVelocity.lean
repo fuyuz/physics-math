@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.ZModCharacters
 public import Mathlib.Analysis.Calculus.Deriv.Pi
 public import Mathlib.Analysis.Calculus.Deriv.Prod
 public import Mathlib.Analysis.Calculus.FDeriv.Pi
@@ -153,14 +154,6 @@ theorem isLinearFlow_mode (j : ZMod N) {z : ℂ}
     dsimp only [ovLinear]
     rw [mul_add j, mul_one, AddChar.map_add_eq_mul]
     linear_combination (stdAddChar (j * n) * Complex.exp (z * t)) * hz
-
-/-- `e^{ik}` for `k = 2πj/N`. -/
-theorem stdAddChar_eq_exp (j : ZMod N) :
-    stdAddChar j = Complex.exp ((2 * π * j.val / N : ℝ) * Complex.I) := by
-  rw [stdAddChar_apply, toCircle_apply]
-  congr 1
-  push_cast
-  ring
 
 /-- **The criterion**: for `k = 2πj/N ≠ 0` both roots of `z² + a z - a b (e^{ik} - 1)` have a
 negative real part exactly if `a > b (1 + cos k)`. -/

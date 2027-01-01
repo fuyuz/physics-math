@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.ZModCharacters
 public import Mathlib.Analysis.Fourier.ZMod
 public import PhysicsMath.Mathematics.CyclicCosine
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.CoherentOscillations.DissipationCoherence
@@ -59,16 +60,8 @@ variable [NeZero N] (hN : 3 ≤ N) (ha : 0 < a) (hb : 0 < b)
 /-- A character of the ring as a number on the unit circle. -/
 private theorem stdAddChar_eq (k : ZMod N) :
     ZMod.stdAddChar k = (⟨cos (2 * π * k.val / N), sin (2 * π * k.val / N)⟩ : ℂ) := by
-  rw [ZMod.stdAddChar_apply, ZMod.toCircle_apply]
-  have h : 2 * (π : ℂ) * Complex.I * k.val / N = ((2 * π * k.val / N : ℝ) : ℂ) * Complex.I := by
-    push_cast
-    ring
-  rw [h, Complex.exp_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_sin]
-  apply Complex.ext
-  · simp only [Complex.add_re, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, Complex.I_re,
-      Complex.I_im, mul_zero, zero_mul, sub_zero, add_zero]
-  · simp only [Complex.add_im, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im, Complex.I_re,
-      Complex.I_im, mul_zero, mul_one, add_zero, zero_add]
+  rw [PhysicsMath.Mathematics.stdAddChar_eq_exp, Complex.exp_mul_I, ← Complex.ofReal_cos,
+    ← Complex.ofReal_sin, Complex.mk_eq_add_mul_I]
 
 private theorem waveExponent_eq (k : ZMod N) :
     waveExponent a b (2 * π * k.val / N)

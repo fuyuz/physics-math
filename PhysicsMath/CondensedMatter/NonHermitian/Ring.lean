@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.ZModCharacters
 public import Mathlib.Analysis.Fourier.ZMod
 public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 public import PhysicsMath.CondensedMatter.NonHermitian.HatanoNelson
@@ -86,13 +87,6 @@ theorem ringSymbol_mem_ellipse {tR tL : ℝ} (h : tR + tL ≠ 0) (h' : tR ≠ tL
   rw [ringSymbol_re, ringSymbol_im, mul_div_cancel_left₀ _ h,
     show (tL - tR) * Real.sin k / (tR - tL) = -Real.sin k by field_simp; ring, neg_sq,
     Real.cos_sq_add_sin_sq]
-
-/-- The phase `e^{2πi m/n}` of the character number `m`. -/
-private theorem stdAddChar_eq_exp [NeZero n] (m : ZMod n) :
-    ZMod.stdAddChar m = exp ((2 * π * m.val / n : ℝ) * I) := by
-  rw [ZMod.stdAddChar_apply, ZMod.toCircle_apply]
-  push_cast
-  ring_nf
 
 /-- The eigenvalue of the plane wave number `m`. -/
 theorem ringSymbol_eq_stdAddChar [NeZero n] (tR tL : ℝ) (m : ZMod n) :

@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.ZModCharacters
 public import Mathlib.Analysis.Fourier.ZMod
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import PhysicsMath.CondensedMatter.PeierlsInstability.Ring
@@ -52,15 +53,12 @@ noncomputable def momentum (k : ZMod N) : ℝ := 2 * π * k.val / N
 noncomputable def planeState (k : ZMod N) : EuclideanSpace ℂ (ZMod N) :=
   WithLp.toLp 2 fun j => ZMod.stdAddChar (k * j) / (√(N : ℝ) : ℂ)
 
-private theorem stdAddChar_eq_exp (k : ZMod N) :
+private theorem stdAddChar_eq_exp_momentum (k : ZMod N) :
     ZMod.stdAddChar k = Complex.exp (momentum k * Complex.I) := by
-  rw [ZMod.stdAddChar_apply, ZMod.toCircle_apply, momentum]
-  congr 1
-  push_cast
-  ring
+  rw [momentum, PhysicsMath.Mathematics.stdAddChar_eq_exp]
 
 private theorem norm_stdAddChar (k : ZMod N) : ‖(ZMod.stdAddChar k : ℂ)‖ = 1 := by
-  rw [stdAddChar_eq_exp, Complex.norm_exp_ofReal_mul_I]
+  rw [stdAddChar_eq_exp_momentum, Complex.norm_exp_ofReal_mul_I]
 
 omit [NeZero N] in
 private theorem sqrt_mul_sqrt_natCast : ((√(N : ℝ) : ℂ)) * (√(N : ℝ) : ℂ) = N := by
@@ -139,7 +137,7 @@ theorem norm_sq_ringHopping_planeState (w : ZMod N → ℝ) (k : ZMod N) :
     congr 1
     have hn : (ZMod.stdAddChar (-k) : ℂ) = conj (ZMod.stdAddChar k : ℂ) := by
       rw [AddChar.map_neg_eq_conj]
-    rw [hn, stdAddChar_eq_exp, Complex.sq_norm, Complex.normSq_apply]
+    rw [hn, stdAddChar_eq_exp_momentum, Complex.sq_norm, Complex.normSq_apply]
     simp only [Complex.add_re, Complex.add_im, Complex.re_ofReal_mul, Complex.im_ofReal_mul,
       Complex.conj_re, Complex.conj_im, Complex.exp_ofReal_mul_I_re,
       Complex.exp_ofReal_mul_I_im]
@@ -233,8 +231,8 @@ private theorem alternating_sq_planeState (hN : Even N) (x δ : ℝ) (k : ZMod N
   have hcos : (ZMod.stdAddChar k : ℂ) * ZMod.stdAddChar k
       + ZMod.stdAddChar (-k) * ZMod.stdAddChar (-k) = 2 * Real.cos (2 * momentum k) := by
     have hn : (ZMod.stdAddChar (-k) : ℂ) = Complex.exp (-(momentum k * Complex.I)) := by
-      rw [AddChar.map_neg_eq_inv, stdAddChar_eq_exp, Complex.exp_neg]
-    rw [hn, stdAddChar_eq_exp, ← Complex.exp_add, ← Complex.exp_add, Complex.ofReal_cos,
+      rw [AddChar.map_neg_eq_inv, stdAddChar_eq_exp_momentum, Complex.exp_neg]
+    rw [hn, stdAddChar_eq_exp_momentum, ← Complex.exp_add, ← Complex.exp_add, Complex.ofReal_cos,
       Complex.two_cos]
     congr 1 <;> congr 1 <;> push_cast <;> ring
   have hee : (ZMod.stdAddChar k : ℂ) * ZMod.stdAddChar (-k) = 1 := by

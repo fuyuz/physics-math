@@ -6,11 +6,14 @@ public import Mathlib.NumberTheory.LegendreSymbol.AddCharacter
 /-!
 # Characters of `ZMod N` and the reduction to a divisor
 
+The value of the standard character as a phase, and the reduction to a divisor.
+
 The reduction `ZMod N → ZMod r` for `r ∣ N`: its kernel has `N/r` elements, and the sum of the
 characters `d ↦ e^(2πidy/N)` over the kernel is `N/r` if `r y = 0` and zero otherwise. Pure
 algebra; no physical assumption is used.
 
 ## Main results
+- `stdAddChar_eq_exp`: the character `m ↦ e^(2πim/N)`
 - `card_ker_castHom`
 - `forall_stdAddChar_eq_one_iff`
 - `sum_stdAddChar_castHom`
@@ -21,6 +24,14 @@ algebra; no physical assumption is used.
 namespace PhysicsMath.Mathematics
 
 variable {N r : ℕ} [NeZero N]
+
+/-- The standard character of `ZMod N` at `m` is the phase `e^{ik}` with `k = 2πm/N`. -/
+theorem stdAddChar_eq_exp (m : ZMod N) :
+    ZMod.stdAddChar m = Complex.exp ((2 * Real.pi * m.val / N : ℝ) * Complex.I) := by
+  rw [ZMod.stdAddChar_apply, ZMod.toCircle_apply]
+  congr 1
+  push_cast
+  ring
 
 /-- The kernel of the reduction `ZMod N → ZMod r` has `N/r` elements. -/
 theorem card_ker_castHom (hr : r ∣ N) :
