@@ -47,7 +47,9 @@ open scoped Real
 
 namespace PhysicsMath.Astrophysics.StellarStructure
 
-/-- A solution of the equation of Lane and Emden up to the radius `ξ₁` where it vanishes. -/
+/-- A solution of the equation of Lane and Emden up to the radius `ξ₁` where it vanishes. The
+usual normalization `θ(0) = 1` is not asked for, so `ρ_c` is the central density only if it holds;
+theorems that need a star with matter assume `0 < θ(0)`. -/
 structure LaneEmdenSolution (n : ℝ) where
   /-- The dimensionless radius `ξ₁` of the surface. -/
   ξ₁ : ℝ
