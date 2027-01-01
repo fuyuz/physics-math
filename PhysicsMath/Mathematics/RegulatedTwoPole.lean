@@ -127,26 +127,29 @@ theorem integrableOn_regulatedPoles {β : ℝ} (hβ : 0 < β) :
     ((ContinuousOn.div (by fun_prop) (by fun_prop) fun x hx => pow_ne_zero 2 (h x hx).1).add
       (ContinuousOn.div (by fun_prop) (by fun_prop) fun x hx => pow_ne_zero 2 (h x hx).2)))
 
+/-- For `β ≤ 1` both `1 - x₁` and `1 - x₂` lie between `β` and `1` in the region. -/
+theorem one_sub_mem_Icc_of_mem_regulatedTriangle {β : ℝ} (hβ1 : β ≤ 1) {x : ℝ × ℝ}
+    (hx : x ∈ regulatedTriangle β) : 1 - x.1 ∈ Icc β 1 ∧ 1 - x.2 ∈ Icc β 1 := by
+  obtain ⟨h1, h2, h3, h4⟩ := hx
+  have key : ∀ a b : ℝ, 0 ≤ a → β ≤ a * b → a + b ≤ 1 + β → a ∈ Icc β 1 := by
+    intro a b ha hab hs
+    have h : 0 ≤ (a - β) * (1 - a) := by
+      nlinarith [mul_le_mul_of_nonneg_left (show b ≤ 1 + β - a by linarith) ha]
+    rcases mul_nonneg_iff.1 h with ⟨h5, h6⟩ | ⟨h5, h6⟩ <;> exact ⟨by linarith, by linarith⟩
+  exact ⟨key _ _ (sub_nonneg.2 h1) h3 h4,
+    key _ _ (sub_nonneg.2 h2) (by rwa [mul_comm]) (by rwa [add_comm])⟩
+
 /-- The bounds of the second variable, in terms of `a = 1 - x₁`. -/
 private theorem mem_regulatedTriangle_iff {β : ℝ} (hβ : 0 < β) (hβ1 : β ≤ 1) (x₁ x₂ : ℝ) :
     (x₁, x₂) ∈ regulatedTriangle β ↔
       x₁ ∈ Icc 0 (1 - β) ∧ x₂ ∈ Icc (1 - x₁ - β) (1 - β / (1 - x₁)) := by
   constructor
   · intro h
-    have hlt := lt_one_of_mem_regulatedTriangle hβ h
+    have haI := (one_sub_mem_Icc_of_mem_regulatedTriangle hβ1 h).1
     obtain ⟨-, -, h3, h4⟩ := h
-    dsimp only at hlt h3 h4
-    have ha : 0 < 1 - x₁ := sub_pos.2 hlt.1
-    have hb : β / (1 - x₁) ≤ 1 - x₂ := (div_le_iff₀' ha).2 h3
-    have ha1 : 1 - x₁ ≤ 1 := by
-      by_contra hc
-      rw [not_le] at hc
-      nlinarith [mul_pos (sub_pos.2 hc) (show 0 < 1 - x₁ - β by linarith)]
-    have haβ : β ≤ 1 - x₁ := by
-      by_contra hc
-      rw [not_le] at hc
-      nlinarith [mul_pos (sub_pos.2 hc) (show 0 < 1 - (1 - x₁) by linarith)]
-    exact ⟨⟨by linarith, by linarith⟩, by linarith, by linarith⟩
+    dsimp only at haI h3 h4
+    have hb : β / (1 - x₁) ≤ 1 - x₂ := (div_le_iff₀' (hβ.trans_le haI.1)).2 h3
+    exact ⟨⟨by linarith [haI.2], by linarith [haI.1]⟩, by linarith, by linarith⟩
   · rintro ⟨⟨h1, h2⟩, h3, h4⟩
     have ha : 0 < 1 - x₁ := by linarith
     have hb : β / (1 - x₁) ≤ 1 - x₂ := by linarith
