@@ -113,6 +113,9 @@ theorem zValue_congr {Z : Finset (Site N)} {σ τ : Config (Spins N)} (h : ∀ i
     zValue Z σ = zValue Z τ :=
   prod_congr rfl fun i hi => by rw [h i hi]
 
+/-- The sites `i < L`, left of a cut. -/
+def leftSites (N L : ℕ) : Finset (Site N) := univ.filter fun i => i.1 < L
+
 /-- The operator `σᶻ_Z = ∏_{i ∈ Z} σᶻ_i`. -/
 noncomputable def zString (Z : Finset (Site N)) : Op (Spins N) :=
   diagonal fun σ => (zValue Z σ : ℂ)

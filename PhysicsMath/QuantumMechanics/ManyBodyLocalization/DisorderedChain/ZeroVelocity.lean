@@ -192,12 +192,12 @@ private theorem comm_zString_le {B : Op (Spins N)} (hB : IsSupportedOn (sitesFro
 private theorem comm_spinLower_le {B : Op (Spins N)} (hB : IsSupportedOn (sitesFrom N y) B)
     (j : Site N) :
     comm B (heisenberg (chainHamiltonian N lam ω) t (spinLower j))
-      ≤ ‖B‖ * (8 * ∑ l ∈ sitesBefore j, reach lam ω t y l + 2 * reach lam ω t y j) := by
+      ≤ ‖B‖ * (8 * ∑ l ∈ leftSites N j.1, reach lam ω t y l + 2 * reach lam ω t y j) := by
   set τ := heisenberg (chainHamiltonian N lam ω) t with hτ
   have hs : ‖jwString j‖ ≤ 1 := by
     rw [jwString, norm_smul, norm_pow, norm_neg, norm_one, one_pow, one_mul]
     exact norm_zString_le _
-  have hstring : comm B (τ (jwString j)) ≤ 8 * ‖B‖ * ∑ l ∈ sitesBefore j, reach lam ω t y l := by
+  have hstring : comm B (τ (jwString j)) ≤ 8 * ‖B‖ * ∑ l ∈ leftSites N j.1, reach lam ω t y l := by
     rw [jwString, map_smul, comm_smul, norm_pow, norm_neg, norm_one, one_pow, one_mul]
     exact comm_zString_le lam ω t y hB _
   rw [spinLower_eq_jwString_mul, map_mul]
@@ -246,11 +246,11 @@ theorem norm_commutator_chain_le {j : Site N} {A B : Op (Spins N)} (hA : IsSuppo
     (hB : IsSupportedOn (sitesFrom N y) B) :
     ‖heisenberg (chainHamiltonian N lam ω) t A * B
         - B * heisenberg (chainHamiltonian N lam ω) t A‖
-      ≤ 16 * ‖A‖ * ‖B‖ * ∑ l ∈ insert j (sitesBefore j), ∑ k ∈ sitesFrom N y,
+      ≤ 16 * ‖A‖ * ‖B‖ * ∑ l ∈ insert j (leftSites N j.1), ∑ k ∈ sitesFrom N y,
           ‖amplitude (chainHopping N) lam 1 ω t l k‖ := by
-  have hj : j ∉ sitesBefore j := fun h => (mem_filter.1 h).2.false
+  have hj : j ∉ leftSites N j.1 := fun h => (mem_filter.1 h).2.false
   change comm B (heisenberg (chainHamiltonian N lam ω) t A)
-    ≤ 16 * ‖A‖ * ‖B‖ * ∑ l ∈ insert j (sitesBefore j), reach lam ω t y l
+    ≤ 16 * ‖A‖ * ‖B‖ * ∑ l ∈ insert j (leftSites N j.1), reach lam ω t y l
   set τ := heisenberg (chainHamiltonian N lam ω) t with hτ
   obtain ⟨m, rfl⟩ := exists_onSite_of_isSupportedOn hA
   have hm : onSite (Q := Spins N) j m
@@ -274,12 +274,12 @@ theorem norm_commutator_chain_le {j : Site N} {A B : Op (Spins N)} (hA : IsSuppo
   have hZ := comm_sigmaZ_le lam ω t y hB j
   have hL := comm_spinLower_le lam ω t y hB j
   have hR : comm B (τ (star (spinLower j)))
-      ≤ ‖B‖ * (8 * ∑ l ∈ sitesBefore j, reach lam ω t y l + 2 * reach lam ω t y j) := by
+      ≤ ‖B‖ * (8 * ∑ l ∈ leftSites N j.1, reach lam ω t y l + 2 * reach lam ω t y j) := by
     rw [map_star, comm_star]
     refine (comm_spinLower_le lam ω t y hB.star j).trans_eq ?_
     rw [norm_star]
   rw [← hτ] at hZ hL
-  have hS : 0 ≤ ∑ l ∈ sitesBefore j, reach lam ω t y l :=
+  have hS : 0 ≤ ∑ l ∈ leftSites N j.1, reach lam ω t y l :=
     sum_nonneg fun _ _ => reach_nonneg _ _ _ _ _
   have hj0 := reach_nonneg lam ω t y j
   rw [sum_insert hj]
@@ -323,7 +323,7 @@ theorem lintegral_iSup_commutator_le (hlam : 0 < lam) (hs : 0 < s) (hs1 : s < 1)
   have hq0 : 0 ≤ q := div_nonneg (mul_nonneg zero_le_two (momentConstant_pos P hs1).le)
     (Real.rpow_nonneg hlam.le _)
   have hK0 : 0 ≤ K := zero_le_one.trans (one_le_localizationConstant P _ hlam le_rfl hB₀)
-  set T := insert j (sitesBefore j) with hT
+  set T := insert j (leftSites N j.1) with hT
   have hTle : ∀ l ∈ T, l.1 ≤ j.1 := fun l hl => by
     rcases mem_insert.1 hl with rfl | h
     · exact le_rfl

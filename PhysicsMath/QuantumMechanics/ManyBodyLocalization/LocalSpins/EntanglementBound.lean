@@ -63,9 +63,6 @@ noncomputable def productState (φ : Site N → Fin 2 → ℂ) (hφ : ∀ i, ∑
     State (EuclideanSpace ℂ (Config (Spins N))) :=
   ⟨piProductVector φ, norm_piProductVector hφ⟩
 
-/-- The sites `i < L`, left of the cut. -/
-def leftSites (N L : ℕ) : Finset (Site N) := univ.filter fun i => i.1 < L
-
 /-- The sets of sites that contain a site right of the cut and a site left of it at a distance
 more than `r` from the cut. -/
 def farCrossing (N L r : ℕ) : Finset (Finset (Site N)) :=
