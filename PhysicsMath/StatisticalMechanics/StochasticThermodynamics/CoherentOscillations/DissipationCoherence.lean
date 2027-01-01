@@ -38,8 +38,8 @@ stationary state.
 - `SingleCycle.sq_im_le_of_le_seven`: the inequality for every mode of a cycle with `N ≤ 7` states
 
 ## Not covered
-Modes that are not the slowest and wind more than once around a cycle with at least eight states. For
-them the inequality can fail: numerically, a ring with 14 states has a mode with `W = 2`,
+Modes that are not the slowest and wind more than once around a cycle with at least eight states.
+For them the inequality can fail: numerically, a ring with 14 states has a mode with `W = 2`,
 `λ_R = 0.97 λ_I` and `σ = 0.93 λ_I² / λ_R`, and for a diffusion on a circle it is proved that it can
 fail (`DiffusionOnCircle/TwoTurns.lean`). The inequality with the current, `σ ≥ (2πJ)² / λ_R`, holds
 for all modes with `λ_R ≤ λ_I` (`CurrentForm.lean`).

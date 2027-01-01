@@ -1202,6 +1202,7 @@ public import PhysicsMath.Mathematics.CrossRight
 public import PhysicsMath.Mathematics.CubeDistanceSum
 public import PhysicsMath.Mathematics.CubicMean
 public import PhysicsMath.Mathematics.CubicUnstableRoot
+public import PhysicsMath.Mathematics.CurrentCertificate
 public import PhysicsMath.Mathematics.CurrentConnectivity
 public import PhysicsMath.Mathematics.CurrentInequalities
 public import PhysicsMath.Mathematics.CurrentMaps
@@ -1590,6 +1591,7 @@ public import PhysicsMath.Mathematics.PauliMatrices
 public import PhysicsMath.Mathematics.PendulumProfile
 public import PhysicsMath.Mathematics.PeriodBoxDeriv
 public import PhysicsMath.Mathematics.PeriodFactors
+public import PhysicsMath.Mathematics.PeriodWinding
 public import PhysicsMath.Mathematics.PeriodicAsymptotics
 public import PhysicsMath.Mathematics.PeriodicBox
 public import PhysicsMath.Mathematics.PeriodicBump
@@ -1600,6 +1602,7 @@ public import PhysicsMath.Mathematics.PeriodicLinearEquation
 public import PhysicsMath.Mathematics.PeriodicModulatedMean
 public import PhysicsMath.Mathematics.PeriodicPhase
 public import PhysicsMath.Mathematics.PeriodicPoincare
+public import PhysicsMath.Mathematics.PeriodicPositive
 public import PhysicsMath.Mathematics.PeriodicSums
 public import PhysicsMath.Mathematics.PeriodicWirtinger
 public import PhysicsMath.Mathematics.PeriodicZeroSigns
@@ -1820,6 +1823,7 @@ public import PhysicsMath.Mathematics.Slices
 public import PhysicsMath.Mathematics.SlopeCycle
 public import PhysicsMath.Mathematics.SlopeCycleCalculus
 public import PhysicsMath.Mathematics.SlopeCycleCoherent
+public import PhysicsMath.Mathematics.SlopeCycleCurrent
 public import PhysicsMath.Mathematics.SlopeCycleTurn
 public import PhysicsMath.Mathematics.SmoothPlaneAlgebra
 public import PhysicsMath.Mathematics.SmulVanishing
@@ -1917,6 +1921,9 @@ public import PhysicsMath.Mathematics.TriangularBarrierIntegral
 public import PhysicsMath.Mathematics.TridiagonalMatrices
 public import PhysicsMath.Mathematics.TrigOfSquare
 public import PhysicsMath.Mathematics.TrigTaylor
+public import PhysicsMath.Mathematics.TurningCurve
+public import PhysicsMath.Mathematics.TurningCurveOnce
+public import PhysicsMath.Mathematics.TurningMode
 public import PhysicsMath.Mathematics.TwistedWirtinger
 public import PhysicsMath.Mathematics.TwoCentreIntegral
 public import PhysicsMath.Mathematics.TwoDenominators
@@ -3550,11 +3557,14 @@ public import PhysicsMath.StatisticalMechanics.StochasticResonance.Spectrum
 public import PhysicsMath.StatisticalMechanics.StochasticResonance.TwoState
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.CoherentOscillations.AffinityBound
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.CoherentOscillations.CoherentClock
+public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.CoherentOscillations.CurrentForm
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.CoherentOscillations.CurrentFormula
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.CoherentOscillations.Discriminant
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.CoherentOscillations.DissipationCoherence
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.CoherentOscillations.EveryRing
+public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.CoherentOscillations.ModeWave
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.CoherentOscillations.Modes
+public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.CoherentOscillations.NearEquilibrium
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.CoherentOscillations.Ring
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.CoherentOscillations.UniformRing
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.CoherentOscillations.Winding
@@ -3562,6 +3572,10 @@ public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.Conditio
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.Covariance
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.CurrentMoments
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.DetailedBalance
+public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.DiffusionOnCircle.Basic
+public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.DiffusionOnCircle.CostOfClock
+public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.DiffusionOnCircle.TwoTurns
+public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.DiffusionOnCircle.Uniform
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.EntropyProduction
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.Examples.Ring
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.Examples.TwoForces
