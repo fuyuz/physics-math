@@ -83,6 +83,10 @@ body is not free. -/
 def rotationStress (D E : ℝ) (G : Matrix (Fin 2) (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
   !![D * localRotation G, E * localRotation G; -(E * localRotation G), D * localRotation G]
 
+@[simp] theorem rotationStress_zero (G : Matrix (Fin 2) (Fin 2) ℝ) : rotationStress 0 0 G = 0 := by
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [rotationStress]
+
 /-- A linear response without preferred direction: it commutes with the rotations of the plane. -/
 def IsPlaneIsotropic (C : Matrix (Fin 2) (Fin 2) ℝ →ₗ[ℝ] Matrix (Fin 2) (Fin 2) ℝ) : Prop :=
   ∀ R : Matrix (Fin 2) (Fin 2) ℝ, Rᵀ * R = 1 → R.det = 1 → ∀ G, C (R * G * Rᵀ) = R * C G * Rᵀ
@@ -250,10 +254,6 @@ theorem isPlaneIsotropic_and_rotationFree_iff
     {C : Matrix (Fin 2) (Fin 2) ℝ →ₗ[ℝ] Matrix (Fin 2) (Fin 2) ℝ} :
     (IsPlaneIsotropic C ∧ C !![0, -1; 1, 0] = 0)
       ↔ ∃ B μ K A : ℝ, ∀ G, C G = oddStress B μ K A G := by
-  have h0 : ∀ G, rotationStress 0 0 G = 0 := by
-    intro G
-    ext i j
-    fin_cases i <;> fin_cases j <;> simp [rotationStress]
   constructor
   · rintro ⟨hC, hr⟩
     obtain ⟨B, μ, K, A, D, E, h⟩ := isPlaneIsotropic_iff.1 hC
@@ -264,9 +264,10 @@ theorem isPlaneIsotropic_and_rotationFree_iff
       shearDiagonal] at h00 h01
     have hD : D = 0 := by linarith
     have hE : E = 0 := by linarith
-    exact ⟨B, μ, K, A, fun G => by rw [h, hD, hE, h0, add_zero]⟩
+    exact ⟨B, μ, K, A, fun G => by rw [h, hD, hE, rotationStress_zero, add_zero]⟩
   · rintro ⟨B, μ, K, A, h⟩
-    refine ⟨isPlaneIsotropic_iff.2 ⟨B, μ, K, A, 0, 0, fun G => by rw [h, h0, add_zero]⟩, ?_⟩
+    refine ⟨isPlaneIsotropic_iff.2
+      ⟨B, μ, K, A, 0, 0, fun G => by rw [h, rotationStress_zero, add_zero]⟩, ?_⟩
     rw [h]
     ext i j
     fin_cases i <;> fin_cases j <;> simp [oddStress, planeDilation, shearStraight, shearDiagonal]
