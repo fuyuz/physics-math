@@ -29,7 +29,7 @@ invertible `M` in general, is an input that describes the system.
 
 ## Not covered
 For several generations, bounds on the difference between the masses of the full matrix and those
-of `-m M⁻¹ mᵀ`.
+of `-m M⁻¹ mᵀ`. The decays of the heavy neutrinos are in `ParticlePhysics/Leptogenesis/`.
 
 ## References
 - P. Minkowski, *μ → eγ at a rate of one out of 10⁹ muon decays?*, Phys. Lett. B 67, 421 (1977)

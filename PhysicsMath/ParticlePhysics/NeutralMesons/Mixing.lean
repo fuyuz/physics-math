@@ -27,6 +27,7 @@ form `𝓗₀₀ = 𝓗₁₁` (a hypothesis of the theorems), and the Born rule
 
 ## Main results
 - `eigenvector_add`, `eigenvector_sub`: eigenvalues and eigenvectors
+- `mesonEvolution_eq`: the states at the time `t`
 - `mixingProbability_self`, `mixingProbability_zero_one`, `mixingProbability_one_zero`
 - `norm_sq_sub_norm_sq`, `mixingRatio_eq_one_iff`: CP violation in the mixing
 - `mixing_asymmetry`: the asymmetry does not depend on the time
@@ -35,7 +36,8 @@ form `𝓗₀₀ = 𝓗₁₁` (a hypothesis of the theorems), and the Born rule
 
 ## Not covered
 The values of `M` and `Γ` (calculated from the weak interaction), a violation of CPT symmetry, the
-eigenvectors in the case `𝓗₀₁ 𝓗₁₀ = 0`, and CP violation in the decays.
+eigenvectors in the case `𝓗₀₁ 𝓗₁₀ = 0`, and CP violation in the decays (see
+`ParticlePhysics/CPViolatingDecays/`).
 
 ## References
 - M. Gell-Mann, A. Pais, *Behavior of neutral particles under charge conjugation*, Phys. Rev. 97,
@@ -117,7 +119,7 @@ theorem eigenvector_sub (hCPT : effectiveMatrix M Γ 0 0 = effectiveMatrix M Γ 
 /-! ### The probabilities -/
 
 /-- The amplitudes, with `η = q/p` and the factors `f± = exp (-i (𝓗₀₀ ± r) t/ħ)`. -/
-private theorem mesonEvolution_eq (hCPT : effectiveMatrix M Γ 0 0 = effectiveMatrix M Γ 1 1)
+theorem mesonEvolution_eq (hCPT : effectiveMatrix M Γ 0 0 = effectiveMatrix M Γ 1 1)
     (h01 : effectiveMatrix M Γ 0 1 ≠ 0) (h10 : effectiveMatrix M Γ 1 0 ≠ 0)
     (hr : r ^ 2 = effectiveMatrix M Γ 0 1 * effectiveMatrix M Γ 1 0) (ħ t : ℝ) :
     let η := r / effectiveMatrix M Γ 0 1
@@ -301,7 +303,8 @@ theorem mixingProbability_self (hM : M.IsHermitian)
   · rw [mixingProbability, Fin.mk_one, e.2]
     exact h
 
-private theorem norm_sq_ratio (h01 : effectiveMatrix M Γ 0 1 ≠ 0)
+/-- `|q/p|²` is the mixing ratio `|𝓗₁₀|/|𝓗₀₁|`. -/
+theorem norm_sq_ratio (h01 : effectiveMatrix M Γ 0 1 ≠ 0)
     (hr : r ^ 2 = effectiveMatrix M Γ 0 1 * effectiveMatrix M Γ 1 0) :
     normSq (r / effectiveMatrix M Γ 0 1) = mixingRatio M Γ := by
   have h := congrArg (‖·‖) hr
