@@ -32,7 +32,8 @@ space dimension.
 - `barenblatt_pos_iff`: the front
 
 ## Not covered
-Uniqueness, other initial data, more than one space dimension.
+Uniqueness, other initial data, more than one space dimension. That the solution tends to a point
+source as `t → 0` is not proved either.
 
 ## References
 - R. E. Pattle, *Diffusion from an instantaneous point source with a concentration-dependent

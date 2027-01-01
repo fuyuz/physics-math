@@ -11,14 +11,13 @@ public import PhysicsMath.Optics.Lasers.RateEquations
 /-!
 # The laser threshold and the relaxation oscillations
 
-For the rate equations `N' = P - Γ N - G N n`, `n' = (G N - κ) n` the threshold pump is
-`P_th = Γ κ / G`. Up to it **every solution** tends to `n = 0`, `N = P/Γ`: the laser is dark and
-the inversion grows with the pump. Above it every solution with `n₀ > 0` tends to `N* = κ/G`,
-`n* = (P - P_th)/κ`: the inversion stays at its value at threshold, and every further pump quantum
-becomes a photon. The function of Lyapunov is
-`V = N - N̄ - N̄ log (N/N̄) + n - n̄ - n̄ log (n/n̄)`, with
-`V' = -(Γ + G n̄) (N - N̄)²/N - (κ - G N̄) n` for the limit `(N̄, n̄)`; Barbalat's lemma then gives
-the limit of `N` and of `n`.
+For the rate equations `N' = P - Γ N - G N n`, `n' = (G N - κ) n` the threshold pump is `P_th = Γ κ
+/ G`. For nonnegative initial values, up to it **every solution** tends to `n = 0`, `N = P/Γ`: the
+laser is dark and the inversion grows with the pump. Above it every solution with `n₀ > 0` tends to
+`N* = κ/G`, `n* = (P - P_th)/κ`: the inversion stays at its value at threshold, and every further
+pump quantum becomes a photon. The function of Lyapunov is `V = N - N̄ - N̄ log (N/N̄) + n - n̄ - n̄
+log (n/n̄)`, with `V' = -(Γ + G n̄) (N - N̄)²/N - (κ - G N̄) n` for the limit `(N̄, n̄)`; Barbalat's
+lemma then gives the limit of `N` and of `n`.
 
 Near the state above threshold small deviations obey the linear equations with the
 characteristic polynomial `λ² + (Γ + G n*) λ + G κ n*`: the state is stable, and it is approached
@@ -185,6 +184,74 @@ private theorem tendsto_photons_of_tendsto_inversion (h : IsRateSolution P Γ G 
   field_simp
   ring
 
+/-- A bound on the term `x - a - a log (x/a)` keeps `x > 0` away from zero. -/
+private theorem le_of_entropyTerm_le {a x C : ℝ} (ha : 0 < a) (hx : 0 < x)
+    (h : entropyTerm a x ≤ C) : a * exp (-(C + a) / a) ≤ x := by
+  have h2 : -(C + a) / a ≤ log (x / a) := by
+    rw [div_le_iff₀ ha]
+    unfold entropyTerm at h
+    linarith [mul_comm a (log (x / a))]
+  have h3 := exp_le_exp.2 h2
+  rw [exp_log (div_pos hx ha), le_div_iff₀ ha, mul_comm] at h3
+  exact h3
+
+/-- While the solution stays in a box away from `N = 0`, the derivative of the function of
+Lyapunov is Lipschitz continuous. -/
+private theorem exists_lipschitzOnWith_lyapunovRate (h : IsRateSolution P Γ G κ c) {Nb nb m M : ℝ}
+    (hm0 : 0 < m) (hcK : ∀ t, 1 ≤ t → c t ∈ Icc ![m, 0] ![M, M]) :
+    ∃ L, LipschitzOnWith L
+      (fun t => -(Γ + G * nb) * ((c t 0 - Nb) ^ 2 / c t 0) - (κ - G * Nb) * c t 1) (Ici 1) := by
+  set K : Set (Fin 2 → ℝ) := Icc ![m, 0] ![M, M] with hK
+  have hK0 : ∀ x ∈ K, x 0 ≠ 0 := fun x hx => (hm0.trans_le (hx.1 0)).ne'
+  set F₀ : (Fin 2 → ℝ) → ℝ := fun x => P - Γ * x 0 - G * x 0 * x 1 with hF0
+  set F₁ : (Fin 2 → ℝ) → ℝ := fun x => (G * x 0 - κ) * x 1 with hF1
+  have hN' : ∀ t, 1 ≤ t → HasDerivWithinAt (fun t => c t 0) (F₀ (c t)) (Ici 1) t :=
+    fun t ht => (h.hasDerivWithinAt_inversion (zero_le_one.trans ht)).mono
+      (Ici_subset_Ici.2 zero_le_one)
+  have hn' : ∀ t, 1 ≤ t → HasDerivWithinAt (fun t => c t 1) (F₁ (c t)) (Ici 1) t :=
+    fun t ht => (h.hasDerivWithinAt_photons (zero_le_one.trans ht)).mono
+      (Ici_subset_Ici.2 zero_le_one)
+  set Φ : (Fin 2 → ℝ) → ℝ := fun x =>
+    -(Γ + G * nb) * (F₀ x - Nb ^ 2 / x 0 ^ 2 * F₀ x) - (κ - G * Nb) * F₁ x with hΦ
+  have hΦc : ContinuousOn Φ K := by
+    have hdiv : ContinuousOn (fun x : Fin 2 → ℝ => Nb ^ 2 / x 0 ^ 2) K :=
+      continuousOn_const.div (by fun_prop) fun x hx => pow_ne_zero _ (hK0 x hx)
+    have h0c : Continuous F₀ := by fun_prop
+    have h1c : Continuous F₁ := by fun_prop
+    exact (continuousOn_const.mul (h0c.continuousOn.sub (hdiv.mul h0c.continuousOn))).sub
+      (continuousOn_const.mul h1c.continuousOn)
+  obtain ⟨L, hL⟩ := exists_bound_along isCompact_Icc hcK hΦc
+  refine ⟨L, (convex_Ici 1).lipschitzOnWith_of_nnNorm_hasDerivWithin_le
+    (f' := fun t => Φ (c t)) (fun t ht => ?_) hL⟩
+  have hN := hK0 _ (hcK t ht)
+  have hsq := (((hN' t ht).sub_const Nb).pow 2).div (hN' t ht) hN
+  refine ((hsq.const_mul (-(Γ + G * nb))).sub
+    ((hn' t ht).const_mul (κ - G * Nb))).congr_deriv ?_
+  simp only [hΦ, Pi.pow_apply]
+  field_simp
+  ring
+
+/-- If `g → 0` and `-g` dominates `(N - N̄)²/N` while `N` stays bounded, then `N → N̄`. -/
+private theorem tendsto_of_tendsto_zero_of_drop {N g : ℝ → ℝ} {Nb M k : ℝ} (hk : 0 < k)
+    (hg : Tendsto g atTop (𝓝 0))
+    (h : ∀ᶠ t in atTop, 0 < N t ∧ N t ≤ M ∧ k * ((N t - Nb) ^ 2 / N t) ≤ -g t) :
+    Tendsto N atTop (𝓝 Nb) := by
+  have hsqlim : Tendsto (fun t => (N t - Nb) ^ 2) atTop (𝓝 0) := by
+    have hbig : Tendsto (fun t => M / k * -g t) atTop (𝓝 0) := by
+      simpa using hg.neg.const_mul (M / k)
+    refine squeeze_zero' (Eventually.of_forall fun t => sq_nonneg _) ?_ hbig
+    filter_upwards [h] with t ⟨hN, hNM, hdrop⟩
+    rw [div_mul_eq_mul_div, le_div_iff₀ hk]
+    calc (N t - Nb) ^ 2 * k
+        = N t * (k * ((N t - Nb) ^ 2 / N t)) := by
+          field_simp
+      _ ≤ M * -g t := mul_le_mul hNM hdrop
+          (mul_nonneg hk.le (div_nonneg (sq_nonneg _) hN.le)) (hN.le.trans hNM)
+  have habs : Tendsto (fun t => |N t - Nb|) atTop (𝓝 0) := by
+    have := hsqlim.sqrt
+    simpa only [sqrt_sq_eq_abs, sqrt_zero] using this
+  exact tendsto_sub_nhds_zero_iff.1 ((tendsto_zero_iff_abs_tendsto_zero _).2 habs)
+
 /-- A solution tends to the steady state `(N̄, n̄)` with `N̄ > 0` that is stable: the common part
 of the cases below and above threshold. -/
 private theorem tendsto_steadyState (h : IsRateSolution P Γ G κ c) (hP : 0 < P) (hΓ : 0 < Γ)
@@ -234,17 +301,9 @@ private theorem tendsto_steadyState (h : IsRateSolution P Γ G κ c) (hP : 0 < P
   -- so the inversion stays away from zero
   set m := Nb * exp (-(V 1 + Nb) / Nb) with hm
   have hm0 : 0 < m := mul_pos hNb (exp_pos _)
-  have hNm : ∀ t, 1 ≤ t → m ≤ c t 0 := fun t ht => by
-    have hN := hNpos t (one_pos.trans_le ht)
-    have h1 : entropyTerm Nb (c t 0) ≤ V 1 :=
-      (le_add_of_nonneg_right (hVnn t ht).2).trans (hVanti self_mem_Ici ht ht)
-    have h2 : -(V 1 + Nb) / Nb ≤ log (c t 0 / Nb) := by
-      rw [div_le_iff₀ hNb]
-      unfold entropyTerm at h1
-      linarith [mul_comm Nb (log (c t 0 / Nb))]
-    have h3 := exp_le_exp.2 h2
-    rw [exp_log (div_pos hN hNb), le_div_iff₀ hNb, mul_comm] at h3
-    exact h3
+  have hNm : ∀ t, 1 ≤ t → m ≤ c t 0 := fun t ht =>
+    le_of_entropyTerm_le hNb (hNpos t (one_pos.trans_le ht))
+      ((le_add_of_nonneg_right (hVnn t ht).2).trans (hVanti self_mem_Ici ht ht))
   set K : Set (Fin 2 → ℝ) := Icc ![m, 0] ![M, M] with hK
   have hcK : ∀ t, 1 ≤ t → c t ∈ K := fun t ht => by
     have ht0 : (0 : ℝ) ≤ t := zero_le_one.trans ht
@@ -256,36 +315,7 @@ private theorem tendsto_steadyState (h : IsRateSolution P Γ G κ c) (hP : 0 < P
       · exact (hbound t ht0).1
       · exact (hbound t ht0).2
   have hK0 : ∀ x ∈ K, x 0 ≠ 0 := fun x hx => (hm0.trans_le (hx.1 0)).ne'
-  set F₀ : (Fin 2 → ℝ) → ℝ := fun x => P - Γ * x 0 - G * x 0 * x 1 with hF0
-  set F₁ : (Fin 2 → ℝ) → ℝ := fun x => (G * x 0 - κ) * x 1 with hF1
-  have hN' : ∀ t, 1 ≤ t → HasDerivWithinAt (fun t => c t 0) (F₀ (c t)) (Ici 1) t :=
-    fun t ht => (h.hasDerivWithinAt_inversion (zero_le_one.trans ht)).mono
-      (Ici_subset_Ici.2 zero_le_one)
-  have hn' : ∀ t, 1 ≤ t → HasDerivWithinAt (fun t => c t 1) (F₁ (c t)) (Ici 1) t :=
-    fun t ht => (h.hasDerivWithinAt_photons (zero_le_one.trans ht)).mono
-      (Ici_subset_Ici.2 zero_le_one)
-  -- the derivative of `V` is Lipschitz continuous
-  have hgL : ∃ L, LipschitzOnWith L g (Ici 1) := by
-    set Φ : (Fin 2 → ℝ) → ℝ := fun x =>
-      -(Γ + G * nb) * (F₀ x - Nb ^ 2 / x 0 ^ 2 * F₀ x) - (κ - G * Nb) * F₁ x with hΦ
-    have hΦc : ContinuousOn Φ K := by
-      have hdiv : ContinuousOn (fun x : Fin 2 → ℝ => Nb ^ 2 / x 0 ^ 2) K :=
-        continuousOn_const.div (by fun_prop) fun x hx => pow_ne_zero _ (hK0 x hx)
-      have h0c : Continuous F₀ := by fun_prop
-      have h1c : Continuous F₁ := by fun_prop
-      exact (continuousOn_const.mul (h0c.continuousOn.sub (hdiv.mul h0c.continuousOn))).sub
-        (continuousOn_const.mul h1c.continuousOn)
-    obtain ⟨L, hL⟩ := exists_bound_along isCompact_Icc hcK hΦc
-    refine ⟨L, (convex_Ici 1).lipschitzOnWith_of_nnNorm_hasDerivWithin_le
-      (f' := fun t => Φ (c t)) (fun t ht => ?_) hL⟩
-    have hN := (hNpos t (one_pos.trans_le ht)).ne'
-    have hsq := (((hN' t ht).sub_const Nb).pow 2).div (hN' t ht) hN
-    refine ((hsq.const_mul (-(Γ + G * nb))).sub
-      ((hn' t ht).const_mul (κ - G * Nb))).congr_deriv ?_
-    simp only [hΦ, Pi.pow_apply]
-    field_simp
-    ring
-  obtain ⟨L, hgL⟩ := hgL
+  obtain ⟨L, hgL⟩ := exists_lipschitzOnWith_lyapunovRate h (nb := nb) (Nb := Nb) hm0 hcK
   -- `V` decreases and is bounded below, so it converges and its derivative tends to zero
   have hVlim : ∃ l, Tendsto V atTop (𝓝 l) := by
     have hanti : Antitone fun t => V (max t 1) := fun a b hab =>
@@ -299,24 +329,10 @@ private theorem tendsto_steadyState (h : IsRateSolution P Γ G κ c) (hP : 0 < P
     rw [max_eq_left ht]
   obtain ⟨l, hl⟩ := hVlim
   have hglim := tendsto_zero_of_tendsto_of_lipschitzOnWith hl hVd hgL
-  have hsqlim : Tendsto (fun t => (c t 0 - Nb) ^ 2) atTop (𝓝 0) := by
-    have hbig : Tendsto (fun t => M / (Γ + G * nb) * -g t) atTop (𝓝 0) := by
-      simpa using hglim.neg.const_mul (M / (Γ + G * nb))
-    refine squeeze_zero' (Eventually.of_forall fun t => sq_nonneg _) ?_ hbig
-    filter_upwards [eventually_ge_atTop 1] with t ht
-    have hN := hNpos t (one_pos.trans_le ht)
-    have hM0 : 0 ≤ M := hN.le.trans (hbound t (zero_le_one.trans ht)).1
-    rw [div_mul_eq_mul_div, le_div_iff₀ hΓn]
-    calc (c t 0 - Nb) ^ 2 * (Γ + G * nb)
-        = c t 0 * ((Γ + G * nb) * ((c t 0 - Nb) ^ 2 / c t 0)) := by
-          field_simp
-      _ ≤ M * -g t := mul_le_mul (hbound t (zero_le_one.trans ht)).1 (hdrop t ht)
-          (mul_nonneg hΓn.le (hsqnn t ht)) hM0
   have hNlim : Tendsto (fun t => c t 0) atTop (𝓝 Nb) := by
-    have habs : Tendsto (fun t => |c t 0 - Nb|) atTop (𝓝 0) := by
-      have := hsqlim.sqrt
-      simpa only [sqrt_sq_eq_abs, sqrt_zero] using this
-    exact tendsto_sub_nhds_zero_iff.1 ((tendsto_zero_iff_abs_tendsto_zero _).2 habs)
+    refine tendsto_of_tendsto_zero_of_drop (M := M) (g := g) hΓn hglim ?_
+    filter_upwards [eventually_ge_atTop 1] with t ht
+    exact ⟨hNpos t (one_pos.trans_le ht), (hbound t (zero_le_one.trans ht)).1, hdrop t ht⟩
   refine ⟨hNlim, ?_⟩
   have hlim := tendsto_photons_of_tendsto_inversion h hP.le hΓ hG.ne' hκ h0 hNb hNlim
   have e : (P - Γ * Nb) / (G * Nb) = nb := by

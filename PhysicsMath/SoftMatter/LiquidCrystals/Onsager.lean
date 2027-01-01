@@ -6,7 +6,7 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 /-!
 # Onsager's theory of hard rods
 
-Thin hard rods of length `L` and diameter `D` attract each other no more than they repel at a
+Thin hard rods of length `L` and diameter `D` neither attract nor repel each other at a
 distance: they only exclude each other. Two rods with the orientations `n` and `n'` cannot come
 into a volume `2 L² D |n × n'|`, which vanishes for parallel rods. To second order in the density
 the free energy per rod over `T` of a distribution `ρ` of orientations is

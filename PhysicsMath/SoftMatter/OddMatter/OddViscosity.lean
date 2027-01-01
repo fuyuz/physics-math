@@ -55,6 +55,14 @@ namespace PhysicsMath.SoftMatter.OddMatter
 def oddViscousStress (η : ℝ) (G : Matrix (Fin 2) (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
   oddStress 0 0 (-η) 0 G
 
+/-- The odd viscous stress in components. -/
+theorem oddViscousStress_entries (η : ℝ) (G : Matrix (Fin 2) (Fin 2) ℝ) :
+    oddViscousStress η G = !![-η * (G 0 1 + G 1 0), η * (G 0 0 - G 1 1);
+      η * (G 0 0 - G 1 1), η * (G 0 1 + G 1 0)] := by
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [oddViscousStress, oddStress, planeDilation, shearStraight, shearDiagonal]
+
 /-- The formula of Avron: `σ°_ij = -η (∂*_i v_j + ∂_i v*_j)` with `∂* = (∂_y, -∂_x)` and
 `v* = (v_y, -v_x)`, where `G_ij = ∂_j v_i`. -/
 theorem oddViscousStress_eq (η : ℝ) (G : Matrix (Fin 2) (Fin 2) ℝ) (i j : Fin 2) :
@@ -115,12 +123,8 @@ theorem isOddViscous_iff {C : Matrix (Fin 2) (Fin 2) ℝ →ₗ[ℝ] Matrix (Fin
     ext i j
     fin_cases i <;> fin_cases j <;> simp [oddStress, rotationStress]
   · rintro ⟨η, h⟩
-    have h0 : ∀ G, rotationStress 0 0 G = 0 := by
-      intro G
-      ext i j
-      fin_cases i <;> fin_cases j <;> simp [rotationStress]
     refine ⟨isPlaneIsotropic_iff.2 ⟨0, 0, -η, 0, 0, 0, fun G => ?_⟩, fun G => ?_, fun G => ?_⟩
-    · rw [h, h0, add_zero, oddViscousStress]
+    · rw [h, rotationStress_zero, add_zero, oddViscousStress]
     · rw [h]
       exact (isSymm_oddStress_iff 0 0 (-η) 0).2 rfl G
     · rw [h]
@@ -228,26 +232,26 @@ theorem divergence_oddViscousStress (hw : ContDiff ℝ 2 w) (hd : ∀ x, planeDi
   have h00 : (fun y => oddViscousStress η (planeGradient w y) 0 0)
       = fun y => -η * d 0 1 y + -η * d 1 0 y := by
     funext y
-    simp only [oddViscousStress, oddStress, of_apply, cons_val', cons_val_zero, cons_val_fin_one,
-      planeDilation, shearStraight, shearDiagonal, planeGradient, hdd]
+    simp only [oddViscousStress_entries, of_apply, cons_val', cons_val_zero, cons_val_fin_one,
+      planeGradient, hdd]
     ring
   have h01 : (fun y => oddViscousStress η (planeGradient w y) 0 1)
       = fun y => η * d 0 0 y + -η * d 1 1 y := by
     funext y
-    simp only [oddViscousStress, oddStress, of_apply, cons_val', cons_val_zero, cons_val_fin_one,
-      cons_val_one, planeDilation, shearStraight, shearDiagonal, planeGradient, hdd]
+    simp only [oddViscousStress_entries, of_apply, cons_val', cons_val_zero, cons_val_fin_one,
+      cons_val_one, planeGradient, hdd]
     ring
   have h10 : (fun y => oddViscousStress η (planeGradient w y) 1 0)
       = fun y => η * d 0 0 y + -η * d 1 1 y := by
     funext y
-    simp only [oddViscousStress, oddStress, of_apply, cons_val', cons_val_zero, cons_val_fin_one,
-      cons_val_one, planeDilation, shearStraight, shearDiagonal, planeGradient, hdd]
+    simp only [oddViscousStress_entries, of_apply, cons_val', cons_val_zero, cons_val_fin_one,
+      cons_val_one, planeGradient, hdd]
     ring
   have h11 : (fun y => oddViscousStress η (planeGradient w y) 1 1)
       = fun y => η * d 0 1 y + η * d 1 0 y := by
     funext y
-    simp only [oddViscousStress, oddStress, of_apply, cons_val', cons_val_fin_one,
-      cons_val_one, planeDilation, shearStraight, shearDiagonal, planeGradient, hdd]
+    simp only [oddViscousStress_entries, of_apply, cons_val', cons_val_fin_one,
+      cons_val_one, planeGradient, hdd]
     ring
   rw [Fin.sum_univ_two, hvort]
   fin_cases i
@@ -258,70 +262,68 @@ theorem divergence_oddViscousStress (hw : ContDiff ℝ 2 w) (hd : ∀ x, planeDi
     rw [h10, h11, lin, lin]
     linear_combination (-2 * η) * hcomm 1 + η * hdiv 0
 
+theorem differentiableAt_oddViscousStress (η : ℝ) {G : (Fin 2 → ℝ) → Matrix (Fin 2) (Fin 2) ℝ}
+    {x : Fin 2 → ℝ} (hG : ∀ k l, DifferentiableAt ℝ (fun y => G y k l) x) (i j : Fin 2) :
+    DifferentiableAt ℝ (fun y => oddViscousStress η (G y) i j) x := by
+  have h00 := hG 0 0
+  have h01 := hG 0 1
+  have h10 := hG 1 0
+  have h11 := hG 1 1
+  fin_cases i <;> fin_cases j <;>
+    simp only [oddViscousStress_entries, of_apply, cons_val', cons_val_zero, cons_val_fin_one,
+      cons_val_one, Fin.zero_eta, Fin.mk_one] <;>
+    fun_prop
+
+/-- The derivative of the stress splits into pressure, ordinary viscosity and odd viscosity. -/
+private theorem partialDeriv_planeFluidStress {q : (Fin 2 → ℝ) → ℝ} {x : Fin 2 → ℝ}
+    (hq : DifferentiableAt ℝ q x) (hw : ContDiff ℝ 2 w) (μ η : ℝ) (i j : Fin 2) :
+    partialDeriv j (fun y => planeFluidStress μ η q w y i j) x
+      = -((1 : Matrix (Fin 2) (Fin 2) ℝ) i j) * partialDeriv j q x
+        + partialDeriv j (fun y => μ * (planeGradient w y i j + planeGradient w y j i)) x
+        + partialDeriv j (fun y => oddViscousStress η (planeGradient w y) i j) x := by
+  have hG : ∀ k l, DifferentiableAt ℝ (fun y => planeGradient w y k l) x := fun k l =>
+    (contDiff_planeGradient hw k l).differentiable one_ne_zero x
+  have hvisc : DifferentiableAt ℝ
+      (fun y => μ * (planeGradient w y i j + planeGradient w y j i)) x :=
+    ((hG i j).add (hG j i)).const_mul μ
+  have hfun : (fun y => planeFluidStress μ η q w y i j)
+      = fun y => (-((1 : Matrix (Fin 2) (Fin 2) ℝ) i j) * q y
+          + μ * (planeGradient w y i j + planeGradient w y j i))
+        + oddViscousStress η (planeGradient w y) i j := by
+    funext y
+    simp only [planeFluidStress, Matrix.add_apply, Matrix.smul_apply, Matrix.transpose_apply,
+      smul_eq_mul]
+    ring
+  rw [hfun, partialDeriv_add ((hq.const_mul _).fun_add hvisc)
+      (differentiableAt_oddViscousStress η hG i j),
+    partialDeriv_add (hq.const_mul _) hvisc, partialDeriv_const_mul _ hq]
+
 /-- The odd viscosity only shifts the pressure: the forces per area agree. -/
-theorem divergence_planeFluidStress {p : (Fin 2 → ℝ) → ℝ} (hp : ContDiff ℝ 1 p)
-    (hw : ContDiff ℝ 2 w) (hd : ∀ x, planeDivergence w x = 0) (μ η : ℝ) (x : Fin 2 → ℝ)
-    (i : Fin 2) :
+theorem divergence_planeFluidStress {p : (Fin 2 → ℝ) → ℝ} {x : Fin 2 → ℝ}
+    (hp : DifferentiableAt ℝ p x) (hw : ContDiff ℝ 2 w) (hd : ∀ x, planeDivergence w x = 0)
+    (μ η : ℝ) (i : Fin 2) :
     ∑ j, partialDeriv j (fun y => planeFluidStress μ η p w y i j) x
       = ∑ j, partialDeriv j
           (fun y => planeFluidStress μ 0 (fun z => p z + η * planeVorticity w z) w y i j) x := by
-  have hG : ∀ k l, DifferentiableAt ℝ (fun y => planeGradient w y k l) x := fun k l =>
-    (contDiff_planeGradient hw k l).differentiable one_ne_zero x
-  have hpx : DifferentiableAt ℝ p x := hp.differentiable one_ne_zero x
   have hω : DifferentiableAt ℝ (planeVorticity w) x :=
     (contDiff_planeVorticity hw).differentiable one_ne_zero x
-  have hodd : ∀ j, DifferentiableAt ℝ
-      (fun y => oddViscousStress η (planeGradient w y) i j) x := by
+  have h0 : ∀ j, partialDeriv j (fun y => oddViscousStress 0 (planeGradient w y) i j) x = 0 := by
     intro j
-    have h00 := hG 0 0
-    have h01 := hG 0 1
-    have h10 := hG 1 0
-    have h11 := hG 1 1
-    fin_cases i <;> fin_cases j <;>
-      simp only [oddViscousStress, oddStress, of_apply, cons_val', cons_val_zero, cons_val_fin_one,
-        cons_val_one, planeDilation, shearStraight, shearDiagonal, Fin.zero_eta, Fin.mk_one] <;>
-      fun_prop
-  set e : Fin 2 → ℝ := fun j => (1 : Matrix (Fin 2) (Fin 2) ℝ) i j with he
-  have hvisc : ∀ j, DifferentiableAt ℝ
-      (fun y => μ * (planeGradient w y i j + planeGradient w y j i)) x :=
-    fun j => ((hG i j).add (hG j i)).const_mul μ
-  have hL : ∀ j, partialDeriv j (fun y => planeFluidStress μ η p w y i j) x
-      = -(e j) * partialDeriv j p x
-        + partialDeriv j (fun y => μ * (planeGradient w y i j + planeGradient w y j i)) x
-        + partialDeriv j (fun y => oddViscousStress η (planeGradient w y) i j) x := by
-    intro j
-    have hfun : (fun y => planeFluidStress μ η p w y i j)
-        = fun y => (-(e j) * p y + μ * (planeGradient w y i j + planeGradient w y j i))
-          + oddViscousStress η (planeGradient w y) i j := by
+    have hz : (fun y => oddViscousStress 0 (planeGradient w y) i j) = fun _ => 0 := by
       funext y
-      simp only [planeFluidStress, Matrix.add_apply, Matrix.smul_apply, Matrix.transpose_apply,
-        smul_eq_mul, he]
-      ring
-    rw [hfun, partialDeriv_add ((hpx.const_mul _).fun_add (hvisc j)) (hodd j),
-      partialDeriv_add (hpx.const_mul _) (hvisc j), partialDeriv_const_mul _ hpx]
-  have hR : ∀ j, partialDeriv j
-        (fun y => planeFluidStress μ 0 (fun z => p z + η * planeVorticity w z) w y i j) x
-      = -(e j) * (partialDeriv j p x + η * partialDeriv j (planeVorticity w) x)
-        + partialDeriv j (fun y => μ * (planeGradient w y i j + planeGradient w y j i)) x := by
-    intro j
-    have hfun : (fun y => planeFluidStress μ 0 (fun z => p z + η * planeVorticity w z) w y i j)
-        = fun y => -(e j) * (p y + η * planeVorticity w y)
-          + μ * (planeGradient w y i j + planeGradient w y j i) := by
-      funext y
-      have h0 : oddViscousStress 0 (planeGradient w y) i j = 0 := by
-        fin_cases i <;> fin_cases j <;> simp [oddViscousStress, oddStress]
-      simp only [planeFluidStress, Matrix.add_apply, Matrix.smul_apply, Matrix.transpose_apply,
-        smul_eq_mul, h0, add_zero, he]
-      ring
-    have hq : DifferentiableAt ℝ (fun y => p y + η * planeVorticity w y) x :=
-      hpx.add (hω.const_mul η)
-    rw [hfun, partialDeriv_add (hq.const_mul _) (hvisc j), partialDeriv_const_mul _ hq,
-      partialDeriv_add hpx (hω.const_mul η), partialDeriv_const_mul _ hω]
-  have h := divergence_oddViscousStress hw hd η x i
-  have hsum : ∑ j, e j * partialDeriv j (planeVorticity w) x
+      fin_cases i <;> fin_cases j <;> simp [oddViscousStress_entries]
+    rw [hz, partialDeriv_const]
+  have hq : ∀ j, partialDeriv j (fun z => p z + η * planeVorticity w z) x
+      = partialDeriv j p x + η * partialDeriv j (planeVorticity w) x := fun j => by
+    rw [partialDeriv_add hp (hω.const_mul η), partialDeriv_const_mul _ hω]
+  have hsum : ∑ j, (1 : Matrix (Fin 2) (Fin 2) ℝ) i j * partialDeriv j (planeVorticity w) x
       = partialDeriv i (planeVorticity w) x := by
-    simp [he, Matrix.one_apply]
-  simp only [hL, hR, Finset.sum_add_distrib, h, ← hsum]
+    simp [Matrix.one_apply]
+  have h := divergence_oddViscousStress hw hd η x i
+  have hq' : DifferentiableAt ℝ (fun z => p z + η * planeVorticity w z) x :=
+    hp.add (hω.const_mul η)
+  simp only [partialDeriv_planeFluidStress hp hw, partialDeriv_planeFluidStress hq' hw, h0, hq,
+    Finset.sum_add_distrib, add_zero, h, ← hsum]
   simp only [Fin.sum_univ_two]
   ring
 
@@ -344,14 +346,14 @@ theorem solvesPlaneFlow_iff {ρ μ η : ℝ} {v : PlaneDisplacement} {p : ℝ �
     refine ⟨h.contDiff_velocity, fun t => (hp t (h.contDiff_velocity t)).1 (h.contDiff_pressure t),
       h.differentiable_time, h.incompressible, fun t x i => ?_⟩
     rw [h.eq t x i]
-    exact divergence_planeFluidStress (h.contDiff_pressure t) (h.contDiff_velocity t)
-      (h.incompressible t) μ η x i
+    exact divergence_planeFluidStress ((h.contDiff_pressure t).differentiable one_ne_zero x)
+      (h.contDiff_velocity t) (h.incompressible t) μ η i
   · intro h
     have hc : ∀ t, ContDiff ℝ 1 (p t) := fun t =>
       (hp t (h.contDiff_velocity t)).2 (h.contDiff_pressure t)
     refine ⟨h.contDiff_velocity, hc, h.differentiable_time, h.incompressible, fun t x i => ?_⟩
     rw [h.eq t x i]
-    exact (divergence_planeFluidStress (hc t) (h.contDiff_velocity t)
-      (h.incompressible t) μ η x i).symm
+    exact (divergence_planeFluidStress ((hc t).differentiable one_ne_zero x)
+      (h.contDiff_velocity t) (h.incompressible t) μ η i).symm
 
 end PhysicsMath.SoftMatter.OddMatter

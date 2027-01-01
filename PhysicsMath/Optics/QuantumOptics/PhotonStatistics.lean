@@ -9,10 +9,10 @@ public import PhysicsMath.StatisticalMechanics.IdealGases.HarmonicMode
 # Photon statistics and what classical light cannot do
 
 The second order coherence `g² = ⟨n(n-1)⟩/⟨n⟩²` of a distribution of the number of photons is `1`
-for coherent light, `2` for thermal light and `1 - 1/n` for the number state `|n⟩`. A mixture of
-coherent states with a probability measure on the amplitudes — light for which the distribution
-of Glauber and Sudarshan is a probability distribution — has `g² ≥ 1`. So a state with `g² < 1`,
-such as a single photon, is not such a mixture.
+for coherent light, `2` for thermal light and `1 - 1/n` for the number state `|n⟩`, `n ≠ 0`. A
+mixture of coherent states with a probability measure on the amplitudes — light for which the
+distribution of Glauber and Sudarshan is a probability distribution — has `g² ≥ 1`. So a state with
+`g² < 1`, such as a single photon, is not such a mixture.
 
 ## Physical input
 The number of photons of one mode as a random variable with the probabilities `p n`. For a state

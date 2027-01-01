@@ -48,7 +48,7 @@ noncomputable def manningParameter (q ρ ε T : ℝ) : ℝ :=
   |q * ρ| / (4 * π * ε * T)
 
 /-- The probability that the counterion in the cell `a < r < R` is closer to the axis than `d`:
-`∫_a^d r^{1-2ξ} dr / ∫_a^R r^{1-2ξ} dr`. -/
+`∫_a^d r^{1-2ξ} dr / ∫_a^R r^{1-2ξ} dr`. It is a probability for `d` between `a` and `R`. -/
 noncomputable def boundProbability (ξ a d R : ℝ) : ℝ :=
   (∫ r in a..d, r ^ (1 - 2 * ξ)) / ∫ r in a..R, r ^ (1 - 2 * ξ)
 

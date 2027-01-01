@@ -16,6 +16,7 @@ The constitutive law `planeFluidStress` of `OddViscosity.lean`.
 ## Main results
 - `boundaryForce_eq`, `boundaryTorque_eq`
 - `boundaryFlux_eq_zero_of_rigid`: no flux through the surface of a rigid motion
+- `boundaryFlux_sourceFlow_circle`: the flux of a source through a circle
 - `torque_growing_cylinder`: **a cylinder whose radius grows feels the torque `-2η dA/dt`**
 
 ## Not covered
@@ -94,16 +95,16 @@ private theorem traction_eq (μ η : ℝ) {x : Fin 2 → ℝ} (hd : planeDiverge
 
 /-- The odd stress depends continuously on the velocity gradient. -/
 theorem continuous_oddViscousStress (η : ℝ) : Continuous (oddViscousStress η) := by
-  refine continuous_matrix fun i j => ?_
   have h : ∀ k l : Fin 2, Continuous fun G : Matrix (Fin 2) (Fin 2) ℝ => G k l :=
     fun k l => continuous_id.matrix_elem k l
   have h00 := h 0 0
   have h01 := h 0 1
   have h10 := h 1 0
   have h11 := h 1 1
+  refine continuous_matrix fun i j => ?_
   fin_cases i <;> fin_cases j <;>
-    simp only [oddViscousStress, oddStress, of_apply, cons_val', cons_val_zero, cons_val_fin_one,
-      cons_val_one, planeDilation, shearStraight, shearDiagonal, Fin.zero_eta, Fin.mk_one] <;>
+    simp only [oddViscousStress_entries, of_apply, cons_val', cons_val_zero, cons_val_fin_one,
+      cons_val_one, Fin.zero_eta, Fin.mk_one] <;>
     fun_prop
 
 private theorem continuous_traction (h : IsAdmissibleBoundary w p γ γ' T) (μ η : ℝ) (i : Fin 2) :
@@ -273,15 +274,40 @@ theorem planeGradient_sourceFlow (a : ℝ) {x : Fin 2 → ℝ} (hx : x 0 ^ 2 + x
       not_false_eq_true, Pi.single_eq_of_ne, smul_eq_mul, Matrix.smul_apply, of_apply, cons_val',
       cons_val_zero, cons_val_fin_one, cons_val_one] <;> field_simp <;> ring
 
-/-- **A growing cylinder feels a torque**: on the circle of radius `R`, the fluid with the source
-flow `a x/|x|²` and a constant pressure exerts the torque `-4π η a = -2η dA/dt`, where
-`dA/dt = 2π a` is the rate at which the area of the cylinder grows. -/
-theorem torque_growing_cylinder (μ η a q : ℝ) {R : ℝ} (hR : R ≠ 0) :
-    boundaryTorque (planeFluidStress μ η (fun _ => q) (sourceFlow a)) 0
-        (fun s => ![R * cos s, R * sin s]) (fun s => ![-(R * sin s), R * cos s]) (2 * π)
-      = -(2 * η) * (2 * π * a) := by
+/-- The source flow is radial, and so is its velocity gradient along the radius:
+`G x = -(a/|x|²) x`. -/
+theorem planeGradient_sourceFlow_mulVec (a : ℝ) {x : Fin 2 → ℝ} (hx : x 0 ^ 2 + x 1 ^ 2 ≠ 0) :
+    planeGradient (sourceFlow a) x *ᵥ x = (-(a / (x 0 ^ 2 + x 1 ^ 2))) • x := by
+  rw [(planeGradient_sourceFlow a hx).2]
+  ext i
+  fin_cases i <;>
+    simp only [Fin.zero_eta, Fin.mk_one, mulVec, dotProduct, Fin.sum_univ_two, Matrix.smul_apply,
+      Pi.smul_apply, of_apply, cons_val', cons_val_zero, cons_val_fin_one, cons_val_one,
+      smul_eq_mul] <;> field_simp <;> ring
+
+/-- Without odd viscosity the fluid with the source flow pushes a circle around the origin only
+radially, whatever the pressure. -/
+private theorem planeFluidStress_sourceFlow_mulVec (μ a : ℝ) (p : (Fin 2 → ℝ) → ℝ)
+    {x : Fin 2 → ℝ} (hx : x 0 ^ 2 + x 1 ^ 2 ≠ 0) :
+    planeFluidStress μ 0 p (sourceFlow a) x *ᵥ x
+      = (-(p x) - 2 * μ * (a / (x 0 ^ 2 + x 1 ^ 2))) • x := by
+  have hT : (planeGradient (sourceFlow a) x)ᵀ = planeGradient (sourceFlow a) x := by
+    rw [(planeGradient_sourceFlow a hx).2]
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp
+  have h0 : oddViscousStress 0 (planeGradient (sourceFlow a) x) = 0 := by
+    rw [oddViscousStress_entries]
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp
+  rw [planeFluidStress, hT, h0, add_zero, add_mulVec, smul_mulVec, smul_mulVec, one_mulVec,
+    add_mulVec, planeGradient_sourceFlow_mulVec a hx]
+  module
+
+/-- The circle of radius `R ≠ 0` is an admissible boundary of the source flow. -/
+private theorem isAdmissibleBoundary_sourceFlow_circle (a q : ℝ) {R : ℝ} (hR : R ≠ 0) :
+    IsAdmissibleBoundary (sourceFlow a) (fun _ => q) (fun s => ![R * cos s, R * sin s])
+      (fun s => ![-(R * sin s), R * cos s]) (2 * π) := by
   set γ : ℝ → Fin 2 → ℝ := fun s => ![R * cos s, R * sin s] with hγ
-  set γ' : ℝ → Fin 2 → ℝ := fun s => ![-(R * sin s), R * cos s] with hγ'
   have hr : ∀ s, γ s 0 ^ 2 + γ s 1 ^ 2 = R ^ 2 := by
     intro s
     simp only [hγ, cons_val_zero, cons_val_one, cons_val_fin_one]
@@ -299,53 +325,65 @@ theorem torque_growing_cylinder (μ η a q : ℝ) {R : ℝ} (hR : R ≠ 0) :
   have hγ0 : ∀ i, Continuous fun s => γ s i := by
     intro i
     fin_cases i <;> simp [hγ] <;> fun_prop
-  have hadm : IsAdmissibleBoundary (sourceFlow a) (fun _ => q) γ γ' (2 * π) := by
-    refine ⟨fun s => ?_, ?_, ?_, fun s => (planeGradient_sourceFlow a (hr0 s)).1, fun s => ?_,
-      ?_, continuous_const⟩
-    · refine hasDerivAt_pi.2 fun i => ?_
-      fin_cases i
-      · simpa [hγ, hγ'] using (hasDerivAt_cos s).const_mul R
-      · simpa [hγ, hγ'] using (hasDerivAt_sin s).const_mul R
-    · refine continuous_pi fun i => ?_
-      fin_cases i <;> simp [hγ'] <;> fun_prop
-    · simp [hγ]
-    · simp only [planeDivergence, planeDilation, hG, Matrix.smul_apply, of_apply, cons_val',
-        cons_val_zero, cons_val_fin_one, cons_val_one, smul_eq_mul]
-      ring
-    · simp only [hG]
-      have h0 := hγ0 0
-      have h1 := hγ0 1
-      refine continuous_matrix fun i j => ?_
-      fin_cases i <;> fin_cases j <;> simp <;> fun_prop
-  have hflux : boundaryFlux (sourceFlow a) γ γ' (2 * π) = 2 * π * a := by
-    have h : ∀ s, sourceFlow a (γ s) 0 * γ' s 1 - sourceFlow a (γ s) 1 * γ' s 0 = a := by
-      intro s
-      simp only [sourceFlow, hr]
-      simp only [hγ, hγ', cons_val_zero, cons_val_one, cons_val_fin_one]
-      field_simp
-      linear_combination a * cos_sq_add_sin_sq s
-    simp only [boundaryFlux, h, intervalIntegral.integral_const, sub_zero, smul_eq_mul]
+  refine ⟨fun s => ?_, ?_, ?_, fun s => (planeGradient_sourceFlow a (hr0 s)).1, fun s => ?_,
+    ?_, continuous_const⟩
+  · refine hasDerivAt_pi.2 fun i => ?_
+    fin_cases i
+    · simpa [hγ] using (hasDerivAt_cos s).const_mul R
+    · simpa [hγ] using (hasDerivAt_sin s).const_mul R
+  · refine continuous_pi fun i => ?_
+    fin_cases i <;> simp <;> fun_prop
+  · simp [hγ]
+  · simp only [planeDivergence, planeDilation, hG, Matrix.smul_apply, of_apply, cons_val',
+      cons_val_zero, cons_val_fin_one, cons_val_one, smul_eq_mul]
+    ring
+  · simp only [hG]
+    have h0 := hγ0 0
+    have h1 := hγ0 1
+    refine continuous_matrix fun i j => ?_
+    fin_cases i <;> fin_cases j <;> simp <;> fun_prop
+
+/-- The flux of the source flow `a x/|x|²` through a circle around the origin is `2π a`. -/
+theorem boundaryFlux_sourceFlow_circle (a : ℝ) {R : ℝ} (hR : R ≠ 0) :
+    boundaryFlux (sourceFlow a) (fun s => ![R * cos s, R * sin s])
+        (fun s => ![-(R * sin s), R * cos s]) (2 * π)
+      = 2 * π * a := by
+  have h : ∀ s, sourceFlow a ![R * cos s, R * sin s] 0 * ![-(R * sin s), R * cos s] 1
+      - sourceFlow a ![R * cos s, R * sin s] 1 * ![-(R * sin s), R * cos s] 0 = a := by
+    intro s
+    have hr : (R * cos s) ^ 2 + (R * sin s) ^ 2 = R ^ 2 := by
+      linear_combination R ^ 2 * sin_sq_add_cos_sq s
+    simp only [sourceFlow, cons_val_zero, cons_val_one, cons_val_fin_one, hr]
+    field_simp
+    linear_combination a * cos_sq_add_sin_sq s
+  simp only [boundaryFlux, h, intervalIntegral.integral_const, sub_zero, smul_eq_mul]
+
+/-- **A growing cylinder feels a torque**: on the circle of radius `R`, the fluid with the source
+flow `a x/|x|²` and a constant pressure exerts the torque `-4π η a = -2η dA/dt`, where
+`dA/dt = 2π a` is the rate at which the area of the cylinder grows. -/
+theorem torque_growing_cylinder (μ η a q : ℝ) {R : ℝ} (hR : R ≠ 0) :
+    boundaryTorque (planeFluidStress μ η (fun _ => q) (sourceFlow a)) 0
+        (fun s => ![R * cos s, R * sin s]) (fun s => ![-(R * sin s), R * cos s]) (2 * π)
+      = -(2 * η) * (2 * π * a) := by
   have hns : boundaryTorque (planeFluidStress μ 0
-      (fun z => q + η * planeVorticity (sourceFlow a) z) (sourceFlow a)) 0 γ γ' (2 * π) = 0 := by
-    have h : ∀ s, (γ s 0 - (0 : Fin 2 → ℝ) 0)
-          * (planeFluidStress μ 0 (fun z => q + η * planeVorticity (sourceFlow a) z)
-              (sourceFlow a) (γ s) *ᵥ ![γ' s 1, -γ' s 0]) 1
-        - (γ s 1 - (0 : Fin 2 → ℝ) 1)
-          * (planeFluidStress μ 0 (fun z => q + η * planeVorticity (sourceFlow a) z)
-              (sourceFlow a) (γ s) *ᵥ ![γ' s 1, -γ' s 0]) 0 = 0 := by
-      intro s
-      have hn : ![γ' s 1, -γ' s 0] = γ s := by
-        ext i
-        fin_cases i <;> simp [hγ, hγ']
-      simp only [hn, planeFluidStress, oddViscousStress, oddStress, neg_zero, zero_mul,
-        add_zero, Pi.zero_apply, sub_zero, hG, mulVec, dotProduct, Fin.sum_univ_two,
-        Matrix.add_apply, Matrix.smul_apply, Matrix.transpose_apply, of_apply, cons_val',
-        cons_val_zero, cons_val_fin_one, cons_val_one, smul_eq_mul, Matrix.one_apply_eq,
-        ne_eq, zero_ne_one, one_ne_zero, not_false_eq_true, Matrix.one_apply_ne, mul_zero, zero_add,
-        neg_mul, sub_self]
-      ring
-    simp only [boundaryTorque, h, intervalIntegral.integral_zero]
-  rw [boundaryTorque_eq hadm, hns, hflux]
+      (fun z => q + η * planeVorticity (sourceFlow a) z) (sourceFlow a)) 0
+      (fun s => ![R * cos s, R * sin s]) (fun s => ![-(R * sin s), R * cos s]) (2 * π) = 0 := by
+    refine (intervalIntegral.integral_congr (g := fun _ => (0 : ℝ)) fun s _ => ?_).trans
+      intervalIntegral.integral_zero
+    have hn : ![![-(R * sin s), R * cos s] 1, -![-(R * sin s), R * cos s] 0]
+        = ![R * cos s, R * sin s] := by
+      ext i
+      fin_cases i <;> simp
+    have hr : (![R * cos s, R * sin s] : Fin 2 → ℝ) 0 ^ 2 + ![R * cos s, R * sin s] 1 ^ 2 ≠ 0 := by
+      have h : (R * cos s) ^ 2 + (R * sin s) ^ 2 = R ^ 2 := by
+        linear_combination R ^ 2 * sin_sq_add_cos_sq s
+      simp only [cons_val_zero, cons_val_one, cons_val_fin_one, h]
+      exact pow_ne_zero 2 hR
+    simp only [hn, planeFluidStress_sourceFlow_mulVec _ _ _ hr, Pi.smul_apply, smul_eq_mul,
+      Pi.zero_apply, sub_zero]
+    ring
+  rw [boundaryTorque_eq (isAdmissibleBoundary_sourceFlow_circle a q hR), hns,
+    boundaryFlux_sourceFlow_circle a hR]
   ring
 
 end PhysicsMath.SoftMatter.OddMatter

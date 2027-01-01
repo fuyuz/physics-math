@@ -6,8 +6,8 @@ public import PhysicsMath.Mathematics.ScalarLinearODE
 /-!
 # Pumping: why a laser needs three or four levels
 
-Light of a given intensity drives a transition in both directions at the same rate `W`. So the
-upper of two levels never holds half of the atoms: in the steady state `N₂/N = W/(2W + Γ) < 1/2`.
+Light of a given intensity drives a transition in both directions at the same rate `W`. So the pump
+cannot bring the upper of two levels to half filling: in the steady state `N₂/N = W/(2W + Γ) < 1/2`.
 In a three-level laser (ruby) the pump leads from the ground state to a band that empties at once
 into the upper laser level, and the laser ends in the ground state: there is inversion exactly for
 `W_p > Γ`, more than half of the atoms have to be lifted. In a four-level laser the laser ends in a

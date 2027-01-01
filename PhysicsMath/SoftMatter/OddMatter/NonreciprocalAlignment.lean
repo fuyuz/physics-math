@@ -62,19 +62,6 @@ variable {μa μb jab jba ra rb Ω θ : ℝ}
 /-- The rotating state `z = r e^{i(Ωt + θ)}`. -/
 noncomputable def rotatingState (r Ω θ : ℝ) : ℝ → ℂ := fun t => r * cexp ((Ω * t + θ : ℝ) * I)
 
-private theorem hasDerivAt_rotatingState (r Ω θ t : ℝ) :
-    HasDerivAt (rotatingState r Ω θ) (rotatingState r Ω θ t * (Ω * I)) t := by
-  have h : HasDerivAt (fun s : ℝ => ((Ω * s + θ : ℝ) : ℂ) * I) (Ω * I) t := by
-    have := (((hasDerivAt_id t).const_mul Ω).add_const θ).ofReal_comp.mul_const I
-    simpa using this
-  refine (h.cexp.const_mul (r : ℂ)).congr_deriv ?_
-  rw [rotatingState]
-  ring
-
-private theorem normSq_rotatingState (r Ω θ t : ℝ) : normSq (rotatingState r Ω θ t) = r ^ 2 := by
-  rw [rotatingState, map_mul, normSq_ofReal, normSq_eq_norm_sq (cexp _), norm_exp_ofReal_mul_I]
-  ring
-
 private theorem complex_eq_zero_iff (μ j r r' Ω θ : ℝ) :
     ((μ - r ^ 2 : ℝ) : ℂ) * r + j * (r' * cexp (θ * I)) = r * (Ω * I)
       ↔ (μ - r ^ 2) * r + j * r' * Real.cos θ = 0 ∧ j * r' * Real.sin θ = Ω * r := by
@@ -87,98 +74,122 @@ private theorem complex_eq_zero_iff (μ j r r' Ω θ : ℝ) :
   · rintro ⟨h1, h2⟩
     exact ⟨by linear_combination h1, by linear_combination h2⟩
 
+/-- A common phase `u` of the two order parameters carries over to the right-hand side. -/
+theorem alignmentRate_mul_phase (μ j : ℝ) {u : ℂ} (hu : normSq u = 1) (z w : ℂ) :
+    alignmentRate μ j (u * z) (u * w) = u * alignmentRate μ j z w := by
+  rw [alignmentRate, alignmentRate, map_mul, hu, one_mul]
+  ring
+
+/-- Two order parameters that turn with the frequency `Ω` are a motion exactly if their initial
+values `z`, `w` obey `z' = iΩz`, `w' = iΩw`. -/
+theorem isAlignmentMotion_phase_iff (z w : ℂ) :
+    IsAlignmentMotion μa μb jab jba (fun t => cexp ((Ω * t : ℝ) * I) * z)
+        (fun t => cexp ((Ω * t : ℝ) * I) * w)
+      ↔ alignmentRate μa jab z w = z * (Ω * I) ∧ alignmentRate μb jba w z = w * (Ω * I) := by
+  have hu : ∀ t : ℝ, normSq (cexp ((Ω * t : ℝ) * I)) = 1 := by
+    intro t
+    rw [normSq_eq_norm_sq, norm_exp_ofReal_mul_I, one_pow]
+  have hd : ∀ (v : ℂ) (t : ℝ), HasDerivAt (fun s : ℝ => cexp ((Ω * s : ℝ) * I) * v)
+      (cexp ((Ω * t : ℝ) * I) * (v * (Ω * I))) t := by
+    intro v t
+    have h : HasDerivAt (fun s : ℝ => ((Ω * s : ℝ) : ℂ) * I) (Ω * I) t := by
+      simpa using (((hasDerivAt_id t).const_mul Ω).ofReal_comp.mul_const I)
+    exact (h.cexp.mul_const v).congr_deriv (by ring)
+  constructor
+  · intro h
+    have ha := (h.eq_a 0).unique (hd z 0)
+    have hb := (h.eq_b 0).unique (hd w 0)
+    rw [alignmentRate_mul_phase _ _ (hu 0)] at ha hb
+    exact ⟨mul_left_cancel₀ (Complex.exp_ne_zero _) ha,
+      mul_left_cancel₀ (Complex.exp_ne_zero _) hb⟩
+  · rintro ⟨ha, hb⟩
+    refine ⟨fun t => (hd z t).congr_deriv ?_, fun t => (hd w t).congr_deriv ?_⟩
+    · rw [alignmentRate_mul_phase _ _ (hu t), ha]
+    · rw [alignmentRate_mul_phase _ _ (hu t), hb]
+
 /-- **The equations of a rotating state** `z_a = r_a e^{iΩt}`, `z_b = r_b e^{i(Ωt + θ)}`. -/
 theorem isAlignmentMotion_rotating_iff :
     IsAlignmentMotion μa μb jab jba (rotatingState ra Ω 0) (rotatingState rb Ω θ)
       ↔ ((μa - ra ^ 2) * ra + jab * rb * Real.cos θ = 0 ∧ jab * rb * Real.sin θ = Ω * ra)
         ∧ ((μb - rb ^ 2) * rb + jba * ra * Real.cos θ = 0
           ∧ -(jba * ra * Real.sin θ) = Ω * rb) := by
-  have hb : ∀ t, rotatingState rb Ω θ t
-      = rotatingState rb Ω 0 t * cexp (θ * I) := by
-    intro t
-    rw [rotatingState, rotatingState, mul_assoc, ← Complex.exp_add]
+  have hstate : ∀ r θ : ℝ, rotatingState r Ω θ
+      = fun t : ℝ => cexp ((Ω * t : ℝ) * I) * (r * cexp (θ * I)) := by
+    intro r θ
+    funext t
+    rw [rotatingState, mul_left_comm, ← Complex.exp_add]
     push_cast
     ring_nf
-  have ha : ∀ t, rotatingState ra Ω 0 t * cexp (θ * I) = rotatingState ra Ω θ t := by
-    intro t
-    rw [rotatingState, rotatingState, mul_assoc, ← Complex.exp_add]
+  have h0 : ∀ r : ℝ, (r : ℂ) * cexp ((0 : ℝ) * I) = r := by simp
+  have hθ : normSq (cexp ((θ : ℝ) * I)) = 1 := by
+    rw [normSq_eq_norm_sq, norm_exp_ofReal_mul_I, one_pow]
+  have hinv : cexp (θ * I) * cexp ((-θ : ℝ) * I) = 1 := by
+    rw [← Complex.exp_add]
     push_cast
-    ring_nf
-  have h0 : ∀ r t, rotatingState r Ω 0 t = r * cexp (Ω * t * I) := by
-    intro r t
-    rw [rotatingState]
-    push_cast
-    ring_nf
-  have hθ : ∀ r t, rotatingState r Ω θ t = r * cexp (Ω * t * I) * cexp (θ * I) := by
-    intro r t
-    rw [mul_assoc, ← Complex.exp_add, rotatingState]
-    push_cast
-    ring_nf
-  -- both sides of each equation carry the common phase `e^{iΩt}`
-  have ea : ∀ t, alignmentRate μa jab (rotatingState ra Ω 0 t) (rotatingState rb Ω θ t)
-        = rotatingState ra Ω 0 t * (Ω * I)
-      ↔ ((μa - ra ^ 2 : ℝ) : ℂ) * ra + jab * (rb * cexp (θ * I)) = ra * (Ω * I) := by
-    intro t
-    rw [alignmentRate, normSq_rotatingState, hθ, h0]
-    refine Iff.trans ?_ (mul_left_inj' (Complex.exp_ne_zero (Ω * t * I)))
-    constructor <;> intro h <;> linear_combination h
-  have eb : ∀ t, alignmentRate μb jba (rotatingState rb Ω θ t) (rotatingState ra Ω 0 t)
-        = rotatingState rb Ω θ t * (Ω * I)
-      ↔ ((μb - rb ^ 2 : ℝ) : ℂ) * rb + jba * (ra * cexp ((-θ : ℝ) * I)) = rb * (Ω * I) := by
-    intro t
-    have hinv : cexp ((-θ : ℝ) * I) * cexp (θ * I) = 1 := by
-      rw [← Complex.exp_add]
-      push_cast
-      rw [neg_mul, neg_add_cancel, Complex.exp_zero]
-    rw [alignmentRate, normSq_rotatingState, hθ, h0]
-    refine Iff.trans ?_ (mul_left_inj' (mul_ne_zero (Complex.exp_ne_zero (Ω * t * I))
-      (Complex.exp_ne_zero (θ * I))))
-    constructor
-    · intro h
-      linear_combination h + (jba : ℂ) * ra * cexp (Ω * t * I) * hinv
-    · intro h
-      linear_combination h - (jba : ℂ) * ra * cexp (Ω * t * I) * hinv
-  have key : IsAlignmentMotion μa μb jab jba (rotatingState ra Ω 0) (rotatingState rb Ω θ)
-      ↔ ((μa - ra ^ 2 : ℝ) : ℂ) * ra + jab * (rb * cexp (θ * I)) = ra * (Ω * I)
-        ∧ ((μb - rb ^ 2 : ℝ) : ℂ) * rb + jba * (ra * cexp ((-θ : ℝ) * I)) = rb * (Ω * I) := by
-    constructor
-    · intro h
-      exact ⟨(ea 0).1 ((h.eq_a 0).unique (hasDerivAt_rotatingState _ _ _ _)),
-        (eb 0).1 ((h.eq_b 0).unique (hasDerivAt_rotatingState _ _ _ _))⟩
-    · rintro ⟨h1, h2⟩
-      refine ⟨fun t => ?_, fun t => ?_⟩
-      · rw [(ea t).2 h1]
-        exact hasDerivAt_rotatingState _ _ _ _
-      · rw [(eb t).2 h2]
-        exact hasDerivAt_rotatingState _ _ _ _
-  rw [key, complex_eq_zero_iff, complex_eq_zero_iff, Real.cos_neg, Real.sin_neg, mul_neg]
+    rw [neg_mul, add_neg_cancel, Complex.exp_zero]
+  -- the equation of the second order parameter, turned back by `θ`
+  have hb : alignmentRate μb jba (rb * cexp (θ * I)) ra = rb * cexp (θ * I) * (Ω * I)
+      ↔ alignmentRate μb jba rb (ra * cexp ((-θ : ℝ) * I)) = rb * (Ω * I) := by
+    have e : alignmentRate μb jba (rb * cexp (θ * I)) ra
+        = cexp (θ * I) * alignmentRate μb jba rb (ra * cexp ((-θ : ℝ) * I)) := by
+      rw [← alignmentRate_mul_phase _ _ hθ, mul_comm (cexp _), mul_left_comm (cexp _), hinv,
+        mul_one]
+    rw [e, mul_comm (rb : ℂ), mul_assoc]
+    exact mul_right_inj' (Complex.exp_ne_zero _)
+  rw [hstate ra, hstate rb, isAlignmentMotion_phase_iff, h0, hb]
+  simp only [alignmentRate, normSq_ofReal, ← sq]
+  rw [complex_eq_zero_iff, complex_eq_zero_iff, Real.cos_neg, Real.sin_neg, mul_neg]
 
-/-- For positive amplitudes and `Ω ≠ 0`, the four equations of a rotating state in solved form. -/
-theorem rotating_iff (hra : 0 < ra) (hrb : 0 < rb) (hΩ : Ω ≠ 0) :
+private theorem sub_ne_zero_of_mul_neg {x y : ℝ} (h : x * y < 0) : x - y ≠ 0 := by
+  intro h0
+  rw [sub_eq_zero.1 h0] at h
+  exact absurd h (not_lt.2 (mul_self_nonneg y))
+
+/-- The two squared amplitudes in terms of the couplings determine their ratio and their sum. -/
+private theorem amplitude_relations {x y : ℝ} (hj : jab - jba ≠ 0)
+    (hx : x * (jab - jba) = jab * (μa + μb)) (hy : y * (jab - jba) = -jba * (μa + μb)) :
+    jab * y = -(jba * x) ∧ x + y = μa + μb := by
+  constructor
+  · refine mul_right_cancel₀ hj ?_
+    linear_combination jab * hy + jba * hx
+  · refine mul_right_cancel₀ hj ?_
+    linear_combination hx + hy
+
+/-- A positive amplitude with `r² = j_ab (μ_a + μ_b)/(j_ab - j_ba)`. -/
+private theorem exists_amplitude (hp : jab * jba < 0) (hμ : 0 < μa + μb) :
+    ∃ r : ℝ, 0 < r ∧ r ^ 2 * (jab - jba) = jab * (μa + μb) := by
+  have hj := sub_ne_zero_of_mul_neg hp
+  have hA : 0 < jab * (μa + μb) / (jab - jba) := by
+    have : 0 < jab * (jab - jba) := by
+      nlinarith [mul_self_pos.2 (left_ne_zero_of_mul hp.ne)]
+    have h2 : jab * (μa + μb) / (jab - jba)
+        = jab * (jab - jba) * (μa + μb) / (jab - jba) ^ 2 := by
+      field_simp
+    rw [h2]
+    have : 0 < (jab - jba) ^ 2 := by positivity
+    positivity
+  exact ⟨√(jab * (μa + μb) / (jab - jba)), Real.sqrt_pos.2 hA,
+    by rw [Real.sq_sqrt hA.le, div_mul_cancel₀ _ hj]⟩
+
+/-- For `r_a ≠ 0` and `Ω ≠ 0`, the four equations of a rotating state in solved form. -/
+theorem rotating_iff (hra : ra ≠ 0) (hΩ : Ω ≠ 0) :
     IsAlignmentMotion μa μb jab jba (rotatingState ra Ω 0) (rotatingState rb Ω θ)
       ↔ jab * jba < 0 ∧ ra ^ 2 * (jab - jba) = jab * (μa + μb)
         ∧ rb ^ 2 * (jab - jba) = -jba * (μa + μb)
         ∧ jab * rb * Real.cos θ = (ra ^ 2 - μa) * ra ∧ Ω * ra = jab * rb * Real.sin θ := by
   rw [isAlignmentMotion_rotating_iff]
+  have hΩra : Ω * ra ≠ 0 := mul_ne_zero hΩ hra
   constructor
   · rintro ⟨⟨r1, i1⟩, r2, i2⟩
-    have hs : Real.sin θ ≠ 0 := by
-      intro h
-      rw [h, mul_zero] at i1
-      exact mul_ne_zero hΩ hra.ne' i1.symm
-    have hjab : jab ≠ 0 := by
-      intro h
-      rw [h, zero_mul, zero_mul] at i1
-      exact mul_ne_zero hΩ hra.ne' i1.symm
-    have hjba : jba ≠ 0 := by
-      intro h
-      rw [h, zero_mul, zero_mul, neg_zero] at i2
-      exact mul_ne_zero hΩ hrb.ne' i2.symm
+    have hjab : jab ≠ 0 := fun h => hΩra (by rw [← i1, h, zero_mul, zero_mul])
+    have hrb : rb ≠ 0 := fun h => hΩra (by rw [← i1, h, mul_zero, zero_mul])
+    have hs : Real.sin θ ≠ 0 := fun h => hΩra (by rw [← i1, h, mul_zero])
+    have hjba : jba ≠ 0 := fun h => mul_ne_zero hΩ hrb
+      (by rw [← i2, h, zero_mul, zero_mul, neg_zero])
     have hratio : jab * rb ^ 2 = -(jba * ra ^ 2) := by
       have h : Real.sin θ * (jab * rb ^ 2 + jba * ra ^ 2) = 0 := by
         linear_combination rb * i1 - ra * i2
-      have := (mul_eq_zero.1 h).resolve_left hs
-      linear_combination this
+      linear_combination (mul_eq_zero.1 h).resolve_left hs
     have hprod : jab * jba < 0 := by
       have h : jab * jba * rb ^ 2 = -(jba ^ 2 * ra ^ 2) := by linear_combination jba * hratio
       have hneg : jab * jba * rb ^ 2 < 0 := by
@@ -187,80 +198,44 @@ theorem rotating_iff (hra : 0 < ra) (hrb : 0 < rb) (hΩ : Ω ≠ 0) :
       exact neg_of_mul_neg_left hneg (sq_nonneg rb)
     -- the two real parts add up to `ra² + rb² = μa + μb`
     have hsum : ra ^ 2 + rb ^ 2 = μa + μb := by
-      have h : jab * rb ^ 2 * (ra ^ 2 + rb ^ 2 - (μa + μb)) = 0 := by
-        have e1 : jab * rb * Real.cos θ = (ra ^ 2 - μa) * ra := by linear_combination r1
-        have e2 : (μb - rb ^ 2) * rb ^ 2 + jba * ra * rb * Real.cos θ = 0 := by
-          linear_combination rb * r2
-        have e3 : jab * rb ^ 2 * (μb - rb ^ 2) + jba * ra ^ 2 * ((ra ^ 2 - μa)) * jab / jab = 0
-            := by
-          rw [mul_div_cancel_right₀ _ hjab]
-          linear_combination jab * e2 - jba * ra * e1
-        rw [mul_div_cancel_right₀ _ hjab] at e3
-        linear_combination -e3 + (ra ^ 2 - μa) * hratio
-      have := (mul_eq_zero.1 h).resolve_left (mul_ne_zero hjab (pow_ne_zero 2 hrb.ne'))
+      have h : jba * ra ^ 2 * (μa + μb - (ra ^ 2 + rb ^ 2)) = 0 := by
+        linear_combination jba * ra * r1 - jab * rb * r2 + (μb - rb ^ 2) * hratio
+      have := (mul_eq_zero.1 h).resolve_left (mul_ne_zero hjba (pow_ne_zero 2 hra))
       linarith
-    refine ⟨hprod, by linear_combination jab * hsum - hratio,
+    exact ⟨hprod, by linear_combination jab * hsum - hratio,
       by linear_combination -jba * hsum + hratio, by linear_combination r1, i1.symm⟩
   · rintro ⟨hprod, ha, hb, hc, hs⟩
-    have hj : jab - jba ≠ 0 := by
-      intro h
-      rw [sub_eq_zero.1 h] at hprod
-      exact absurd hprod (not_lt.2 (mul_self_nonneg jba))
+    obtain ⟨hratio, hsum⟩ := amplitude_relations (sub_ne_zero_of_mul_neg hprod) ha hb
     have hjab : jab ≠ 0 := left_ne_zero_of_mul hprod.ne
-    have hratio : jab * rb ^ 2 = -(jba * ra ^ 2) := by
-      refine mul_right_cancel₀ hj ?_
-      linear_combination jab * hb + jba * ha
-    have hsum : ra ^ 2 + rb ^ 2 = μa + μb := by
-      refine mul_right_cancel₀ hj ?_
-      linear_combination ha + hb
+    have hrb : rb ≠ 0 := fun h => hΩra (by rw [hs, h, mul_zero, zero_mul])
     refine ⟨⟨by linear_combination hc, hs.symm⟩, ?_, ?_⟩
     · have h : jab * rb * ((μb - rb ^ 2) * rb + jba * ra * Real.cos θ) = 0 := by
         linear_combination jba * ra * hc + (μb - rb ^ 2) * hratio + jba * ra ^ 2 * hsum
-      exact (mul_eq_zero.1 h).resolve_left (mul_ne_zero hjab hrb.ne')
+      exact (mul_eq_zero.1 h).resolve_left (mul_ne_zero hjab hrb)
     · have h : jab * rb * (-(jba * ra * Real.sin θ) - Ω * rb) = 0 := by
-        have hs' : jab * rb * (Ω * rb) = jab * rb ^ 2 * (jab * rb * Real.sin θ) / ra := by
-          rw [eq_div_iff hra.ne']
-          linear_combination jab * rb ^ 2 * hs
-        have hs'' : jab * rb ^ 2 * (jab * rb * Real.sin θ) / ra
-            = -(jab * rb * (jba * ra * Real.sin θ)) := by
-          rw [hratio, div_eq_iff hra.ne']
-          ring
-        linear_combination -hs' - hs''
-      have := (mul_eq_zero.1 h).resolve_left (mul_ne_zero hjab hrb.ne')
-      linear_combination this
+        linear_combination jba * ra * hs - Ω * hratio
+      linear_combination (mul_eq_zero.1 h).resolve_left (mul_ne_zero hjab hrb)
 
 /-- **Rotation needs `j_ab j_ba < 0`**, and `μ_a + μ_b > 0`. -/
-theorem rotating_requires (hra : 0 < ra) (hrb : 0 < rb) (hΩ : Ω ≠ 0)
+theorem rotating_requires (hra : ra ≠ 0) (hΩ : Ω ≠ 0)
     (h : IsAlignmentMotion μa μb jab jba (rotatingState ra Ω 0) (rotatingState rb Ω θ)) :
     jab * jba < 0 ∧ 0 < μa + μb := by
-  obtain ⟨hp, ha, hb, -, -⟩ := (rotating_iff hra hrb hΩ).1 h
+  obtain ⟨hp, ha, hb, -, -⟩ := (rotating_iff hra hΩ).1 h
   refine ⟨hp, ?_⟩
-  have hsum : (ra ^ 2 + rb ^ 2 - (μa + μb)) * (jab - jba) = 0 := by linear_combination ha + hb
-  have hj : jab - jba ≠ 0 := by
-    intro h0
-    rw [sub_eq_zero.1 h0] at hp
-    exact absurd hp (not_lt.2 (mul_self_nonneg jba))
-  have := (mul_eq_zero.1 hsum).resolve_right hj
-  have : 0 < ra ^ 2 + rb ^ 2 := by positivity
-  linarith
+  rw [← (amplitude_relations (sub_ne_zero_of_mul_neg hp) ha hb).2]
+  positivity
 
 /-- The frequency of a rotating state: `Ω² = -j_ab j_ba - (r_a² - μ_a)²`. -/
-theorem rotating_frequency (hra : 0 < ra) (hrb : 0 < rb) (hΩ : Ω ≠ 0)
+theorem rotating_frequency (hra : ra ≠ 0) (hΩ : Ω ≠ 0)
     (h : IsAlignmentMotion μa μb jab jba (rotatingState ra Ω 0) (rotatingState rb Ω θ)) :
     Ω ^ 2 = -(jab * jba) - (ra ^ 2 - μa) ^ 2 := by
-  obtain ⟨hp, ha, hb, hc, hs⟩ := (rotating_iff hra hrb hΩ).1 h
-  have hj : jab - jba ≠ 0 := by
-    intro h0
-    rw [sub_eq_zero.1 h0] at hp
-    exact absurd hp (not_lt.2 (mul_self_nonneg jba))
-  have hratio : jab * rb ^ 2 = -(jba * ra ^ 2) := by
-    refine mul_right_cancel₀ hj ?_
-    linear_combination jab * hb + jba * ha
+  obtain ⟨hp, ha, hb, hc, hs⟩ := (rotating_iff hra hΩ).1 h
+  have hratio := (amplitude_relations (sub_ne_zero_of_mul_neg hp) ha hb).1
   have h2 : ra ^ 2 * (Ω ^ 2 + (ra ^ 2 - μa) ^ 2 + jab * jba) = 0 := by
     linear_combination (Ω * ra + jab * rb * Real.sin θ) * hs
       - ((ra ^ 2 - μa) * ra + jab * rb * Real.cos θ) * hc
       + (jab * rb) ^ 2 * Real.sin_sq_add_cos_sq θ + jab * hratio
-  have := (mul_eq_zero.1 h2).resolve_left (pow_ne_zero 2 hra.ne')
+  have := (mul_eq_zero.1 h2).resolve_left (pow_ne_zero 2 hra)
   linear_combination this
 
 /-- **Existence of rotating states**: there are positive amplitudes, a phase shift and a frequency
@@ -274,52 +249,25 @@ theorem exists_rotating_iff :
       ↔ jab * jba < 0 ∧ 0 < μa + μb
         ∧ (jab * μb + jba * μa) ^ 2 < -(jab * jba) * (jab - jba) ^ 2 := by
   constructor
-  · rintro ⟨ra, rb, Ω, θ, hra, hrb, hΩ, h, -⟩
-    obtain ⟨hp, hμ⟩ := rotating_requires hra hrb hΩ h
-    have hf := rotating_frequency hra hrb hΩ h
-    obtain ⟨-, ha, -, -, -⟩ := (rotating_iff hra hrb hΩ).1 h
+  · rintro ⟨ra, rb, Ω, θ, hra, -, hΩ, h, -⟩
+    obtain ⟨hp, hμ⟩ := rotating_requires hra.ne' hΩ h
+    have hf := rotating_frequency hra.ne' hΩ h
+    obtain ⟨-, ha, -, -, -⟩ := (rotating_iff hra.ne' hΩ).1 h
     refine ⟨hp, hμ, ?_⟩
-    have hj : jab - jba ≠ 0 := by
-      intro h0
-      rw [sub_eq_zero.1 h0] at hp
-      exact absurd hp (not_lt.2 (mul_self_nonneg jba))
+    have hj := sub_ne_zero_of_mul_neg hp
     have hr : (ra ^ 2 - μa) * (jab - jba) = jab * μb + jba * μa := by linear_combination ha
     have hΩ2 : 0 < Ω ^ 2 := by positivity
     rw [← hr, mul_pow]
     exact mul_lt_mul_of_pos_right (by linarith) (by positivity)
   · rintro ⟨hp, hμ, hlt⟩
-    have hj : jab - jba ≠ 0 := by
-      intro h0
-      rw [sub_eq_zero.1 h0] at hp
-      exact absurd hp (not_lt.2 (mul_self_nonneg jba))
+    have hj := sub_ne_zero_of_mul_neg hp
     have hjab : jab ≠ 0 := left_ne_zero_of_mul hp.ne
-    have hjba : jba ≠ 0 := right_ne_zero_of_mul hp.ne
     have hsq : 0 < (jab - jba) ^ 2 := by positivity
-    have hA : 0 < jab * (μa + μb) / (jab - jba) := by
-      have : 0 < jab * (jab - jba) := by nlinarith [mul_self_pos.2 hjab]
-      have h2 : jab * (μa + μb) / (jab - jba)
-          = jab * (jab - jba) * (μa + μb) / (jab - jba) ^ 2 := by
-        field_simp
-      rw [h2]
-      positivity
-    have hB : 0 < -jba * (μa + μb) / (jab - jba) := by
-      have : 0 < -jba * (jab - jba) := by nlinarith [mul_self_pos.2 hjba]
-      have h2 : -jba * (μa + μb) / (jab - jba)
-          = -jba * (jab - jba) * (μa + μb) / (jab - jba) ^ 2 := by
-        field_simp
-      rw [h2]
-      positivity
-    set ra := √(jab * (μa + μb) / (jab - jba)) with hra_def
-    set rb := √(-jba * (μa + μb) / (jab - jba)) with hrb_def
-    have hra : 0 < ra := Real.sqrt_pos.2 hA
-    have hrb : 0 < rb := Real.sqrt_pos.2 hB
-    have ha : ra ^ 2 * (jab - jba) = jab * (μa + μb) := by
-      rw [hra_def, Real.sq_sqrt hA.le, div_mul_cancel₀ _ hj]
-    have hb : rb ^ 2 * (jab - jba) = -jba * (μa + μb) := by
-      rw [hrb_def, Real.sq_sqrt hB.le, div_mul_cancel₀ _ hj]
-    have hratio : jab * rb ^ 2 = -(jba * ra ^ 2) := by
-      refine mul_right_cancel₀ hj ?_
-      linear_combination jab * hb + jba * ha
+    obtain ⟨ra, hra, ha⟩ := exists_amplitude hp hμ
+    obtain ⟨rb, hrb, hb'⟩ := exists_amplitude (jab := jba) (jba := jab) (μa := μa) (μb := μb)
+      (by rwa [mul_comm]) hμ
+    have hb : rb ^ 2 * (jab - jba) = -jba * (μa + μb) := by linear_combination -hb'
+    have hratio := (amplitude_relations hj ha hb).1
     set c := (ra ^ 2 - μa) * ra / (jab * rb) with hc_def
     have hc2 : c ^ 2 < 1 := by
       have hr : (ra ^ 2 - μa) * (jab - jba) = jab * μb + jba * μa := by linear_combination ha
@@ -340,8 +288,8 @@ theorem exists_rotating_iff :
     have hccos : jab * rb * Real.cos θ = (ra ^ 2 - μa) * ra := by
       rw [hcos, hc_def, mul_div_cancel₀ _ (mul_ne_zero hjab hrb.ne')]
     have hs : Ω * ra = jab * rb * Real.sin θ := by rw [hΩdef, div_mul_cancel₀ _ hra.ne']
-    refine ⟨ra, rb, Ω, θ, hra, hrb, hΩ, (rotating_iff hra hrb hΩ).2 ⟨hp, ha, hb, hccos, hs⟩,
-      (rotating_iff hra hrb (neg_ne_zero.2 hΩ)).2 ⟨hp, ha, hb, ?_, ?_⟩⟩
+    refine ⟨ra, rb, Ω, θ, hra, hrb, hΩ, (rotating_iff hra.ne' hΩ).2 ⟨hp, ha, hb, hccos, hs⟩,
+      (rotating_iff hra.ne' (neg_ne_zero.2 hΩ)).2 ⟨hp, ha, hb, ?_, ?_⟩⟩
     · rwa [Real.cos_neg]
     · rw [Real.sin_neg, neg_mul, mul_neg, hs]
 
@@ -405,23 +353,9 @@ theorem exceptional_line (hp : jab * jba < 0) (hμ : 0 < μa + μb)
       ∧ IsAlignmentMotion μa μb jab jba (fun _ => (ra : ℂ)) (fun _ => (rb : ℂ))
       ∧ alignmentPhaseMatrix μa μb jab jba ra rb * alignmentPhaseMatrix μa μb jab jba ra rb = 0
       ∧ alignmentPhaseMatrix μa μb jab jba ra rb ≠ 0 := by
-  have hj : jab - jba ≠ 0 := by
-    intro h0
-    rw [sub_eq_zero.1 h0] at hp
-    exact absurd hp (not_lt.2 (mul_self_nonneg jba))
+  have hj := sub_ne_zero_of_mul_neg hp
   have hjab : jab ≠ 0 := left_ne_zero_of_mul hp.ne
-  have hA : 0 < jab * (μa + μb) / (jab - jba) := by
-    have : 0 < jab * (jab - jba) := by nlinarith [mul_self_pos.2 hjab]
-    have h2 : jab * (μa + μb) / (jab - jba)
-        = jab * (jab - jba) * (μa + μb) / (jab - jba) ^ 2 := by
-      field_simp
-    rw [h2]
-    have : 0 < (jab - jba) ^ 2 := by positivity
-    positivity
-  set ra := √(jab * (μa + μb) / (jab - jba)) with hra_def
-  have hra : 0 < ra := Real.sqrt_pos.2 hA
-  have ha : ra ^ 2 * (jab - jba) = jab * (μa + μb) := by
-    rw [hra_def, Real.sq_sqrt hA.le, div_mul_cancel₀ _ hj]
+  obtain ⟨ra, hra, ha⟩ := exists_amplitude hp hμ
   have hr : (ra ^ 2 - μa) * (jab - jba) = jab * μb + jba * μa := by linear_combination ha
   have h1 : (ra ^ 2 - μa) ^ 2 = -(jab * jba) := by
     have h : ((ra ^ 2 - μa) ^ 2 + jab * jba) * (jab - jba) ^ 2 = 0 := by

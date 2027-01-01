@@ -347,6 +347,111 @@ theorem IsBoundWave.tm_unique {ε₁ ε₂ ω β : ℝ} {a₁ b₁ a₂ b₂ : �
     rw [neg_mul]
     exact h2 y hy
 
+/-- Decay on both sides, `κ_i² = β² - ω² ε_i`, and the matching `κ₁/ε₁ + κ₂/ε₂ = 0` give the
+condition for a surface wave. -/
+private theorem condition_of_rates {ε₁ ε₂ ω β κ₁ κ₂ : ℝ} (hε₁ : ε₁ ≠ 0) (hε₂ : ε₂ ≠ 0)
+    (hω : ω ≠ 0) (s1 : 0 < κ₁) (s2 : 0 < κ₂) (q1 : κ₁ ^ 2 = β ^ 2 - ω ^ 2 * ε₁)
+    (q2 : κ₂ ^ 2 = β ^ 2 - ω ^ 2 * ε₂) (hk : κ₁ / ε₁ + κ₂ / ε₂ = 0) :
+    ε₁ * ε₂ < 0 ∧ ε₁ + ε₂ < 0 ∧ β ^ 2 = ω ^ 2 * (ε₁ * ε₂) / (ε₁ + ε₂) := by
+  have hω2 : 0 < ω ^ 2 := sq_pos_of_ne_zero hω
+  rw [div_add_div _ _ hε₁ hε₂, div_eq_zero_iff, or_iff_left (mul_ne_zero hε₁ hε₂)] at hk
+  have hneg : ε₁ * ε₂ < 0 := by
+    refine lt_of_le_of_ne (not_lt.mp fun hpos => ?_) (mul_ne_zero hε₁ hε₂)
+    have : 0 < κ₁ * ε₂ * ε₁ + ε₁ * κ₂ * ε₁ := by
+      have h4 := mul_pos s1 hpos
+      have h5 := mul_pos s2 (sq_pos_of_ne_zero hε₁)
+      linarith
+    rw [show κ₁ * ε₂ * ε₁ + ε₁ * κ₂ * ε₁
+      = (κ₁ * ε₂ + ε₁ * κ₂) * ε₁ by ring, hk, zero_mul] at this
+    exact lt_irrefl 0 this
+  have hsq : (β ^ 2 - ω ^ 2 * ε₁) * ε₂ ^ 2 = (β ^ 2 - ω ^ 2 * ε₂) * ε₁ ^ 2 := by
+    rw [← q1, ← q2, ← mul_pow, ← mul_pow, sq_eq_sq_iff_eq_or_eq_neg]
+    exact Or.inr (by linear_combination hk)
+  have hdiff : ε₂ - ε₁ ≠ 0 := fun e => by
+    rw [sub_eq_zero.mp e] at hneg
+    exact absurd hneg (not_lt.mpr (mul_self_nonneg _))
+  have hrel : β ^ 2 * (ε₁ + ε₂) = ω ^ 2 * (ε₁ * ε₂) := by
+    refine mul_left_cancel₀ hdiff ?_
+    linear_combination hsq
+  have hsum : ε₁ + ε₂ < 0 := by
+    have h4 : β ^ 2 * (ε₁ + ε₂) < 0 := hrel ▸ mul_neg_of_pos_of_neg hω2 hneg
+    exact neg_of_mul_neg_right h4 (sq_nonneg _)
+  exact ⟨hneg, hsum, (eq_div_iff hsum.ne).mpr hrel⟩
+
+/-- Under the condition for a surface wave the decaying profiles form one. -/
+private theorem exists_isBoundWave_of_condition {ε₁ ε₂ ω β : ℝ} (hε₁ : ε₁ ≠ 0) (hε₂ : ε₂ ≠ 0)
+    (hω : ω ≠ 0) (hneg : ε₁ * ε₂ < 0) (hsum : ε₁ + ε₂ < 0)
+    (hβ : β ^ 2 = ω ^ 2 * (ε₁ * ε₂) / (ε₁ + ε₂)) :
+    ∃ a₁ b₁ a₂ b₂, IsBoundWave ε₁ ε₂ ω β a₁ b₁ a₂ b₂ ∧ IsBoundWave.IsTM b₁ b₂ ∧
+      ((∃ z ≤ 0, b₁ z 1 ≠ 0) ∨ ∃ z, 0 ≤ z ∧ b₂ z 1 ≠ 0) := by
+  have hω2 : 0 < ω ^ 2 := sq_pos_of_ne_zero hω
+  -- the two rates
+  have rate : ∀ {ε ε' : ℝ}, ε ≠ 0 → ε + ε' < 0 → β ^ 2 = ω ^ 2 * (ε * ε') / (ε + ε') →
+      0 < β ^ 2 - ω ^ 2 * ε ∧
+        decayRate ε ω β = |ε| * (|ω| / √(-(ε + ε'))) := by
+    intro ε ε' hε hs hb
+    have hs' : 0 < -(ε + ε') := neg_pos.mpr hs
+    have e : β ^ 2 - ω ^ 2 * ε = ε ^ 2 * (ω ^ 2 / -(ε + ε')) := by
+      rw [hb]
+      field_simp [hs.ne]
+      ring
+    refine ⟨e ▸ mul_pos (sq_pos_of_ne_zero hε) (div_pos hω2 hs'), ?_⟩
+    rw [decayRate, e, Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq_eq_abs,
+      Real.sqrt_div (sq_nonneg _), Real.sqrt_sq_eq_abs]
+  obtain ⟨k1, r1⟩ := rate hε₁ hsum hβ
+  obtain ⟨k2, r2⟩ := rate (ε := ε₂) (ε' := ε₁) hε₂ (by linarith)
+    (by rw [hβ, mul_comm ε₁, add_comm ε₁])
+  rw [add_comm ε₂] at r2
+  have hmatch : decayRate ε₁ ω β / ε₁ = -decayRate ε₂ ω β / ε₂ := by
+    rw [r1, r2]
+    set s := |ω| / √(-(ε₁ + ε₂))
+    rcases mul_neg_iff.mp hneg with ⟨h1, h2⟩ | ⟨h1, h2⟩
+    · rw [abs_of_pos h1, abs_of_neg h2]
+      field_simp
+    · rw [abs_of_neg h1, abs_of_pos h2]
+      field_simp
+  set q1 := decayRate ε₁ ω β with hq1
+  set q2 := decayRate ε₂ ω β with hq2
+  have s1 : 0 < q1 := Real.sqrt_pos.mpr k1
+  have s2 : 0 < q2 := Real.sqrt_pos.mpr k2
+  have m1 : q1 ^ 2 = β ^ 2 - ω ^ 2 * ε₁ := Real.sq_sqrt k1.le
+  have m2 : (-q2) ^ 2 = β ^ 2 - ω ^ 2 * ε₂ := by rw [neg_sq]; exact Real.sq_sqrt k2.le
+  have bot : Tendsto (fun z : ℝ => (Real.exp (q1 * z) : ℂ)) atBot (𝓝 0) := by
+    have h := (Real.tendsto_exp_atBot.comp (tendsto_id.const_mul_atBot s1)).ofReal
+    simpa using h
+  have top : Tendsto (fun z : ℝ => (Real.exp (-q2 * z) : ℂ)) atTop (𝓝 0) := by
+    have h := (Real.tendsto_exp_atBot.comp
+      (tendsto_id.const_mul_atTop_of_neg (neg_lt_zero.mpr s2))).ofReal
+    simpa using h
+  have lim : ∀ (ε q : ℝ) (l : Filter ℝ),
+      Tendsto (fun z : ℝ => (Real.exp (q * z) : ℂ)) l (𝓝 0) →
+      Tendsto (tmE ε ω β q) l (𝓝 0) ∧ Tendsto (tmB q) l (𝓝 0) := by
+    intro ε q l h
+    constructor <;> refine tendsto_pi_nhds.mpr fun i => ?_ <;> fin_cases i <;>
+      simp only [tmE, tmB, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Matrix.cons_val_zero,
+        Matrix.cons_val_one, Matrix.cons_val, Pi.zero_apply] <;>
+      first
+        | exact tendsto_const_nhds
+        | exact h
+        | simpa using h.const_mul (-(I * q / (ω * ε)))
+        | simpa using h.const_mul (-((β : ℂ) / (ω * ε)))
+  refine ⟨tmE ε₁ ω β q1, tmB q1, tmE ε₂ ω β (-q2), tmB (-q2),
+    ⟨(differentiable_tm ε₁ ω β q1).1, (differentiable_tm ε₁ ω β q1).2,
+      (differentiable_tm ε₂ ω β (-q2)).1, (differentiable_tm ε₂ ω β (-q2)).2,
+      fun x _ => maxwellEps_tm hε₁ hω m1 x, fun x _ => maxwellEps_tm hε₂ hω m2 x,
+      ?_, (lim ε₁ _ _ bot).1, (lim ε₁ _ _ bot).2, (lim ε₂ _ _ top).1, (lim ε₂ _ _ top).2⟩,
+    ⟨fun z _ => ⟨rfl, rfl⟩, fun z _ => ⟨rfl, rfl⟩⟩, Or.inl ⟨0, le_rfl, ?_⟩⟩
+  · refine ⟨?_, rfl, rfl, by simp [tmB]⟩
+    have h1 : (ε₁ : ℂ) ≠ 0 := ofReal_ne_zero.mpr hε₁
+    have h2 : (ε₂ : ℂ) ≠ 0 := ofReal_ne_zero.mpr hε₂
+    have h3 : (ω : ℂ) ≠ 0 := ofReal_ne_zero.mpr hω
+    have h4 : (q1 : ℂ) / ε₁ = -(q2 : ℂ) / ε₂ := by exact_mod_cast hmatch
+    have h5 : ∀ (q ε : ℝ), tmE ε ω β q 0 0 = -(I / ω) * ((q : ℂ) / ε) := fun q ε => by
+      simp only [tmE, Matrix.cons_val_zero, mul_zero, Real.exp_zero, ofReal_one, mul_one]
+      ring
+    rw [h5, h5, ofReal_neg, h4]
+  · simp [tmB]
+
 /-- **The condition for a surface wave**: a TM wave bound to the surface between `ε₁` and `ε₂`
 that does not vanish exists exactly if `ε₁ ε₂ < 0`, `ε₁ + ε₂ < 0` and
 `β² = ω² ε₁ ε₂/(ε₁ + ε₂)`. -/
@@ -354,109 +459,21 @@ theorem exists_isBoundWave_tm_iff {ε₁ ε₂ ω β : ℝ} (hε₁ : ε₁ ≠ 
     (∃ a₁ b₁ a₂ b₂, IsBoundWave ε₁ ε₂ ω β a₁ b₁ a₂ b₂ ∧ IsBoundWave.IsTM b₁ b₂ ∧
         ((∃ z ≤ 0, b₁ z 1 ≠ 0) ∨ ∃ z, 0 ≤ z ∧ b₂ z 1 ≠ 0)) ↔
       ε₁ * ε₂ < 0 ∧ ε₁ + ε₂ < 0 ∧ β ^ 2 = ω ^ 2 * (ε₁ * ε₂) / (ε₁ + ε₂) := by
-  have hω2 : 0 < ω ^ 2 := sq_pos_of_ne_zero hω
-  constructor
-  · rintro ⟨a₁, b₁, a₂, b₂, h, htm, hne⟩
-    obtain ⟨c, h1, h2, h3⟩ := h.tm_profile hε₁ hε₂ hω htm
-    have hc : c ≠ 0 := by
-      rintro rfl
-      rcases hne with ⟨z, hz, h⟩ | ⟨z, hz, h⟩
-      · exact h (by rw [h1 z hz, zero_mul])
-      · exact h (by rw [h2 z hz, zero_mul])
-    obtain ⟨k1, k2, hk⟩ := h3 hc
-    have s1 : 0 < decayRate ε₁ ω β := Real.sqrt_pos.mpr k1
-    have s2 : 0 < decayRate ε₂ ω β := Real.sqrt_pos.mpr k2
-    have q1 : decayRate ε₁ ω β ^ 2 = β ^ 2 - ω ^ 2 * ε₁ := Real.sq_sqrt k1.le
-    have q2 : decayRate ε₂ ω β ^ 2 = β ^ 2 - ω ^ 2 * ε₂ := Real.sq_sqrt k2.le
-    rw [div_add_div _ _ hε₁ hε₂, div_eq_zero_iff, or_iff_left (mul_ne_zero hε₁ hε₂)] at hk
-    have hneg : ε₁ * ε₂ < 0 := by
-      refine lt_of_le_of_ne (not_lt.mp fun hpos => ?_) (mul_ne_zero hε₁ hε₂)
-      have : 0 < decayRate ε₁ ω β * ε₂ * ε₁ + ε₁ * decayRate ε₂ ω β * ε₁ := by
-        have h4 := mul_pos s1 hpos
-        have h5 := mul_pos s2 (sq_pos_of_ne_zero hε₁)
-        linarith
-      rw [show decayRate ε₁ ω β * ε₂ * ε₁ + ε₁ * decayRate ε₂ ω β * ε₁
-        = (decayRate ε₁ ω β * ε₂ + ε₁ * decayRate ε₂ ω β) * ε₁ by ring, hk, zero_mul] at this
-      exact lt_irrefl 0 this
-    have hsq : (β ^ 2 - ω ^ 2 * ε₁) * ε₂ ^ 2 = (β ^ 2 - ω ^ 2 * ε₂) * ε₁ ^ 2 := by
-      rw [← q1, ← q2, ← mul_pow, ← mul_pow, sq_eq_sq_iff_eq_or_eq_neg]
-      exact Or.inr (by linear_combination hk)
-    have hdiff : ε₂ - ε₁ ≠ 0 := fun e => by
-      rw [sub_eq_zero.mp e] at hneg
-      exact absurd hneg (not_lt.mpr (mul_self_nonneg _))
-    have hrel : β ^ 2 * (ε₁ + ε₂) = ω ^ 2 * (ε₁ * ε₂) := by
-      refine mul_left_cancel₀ hdiff ?_
-      linear_combination hsq
-    have hsum : ε₁ + ε₂ < 0 := by
-      have h4 : β ^ 2 * (ε₁ + ε₂) < 0 := hrel ▸ mul_neg_of_pos_of_neg hω2 hneg
-      exact neg_of_mul_neg_right h4 (sq_nonneg _)
-    exact ⟨hneg, hsum, (eq_div_iff hsum.ne).mpr hrel⟩
-  · rintro ⟨hneg, hsum, hβ⟩
-    -- the two rates
-    have rate : ∀ {ε ε' : ℝ}, ε ≠ 0 → ε + ε' < 0 → β ^ 2 = ω ^ 2 * (ε * ε') / (ε + ε') →
-        0 < β ^ 2 - ω ^ 2 * ε ∧
-          decayRate ε ω β = |ε| * (|ω| / √(-(ε + ε'))) := by
-      intro ε ε' hε hs hb
-      have hs' : 0 < -(ε + ε') := neg_pos.mpr hs
-      have e : β ^ 2 - ω ^ 2 * ε = ε ^ 2 * (ω ^ 2 / -(ε + ε')) := by
-        rw [hb]
-        field_simp [hs.ne]
-        ring
-      refine ⟨e ▸ mul_pos (sq_pos_of_ne_zero hε) (div_pos hω2 hs'), ?_⟩
-      rw [decayRate, e, Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq_eq_abs,
-        Real.sqrt_div (sq_nonneg _), Real.sqrt_sq_eq_abs]
-    obtain ⟨k1, r1⟩ := rate hε₁ hsum hβ
-    obtain ⟨k2, r2⟩ := rate (ε := ε₂) (ε' := ε₁) hε₂ (by linarith)
-      (by rw [hβ, mul_comm ε₁, add_comm ε₁])
-    rw [add_comm ε₂] at r2
-    have hmatch : decayRate ε₁ ω β / ε₁ = -decayRate ε₂ ω β / ε₂ := by
-      rw [r1, r2]
-      set s := |ω| / √(-(ε₁ + ε₂))
-      rcases mul_neg_iff.mp hneg with ⟨h1, h2⟩ | ⟨h1, h2⟩
-      · rw [abs_of_pos h1, abs_of_neg h2]
-        field_simp
-      · rw [abs_of_neg h1, abs_of_pos h2]
-        field_simp
-    set q1 := decayRate ε₁ ω β with hq1
-    set q2 := decayRate ε₂ ω β with hq2
-    have s1 : 0 < q1 := Real.sqrt_pos.mpr k1
-    have s2 : 0 < q2 := Real.sqrt_pos.mpr k2
-    have m1 : q1 ^ 2 = β ^ 2 - ω ^ 2 * ε₁ := Real.sq_sqrt k1.le
-    have m2 : (-q2) ^ 2 = β ^ 2 - ω ^ 2 * ε₂ := by rw [neg_sq]; exact Real.sq_sqrt k2.le
-    have bot : Tendsto (fun z : ℝ => (Real.exp (q1 * z) : ℂ)) atBot (𝓝 0) := by
-      have h := (Real.tendsto_exp_atBot.comp (tendsto_id.const_mul_atBot s1)).ofReal
-      simpa using h
-    have top : Tendsto (fun z : ℝ => (Real.exp (-q2 * z) : ℂ)) atTop (𝓝 0) := by
-      have h := (Real.tendsto_exp_atBot.comp
-        (tendsto_id.const_mul_atTop_of_neg (neg_lt_zero.mpr s2))).ofReal
-      simpa using h
-    have lim : ∀ (ε q : ℝ) (l : Filter ℝ),
-        Tendsto (fun z : ℝ => (Real.exp (q * z) : ℂ)) l (𝓝 0) →
-        Tendsto (tmE ε ω β q) l (𝓝 0) ∧ Tendsto (tmB q) l (𝓝 0) := by
-      intro ε q l h
-      constructor <;> refine tendsto_pi_nhds.mpr fun i => ?_ <;> fin_cases i <;>
-        simp only [tmE, tmB, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Matrix.cons_val_zero,
-          Matrix.cons_val_one, Matrix.cons_val, Pi.zero_apply] <;>
-        first
-          | exact tendsto_const_nhds
-          | exact h
-          | simpa using h.const_mul (-(I * q / (ω * ε)))
-          | simpa using h.const_mul (-((β : ℂ) / (ω * ε)))
-    refine ⟨tmE ε₁ ω β q1, tmB q1, tmE ε₂ ω β (-q2), tmB (-q2),
-      ⟨(differentiable_tm ε₁ ω β q1).1, (differentiable_tm ε₁ ω β q1).2,
-        (differentiable_tm ε₂ ω β (-q2)).1, (differentiable_tm ε₂ ω β (-q2)).2,
-        fun x _ => maxwellEps_tm hε₁ hω m1 x, fun x _ => maxwellEps_tm hε₂ hω m2 x,
-        ?_, (lim ε₁ _ _ bot).1, (lim ε₁ _ _ bot).2, (lim ε₂ _ _ top).1, (lim ε₂ _ _ top).2⟩,
-      ⟨fun z _ => ⟨rfl, rfl⟩, fun z _ => ⟨rfl, rfl⟩⟩, Or.inl ⟨0, le_rfl, ?_⟩⟩
-    · refine ⟨?_, rfl, rfl, by simp [tmB]⟩
-      have h1 : (ε₁ : ℂ) ≠ 0 := ofReal_ne_zero.mpr hε₁
-      have h2 : (ε₂ : ℂ) ≠ 0 := ofReal_ne_zero.mpr hε₂
-      have h3 : (ω : ℂ) ≠ 0 := ofReal_ne_zero.mpr hω
-      have h4 : (q1 : ℂ) / ε₁ = -(q2 : ℂ) / ε₂ := by exact_mod_cast hmatch
-      have h5 : ∀ (q ε : ℝ), tmE ε ω β q 0 0 = -(I / ω) * ((q : ℂ) / ε) := fun q ε => by
-        simp only [tmE, Matrix.cons_val_zero, mul_zero, Real.exp_zero, ofReal_one, mul_one]
-        ring
-      rw [h5, h5, ofReal_neg, h4]
-    · simp [tmB]
+  refine ⟨?_, fun ⟨hneg, hsum, hβ⟩ =>
+    exists_isBoundWave_of_condition hε₁ hε₂ hω hneg hsum hβ⟩
+  rintro ⟨a₁, b₁, a₂, b₂, h, htm, hne⟩
+  obtain ⟨c, h1, h2, h3⟩ := h.tm_profile hε₁ hε₂ hω htm
+  have hc : c ≠ 0 := by
+    rintro rfl
+    rcases hne with ⟨z, hz, h⟩ | ⟨z, hz, h⟩
+    · exact h (by rw [h1 z hz, zero_mul])
+    · exact h (by rw [h2 z hz, zero_mul])
+  obtain ⟨k1, k2, hk⟩ := h3 hc
+  have s1 : 0 < decayRate ε₁ ω β := Real.sqrt_pos.mpr k1
+  have s2 : 0 < decayRate ε₂ ω β := Real.sqrt_pos.mpr k2
+  have q1 : decayRate ε₁ ω β ^ 2 = β ^ 2 - ω ^ 2 * ε₁ := Real.sq_sqrt k1.le
+  have q2 : decayRate ε₂ ω β ^ 2 = β ^ 2 - ω ^ 2 * ε₂ := Real.sq_sqrt k2.le
+  exact condition_of_rates hε₁ hε₂ hω (Real.sqrt_pos.mpr k1) (Real.sqrt_pos.mpr k2)
+    (Real.sq_sqrt k1.le) (Real.sq_sqrt k2.le) hk
 
 end PhysicsMath.Optics.SurfaceWaves

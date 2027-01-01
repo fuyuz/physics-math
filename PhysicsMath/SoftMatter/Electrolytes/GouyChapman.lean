@@ -243,7 +243,7 @@ theorem IsDoubleLayer.tanh_eq (h : IsDoubleLayer n q T ε φ0 φ φ') (hn : 0 < 
   rw [h.eqOn hn hq hT hε hx, h1, tanh_artanh
     (abs_argument_lt_one _ (doubleLayerKappa_pos hn hq hT hε).le hx)]
 
-/-- **The equation of Grahame**: the charge per area of the wall, `-ε φ'(0)`, is
+/-- **The equation of Grahame**: for `q > 0` the charge per area of the wall, `-ε φ'(0)`, is
 `√(8nεT) sinh(qφ₀/(2T))`. -/
 theorem IsDoubleLayer.tendsto_wallCharge (h : IsDoubleLayer n q T ε φ0 φ φ') (hn : 0 < n)
     (hq : 0 < q) (hT : 0 < T) (hε : 0 < ε) :

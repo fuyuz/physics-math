@@ -205,8 +205,9 @@ theorem screenField_disc_axis_normSq_mem (k : ℝ) {a z : ℝ} (ha : 0 ≤ a) (h
     exact norm_sub_le _ _
 
 /-- **Fresnel's zones**: at the points of the axis where the path from the rim is longer than the
-direct one by `m` half wavelengths the intensity is `(1 - (-1)^m z/R)²`: nearly zero for even `m`
-and nearly four times the incident one for odd `m`. -/
+direct one by `m` half wavelengths the intensity is `(1 - (-1)^m z/R)²`: far from the opening
+(`a ≪ z`, so `z/R ≈ 1`) nearly zero for even `m` and nearly four times the incident one for odd
+`m`. -/
 theorem screenField_disc_axis_normSq_zone {k a z : ℝ} (ha : 0 ≤ a) (hz : 0 < z) {m : ℕ}
     (h : k * (√(a ^ 2 + z ^ 2) - z) = m * π) :
     normSq (screenField k (apertureField (discOpening a) 1) ![0, 0, z])

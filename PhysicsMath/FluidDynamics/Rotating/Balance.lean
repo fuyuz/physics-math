@@ -34,7 +34,8 @@ describes the flow. The buoyancy `b e₃` is the approximation of **Boussinesq**
 - `IsRotationBalance.thermal_wind`: `f ∂₃u₁ = −∂₂b`, `f ∂₃u₂ = ∂₁b`
 - `IsRotationBalance.taylorProudman`: `∂₃u = 0`; `column`: a flow that does not cross one
   horizontal plane has no vertical velocity at all
-- `isRotationBalance_streamVelocity`: every flow with a stream function is such a flow
+- `isRotationBalance_streamVelocity`: every flow with a stream function that does not depend on
+  the height is such a flow
 
 ## Not covered
 How the balance is reached and how well it holds (the expansion in a small number of Rossby).

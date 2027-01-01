@@ -10,8 +10,8 @@ public import PhysicsMath.Mathematics.RapidDecay
 For `i ∂_z a + ½ Δ_⊥ a + |a|² a = 0` in `d` transverse dimensions the power `∫|a|²`, the momentum
 `∫ Im(ā ∇a)` and the energy `H = ½∫|∇a|² - ½∫|a|⁴` are conserved, and the second moment obeys
 `d²/dz² ∫r²|a|² = 4H + (2 - d)∫|a|⁴`. So for `d ≥ 2`, and in particular for a beam with two
-transverse dimensions, a smooth and fast decaying solution with `H < 0` cannot exist for all `z`:
-the beam collapses.
+transverse dimensions, a smooth and fast decaying solution with `H < 0` cannot exist for all `z`.
+This is the collapse of the beam; how the solution breaks down is not shown.
 
 ## Physical assumptions
 The **paraxial equation of a beam in a Kerr medium** is an input, an approximation of the wave

@@ -83,6 +83,10 @@ body is not free. -/
 def rotationStress (D E : ℝ) (G : Matrix (Fin 2) (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
   !![D * localRotation G, E * localRotation G; -(E * localRotation G), D * localRotation G]
 
+@[simp] theorem rotationStress_zero (G : Matrix (Fin 2) (Fin 2) ℝ) : rotationStress 0 0 G = 0 := by
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [rotationStress]
+
 /-- A linear response without preferred direction: it commutes with the rotations of the plane. -/
 def IsPlaneIsotropic (C : Matrix (Fin 2) (Fin 2) ℝ →ₗ[ℝ] Matrix (Fin 2) (Fin 2) ℝ) : Prop :=
   ∀ R : Matrix (Fin 2) (Fin 2) ℝ, Rᵀ * R = 1 → R.det = 1 → ∀ G, C (R * G * Rᵀ) = R * C G * Rᵀ
@@ -135,6 +139,86 @@ theorem stress_rotate (B μ K A D E : ℝ) {c s : ℝ} (h : c ^ 2 + s ^ 2 = 1)
   · linear_combination (A * planeDilation G + E * localRotation G) * h
   · linear_combination -(B * planeDilation G + D * localRotation G) * h
 
+/-- The displacement gradient as dilation, rotation and the two shears. -/
+theorem eq_sum_dilation_rotation_shear (G : Matrix (Fin 2) (Fin 2) ℝ) :
+    G = (planeDilation G / 2) • 1 + (localRotation G / 2) • !![0, -1; 1, 0]
+      + (shearStraight G / 2) • !![1, 0; 0, -1] + (shearDiagonal G / 2) • !![0, 1; 1, 0] := by
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [planeDilation, localRotation, shearStraight, shearDiagonal] <;> ring
+
+private theorem conj_quarterTurn (H : Matrix (Fin 2) (Fin 2) ℝ) :
+    !![0, -1; 1, 0] * H * !![(0 : ℝ), -1; 1, 0]ᵀ = !![H 1 1, -H 1 0; -H 0 1, H 0 0] := by
+  rw [conj_fin_two]
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp
+
+/-- An isotropic response commutes with the turn by a right angle. -/
+private theorem IsPlaneIsotropic.map_quarterTurn
+    {C : Matrix (Fin 2) (Fin 2) ℝ →ₗ[ℝ] Matrix (Fin 2) (Fin 2) ℝ} (hC : IsPlaneIsotropic C)
+    (G : Matrix (Fin 2) (Fin 2) ℝ) :
+    C !![G 1 1, -G 1 0; -G 0 1, G 0 0] = !![C G 1 1, -C G 1 0; -C G 0 1, C G 0 0] := by
+  have h := hC !![0, -1; 1, 0] (by
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two])
+    (by simp [det_fin_two]) G
+  rwa [conj_quarterTurn, conj_quarterTurn] at h
+
+/-- The stress of a deformation that a right angle leaves unchanged has this symmetry too. -/
+private theorem IsPlaneIsotropic.entries_of_invariant
+    {C : Matrix (Fin 2) (Fin 2) ℝ →ₗ[ℝ] Matrix (Fin 2) (Fin 2) ℝ} (hC : IsPlaneIsotropic C)
+    {G : Matrix (Fin 2) (Fin 2) ℝ} (hG : !![G 1 1, -G 1 0; -G 0 1, G 0 0] = G) :
+    C G 1 1 = C G 0 0 ∧ C G 1 0 = -C G 0 1 := by
+  have h := hC.map_quarterTurn G
+  rw [hG] at h
+  have h00 := congrFun₂ h 0 0
+  have h01 := congrFun₂ h 0 1
+  simp only [of_apply, cons_val', cons_val_zero, cons_val_fin_one, cons_val_one] at h00 h01
+  exact ⟨h00.symm, by linarith⟩
+
+/-- The stress of a deformation that a right angle reverses is reversed by it too. -/
+private theorem IsPlaneIsotropic.entries_of_reversed
+    {C : Matrix (Fin 2) (Fin 2) ℝ →ₗ[ℝ] Matrix (Fin 2) (Fin 2) ℝ} (hC : IsPlaneIsotropic C)
+    {G : Matrix (Fin 2) (Fin 2) ℝ} (hG : !![G 1 1, -G 1 0; -G 0 1, G 0 0] = -G) :
+    C G 1 1 = -C G 0 0 ∧ C G 1 0 = C G 0 1 := by
+  have h := hC.map_quarterTurn G
+  rw [hG, map_neg] at h
+  have h00 := congrFun₂ h 0 0
+  have h01 := congrFun₂ h 0 1
+  simp only [Matrix.neg_apply, of_apply, cons_val', cons_val_zero, cons_val_fin_one,
+    cons_val_one] at h00 h01
+  exact ⟨by linarith, by linarith⟩
+
+/-- **The two shears respond alike**: the stress of the diagonal shear follows from that of the
+straight shear, by the rotation with cosine `3/5` and sine `4/5`. -/
+private theorem IsPlaneIsotropic.map_diagonalShear
+    {C : Matrix (Fin 2) (Fin 2) ℝ →ₗ[ℝ] Matrix (Fin 2) (Fin 2) ℝ} (hC : IsPlaneIsotropic C) :
+    C !![0, 1; 1, 0]
+      = !![-C !![1, 0; 0, -1] 0 1, C !![1, 0; 0, -1] 0 0;
+          C !![1, 0; 0, -1] 0 0, C !![1, 0; 0, -1] 0 1] := by
+  have hS := hC.entries_of_reversed (G := !![1, 0; 0, -1]) (by
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp)
+  have h := hC !![3/5, -(4/5); 4/5, 3/5] (by
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two] <;> norm_num)
+    (by rw [det_fin_two_of]; norm_num) !![1, 0; 0, -1]
+  have h1 : !![3/5, -(4/5); 4/5, 3/5] * !![1, 0; 0, -1] * !![(3/5 : ℝ), -(4/5); 4/5, 3/5]ᵀ
+      = (-(7/25) : ℝ) • !![1, 0; 0, -1] + (24/25 : ℝ) • !![0, 1; 1, 0] := by
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two] <;> norm_num
+  rw [h1, map_add, map_smul, map_smul, conj_fin_two] at h
+  have k00 := congrFun₂ h 0 0
+  have k01 := congrFun₂ h 0 1
+  have k10 := congrFun₂ h 1 0
+  have k11 := congrFun₂ h 1 1
+  simp only [Matrix.add_apply, Matrix.smul_apply, smul_eq_mul, of_apply, cons_val',
+    cons_val_zero, cons_val_fin_one, cons_val_one, hS.1, hS.2] at k00 k01 k10 k11
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp only [of_apply, cons_val', cons_val_zero, cons_val_fin_one, cons_val_one, Fin.zero_eta,
+      Fin.mk_one] <;> linarith
+
 /-- **Isotropic linear responses of the plane** have six moduli. -/
 theorem isPlaneIsotropic_iff
     {C : Matrix (Fin 2) (Fin 2) ℝ →ₗ[ℝ] Matrix (Fin 2) (Fin 2) ℝ} :
@@ -147,95 +231,22 @@ theorem isPlaneIsotropic_iff
     rw [h, h]
     exact stress_rotate B μ K A D E hcs G
   intro hC
-  have quarter : ∀ G : Matrix (Fin 2) (Fin 2) ℝ,
-      C !![G 1 1, -G 1 0; -G 0 1, G 0 0]
-        = !![C G 1 1, -C G 1 0; -C G 0 1, C G 0 0] := by
-    intro G
-    have hconj : ∀ H : Matrix (Fin 2) (Fin 2) ℝ,
-        !![0, -1; 1, 0] * H * !![(0 : ℝ), -1; 1, 0]ᵀ = !![H 1 1, -H 1 0; -H 0 1, H 0 0] := by
-      intro H
-      rw [conj_fin_two]
-      ext i j
-      fin_cases i <;> fin_cases j <;> simp
-    have h := hC !![0, -1; 1, 0] (by
-      ext i j
-      fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two])
-      (by simp [det_fin_two]) G
-    rwa [hconj, hconj] at h
-  -- the four basic deformations
-  set a := C 1 with ha
-  set d := C !![0, -1; 1, 0] with hd
-  set b := C !![1, 0; 0, -1] with hb
-  set e := C !![0, 1; 1, 0] with he
-  have hI : a 1 1 = a 0 0 ∧ a 1 0 = -a 0 1 := by
-    have h := quarter 1
-    have h1 : !![(1 : Matrix (Fin 2) (Fin 2) ℝ) 1 1, -(1 : Matrix (Fin 2) (Fin 2) ℝ) 1 0;
-        -(1 : Matrix (Fin 2) (Fin 2) ℝ) 0 1, (1 : Matrix (Fin 2) (Fin 2) ℝ) 0 0] = 1 := by
-      ext i j
-      fin_cases i <;> fin_cases j <;> simp
-    rw [h1, ← ha] at h
-    have h00 := congrFun₂ h 0 0
-    have h01 := congrFun₂ h 0 1
-    simp only [of_apply, cons_val', cons_val_zero, cons_val_fin_one, cons_val_one] at h00 h01
-    exact ⟨h00.symm, by linarith⟩
-  have hJ : d 1 1 = d 0 0 ∧ d 1 0 = -d 0 1 := by
-    have h := quarter !![0, -1; 1, 0]
-    have h1 : !![(!![0, -1; 1, 0] : Matrix (Fin 2) (Fin 2) ℝ) 1 1,
-        -(!![0, -1; 1, 0] : Matrix (Fin 2) (Fin 2) ℝ) 1 0;
-        -(!![0, -1; 1, 0] : Matrix (Fin 2) (Fin 2) ℝ) 0 1,
-        (!![0, -1; 1, 0] : Matrix (Fin 2) (Fin 2) ℝ) 0 0] = !![0, -1; 1, 0] := by
-      ext i j
-      fin_cases i <;> fin_cases j <;> simp
-    rw [h1, ← hd] at h
-    have h00 := congrFun₂ h 0 0
-    have h01 := congrFun₂ h 0 1
-    simp only [of_apply, cons_val', cons_val_zero, cons_val_fin_one, cons_val_one] at h00 h01
-    exact ⟨h00.symm, by linarith⟩
-  have hS : b 1 1 = -b 0 0 ∧ b 1 0 = b 0 1 := by
-    have h := quarter !![1, 0; 0, -1]
-    have h1 : !![(!![1, 0; 0, -1] : Matrix (Fin 2) (Fin 2) ℝ) 1 1,
-        -(!![1, 0; 0, -1] : Matrix (Fin 2) (Fin 2) ℝ) 1 0;
-        -(!![1, 0; 0, -1] : Matrix (Fin 2) (Fin 2) ℝ) 0 1,
-        (!![1, 0; 0, -1] : Matrix (Fin 2) (Fin 2) ℝ) 0 0] = -!![1, 0; 0, -1] := by
-      ext i j
-      fin_cases i <;> fin_cases j <;> simp
-    rw [h1, map_neg, ← hb] at h
-    have h00 := congrFun₂ h 0 0
-    have h01 := congrFun₂ h 0 1
-    simp only [Matrix.neg_apply, of_apply, cons_val', cons_val_zero, cons_val_fin_one,
-      cons_val_one] at h00 h01
-    exact ⟨by linarith, by linarith⟩
-  -- a second rotation relates the two shears
-  have hT : e 0 0 = -b 0 1 ∧ e 0 1 = b 0 0 ∧ e 1 0 = b 0 0 ∧ e 1 1 = b 0 1 := by
-    have h := hC !![3/5, -(4/5); 4/5, 3/5] (by
-      ext i j
-      fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two] <;> norm_num)
-      (by rw [det_fin_two_of]; norm_num) !![1, 0; 0, -1]
-    have h1 : !![3/5, -(4/5); 4/5, 3/5] * !![1, 0; 0, -1]
-          * !![(3/5 : ℝ), -(4/5); 4/5, 3/5]ᵀ
-        = (-(7/25) : ℝ) • !![1, 0; 0, -1] + (24/25 : ℝ) • !![0, 1; 1, 0] := by
-      ext i j
-      fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two] <;> norm_num
-    rw [h1, map_add, map_smul, map_smul, ← hb, ← he, conj_fin_two] at h
-    have k00 := congrFun₂ h 0 0
-    have k01 := congrFun₂ h 0 1
-    have k10 := congrFun₂ h 1 0
-    have k11 := congrFun₂ h 1 1
-    simp only [Matrix.add_apply, Matrix.smul_apply, smul_eq_mul, of_apply, cons_val',
-      cons_val_zero, cons_val_fin_one, cons_val_one, hS.1, hS.2] at k00 k01 k10 k11
-    refine ⟨?_, ?_, ?_, ?_⟩ <;> linarith
-  refine ⟨a 0 0 / 2, b 0 0 / 2, -(b 0 1) / 2, a 0 1 / 2, d 0 0 / 2, d 0 1 / 2, fun G => ?_⟩
-  have hG : G = (planeDilation G / 2) • 1 + (localRotation G / 2) • !![0, -1; 1, 0]
-      + (shearStraight G / 2) • !![1, 0; 0, -1] + (shearDiagonal G / 2) • !![0, 1; 1, 0] := by
+  have hI := hC.entries_of_invariant (G := 1) (by
     ext i j
-    fin_cases i <;> fin_cases j <;>
-      simp [planeDilation, localRotation, shearStraight, shearDiagonal] <;> ring
-  conv_lhs => rw [hG]
-  simp only [map_add, map_smul, ← ha, ← hd, ← hb, ← he]
+    fin_cases i <;> fin_cases j <;> simp)
+  have hJ := hC.entries_of_invariant (G := !![0, -1; 1, 0]) (by
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp)
+  have hS := hC.entries_of_reversed (G := !![1, 0; 0, -1]) (by
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp)
+  refine ⟨C 1 0 0 / 2, C !![1, 0; 0, -1] 0 0 / 2, -(C !![1, 0; 0, -1] 0 1) / 2, C 1 0 1 / 2,
+    C !![0, -1; 1, 0] 0 0 / 2, C !![0, -1; 1, 0] 0 1 / 2, fun G => ?_⟩
+  conv_lhs => rw [eq_sum_dilation_rotation_shear G]
+  simp only [map_add, map_smul, hC.map_diagonalShear]
   ext i j
   fin_cases i <;> fin_cases j <;>
-    simp [oddStress, rotationStress, hI.1, hI.2, hJ.1, hJ.2, hS.1, hS.2, hT.1, hT.2.1, hT.2.2.1,
-      hT.2.2.2] <;> ring
+    simp [oddStress, rotationStress, hI.1, hI.2, hJ.1, hJ.2, hS.1, hS.2] <;> ring
 
 /-- **Four moduli**: an isotropic response for which a rotation of the body causes no stress is
 `oddStress B μ K A`. -/
@@ -243,10 +254,6 @@ theorem isPlaneIsotropic_and_rotationFree_iff
     {C : Matrix (Fin 2) (Fin 2) ℝ →ₗ[ℝ] Matrix (Fin 2) (Fin 2) ℝ} :
     (IsPlaneIsotropic C ∧ C !![0, -1; 1, 0] = 0)
       ↔ ∃ B μ K A : ℝ, ∀ G, C G = oddStress B μ K A G := by
-  have h0 : ∀ G, rotationStress 0 0 G = 0 := by
-    intro G
-    ext i j
-    fin_cases i <;> fin_cases j <;> simp [rotationStress]
   constructor
   · rintro ⟨hC, hr⟩
     obtain ⟨B, μ, K, A, D, E, h⟩ := isPlaneIsotropic_iff.1 hC
@@ -257,9 +264,10 @@ theorem isPlaneIsotropic_and_rotationFree_iff
       shearDiagonal] at h00 h01
     have hD : D = 0 := by linarith
     have hE : E = 0 := by linarith
-    exact ⟨B, μ, K, A, fun G => by rw [h, hD, hE, h0, add_zero]⟩
+    exact ⟨B, μ, K, A, fun G => by rw [h, hD, hE, rotationStress_zero, add_zero]⟩
   · rintro ⟨B, μ, K, A, h⟩
-    refine ⟨isPlaneIsotropic_iff.2 ⟨B, μ, K, A, 0, 0, fun G => by rw [h, h0, add_zero]⟩, ?_⟩
+    refine ⟨isPlaneIsotropic_iff.2
+      ⟨B, μ, K, A, 0, 0, fun G => by rw [h, rotationStress_zero, add_zero]⟩, ?_⟩
     rw [h]
     ext i j
     fin_cases i <;> fin_cases j <;> simp [oddStress, planeDilation, shearStraight, shearDiagonal]

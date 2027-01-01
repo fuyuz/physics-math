@@ -25,7 +25,7 @@ the growth rate of the modes, which needs the motion of the liquid, is not studi
 ## Main results
 - `volumePerLength_perturbedRadius`: the volume is kept
 - `tendsto_areaPerLength`: **the second order** `πR ((kR)² - 1)/2`
-- `areaPerLength_lt_of_le_one`: **instability** for `kR ≤ 1`, for every `0 < |δ| < 1`
+- `areaPerLength_lt_of_le_one`: **instability** for `kR ≤ 1`, for every `0 < |δ| ≤ 1`
 - `eventually_lt_areaPerLength`: stability against small deformations for `kR > 1`
 
 ## References

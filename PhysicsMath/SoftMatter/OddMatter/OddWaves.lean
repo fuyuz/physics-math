@@ -108,23 +108,55 @@ private theorem oddStress_smul (r : ℝ) (G : Matrix (Fin 2) (Fin 2) ℝ) :
   fin_cases i <;> fin_cases j <;>
     simp [oddStress, planeDilation, shearStraight, shearDiagonal] <;> ring
 
+/-- The displacement gradient of a plane wave is `-k sin(k n · x)` times the dyad of the amplitude
+vector and the direction `n`. -/
+private theorem planeGradient_oddWave (a : ℝ → Fin 2 → ℝ) (t : ℝ) (x : Fin 2 → ℝ) :
+    planeGradient (oddWave k c s a t) x
+      = (-(k * sin (k * (c * x 0 + s * x 1))))
+        • of fun i j => (!![c, -s; s, c] *ᵥ a t) i * ![c, s] j := by
+  ext i j
+  rw [planeGradient, of_apply]
+  simp only [oddWave_apply]
+  rw [partialDeriv_trig _ x j (hasDerivAt_cos _)]
+  simp only [Matrix.smul_apply, of_apply, smul_eq_mul]
+  ring
+
+/-- **The stress of a dyad**: on the line with the normal `n = (c, s)` the stress of the dyad of the
+rotated amplitude and `n` is the rotation of `waveMatrix` applied to the amplitude. -/
+theorem oddStress_dyad_mulVec (h : c ^ 2 + s ^ 2 = 1) (a : Fin 2 → ℝ) :
+    oddStress B μ K A (of fun i j => (!![c, -s; s, c] *ᵥ a) i * ![c, s] j) *ᵥ ![c, s]
+      = !![c, -s; s, c] *ᵥ (waveMatrix B μ K A *ᵥ a) := by
+  -- the response to `v ⊗ n` is obtained from that of `(p, q) ⊗ e₁` by rotation
+  set g : Matrix (Fin 2) (Fin 2) ℝ := !![a 0, 0; a 1, 0] with hg
+  have hrot : !![c, -s; s, c] * g * !![c, -s; s, c]ᵀ
+      = of fun i j => (!![c, -s; s, c] *ᵥ a) i * ![c, s] j := by
+    rw [conj_fin_two]
+    ext i j
+    fin_cases i <;> fin_cases j <;>
+      simp only [hg, mulVec, dotProduct, Fin.sum_univ_two, of_apply, cons_val',
+        cons_val_zero, cons_val_fin_one, cons_val_one, Fin.zero_eta, Fin.mk_one] <;> ring
+  have hR := stress_rotate B μ K A 0 0 h g
+  rw [rotationStress_zero, rotationStress_zero, add_zero, add_zero, hrot] at hR
+  have hn : !![c, -s; s, c]ᵀ *ᵥ ![c, s] = ![1, 0] := by
+    ext i
+    fin_cases i <;> simp [mulVec, dotProduct, Fin.sum_univ_two]
+    · linear_combination h
+    · ring
+  have hg1 : oddStress B μ K A g *ᵥ ![1, 0] = waveMatrix B μ K A *ᵥ a := by
+    ext i
+    fin_cases i <;>
+      simp [oddStress, waveMatrix, planeDilation, shearStraight, shearDiagonal, hg, mulVec,
+        dotProduct, Fin.sum_univ_two] <;> ring
+  rw [hR, ← mulVec_mulVec, hn, ← mulVec_mulVec, hg1]
+
 /-- The force on a plane wave. -/
 theorem oddForce_oddWave (h : c ^ 2 + s ^ 2 = 1) (a : ℝ → Fin 2 → ℝ) (t : ℝ)
     (x : Fin 2 → ℝ) (i : Fin 2) :
     oddForce B μ K A (oddWave k c s a t) x i
       = -(k ^ 2) * cos (k * (c * x 0 + s * x 1))
         * (!![c, -s; s, c] *ᵥ (waveMatrix B μ K A *ᵥ a t)) i := by
-  set v := !![c, -s; s, c] *ᵥ a t with hv
-  set G₀ : Matrix (Fin 2) (Fin 2) ℝ := of fun i j => v i * ![c, s] j with hG₀
-  have hgrad : ∀ y, planeGradient (oddWave k c s a t) y
-      = (-(k * sin (k * (c * y 0 + s * y 1)))) • G₀ := by
-    intro y
-    ext i j
-    rw [planeGradient, of_apply]
-    simp only [oddWave_apply, ← hv]
-    rw [partialDeriv_trig (v i) y j (hasDerivAt_cos _)]
-    simp only [hG₀, Matrix.smul_apply, of_apply, smul_eq_mul]
-    ring
+  set G₀ : Matrix (Fin 2) (Fin 2) ℝ :=
+    of fun i j => (!![c, -s; s, c] *ᵥ a t) i * ![c, s] j with hG₀
   have hcomp : ∀ j, partialDeriv j
         (fun y => oddStress B μ K A (planeGradient (oddWave k c s a t) y) i j) x
       = oddStress B μ K A G₀ i j * (-(k * cos (k * (c * x 0 + s * x 1)))) * (k * ![c, s] j) := by
@@ -133,43 +165,14 @@ theorem oddForce_oddWave (h : c ^ 2 + s ^ 2 = 1) (a : ℝ → Fin 2 → ℝ) (t 
         = fun y => oddStress B μ K A G₀ i j * (fun z => -(k * sin z))
           (k * (c * y 0 + s * y 1)) := by
       funext y
-      rw [hgrad, oddStress_smul, Matrix.smul_apply, smul_eq_mul]
+      rw [planeGradient_oddWave, oddStress_smul, Matrix.smul_apply, smul_eq_mul, ← hG₀]
       ring
     rw [hfun]
     exact partialDeriv_trig _ x j (((hasDerivAt_sin _).const_mul k).neg)
-  -- the response to `v ⊗ n` is obtained from that of `(p, q) ⊗ e₁` by rotation
-  set g : Matrix (Fin 2) (Fin 2) ℝ := !![a t 0, 0; a t 1, 0] with hg
-  have hrot : !![c, -s; s, c] * g * !![c, -s; s, c]ᵀ = G₀ := by
-    rw [conj_fin_two]
-    ext i j
-    fin_cases i <;> fin_cases j <;>
-      simp only [hg, hG₀, hv, mulVec, dotProduct, Fin.sum_univ_two, of_apply, cons_val',
-        cons_val_zero, cons_val_fin_one, cons_val_one, Fin.zero_eta, Fin.mk_one] <;> ring
-  have hR := stress_rotate B μ K A 0 0 h g
-  have h0 : ∀ H, rotationStress 0 0 H = 0 := by
-    intro H
-    ext i j
-    fin_cases i <;> fin_cases j <;> simp [rotationStress]
-  rw [h0, h0, add_zero, add_zero, hrot] at hR
-  have hcol : ∀ i, oddStress B μ K A G₀ i 0 * c + oddStress B μ K A G₀ i 1 * s
-      = (!![c, -s; s, c] *ᵥ (waveMatrix B μ K A *ᵥ a t)) i := by
-    have hn : !![c, -s; s, c]ᵀ *ᵥ ![c, s] = ![1, 0] := by
-      ext i
-      fin_cases i <;> simp [mulVec, dotProduct, Fin.sum_univ_two]
-      · linear_combination h
-      · ring
-    have hg1 : oddStress B μ K A g *ᵥ ![1, 0] = waveMatrix B μ K A *ᵥ a t := by
-      ext i
-      fin_cases i <;>
-        simp [oddStress, waveMatrix, planeDilation, shearStraight, shearDiagonal, hg, mulVec,
-          dotProduct, Fin.sum_univ_two] <;> ring
-    have h1 : oddStress B μ K A G₀ *ᵥ ![c, s]
-        = !![c, -s; s, c] *ᵥ (waveMatrix B μ K A *ᵥ a t) := by
-      rw [hR, ← mulVec_mulVec, hn, ← mulVec_mulVec, hg1]
-    intro i
-    simpa [mulVec, dotProduct, Fin.sum_univ_two] using congrFun h1 i
+  have hcol := congrFun (oddStress_dyad_mulVec (B := B) (μ := μ) (K := K) (A := A) h (a t)) i
+  rw [← hG₀] at hcol
   rw [oddForce, Fin.sum_univ_two, hcomp, hcomp, ← hcol]
-  simp only [cons_val_zero, cons_val_one, cons_val_fin_one]
+  simp only [mulVec, dotProduct, Fin.sum_univ_two, cons_val_zero, cons_val_one, cons_val_fin_one]
   ring
 
 theorem contDiff_oddWave (a : ℝ → Fin 2 → ℝ) (t : ℝ) : ContDiff ℝ 2 (oddWave k c s a t) := by
@@ -312,12 +315,13 @@ theorem stable_iff (hΓ : 0 < Γ) (hk : k ≠ 0) :
 
 /-- **An equilibrium solid cannot oscillate**: with `K = 0`, in particular if there is an energy
 (`symmetric_oddStress_iff`), all growth rates are real. -/
-theorem rates_real_of_energy (hΓ : Γ ≠ 0) (hk : k ≠ 0) {lam : ℂ}
+theorem rates_real_of_energy {lam : ℂ}
     (h : ∃ v : Fin 2 → ℂ, v ≠ 0 ∧
       (rateMatrix Γ B μ 0 A k).map Complex.ofReal *ᵥ v = lam • v) : lam.im = 0 := by
   by_contra him
-  have := (waves_iff hΓ hk).1 ⟨lam, h, him⟩
-  rw [zero_mul, mul_zero] at this
-  exact absurd this (not_lt.2 (sq_nonneg B))
+  have hd : planeDisc (rateMatrix Γ B μ 0 A k) < 0 :=
+    exists_nonreal_rate_iff.1 ⟨lam, (exists_mode_iff _).1 h, him⟩
+  rw [planeDisc_rateMatrix, zero_mul, mul_zero, sub_zero] at hd
+  exact absurd hd (not_lt.2 (by positivity))
 
 end PhysicsMath.SoftMatter.OddMatter

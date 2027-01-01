@@ -7,8 +7,8 @@ public import PhysicsMath.SoftMatter.PolymerDynamics.RouseShearMoments
 
 With the stress of the polymers as the sum over the springs, the shear stress of a sheared
 solution tends to `γ̇ η` with `η = ν T ∑_p τ_p/2 = ν ζ b² (N² - 1)/36` for `ν` chains per volume:
-the viscosity is proportional to the length of the chain. The first difference of the normal
-stresses is positive.
+at a fixed number `νN` of beads per volume the viscosity of long chains is proportional to their
+length. The first difference of the normal stresses is positive.
 
 ## Physical assumptions
 - Those of `RouseShear.lean`.
@@ -104,7 +104,8 @@ noncomputable def polymerNormalStress (E : NoiseEnsemble ι P) (C : RouseChain) 
       - ∫ ω, (E.beadPosition C ey (m + 1) t ω - E.beadPosition C ey m t ω) ^ 2 ∂P)
 
 /-- **The viscosity of Rouse**: the shear stress tends to `γ̇ η` with
-`η = ν T ∑_{p=1}^{N-1} τ_p/2 = ν ζ b² (N² - 1)/36`, proportional to the length of the chain. -/
+`η = ν T ∑_{p=1}^{N-1} τ_p/2 = ν ζ b² (N² - 1)/36`. At a fixed number `νN` of beads per volume it
+grows like the length of a long chain. -/
 theorem tendsto_polymerStressXY (h : E.IsShearStart C ex ey) (hN : C.beads ≠ 0) (ν : ℝ) :
     Tendsto (E.polymerStressXY C γ ex ey ν) atTop
         (𝓝 (γ * (ν * C.temperature * ∑ p ∈ Finset.Ico 1 C.beads, C.relaxationTime p / 2)))
