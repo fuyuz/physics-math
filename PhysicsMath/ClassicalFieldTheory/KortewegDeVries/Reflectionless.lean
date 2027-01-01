@@ -33,6 +33,8 @@ The general `ℓ` (it is in `QuantumMechanics/Supersymmetry/ShapeInvariance.lean
 coefficient of general potentials and the construction of potentials from scattering data.
 
 ## References
+- G. Pöschl, E. Teller, *Bemerkungen zur Quantenmechanik des anharmonischen Oszillators*,
+  Z. Phys. **83**, 143 (1933)
 - C. S. Gardner, J. M. Greene, M. D. Kruskal, R. M. Miura, *Method for Solving the Korteweg-deVries
   Equation*, Phys. Rev. Lett. **19**, 1095 (1967)
 -/

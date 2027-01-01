@@ -15,7 +15,7 @@ an approximation for water (`Basic.lean`).
 
 ## Main definitions
 - `HasKdVDecay u`: on every bounded time interval `u` and four of its `x`-derivatives are bounded
-  by one integrable function that vanishes far away
+  by one bounded integrable function that vanishes far away
 
 ## Main results
 - `kdv_mass_law`, `kdv_momentum_law`, `kdv_energy_law`

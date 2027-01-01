@@ -33,6 +33,11 @@ has the speed `c₀ (1 + a/2h)` (Russell, Boussinesq, Rayleigh, Korteweg and de 
 The periodic (cnoidal) waves and the stability of the solitary wave.
 
 ## References
+- J. Scott Russell, *Report on waves*, Report of the 14th Meeting of the British Association for
+  the Advancement of Science, 311 (1844)
+- J. Boussinesq, *Théorie des ondes et des remous qui se propagent le long d'un canal
+  rectangulaire horizontal*, J. Math. Pures Appl. **17**, 55 (1872)
+- Lord Rayleigh, *On waves*, Phil. Mag. **1**, 257 (1876)
 - D. J. Korteweg, G. de Vries, *On the change of form of long waves advancing in a rectangular
   canal, and on a new type of long stationary waves*, Phil. Mag. **39**, 422 (1895)
 - N. J. Zabusky, M. D. Kruskal, *Interaction of "Solitons" in a Collisionless Plasma and the
