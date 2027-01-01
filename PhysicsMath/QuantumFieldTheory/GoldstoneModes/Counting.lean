@@ -156,24 +156,25 @@ theorem goldstoneFrequency_pos (l : ℝ) {k : ℝ} (hk : k ≠ 0) : 0 < goldston
     exact Real.sqrt_lt_sqrt (sq_nonneg l) (by linarith [pow_two_pos_of_ne_zero hk])
   exact half_pos (by linarith [le_abs_self l])
 
-/-- For `k ≠ 0` it is the only positive solution of `ω² + λω - k² = 0`. -/
-theorem eq_goldstoneFrequency_iff {l k ω : ℝ} (hk : k ≠ 0) (hω : 0 < ω) :
+/-- It is the only possible positive solution of `ω² + λω - k² = 0`. -/
+theorem eq_goldstoneFrequency_iff {l k ω : ℝ} (hω : 0 < ω) :
     ω ^ 2 + l * ω - k ^ 2 = 0 ↔ goldstoneFrequency l k = ω := by
   refine ⟨fun h => ?_, fun h => h ▸ goldstoneFrequency_root l k⟩
-  have h0 := goldstoneFrequency_pos l hk
   have h1 := goldstoneFrequency_root l k
+  -- the other root `-λ - ω(k)` is not positive
+  have hsqrt : |l| ≤ √(l ^ 2 + 4 * k ^ 2) :=
+    Real.abs_le_sqrt (le_add_of_nonneg_right (by positivity))
+  have hw : 0 ≤ goldstoneFrequency l k + l := by
+    unfold goldstoneFrequency
+    linarith [neg_le_abs l]
   set w := goldstoneFrequency l k
   have hfac : (w - ω) * (w + ω + l) = 0 := by linear_combination h1 - h
-  refine sub_eq_zero.1 ((mul_eq_zero.1 hfac).resolve_right fun hs => ?_)
-  -- the other root is negative
-  have hprod : w * ω = -k ^ 2 := by
-    linear_combination (-1 : ℝ) * h1 + w * hs
-  nlinarith [mul_pos h0 hω, sq_nonneg k]
+  exact sub_eq_zero.1 ((mul_eq_zero.1 hfac).resolve_right (by linarith))
 
 /-- **The positive frequencies are the `ω_j(k)`**, with multiplicity: the number of independent
-amplitudes of frequency `ω > 0` at the wave vector `k ≠ 0` is the number of `j` with
+amplitudes of frequency `ω > 0` at the wave number `k` is the number of `j` with
 `ω_j(|k|) = ω`. -/
-theorem finrank_ker_modeMatrix_eq (hρ : ρᵀ = -ρ) {k ω : ℝ} (hk : k ≠ 0) (hω : 0 < ω) :
+theorem finrank_ker_modeMatrix_eq (hρ : ρᵀ = -ρ) {k ω : ℝ} (hω : 0 < ω) :
     Module.finrank ℂ (LinearMap.ker (modeMatrix ρ ω (k ^ 2)).mulVecLin)
       = (Finset.univ.filter fun j => goldstoneFrequency (chargeEigenvalues hρ j) k = ω).card := by
   set V := (isHermitian_chargeMatrix hρ).eigenvectorUnitary with hV
@@ -204,7 +205,7 @@ theorem finrank_ker_modeMatrix_eq (hρ : ρᵀ = -ρ) {k ω : ℝ} (hk : k ≠ 0
   rw [h', Fintype.card_subtype]
   congr 1
   refine Finset.filter_congr fun j _ => ?_
-  rw [hd, ofReal_eq_zero, eq_goldstoneFrequency_iff hk hω]
+  rw [hd, ofReal_eq_zero, eq_goldstoneFrequency_iff hω]
 
 /-! ### Long waves -/
 

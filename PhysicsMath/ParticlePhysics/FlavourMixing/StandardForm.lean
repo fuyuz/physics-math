@@ -108,49 +108,39 @@ private theorem exp_mul_exp_neg_eq (x y z : ℝ) (w : ℂ) (r : ℝ)
   rw [hw]
   linear_combination (r : ℂ) * e
 
-/-- The standard form if the first row lies along the third coordinate: `θ₁₃ = π/2`, and neither
-`θ₂₃` nor the phase is needed. -/
-private theorem exists_rephase_eq_of_norm_eq_one (hU : U ∈ unitaryGroup (Fin 3) ℂ)
-    (h02 : ‖U 0 2‖ = 1) :
-    ∃ (a b : Fin 3 → ℝ), ∃ θ ∈ Set.Icc 0 (Real.pi / 2),
-      rephase a b U = kmMatrix θ (Real.pi / 2) 0 0 := by
-  have zero : ∀ {x y : ℝ}, x ^ 2 + y ^ 2 + 1 = 1 ∨ 1 + x ^ 2 + y ^ 2 = 1 → x = 0 ∧ y = 0 := by
-    intro x y h
-    have h' : x ^ 2 + y ^ 2 = 0 := by rcases h with h | h <;> linarith
-    exact ⟨sq_eq_zero_iff.1 (by nlinarith [sq_nonneg x, sq_nonneg y]),
-      sq_eq_zero_iff.1 (by nlinarith [sq_nonneg x, sq_nonneg y])⟩
+/-- If the entry `02` has the modulus one, the rest of its row and of its column vanishes. -/
+private theorem eq_zero_of_norm_eq_one (hU : U ∈ unitaryGroup (Fin 3) ℂ) (h02 : ‖U 0 2‖ = 1) :
+    U 0 0 = 0 ∧ U 0 1 = 0 ∧ U 1 2 = 0 ∧ U 2 2 = 0 := by
+  have zero : ∀ {x y : ℂ}, ‖x‖ ^ 2 + ‖y‖ ^ 2 = 0 → x = 0 ∧ y = 0 := fun h => by
+    rw [add_eq_zero_iff_of_nonneg (sq_nonneg _) (sq_nonneg _), sq_eq_zero_iff, sq_eq_zero_iff,
+      norm_eq_zero, norm_eq_zero] at h
+    exact h
   have hr := sum_norm_sq_row hU 0
-  rw [h02, one_pow] at hr
   have hc := sum_norm_sq_col hU 2
-  rw [h02, one_pow] at hc
-  obtain ⟨h00, h01⟩ := zero (Or.inl hr)
-  obtain ⟨h12, h22⟩ := zero (Or.inr hc)
-  rw [norm_eq_zero] at h00 h01 h12 h22
+  rw [h02, one_pow] at hr hc
+  obtain ⟨h00, h01⟩ := zero (x := U 0 0) (y := U 0 1) (by linarith)
+  obtain ⟨h12, h22⟩ := zero (x := U 1 2) (y := U 2 2) (by linarith)
+  exact ⟨h00, h01, h12, h22⟩
+
+/-- Phases that bring such a matrix to `V₀₂ = 1`, `V₁₀ = -sin θ`, `V₁₁ = cos θ`. -/
+private theorem exists_rephase_real_middle_row (hU : U ∈ unitaryGroup (Fin 3) ℂ)
+    (h02 : ‖U 0 2‖ = 1) :
+    ∃ a b : Fin 3 → ℝ, ∃ θ ∈ Set.Icc 0 (Real.pi / 2), rephase a b U 0 2 = 1
+      ∧ rephase a b U 1 0 = -(Real.sin θ : ℂ) ∧ rephase a b U 1 1 = Real.cos θ := by
   have h1 := sum_norm_sq_row hU 1
-  rw [h12, norm_zero, zero_pow two_ne_zero, add_zero] at h1
+  rw [(eq_zero_of_norm_eq_one hU h02).2.2.1, norm_zero, zero_pow two_ne_zero, add_zero] at h1
   obtain ⟨θ, hθ, hc11, hs10⟩ := exists_angle (norm_nonneg (U 1 1)) (norm_nonneg (U 1 0))
     one_pos (by rw [one_pow, ← h1, add_comm])
   rw [one_mul] at hc11 hs10
   set a₀ : ℝ := -arg (U 0 2) with ha₀
   set b₀ : ℝ := arg (U 1 0) + Real.pi with hb₀
   set b₁ : ℝ := arg (U 1 1) with hb₁
-  set V := rephase ![a₀, 0, 0] ![b₀, b₁, 0] U with hV
-  have hVmem : V ∈ unitaryGroup (Fin 3) ℂ := rephase_mem_unitaryGroup _ _ hU
-  have v00 : V 0 0 = 0 := by simp [hV, rephase, h00]
-  have v01 : V 0 1 = 0 := by simp [hV, rephase, h01]
-  have v12 : V 1 2 = 0 := by simp [hV, rephase, h12]
-  have v22 : V 2 2 = 0 := by simp [hV, rephase, h22]
-  have v02 : V 0 2 = 1 := by
-    simp only [hV, rephase, of_apply, cons_val_zero, cons_val]
+  refine ⟨![a₀, 0, 0], ![b₀, b₁, 0], θ, hθ, ?_, ?_, ?_⟩
+  · simp only [rephase, of_apply, cons_val_zero, cons_val]
     rw [exp_mul_exp_neg_eq a₀ 0 (arg (U 0 2)) _ _ (eq_norm_mul_exp _)
       (by rw [ha₀, neg_add_cancel, sub_zero]), h02, ofReal_one]
-  have v11 : V 1 1 = (Real.cos θ : ℂ) := by
-    simp only [hV, rephase, of_apply, cons_val_one, cons_val_zero]
-    rw [exp_mul_exp_neg_eq 0 b₁ (arg (U 1 1)) _ _ (eq_norm_mul_exp _)
-      (by rw [hb₁, zero_add, sub_self]), hc11]
-  have v10 : V 1 0 = -(Real.sin θ : ℂ) := by
-    have e : V 1 0 * exp (I * Real.pi) = (‖U 1 0‖ : ℂ) := by
-      simp only [hV, rephase, of_apply, cons_val_one, cons_val_zero]
+  · have e : rephase ![a₀, 0, 0] ![b₀, b₁, 0] U 1 0 * exp (I * Real.pi) = (‖U 1 0‖ : ℂ) := by
+      simp only [rephase, of_apply, cons_val_one, cons_val_zero]
       have e : exp (I * (0 : ℝ)) * exp (I * arg (U 1 0)) * exp (-(I * b₀))
           * exp (I * Real.pi) = 1 := by
         rw [← exp_add, ← exp_add, ← exp_add, ← exp_zero]
@@ -163,8 +153,17 @@ private theorem exists_rephase_eq_of_norm_eq_one (hU : U ∈ unitaryGroup (Fin 3
         + exp (I * (0 : ℝ)) * exp (-(I * b₀)) * exp (I * Real.pi) * e10
     rw [mul_comm I, exp_pi_mul_I, hs10] at e
     linear_combination -e
+  · simp only [rephase, of_apply, cons_val_one, cons_val_zero]
+    rw [exp_mul_exp_neg_eq 0 b₁ (arg (U 1 1)) _ _ (eq_norm_mul_exp _)
+      (by rw [hb₁, zero_add, sub_self]), hc11]
+
+/-- The last row of such a matrix is `(-l cos θ, -l sin θ, 0)` with a phase `l`. -/
+private theorem exists_last_row {V : Matrix (Fin 3) (Fin 3) ℂ} (hV : V ∈ unitaryGroup (Fin 3) ℂ)
+    {θ : ℝ} (v10 : V 1 0 = -(Real.sin θ : ℂ)) (v11 : V 1 1 = Real.cos θ) (v12 : V 1 2 = 0)
+    (v22 : V 2 2 = 0) :
+    ∃ l : ℂ, ‖l‖ = 1 ∧ V 2 0 = -(Real.cos θ * l) ∧ V 2 1 = -(Real.sin θ * l) := by
   have orth : -(Real.sin θ : ℂ) * conj (V 2 0) + Real.cos θ * conj (V 2 1) = 0 := by
-    have h := sum_row_mul_conj hVmem 1 2
+    have h := sum_row_mul_conj hV 1 2
     rwa [Fin.sum_univ_three, v10, v11, v12, zero_mul, add_zero,
       ite_eq_right (by decide : (1 : Fin 3) ≠ 2)] at h
   have orth' : -(Real.sin θ : ℂ) * V 2 0 + Real.cos θ * V 2 1 = 0 := by
@@ -179,18 +178,35 @@ private theorem exists_rephase_eq_of_norm_eq_one (hU : U ∈ unitaryGroup (Fin 3
   have v21 : V 2 1 = -(Real.sin θ * l) := by
     rw [hl]
     linear_combination (-V 2 1) * hcs + (Real.cos θ : ℂ) * orth'
-  have hl1 : ‖l‖ = 1 := by
-    have h := sum_norm_sq_row hVmem 2
-    rw [v22, norm_zero, zero_pow two_ne_zero, add_zero, v20, v21, norm_neg, norm_neg,
-      norm_mul, norm_mul, mul_pow, mul_pow, norm_real, norm_real, Real.norm_eq_abs,
-      Real.norm_eq_abs, sq_abs, sq_abs, ← add_mul, Real.cos_sq_add_sin_sq, one_mul] at h
-    exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1 h
+  refine ⟨l, ?_, v20, v21⟩
+  have h := sum_norm_sq_row hV 2
+  rw [v22, norm_zero, zero_pow two_ne_zero, add_zero, v20, v21, norm_neg, norm_neg,
+    norm_mul, norm_mul, mul_pow, mul_pow, norm_real, norm_real, Real.norm_eq_abs,
+    Real.norm_eq_abs, sq_abs, sq_abs, ← add_mul, Real.cos_sq_add_sin_sq, one_mul] at h
+  exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1 h
+
+/-- The standard form if the first row lies along the third coordinate: `θ₁₃ = π/2`, and neither
+`θ₂₃` nor the phase is needed. -/
+private theorem exists_rephase_eq_of_norm_eq_one (hU : U ∈ unitaryGroup (Fin 3) ℂ)
+    (h02 : ‖U 0 2‖ = 1) :
+    ∃ (a b : Fin 3 → ℝ), ∃ θ ∈ Set.Icc 0 (Real.pi / 2),
+      rephase a b U = kmMatrix θ (Real.pi / 2) 0 0 := by
+  obtain ⟨a, b, θ, hθ, v02, v10, v11⟩ := exists_rephase_real_middle_row hU h02
+  obtain ⟨h00, h01, h12, h22⟩ := eq_zero_of_norm_eq_one hU h02
+  set V := rephase a b U with hV
+  have v00 : V 0 0 = 0 := by simp [hV, rephase, h00]
+  have v01 : V 0 1 = 0 := by simp [hV, rephase, h01]
+  have v12 : V 1 2 = 0 := by simp [hV, rephase, h12]
+  have v22 : V 2 2 = 0 := by simp [hV, rephase, h22]
+  obtain ⟨l, hl1, v20, v21⟩ :=
+    exists_last_row (rephase_mem_unitaryGroup a b hU) v10 v11 v12 v22
+  rw [← hV] at v20 v21
   have hlam : exp (I * -(arg l : ℂ)) * l = 1 := by
     have e := eq_norm_mul_exp l
     rw [hl1, ofReal_one, one_mul] at e
     refine (congrArg (exp (I * -(arg l : ℂ)) * ·) e).trans ?_
     rw [← exp_add, mul_neg, neg_add_cancel, exp_zero]
-  refine ⟨![0, 0, -arg l] + ![a₀, 0, 0], 0 + ![b₀, b₁, 0], θ, hθ, ?_⟩
+  refine ⟨![0, 0, -arg l] + a, 0 + b, θ, hθ, ?_⟩
   rw [← rephase_rephase, ← hV, kmMatrix_eq]
   ext i j
   fin_cases i <;> fin_cases j <;>
@@ -319,9 +335,55 @@ private theorem canBeMadeReal_of_eq_map {ι : Type*} {U : Matrix ι ι ℂ} {a b
   ext i j
   rw [antiMixing_apply, h, map_apply, conj_ofReal]
 
-private theorem canBeMadeReal_kmMatrix {θ₁₂ θ₁₃ θ₂₃ δ : ℝ}
-    (h : Real.cos θ₁₂ = 0 ∨ Real.sin θ₁₂ = 0 ∨ Real.cos θ₁₃ = 0 ∨ Real.sin θ₁₃ = 0 ∨
-      Real.cos θ₂₃ = 0 ∨ Real.sin θ₂₃ = 0 ∨ Real.sin δ = 0) :
+/-- A real phase factor `e^{iδ}` leaves a real matrix. -/
+private theorem canBeMadeReal_kmMatrix_of_sin_delta (θ₁₂ θ₁₃ θ₂₃ : ℝ) {δ : ℝ}
+    (h : Real.sin δ = 0) : CanBeMadeReal (kmMatrix θ₁₂ θ₁₃ θ₂₃ δ) := by
+  have e : exp (δ * I) = (Real.cos δ : ℂ) := by
+    rw [exp_mul_I, ← ofReal_cos, ← ofReal_sin, h, ofReal_zero, zero_mul, add_zero]
+  have e' : exp (-(δ * I)) = (Real.cos δ : ℂ) := by
+    rw [← neg_mul, ← ofReal_neg, exp_mul_I, ← ofReal_cos, ← ofReal_sin, Real.cos_neg,
+      Real.sin_neg, h, neg_zero, ofReal_zero, zero_mul, add_zero]
+  refine canBeMadeReal_of_eq_map (a := 0) (b := 0)
+    (R := !![Real.cos θ₁₃ * Real.cos θ₁₂, Real.cos θ₁₃ * Real.sin θ₁₂,
+        Real.sin θ₁₃ * Real.cos δ;
+      -(Real.cos θ₂₃ * Real.sin θ₁₂)
+          - Real.sin θ₂₃ * Real.sin θ₁₃ * Real.cos θ₁₂ * Real.cos δ,
+        Real.cos θ₂₃ * Real.cos θ₁₂
+          - Real.sin θ₂₃ * Real.sin θ₁₃ * Real.sin θ₁₂ * Real.cos δ,
+        Real.sin θ₂₃ * Real.cos θ₁₃;
+      Real.sin θ₂₃ * Real.sin θ₁₂
+          - Real.cos θ₂₃ * Real.sin θ₁₃ * Real.cos θ₁₂ * Real.cos δ,
+        -(Real.sin θ₂₃ * Real.cos θ₁₂)
+          - Real.cos θ₂₃ * Real.sin θ₁₃ * Real.sin θ₁₂ * Real.cos δ,
+        Real.cos θ₂₃ * Real.cos θ₁₃]) ?_
+  rw [rephase_zero, kmMatrix_eq, e, e']
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [-ofReal_cos, -ofReal_sin]
+
+/-- For `θ₁₃ = ±π/2` the first row lies along the third coordinate, so that neither `θ₂₃` nor the
+phase matters. -/
+private theorem canBeMadeReal_kmMatrix_of_cos_eq_zero (θ₁₂ θ₂₃ δ : ℝ) {θ₁₃ : ℝ}
+    (h : Real.cos θ₁₃ = 0) : CanBeMadeReal (kmMatrix θ₁₂ θ₁₃ θ₂₃ δ) := by
+  have h02 : ‖kmMatrix θ₁₂ θ₁₃ θ₂₃ δ 0 2‖ = 1 := by
+    have hs : |Real.sin θ₁₃| = 1 := by
+      rw [Real.abs_sin_eq_sqrt_one_sub_cos_sq, h, zero_pow two_ne_zero, sub_zero, Real.sqrt_one]
+    have e : kmMatrix θ₁₂ θ₁₃ θ₂₃ δ 0 2 = Real.sin θ₁₃ * exp (-(δ * I)) := by
+      rw [kmMatrix_eq]
+      simp [-ofReal_cos, -ofReal_sin]
+    rw [e, norm_mul, norm_real, Real.norm_eq_abs, ← neg_mul, ← ofReal_neg,
+      norm_exp_ofReal_mul_I, mul_one, hs]
+  obtain ⟨a, b, θ, -, e⟩ :=
+    exists_rephase_eq_of_norm_eq_one (kmMatrix_mem_unitaryGroup _ _ _ _) h02
+  refine (canBeMadeReal_rephase_iff a b _).1 (canBeMadeReal_of_eq_map (a := 0) (b := 0)
+    (R := !![0, 0, 1; -Real.sin θ, Real.cos θ, 0; -Real.cos θ, -Real.sin θ, 0]) ?_)
+  rw [rephase_zero, e, kmMatrix_eq]
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [-ofReal_cos, -ofReal_sin]
+
+/-- If one of the other factors of `J` vanishes, a change of the phases removes `δ`. -/
+private theorem canBeMadeReal_kmMatrix_of_eq_zero {θ₁₂ θ₁₃ θ₂₃ : ℝ} (δ : ℝ)
+    (h : Real.cos θ₁₂ = 0 ∨ Real.sin θ₁₂ = 0 ∨ Real.sin θ₁₃ = 0 ∨
+      Real.cos θ₂₃ = 0 ∨ Real.sin θ₂₃ = 0) :
     CanBeMadeReal (kmMatrix θ₁₂ θ₁₃ θ₂₃ δ) := by
   set c₁₂ := Real.cos θ₁₂ with hc12
   set s₁₂ := Real.sin θ₁₂ with hs12
@@ -330,24 +392,11 @@ private theorem canBeMadeReal_kmMatrix {θ₁₂ θ₁₃ θ₂₃ δ : ℝ}
   set c₂₃ := Real.cos θ₂₃ with hc23
   set s₂₃ := Real.sin θ₂₃ with hs23
   have he : exp (δ * I) ≠ 0 := exp_ne_zero _
-  -- Without the phase `δ` the matrix is real.
-  have real : ∀ x : ℝ, exp (δ * I) = x → exp (-(δ * I)) = x →
-      CanBeMadeReal (kmMatrix θ₁₂ θ₁₃ θ₂₃ δ) := by
-    intro x h₁ h₂
-    refine canBeMadeReal_of_eq_map (a := 0) (b := 0)
-      (R := !![c₁₃ * c₁₂, c₁₃ * s₁₂, s₁₃ * x;
-        -(c₂₃ * s₁₂) - s₂₃ * s₁₃ * c₁₂ * x, c₂₃ * c₁₂ - s₂₃ * s₁₃ * s₁₂ * x, s₂₃ * c₁₃;
-        s₂₃ * s₁₂ - c₂₃ * s₁₃ * c₁₂ * x, -(s₂₃ * c₁₂) - c₂₃ * s₁₃ * s₁₂ * x, c₂₃ * c₁₃]) ?_
-    rw [rephase_zero, kmMatrix_eq, h₁, h₂, ← hc12, ← hs12, ← hc13, ← hs13, ← hc23, ← hs23]
-    ext i j
-    fin_cases i <;> fin_cases j <;> simp [-ofReal_cos, -ofReal_sin]
-  -- A change of the phases removes `δ` if one of the other factors of `J` vanishes.
   have move : ∀ a b : Fin 3 → ℝ, ∀ R : Matrix (Fin 3) (Fin 3) ℝ,
       (∀ i j, exp (I * a i) * kmMatrix θ₁₂ θ₁₃ θ₂₃ δ i j * exp (-(I * b j)) = R i j) →
       CanBeMadeReal (kmMatrix θ₁₂ θ₁₃ θ₂₃ δ) := fun a b R hR =>
     canBeMadeReal_of_eq_map (a := a) (b := b) (R := R) (by ext i j; exact hR i j)
-  have hneg : exp (-(δ * I)) = (exp (δ * I))⁻¹ := exp_neg _
-  rcases h with h | h | h | h | h | h | h
+  rcases h with h | h | h | h | h
   · refine move ![δ, 0, 0] ![0, δ, 0]
       !![0, c₁₃ * s₁₂, s₁₃; -(c₂₃ * s₁₂), -(s₂₃ * s₁₃ * s₁₂), s₂₃ * c₁₃;
         s₂₃ * s₁₂, -(c₂₃ * s₁₃ * s₁₂), c₂₃ * c₁₃] fun i j => ?_
@@ -360,24 +409,6 @@ private theorem canBeMadeReal_kmMatrix {θ₁₂ θ₁₃ θ₂₃ δ : ℝ}
     rw [kmMatrix_eq, ← hc12, ← hs12, ← hc13, ← hs13, ← hc23, ← hs23, h]
     fin_cases i <;> fin_cases j <;> simp [mul_comm I, exp_neg, -ofReal_cos, -ofReal_sin] <;>
       field_simp
-  · have h02 : ‖kmMatrix θ₁₂ θ₁₃ θ₂₃ δ 0 2‖ = 1 := by
-      have hs : s₁₃ ^ 2 = 1 := by
-        have e := Real.sin_sq_add_cos_sq θ₁₃
-        rw [← hs13, ← hc13, h] at e
-        simpa using e
-      have e : kmMatrix θ₁₂ θ₁₃ θ₂₃ δ 0 2 = s₁₃ * exp (-(δ * I)) := by
-        rw [kmMatrix_eq, ← hs13]
-        simp [-ofReal_cos, -ofReal_sin]
-      rw [e, norm_mul, norm_real, Real.norm_eq_abs, ← neg_mul, ← ofReal_neg,
-        norm_exp_ofReal_mul_I, mul_one]
-      exact (pow_eq_one_iff_of_nonneg (abs_nonneg _) two_ne_zero).1 (by rw [sq_abs, hs])
-    obtain ⟨a, b, θ, -, e⟩ :=
-      exists_rephase_eq_of_norm_eq_one (kmMatrix_mem_unitaryGroup _ _ _ _) h02
-    refine (canBeMadeReal_rephase_iff a b _).1 (canBeMadeReal_of_eq_map (a := 0) (b := 0)
-      (R := !![0, 0, 1; -Real.sin θ, Real.cos θ, 0; -Real.cos θ, -Real.sin θ, 0]) ?_)
-    rw [rephase_zero, e, kmMatrix_eq]
-    ext i j
-    fin_cases i <;> fin_cases j <;> simp [-ofReal_cos, -ofReal_sin]
   · refine canBeMadeReal_of_eq_map (a := 0) (b := 0)
       (R := !![c₁₃ * c₁₂, c₁₃ * s₁₂, 0; -(c₂₃ * s₁₂), c₂₃ * c₁₂, s₂₃ * c₁₃;
         s₂₃ * s₁₂, -(s₂₃ * c₁₂), c₂₃ * c₁₃]) ?_
@@ -396,17 +427,6 @@ private theorem canBeMadeReal_kmMatrix {θ₁₂ θ₁₃ θ₂₃ δ : ℝ}
     rw [kmMatrix_eq, ← hc12, ← hs12, ← hc13, ← hs13, ← hc23, ← hs23, h]
     fin_cases i <;> fin_cases j <;> simp [mul_comm I, exp_neg, -ofReal_cos, -ofReal_sin] <;>
       field_simp
-  · have e : exp (δ * I) = (Real.cos δ : ℂ) := by
-      rw [exp_mul_I, ← ofReal_cos, ← ofReal_sin, h, ofReal_zero, zero_mul, add_zero]
-    refine real _ e ?_
-    rw [hneg, e]
-    have hcos : (Real.cos δ) ^ 2 = 1 := by
-      have := Real.sin_sq_add_cos_sq δ
-      rw [h] at this
-      simpa using this
-    have hcos' : (Real.cos δ : ℂ) * Real.cos δ = 1 := by
-      rw [← ofReal_mul, ← sq, hcos, ofReal_one]
-    exact inv_eq_of_mul_eq_one_right hcos'
 
 /-- **The Jarlskog invariant decides**: it vanishes exactly if the mixing matrix of three
 generations can be made real by a choice of the phases of the states. -/
@@ -416,8 +436,12 @@ theorem jarlskog_eq_zero_iff_canBeMadeReal (hU : U ∈ unitaryGroup (Fin 3) ℂ)
   obtain ⟨a, b, θ₁₂, -, θ₁₃, -, θ₂₃, -, δ, e⟩ := exists_rephase_eq_kmMatrix hU
   rw [e, jarlskog_rephase, jarlskog_kmMatrix] at h
   rw [e, canBeMadeReal_rephase_iff]
-  refine canBeMadeReal_kmMatrix ?_
   simp only [mul_eq_zero, pow_eq_zero_iff two_ne_zero] at h
-  tauto
+  have h' : (Real.cos θ₁₂ = 0 ∨ Real.sin θ₁₂ = 0 ∨ Real.sin θ₁₃ = 0 ∨
+      Real.cos θ₂₃ = 0 ∨ Real.sin θ₂₃ = 0) ∨ Real.cos θ₁₃ = 0 ∨ Real.sin δ = 0 := by tauto
+  rcases h' with h' | h' | h'
+  · exact canBeMadeReal_kmMatrix_of_eq_zero δ h'
+  · exact canBeMadeReal_kmMatrix_of_cos_eq_zero θ₁₂ θ₂₃ δ h'
+  · exact canBeMadeReal_kmMatrix_of_sin_delta θ₁₂ θ₁₃ θ₂₃ h'
 
 end PhysicsMath.ParticlePhysics.FlavourMixing

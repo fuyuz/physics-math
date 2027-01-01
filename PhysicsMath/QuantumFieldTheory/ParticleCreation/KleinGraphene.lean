@@ -100,8 +100,8 @@ theorem IsGrapheneEquation.norm_sub_eq (h : IsGrapheneEquation 0 ε ψ₁ ψ₂ 
 
 /-! ### The step -/
 
-/-- A continuous solution for a step: the local energy is `k > 0` (electrons) for `x < 0` and
-`-k' < 0` (holes) for `x > 0`. -/
+/-- A continuous solution for a step: the local energy is `k` for `x < 0` and `-k'` for `x > 0`.
+For `k, k' > 0`, which is not part of the structure, these are electrons and holes. -/
 structure IsGrapheneStep (ky k k' : ℝ) (ψ₁ ψ₂ : ℝ → ℂ) : Prop where
   continuous₁ : Continuous ψ₁
   continuous₂ : Continuous ψ₂

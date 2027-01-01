@@ -22,8 +22,8 @@ that exists before is washed out by the factor `e^{-∫W}`; and `|B(z) - B(0) e^
 `0 ≤ κ ≤ N(0) - N(z)`, equal to `N(0) - N(z)` without washout.
 
 ## Physical assumptions
-Inputs that describe the system: the rate equations, with continuous functions `D`, `W`, `N_eq`.
-The signs of `D` and `W` are hypotheses of the theorems that use them.
+Inputs that describe the system: the rate equations. The continuity of the functions `D`, `W`,
+`N_eq` and the signs of `D` and `W` are hypotheses of the theorems that use them.
 
 ## Main definitions
 - `IsLeptogenesisSolution ε D W Neq N B`, `efficiency`
@@ -125,19 +125,25 @@ theorem asymmetry_eq (h : IsLeptogenesisSolution ε D W Neq N B) (hD : Continuou
 
 /-- **In equilibrium an asymmetry is only washed out**: if `N = N_eq` at all times,
 `B(z) = B(0) e^{-∫₀ᶻ W}`. -/
-theorem asymmetry_eq_of_equilibrium (h : IsLeptogenesisSolution ε D W Neq N B) (hD : Continuous D)
-    (hW : Continuous W) (hNeq : Continuous Neq) (heq : ∀ s, N s = Neq s) (z : ℝ) :
+theorem asymmetry_eq_of_equilibrium (h : IsLeptogenesisSolution ε D W Neq N B)
+    (hW : Continuous W) (heq : ∀ s, N s = Neq s) (z : ℝ) :
     B z = B 0 * Real.exp (-∫ u in (0 : ℝ)..z, W u) := by
-  have h0 : ∀ s, deriv N s = 0 := fun s => by
-    rw [(h.abundance s).deriv, heq, sub_self, mul_zero, neg_zero]
-  rw [h.asymmetry_eq hD hW hNeq]
-  simp only [h0, zero_mul, intervalIntegral.integral_zero, mul_zero, sub_zero]
+  set Φ : ℝ → ℝ := fun z => ∫ u in (0 : ℝ)..z, W u with hΦ
+  have hd : ∀ s, HasDerivAt (fun s => B s * Real.exp (Φ s)) 0 s := fun s => by
+    have hΦd : HasDerivAt Φ (W s) s := hW.integral_hasStrictDerivAt 0 s |>.hasDerivAt
+    refine ((h.asymmetry s).mul hΦd.exp).congr_deriv ?_
+    rw [heq, sub_self, mul_zero, mul_zero]
+    ring
+  have hc := is_const_of_deriv_eq_zero (fun s => (hd s).differentiableAt)
+    (fun s => (hd s).deriv) z 0
+  have hΦ0 : Φ 0 = 0 := intervalIntegral.integral_same
+  rw [hΦ0, Real.exp_zero, mul_one] at hc
+  rw [← hc, mul_assoc, ← Real.exp_add, add_neg_cancel, Real.exp_zero, mul_one]
 
 /-- **The third condition of Sakharov**: in equilibrium no asymmetry arises. -/
-theorem eq_zero_of_equilibrium (h : IsLeptogenesisSolution ε D W Neq N B) (hD : Continuous D)
-    (hW : Continuous W) (hNeq : Continuous Neq) (heq : ∀ s, N s = Neq s) (hB : B 0 = 0)
-    (z : ℝ) : B z = 0 := by
-  rw [h.asymmetry_eq_of_equilibrium hD hW hNeq heq, hB, zero_mul]
+theorem eq_zero_of_equilibrium (h : IsLeptogenesisSolution ε D W Neq N B)
+    (hW : Continuous W) (heq : ∀ s, N s = Neq s) (hB : B 0 = 0) (z : ℝ) : B z = 0 := by
+  rw [h.asymmetry_eq_of_equilibrium hW heq, hB, zero_mul]
 
 private theorem washout_factor_le_one (hW0 : ∀ s, 0 ≤ W s) {s z : ℝ} (hs : s ≤ z) :
     Real.exp (-∫ u in s..z, W u) ≤ 1 :=
@@ -208,37 +214,47 @@ theorem asymmetry_eq_mul_efficiency (h : IsLeptogenesisSolution ε D W Neq N B)
 
 /-- **The efficiency lies between `0` and the number of neutrinos that have decayed**, if they only
 decay, `N ≥ N_eq`. -/
-theorem efficiency_mem_Icc (h : IsLeptogenesisSolution ε D W Neq N B) (hD : Continuous D)
-    (hW : Continuous W) (hNeq : Continuous Neq) (hD0 : ∀ s, 0 ≤ D s) (hW0 : ∀ s, 0 ≤ W s)
+theorem efficiency_mem_Icc (h : IsLeptogenesisSolution ε D W Neq N B)
+    (hW : Continuous W) (hD0 : ∀ s, 0 ≤ D s) (hW0 : ∀ s, 0 ≤ W s)
     (hN : ∀ s, 0 ≤ s → Neq s ≤ N s) {z : ℝ} (hz : 0 ≤ z) :
     efficiency W N z ∈ Set.Icc 0 (N 0 - N z) := by
-  have hc := h.continuous_deriv hD hNeq
   have hneg : ∀ s ∈ Set.Icc 0 z, 0 ≤ -deriv N s := fun s hs => by
     rw [(h.abundance s).deriv, neg_neg]
     exact mul_nonneg (hD0 s) (sub_nonneg.2 (hN s hs.1))
+  -- the derivative of a monotone function is integrable
+  have hint : IntervalIntegrable (fun s => -deriv N s) volume 0 z := by
+    refine intervalIntegral.intervalIntegrable_deriv_of_nonneg (g := fun s => -N s)
+      (continuous_iff_continuousAt.2 fun s => (h.abundance s).continuousAt).neg.continuousOn
+      (fun s _ => (h.abundance s).differentiableAt.hasDerivAt.neg) fun s hs => hneg s ?_
+    rw [min_eq_left hz, max_eq_right hz] at hs
+    exact Set.Ioo_subset_Icc_self hs
   have e : efficiency W N z
       = ∫ s in (0 : ℝ)..z, -deriv N s * Real.exp (-∫ u in s..z, W u) := by
     rw [efficiency, ← intervalIntegral.integral_neg]
     simp only [neg_mul]
   have htot : ∫ s in (0 : ℝ)..z, -deriv N s = N 0 - N z := by
+    have h' : IntervalIntegrable (deriv N) volume 0 z := by
+      simpa only [Pi.neg_def, neg_neg] using hint.neg
     rw [intervalIntegral.integral_neg, intervalIntegral.integral_deriv_eq_sub
-      (fun s _ => (h.abundance s).differentiableAt) (hc.intervalIntegrable _ _), neg_sub]
+      (fun s _ => (h.abundance s).differentiableAt) h', neg_sub]
   rw [e, ← htot]
   refine ⟨intervalIntegral.integral_nonneg hz fun s hs =>
       mul_nonneg (hneg s hs) (Real.exp_nonneg _), ?_⟩
   exact intervalIntegral.integral_mono_on hz
-    ((hc.neg.mul (continuous_washout_factor hW z)).intervalIntegrable _ _)
-    (hc.neg.intervalIntegrable _ _)
+    (hint.mul_continuousOn (continuous_washout_factor hW z).continuousOn) hint
     fun s hs => mul_le_of_le_one_right (hneg s hs) (washout_factor_le_one hW0 hs.2)
 
 /-- **Without washout** `B = ε (N(0) - N(z))`. -/
-theorem asymmetry_of_no_washout (h : IsLeptogenesisSolution ε D 0 Neq N B) (hD : Continuous D)
-    (hNeq : Continuous Neq) (hB : B 0 = 0) (z : ℝ) : B z = ε * (N 0 - N z) := by
-  have hc := h.continuous_deriv hD hNeq
-  rw [h.asymmetry_eq_mul_efficiency hD continuous_const hNeq hB, efficiency]
-  simp only [Pi.zero_apply, intervalIntegral.integral_zero, neg_zero, Real.exp_zero, mul_one]
-  rw [intervalIntegral.integral_deriv_eq_sub (fun s _ => (h.abundance s).differentiableAt)
-    (hc.intervalIntegrable _ _), neg_sub]
+theorem asymmetry_of_no_washout (h : IsLeptogenesisSolution ε D 0 Neq N B) (hB : B 0 = 0)
+    (z : ℝ) : B z = ε * (N 0 - N z) := by
+  have hd : ∀ s, HasDerivAt (fun s => B s + ε * N s) 0 s := fun s => by
+    refine ((h.asymmetry s).add ((h.abundance s).const_mul ε)).congr_deriv ?_
+    rw [Pi.zero_apply, zero_mul, sub_zero]
+    ring
+  have hc := is_const_of_deriv_eq_zero (fun s => (hd s).differentiableAt)
+    (fun s => (hd s).deriv) z 0
+  rw [hB, zero_add] at hc
+  linear_combination hc
 
 end IsLeptogenesisSolution
 

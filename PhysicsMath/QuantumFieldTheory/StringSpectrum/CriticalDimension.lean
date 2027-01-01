@@ -14,7 +14,8 @@ has confirmed that strings describe nature.
 At the second level everything follows from the algebra. Let `χ` be a state with `L_0 χ = -χ` and
 `L_n χ = 0` for `n > 0`, and `s = (L_(-2) + (3/2) L_(-1)²) χ`. Then `L_0 s = s` and `L_1 s = 0`,
 and `L_2 s = ((c - 26)/2) χ`: the state `s` is physical exactly for `c = 26`, and there its norm
-vanishes. For `c > 26` there is a physical state of negative norm.
+vanishes. If the representation splits into two commuting ones with suitable central charges and
+`χ` has a positive norm, there is a physical state of negative norm for `c > 26`.
 
 ## Physical assumptions
 The conditions on physical states, as above, with the intercept `1`. The form plays the role of the
@@ -30,7 +31,7 @@ The hypotheses can be satisfied: see `exists_ghost` in `Ghost.lean`.
 - `isPrimary_spuriousState_iff`: `s` is physical exactly for `c = 26`
 - `norm_spuriousState`: `‖s‖² = ((c - 26)/2) ‖χ‖²`
 - `isPrimary_ghostState`, `norm_ghostState`: the physical state of norm
-  `c'' (c' - 26) / (2 (c - 26)) ‖χ‖²`, negative for `c > 26`, `c' < 26`, `c'' > 0`
+  `c'' (c' - 26) / (2 (c - 26)) ‖χ‖²`, negative for `c > 26`, `c' < 26`, `c'' > 0` if `‖χ‖² > 0`
 
 ## Not covered
 The absence of states of negative norm for `D ≤ 26` (the no-ghost theorem of Goddard and Thorn and
@@ -129,8 +130,8 @@ private theorem inner_spuriousState (hB : IsAdjointPair R B) (χ y : V) :
   rw [spuriousState, map_add, LinearMap.add_apply, LinearMap.map_smulₛₗ, LinearMap.smul_apply, e,
     hB.lower, hB.lower, hB.lower, map_add, map_smul, smul_eq_mul]
 
-/-- **The norm of `s`**: `‖s‖² = ((c - 26)/2) ‖χ‖²`. It is negative for `c < 26`, where `s` is not
-physical, and vanishes for `c = 26`. -/
+/-- **The norm of `s`**: `‖s‖² = ((c - 26)/2) ‖χ‖²`. For a real `c < 26`, where `s` is not
+physical, and `‖χ‖² > 0` it is negative; for `c = 26` it vanishes. -/
 theorem norm_spuriousState (hχ : IsPrimary R (-1) χ) (hB : IsAdjointPair R B) :
     B (spuriousState R χ) (spuriousState R χ) = (c - 26) / 2 * B χ χ := by
   rw [inner_spuriousState hB, raise_two_spuriousState hχ, raise_one_spuriousState hχ, map_zero,
@@ -211,8 +212,8 @@ theorem isPrimary_ghostState (hχ' : IsPrimary R' (-1) χ) (hχ'' : IsPrimary R'
     field_simp
     ring
 
-/-- **The norm of the state**: `‖ψ‖² = c'' (c' - 26) / (2 (c - 26)) ‖χ‖²`, negative for
-`c = c' + c'' > 26`, `c' < 26` and `c'' > 0`. -/
+/-- **The norm of the state**: `‖ψ‖² = c'' (c' - 26) / (2 (c - 26)) ‖χ‖²`. The factor is negative
+for `c = c' + c'' > 26`, `c' < 26` and `c'' > 0`, and so is the norm if `‖χ‖² > 0`. -/
 theorem norm_ghostState {c' c'' : ℝ} {R' : VirasoroRep V c'} {R'' : VirasoroRep V c''}
     {h : ∀ m n, Commute (R'.L m) (R''.L n)} (hχ' : IsPrimary R' (-1) χ)
     (hχ'' : IsPrimary R'' 0 χ) (h1 : R''.L (-1) χ = 0) (hc : c' + c'' ≠ 26)

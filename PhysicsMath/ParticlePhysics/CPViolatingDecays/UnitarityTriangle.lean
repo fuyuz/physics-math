@@ -180,7 +180,7 @@ theorem rateAsymmetry_psiKs {M Γ : Matrix (Fin 2) (Fin 2) ℂ} {r A Abar : ℂ}
     (hM : M.IsHermitian) (hCPT : effectiveMatrix M Γ 0 0 = effectiveMatrix M Γ 1 1)
     (hq : mixingRatio M Γ = 1)
     (hr : r ^ 2 = effectiveMatrix M Γ 0 1 * effectiveMatrix M Γ 1 0) (hre : r.im = 0)
-    (hA : A ≠ 0) (hη : η ^ 2 = 1) (hc : triangleSide V 1 0 2 ≠ 0)
+    (hη : η ^ 2 = 1) (hc : triangleSide V 1 0 2 ≠ 0)
     (ht : triangleSide V 2 0 2 ≠ 0) (hcs : V 1 1 ≠ 0)
     (hl : r / effectiveMatrix M Γ 0 1 * (Abar / A) = psiKsRatio η V) (ħ t : ℝ) :
     let Δm := restEnergy (effectiveMatrix M Γ 0 0 - r) - restEnergy (effectiveMatrix M Γ 0 0 + r)
@@ -198,6 +198,9 @@ theorem rateAsymmetry_psiKs {M Γ : Matrix (Fin 2) (Fin 2) ℂ} {r A Abar : ℂ}
     rw [mixingS, hn, one_pow, psiKsRatio_eq η hc ht hcs, im_ofReal_mul, exp_ofReal_mul_I_im,
       Real.sin_neg]
     ring
+  have hA : A ≠ 0 := fun h => by
+    rw [← hl, h, div_zero, mul_zero, norm_zero] at hn
+    exact zero_ne_one hn
   rw [rateAsymmetry_mesonEvolution hM hCPT hq hr hre hA, hl, hC, hS, zero_mul, sub_zero]
 
 end PhysicsMath.ParticlePhysics.CPViolatingDecays

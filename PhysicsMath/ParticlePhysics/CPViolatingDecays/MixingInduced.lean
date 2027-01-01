@@ -138,20 +138,27 @@ private theorem norm_sq_cos_sin (l : ℂ) (θ : ℝ) :
   simp only [sub_re, sub_im, mul_re, mul_im, ofReal_re, ofReal_im, I_re, I_im]
   linear_combination (l.re ^ 2 + l.im ^ 2) * Real.sin_sq_add_cos_sq θ
 
-private theorem norm_sq_cos_sin' (l : ℂ) (θ : ℝ) :
-    ‖l * (Real.cos θ : ℂ) - I * Real.sin θ‖ ^ 2
-      = (1 + ‖l‖ ^ 2) / 2 * (1 - mixingC l * Real.cos (2 * θ) - mixingS l * Real.sin (2 * θ)) := by
-  have h : (1 : ℝ) + ‖l‖ ^ 2 ≠ 0 := by positivity
-  have hl : ‖l‖ ^ 2 = l.re ^ 2 + l.im ^ 2 := by
-    rw [Complex.sq_norm, normSq_apply]
+/-- The squared moduli of the two combinations of the direct path and the path through mixing,
+with a common factor `A w` and `|η| = 1`: `N (1 ± (C cos 2θ + S sin 2θ))`. -/
+private theorem norm_sq_two_paths (l A w : ℂ) {η : ℂ} (hη : ‖η‖ = 1) (θ : ℝ) :
+    let N := ‖A‖ ^ 2 * ‖w‖ ^ 2 * ((1 + ‖l‖ ^ 2) / 2)
+    let z := mixingC l * Real.cos (2 * θ) + mixingS l * Real.sin (2 * θ)
+    ‖A * w * ((Real.cos θ : ℂ) - I * l * Real.sin θ)‖ ^ 2 = N * (1 + z) ∧
+      ‖A * w * η⁻¹ * (l * (Real.cos θ : ℂ) - I * Real.sin θ)‖ ^ 2 = N * (1 - z) := by
+  intro N z
+  have e : l * (Real.cos θ : ℂ) - I * Real.sin θ
+      = I * ((Real.cos (θ + Real.pi / 2) : ℂ) - I * l * Real.sin (θ + Real.pi / 2)) := by
+    rw [Real.cos_add_pi_div_two, Real.sin_add_pi_div_two, ofReal_neg]
+    linear_combination (l * (Real.cos θ : ℂ)) * I_sq
+  have h2 : 2 * (θ + Real.pi / 2) = 2 * θ + Real.pi := by ring
+  constructor
+  · rw [norm_mul, norm_mul, mul_pow, mul_pow, norm_sq_cos_sin]
+    simp only [N, z]
     ring
-  have e : (1 + ‖l‖ ^ 2) / 2 * (1 - mixingC l * Real.cos (2 * θ) - mixingS l * Real.sin (2 * θ))
-      = ((1 + ‖l‖ ^ 2) - (1 - ‖l‖ ^ 2) * Real.cos (2 * θ) - 2 * l.im * Real.sin (2 * θ)) / 2 := by
-    rw [mixingC, mixingS]
-    field_simp
-  rw [e, hl, Complex.sq_norm, normSq_apply, Real.cos_two_mul, Real.sin_two_mul]
-  simp only [sub_re, sub_im, mul_re, mul_im, ofReal_re, ofReal_im, I_re, I_im]
-  linear_combination Real.sin_sq_add_cos_sq θ
+  · rw [e, norm_mul, norm_mul, norm_mul, norm_mul, norm_inv, hη, inv_one, mul_one, norm_I, one_mul,
+      mul_pow, mul_pow, norm_sq_cos_sin, h2, Real.cos_add_pi, Real.sin_add_pi]
+    simp only [N, z]
+    ring
 
 private theorem norm_q_div_p (h01 : effectiveMatrix M Γ 0 1 ≠ 0)
     (hr : r ^ 2 = effectiveMatrix M Γ 0 1 * effectiveMatrix M Γ 1 0)
@@ -219,13 +226,12 @@ theorem norm_sq_decayAmplitudeFrom_mesonEvolution (hM : M.IsHermitian)
     ring
   have hN : ‖A‖ ^ 2 * ‖u‖ ^ 2 * ((1 + ‖l‖ ^ 2) / 2) = N := by
     rw [hu, norm_sq_decayFactor hM]
-  constructor
-  · rw [a0, norm_mul, norm_mul, mul_pow, mul_pow, norm_sq_cos_sin, hΔ, Real.cos_neg,
-      Real.sin_neg, ← hN]
+  have hz : mixingC l * Real.cos (Δm * t / ħ) - mixingS l * Real.sin (Δm * t / ħ)
+      = mixingC l * Real.cos (2 * θ) + mixingS l * Real.sin (2 * θ) := by
+    rw [hΔ, Real.cos_neg, Real.sin_neg]
     ring
-  · rw [a1, norm_mul, norm_mul, norm_mul, norm_inv, hη, inv_one, mul_one, mul_pow, mul_pow,
-      norm_sq_cos_sin', hΔ, Real.cos_neg, Real.sin_neg, ← hN]
-    ring
+  rw [a0, a1, hz, ← hN]
+  exact norm_sq_two_paths l A u hη θ
 
 private theorem asymmetry_of_rates {x y : ℂ} {N z : ℝ} (hN : N ≠ 0) (hx : ‖x‖ ^ 2 = N * (1 + z))
     (hy : ‖y‖ ^ 2 = N * (1 - z)) : rateAsymmetry x y = -z := by
@@ -313,6 +319,54 @@ theorem pairAmplitude_self (ħ : ℝ) (M Γ : Matrix (Fin 2) (Fin 2) ℂ) (A Aba
   rw [pairAmplitude, mul_comm (decayAmplitudeFrom A Abar (mesonEvolution ħ M Γ 1 t)), sub_self,
     zero_div]
 
+/-- The amplitudes of the pair if the second meson decays as `M` (`A₂ = 1`, `Ā₂ = 0`) or as
+`M̄`: those of a single meson at the time `t₁ - t₂`, with `θ = r (t₁ - t₂)/ħ`. -/
+private theorem pairAmplitude_tagged
+    (hCPT : effectiveMatrix M Γ 0 0 = effectiveMatrix M Γ 1 1) (hq : mixingRatio M Γ = 1)
+    (hr : r ^ 2 = effectiveMatrix M Γ 0 1 * effectiveMatrix M Γ 1 0) (hre : r.im = 0)
+    (hA : A ≠ 0) (ħ t₁ t₂ : ℝ) :
+    let η := r / effectiveMatrix M Γ 0 1
+    let l := η * (Abar / A)
+    let θ := r.re * t₁ / ħ - r.re * t₂ / ħ
+    let w := exp (-(I * effectiveMatrix M Γ 0 0 * t₁ / ħ))
+      * exp (-(I * effectiveMatrix M Γ 0 0 * t₂ / ħ)) / √2
+    pairAmplitude ħ M Γ A Abar 0 1 t₁ t₂
+        = A * w * ((Real.cos θ : ℂ) - I * l * Real.sin θ) ∧
+      pairAmplitude ħ M Γ A Abar 1 0 t₁ t₂
+        = -(A * w * η⁻¹ * (l * (Real.cos θ : ℂ) - I * Real.sin θ)) := by
+  intro η l θ w
+  obtain ⟨h01, h10⟩ := ne_zero_of_mixingRatio hq
+  have e1 := mesonEvolution_equal_widths hCPT h01 h10 hr hre ħ t₁
+  have e2 := mesonEvolution_equal_widths hCPT h01 h10 hr hre ħ t₂
+  have hη0 : η ≠ 0 := norm_ne_zero_iff.1 (norm_q_div_p h01 hr hq ▸ one_ne_zero)
+  have hc : (Real.cos θ : ℂ)
+      = Real.cos (r.re * t₁ / ħ) * Real.cos (r.re * t₂ / ħ)
+        + Real.sin (r.re * t₁ / ħ) * Real.sin (r.re * t₂ / ħ) := by
+    exact_mod_cast Real.cos_sub (r.re * t₁ / ħ) (r.re * t₂ / ħ)
+  have hs : (Real.sin θ : ℂ)
+      = Real.sin (r.re * t₁ / ħ) * Real.cos (r.re * t₂ / ħ)
+        - Real.cos (r.re * t₁ / ħ) * Real.sin (r.re * t₂ / ħ) := by
+    exact_mod_cast Real.sin_sub (r.re * t₁ / ħ) (r.re * t₂ / ħ)
+  have hl : l = η * (Abar / A) := rfl
+  have hw : w = exp (-(I * effectiveMatrix M Γ 0 0 * t₁ / ħ))
+      * exp (-(I * effectiveMatrix M Γ 0 0 * t₂ / ħ)) / √2 := rfl
+  have h1 : mesonEvolution ħ M Γ 0 t₁ = _ ∧ mesonEvolution ħ M Γ 1 t₁ = _ := e1
+  have h2 : mesonEvolution ħ M Γ 0 t₂ = _ ∧ mesonEvolution ħ M Γ 1 t₂ = _ := e2
+  have hη : r / effectiveMatrix M Γ 0 1 = η := rfl
+  simp only [pairAmplitude, decayAmplitudeFrom, h1.1, h1.2, h2.1, h2.2, cons_val_zero,
+    cons_val_one, cons_val_fin_one, zero_mul, one_mul, zero_add, add_zero, hη]
+  clear_value η
+  set u₁ := exp (-(I * effectiveMatrix M Γ 0 0 * t₁ / ħ))
+  set u₂ := exp (-(I * effectiveMatrix M Γ 0 0 * t₂ / ħ))
+  rw [hl, hw, hc, hs]
+  constructor
+  · field_simp
+    linear_combination (-(u₁ * u₂ * A * (Real.sin (r.re * t₁ / ħ) : ℂ)
+      * Real.sin (r.re * t₂ / ħ))) * I_sq
+  · field_simp
+    linear_combination (u₁ * u₂ * Abar * η * (Real.sin (r.re * t₁ / ħ) : ℂ)
+      * Real.sin (r.re * t₂ / ħ)) * I_sq
+
 /-- The rates of the pair: the second meson decays as `M` (`A₂ = 1`, `Ā₂ = 0`) or as `M̄`. -/
 private theorem norm_sq_pairAmplitude (hM : M.IsHermitian)
     (hCPT : effectiveMatrix M Γ 0 0 = effectiveMatrix M Γ 1 1) (hq : mixingRatio M Γ = 1)
@@ -327,54 +381,26 @@ private theorem norm_sq_pairAmplitude (hM : M.IsHermitian)
     ‖pairAmplitude ħ M Γ A Abar 0 1 t₁ t₂‖ ^ 2 = N * (1 + z) ∧
       ‖pairAmplitude ħ M Γ A Abar 1 0 t₁ t₂‖ ^ 2 = N * (1 - z) := by
   intro l Δm N z
-  obtain ⟨h01, h10⟩ := ne_zero_of_mixingRatio hq
-  have e1 := mesonEvolution_equal_widths hCPT h01 h10 hr hre ħ t₁
-  have e2 := mesonEvolution_equal_widths hCPT h01 h10 hr hre ħ t₂
-  have hη := norm_q_div_p h01 hr hq
-  set η := r / effectiveMatrix M Γ 0 1 with hηdef
-  have hη0 : η ≠ 0 := norm_ne_zero_iff.1 (hη ▸ one_ne_zero)
-  set u₁ := exp (-(I * effectiveMatrix M Γ 0 0 * t₁ / ħ)) with hu₁
-  set u₂ := exp (-(I * effectiveMatrix M Γ 0 0 * t₂ / ħ)) with hu₂
-  set θ₁ := r.re * t₁ / ħ with hθ₁
-  set θ₂ := r.re * t₂ / ħ with hθ₂
-  have hl : l = η * (Abar / A) := by simp only [l, hηdef]
-  have hΔ : Δm * (t₁ - t₂) / ħ = -(2 * (θ₁ - θ₂)) := by
-    simp only [Δm, restEnergy, add_re, sub_re, hθ₁, hθ₂]
+  obtain ⟨h01, -⟩ := ne_zero_of_mixingRatio hq
+  have e := pairAmplitude_tagged (Abar := Abar) hCPT hq hr hre hA ħ t₁ t₂
+  set θ := r.re * t₁ / ħ - r.re * t₂ / ħ with hθ
+  set w := exp (-(I * effectiveMatrix M Γ 0 0 * t₁ / ħ))
+    * exp (-(I * effectiveMatrix M Γ 0 0 * t₂ / ħ)) / √2 with hw
+  have hN : ‖A‖ ^ 2 * ‖w‖ ^ 2 * ((1 + ‖l‖ ^ 2) / 2) = N := by
+    have h2 : ‖((√2 : ℝ) : ℂ)‖ ^ 2 = 2 := by
+      rw [norm_real, Real.norm_eq_abs, sq_abs, Real.sq_sqrt zero_le_two]
+    rw [hw, norm_div, norm_mul, div_pow, mul_pow, norm_sq_decayFactor hM,
+      norm_sq_decayFactor hM, h2]
+    simp only [N]
     ring
-  have hc : (Real.cos (θ₁ - θ₂) : ℂ)
-      = Real.cos θ₁ * Real.cos θ₂ + Real.sin θ₁ * Real.sin θ₂ := by
-    exact_mod_cast Real.cos_sub θ₁ θ₂
-  have hs : (Real.sin (θ₁ - θ₂) : ℂ)
-      = Real.sin θ₁ * Real.cos θ₂ - Real.cos θ₁ * Real.sin θ₂ := by
-    exact_mod_cast Real.sin_sub θ₁ θ₂
-  have a0 : pairAmplitude ħ M Γ A Abar 0 1 t₁ t₂
-      = A * u₁ * u₂ * ((Real.cos (θ₁ - θ₂) : ℂ) - I * l * Real.sin (θ₁ - θ₂)) / √2 := by
-    simp only [pairAmplitude, decayAmplitudeFrom, e1.1, e1.2, e2.1, e2.2, cons_val_zero,
-      cons_val_one, cons_val_fin_one, zero_mul, one_mul, zero_add, hl, hc, hs]
-    congr 1
-    field_simp
-    linear_combination (-(u₁ * u₂ * A * (Real.sin θ₁ : ℂ) * Real.sin θ₂)) * I_sq
-  have a1 : pairAmplitude ħ M Γ A Abar 1 0 t₁ t₂
-      = -(A * u₁ * u₂ * η⁻¹ * (l * (Real.cos (θ₁ - θ₂) : ℂ) - I * Real.sin (θ₁ - θ₂))) / √2 := by
-    simp only [pairAmplitude, decayAmplitudeFrom, e1.1, e1.2, e2.1, e2.2, cons_val_zero,
-      cons_val_one, cons_val_fin_one, zero_mul, one_mul, add_zero, hl, hc, hs]
-    congr 1
-    field_simp
-    linear_combination (u₁ * u₂ * Abar * η * (Real.sin θ₁ : ℂ) * Real.sin θ₂) * I_sq
-  have h2 : ‖((√2 : ℝ) : ℂ)‖ ^ 2 = 2 := by
-    rw [norm_real, Real.norm_eq_abs, sq_abs, Real.sq_sqrt zero_le_two]
-  have hN : ‖A‖ ^ 2 * ‖u₁‖ ^ 2 * ‖u₂‖ ^ 2 * ((1 + ‖l‖ ^ 2) / 4) = N := by
-    rw [hu₁, hu₂, norm_sq_decayFactor hM, norm_sq_decayFactor hM]
-  constructor
-  · simp only [z]
-    rw [a0, norm_div, div_pow, h2, norm_mul, norm_mul, norm_mul, mul_pow, mul_pow, mul_pow,
-      norm_sq_cos_sin, hΔ, Real.cos_neg, Real.sin_neg, ← hN]
+  have hz : z = mixingC l * Real.cos (2 * θ) + mixingS l * Real.sin (2 * θ) := by
+    have hΔ : Δm * (t₁ - t₂) / ħ = -(2 * θ) := by
+      simp only [Δm, restEnergy, add_re, sub_re, hθ]
+      ring
+    simp only [z, hΔ, Real.cos_neg, Real.sin_neg]
     ring
-  · simp only [z]
-    rw [a1, norm_div, div_pow, h2, norm_neg, norm_mul, norm_mul, norm_mul, norm_mul, norm_inv, hη,
-      inv_one, mul_one, mul_pow, mul_pow, mul_pow, norm_sq_cos_sin', hΔ, Real.cos_neg,
-      Real.sin_neg, ← hN]
-    ring
+  rw [e.1, e.2, norm_neg, hz, ← hN]
+  exact norm_sq_two_paths l A w (norm_q_div_p h01 hr hq) θ
 
 /-- **The asymmetry of a pair** is `S sin (Δm (t₁ - t₂)/ħ) - C cos (Δm (t₁ - t₂)/ħ)`: the rate
 with the second meson decaying as `M`, so that the first one was `M̄` at that time, against the rate
@@ -404,11 +430,12 @@ pair, integrated over both times, vanishes. -/
 theorem integral_pairDifference_eq_zero (hM : M.IsHermitian)
     (hCPT : effectiveMatrix M Γ 0 0 = effectiveMatrix M Γ 1 1) (hq : mixingRatio M Γ = 1)
     (hr : r ^ 2 = effectiveMatrix M Γ 0 1 * effectiveMatrix M Γ 1 0) (hre : r.im = 0)
-    (hA : A ≠ 0) (hC : mixingC (r / effectiveMatrix M Γ 0 1 * (Abar / A)) = 0) (hħ : 0 < ħ)
+    (hC : mixingC (r / effectiveMatrix M Γ 0 1 * (Abar / A)) = 0) (hħ : 0 < ħ)
     (hΓ : 0 < (Γ 0 0).re) :
     let μ := (volume.restrict (Set.Ioi (0 : ℝ))).prod (volume.restrict (Set.Ioi (0 : ℝ)))
     Integrable (pairDifference ħ M Γ A Abar) μ ∧ ∫ p, pairDifference ħ M Γ A Abar p ∂μ = 0 := by
   intro μ
+  have hA : A ≠ 0 := fun h => by simp [h, mixingC] at hC
   set l := r / effectiveMatrix M Γ 0 1 * (Abar / A) with hl
   set Δm := restEnergy (effectiveMatrix M Γ 0 0 - r)
     - restEnergy (effectiveMatrix M Γ 0 0 + r) with hΔm

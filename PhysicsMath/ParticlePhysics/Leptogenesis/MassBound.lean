@@ -17,7 +17,8 @@ the heavy neutrino `1` is
 `ε₁ = -(3M₁/16πv²) (∑ᵢ mᵢ² Im (R₁ᵢ²))/(∑ᵢ mᵢ |R₁ᵢ|²)`, `∑ᵢ R₁ᵢ² = 1`.
 
 Hence **`|ε₁| ≤ (3M₁/16πv²)(m_max - m_min)`**: an asymmetry of a given size needs a heavy neutrino
-of at least a certain mass, and there is none for equal light masses. The bound cannot be improved.
+of at least a certain mass, and there is none for equal light masses. For three neutrinos the
+bound cannot be improved.
 
 A decay out of equilibrium, `Γ < H` at the temperature `M₁`, means that the effective mass
 `m̃₁ = (y†y)₁₁ v²/M₁ ≥ m_min` is below a fixed value.
@@ -37,7 +38,7 @@ expansion rate `H = h M₁²/M_Pl` at the temperature `M₁`.
 - `heavyAsymmetry_casasIbarra`
 - `abs_heavyAsymmetry_casasIbarra_le`, `abs_heavyAsymmetry_le_of_seesaw`: **the bound**
 - `le_mass_of_le_abs_asymmetry`
-- `tendsto_heavyAsymmetry_saturating`: the bound is optimal
+- `tendsto_heavyAsymmetry_saturating`: optimality for three neutrinos
 - `heavyDecayRate_lt_iff`, `le_effectiveNeutrinoMass`
 
 ## Not covered
@@ -73,6 +74,12 @@ private theorem conjTranspose_diagonal_ofReal (d : ι → ℝ) :
   rw [diagonal_conjTranspose]
   exact congrArg diagonal (funext fun i => conj_ofReal _)
 
+private theorem diagonal_sqrt_mul_self {d : ι → ℝ} (hd : ∀ i, 0 ≤ d i) :
+    (diagonal fun i => (√(d i) : ℂ)) * diagonal (fun i => (√(d i) : ℂ))
+      = diagonal fun i => (d i : ℂ) := by
+  rw [diagonal_mul_diagonal]
+  exact congrArg diagonal (funext fun i => by exact_mod_cast Real.mul_self_sqrt (hd i))
+
 /-- `R† R†ᵀ = 1` for an orthogonal `R`. -/
 private theorem conjTranspose_mul_transpose (hR : Rᵀ * R = 1) : Rᴴ * (Rᴴ)ᵀ = 1 := by
   have h := congrArg (fun A : Matrix ι ι ℂ => A.map (starRingEnd ℂ)) hR
@@ -91,9 +98,7 @@ theorem casasIbarraYukawa_seesaw (hv : v ≠ 0) (U : Matrix ι ι ℂ) (hm : ∀
     refine congrArg diagonal (funext fun i => ?_)
     have h : (√(M i) : ℂ) * √(M i) = M i := by exact_mod_cast Real.mul_self_sqrt (hM i).le
     rw [mul_right_comm, h, mul_inv_cancel₀ (ofReal_ne_zero.2 (hM i).ne')]
-  have h2 : Dm * Dm = diagonal fun i => (m i : ℂ) := by
-    rw [hDm, diagonal_mul_diagonal]
-    exact congrArg diagonal (funext fun i => by exact_mod_cast Real.mul_self_sqrt (hm i))
+  have h2 : Dm * Dm = diagonal fun i => (m i : ℂ) := diagonal_sqrt_mul_self hm
   have key : U * Dm * Rᴴ * DM * diagonal (fun i => (M i : ℂ)⁻¹) * (U * Dm * Rᴴ * DM)ᵀ
       = U * diagonal (fun i => (m i : ℂ)) * Uᵀ := by
     have hT : (U * Dm * Rᴴ * DM)ᵀ = DM * (Rᴴ)ᵀ * Dm * Uᵀ := by
@@ -110,6 +115,45 @@ theorem casasIbarraYukawa_seesaw (hv : v ≠ 0) (U : Matrix ι ι ℂ) (hm : ∀
     Matrix.mul_smul, smul_smul, smul_smul, key,
     show (v : ℂ) ^ 2 * (v : ℂ)⁻¹ * (v : ℂ)⁻¹ = 1 by field_simp, one_smul]
 
+/-- The matrix `R† = v √m⁻¹ U† y √M⁻¹` of couplings that give the light masses is orthogonal. -/
+private theorem casasIbarra_orthogonal (hU : U ∈ unitaryGroup ι ℂ)
+    (hm : ∀ i, 0 < m i) (hM : ∀ i, 0 ≤ M i)
+    (hy : (v : ℂ) ^ 2 • (y * diagonal (fun i => (M i : ℂ)⁻¹) * yᵀ)
+      = U * diagonal (fun i => (m i : ℂ)) * Uᵀ) :
+    let Ω := (v : ℂ) • (diagonal (fun i => (√(m i) : ℂ)⁻¹) * Uᴴ * y
+      * diagonal (fun i => (√(M i) : ℂ)⁻¹))
+    Ω * Ωᵀ = 1 := by
+  intro Ω
+  set Em : Matrix ι ι ℂ := diagonal fun i => (√(m i) : ℂ)⁻¹ with hEm
+  set EM : Matrix ι ι ℂ := diagonal fun i => (√(M i) : ℂ)⁻¹ with hEM
+  have hEE : EM * EM = diagonal fun i => (M i : ℂ)⁻¹ := by
+    rw [hEM, diagonal_mul_diagonal]
+    refine congrArg diagonal (funext fun i => ?_)
+    rw [← mul_inv]
+    exact congrArg _ (by exact_mod_cast Real.mul_self_sqrt (hM i))
+  have hEmE : Em * diagonal (fun i => (m i : ℂ)) * Em = 1 := by
+    rw [hEm, diagonal_mul_diagonal, diagonal_mul_diagonal, ← diagonal_one]
+    refine congrArg diagonal (funext fun i => ?_)
+    have h : (√(m i) : ℂ) * √(m i) = m i := by exact_mod_cast Real.mul_self_sqrt (hm i).le
+    have : (√(m i) : ℂ) ≠ 0 := ofReal_ne_zero.2 (Real.sqrt_ne_zero'.2 (hm i))
+    rw [← h]
+    field_simp
+  have hUU : Uᴴ * U = 1 := mem_unitaryGroup_iff'.1 hU
+  have hUT : Uᵀ * (Uᴴ)ᵀ = 1 := by rw [← transpose_mul, hUU, transpose_one]
+  have hT : (Em * Uᴴ * y * EM)ᵀ = EM * yᵀ * (Uᴴ)ᵀ * Em := by
+    simp only [transpose_mul, hEm, hEM, diagonal_transpose, Matrix.mul_assoc]
+  have e : Em * Uᴴ * y * EM * (Em * Uᴴ * y * EM)ᵀ
+      = Em * Uᴴ * (y * diagonal (fun i => (M i : ℂ)⁻¹) * yᵀ) * (Uᴴ)ᵀ * Em := by
+    rw [hT, ← hEE]
+    simp only [Matrix.mul_assoc]
+  rw [show Ω = (v : ℂ) • (Em * Uᴴ * y * EM) from rfl, transpose_smul, Matrix.smul_mul,
+    Matrix.mul_smul, smul_smul, e, ← sq, ← Matrix.smul_mul, ← Matrix.smul_mul, ← Matrix.mul_smul,
+    hy]
+  calc Em * Uᴴ * (U * diagonal (fun i => (m i : ℂ)) * Uᵀ) * (Uᴴ)ᵀ * Em
+      = Em * (Uᴴ * U) * diagonal (fun i => (m i : ℂ)) * (Uᵀ * (Uᴴ)ᵀ) * Em := by
+        simp only [Matrix.mul_assoc]
+    _ = 1 := by rw [hUU, hUT, Matrix.mul_one, Matrix.mul_one, hEmE]
+
 /-- **All Yukawa couplings that give the light masses are of this form** (Casas and Ibarra), if no
 light neutrino is massless. -/
 theorem exists_casasIbarra (hv : v ≠ 0) (hU : U ∈ unitaryGroup ι ℂ) (hm : ∀ i, 0 < m i)
@@ -117,59 +161,28 @@ theorem exists_casasIbarra (hv : v ≠ 0) (hU : U ∈ unitaryGroup ι ℂ) (hm :
     (hy : (v : ℂ) ^ 2 • (y * diagonal (fun i => (M i : ℂ)⁻¹) * yᵀ)
       = U * diagonal (fun i => (m i : ℂ)) * Uᵀ) :
     ∃ R : Matrix ι ι ℂ, Rᵀ * R = 1 ∧ y = casasIbarraYukawa v U m M R := by
-  have hv' : (v : ℂ) ≠ 0 := ofReal_ne_zero.2 hv
-  have hm' : ∀ i, (√(m i) : ℂ) ≠ 0 := fun i => ofReal_ne_zero.2 (Real.sqrt_ne_zero'.2 (hm i))
-  have hM' : ∀ i, (√(M i) : ℂ) ≠ 0 := fun i => ofReal_ne_zero.2 (Real.sqrt_ne_zero'.2 (hM i))
+  have hΩΩ := casasIbarra_orthogonal hU hm (fun i => (hM i).le) hy
   set Dm : Matrix ι ι ℂ := diagonal fun i => (√(m i) : ℂ) with hDm
   set DM : Matrix ι ι ℂ := diagonal fun i => (√(M i) : ℂ) with hDM
   set Em : Matrix ι ι ℂ := diagonal fun i => (√(m i) : ℂ)⁻¹ with hEm
   set EM : Matrix ι ι ℂ := diagonal fun i => (√(M i) : ℂ)⁻¹ with hEM
+  set Ω : Matrix ι ι ℂ := (v : ℂ) • (Em * Uᴴ * y * EM) with hΩ
   have hDE : Dm * Em = 1 := by
     rw [hDm, hEm, diagonal_mul_diagonal, ← diagonal_one]
-    exact congrArg diagonal (funext fun i => mul_inv_cancel₀ (hm' i))
+    exact congrArg diagonal (funext fun i =>
+      mul_inv_cancel₀ (ofReal_ne_zero.2 (Real.sqrt_ne_zero'.2 (hm i))))
   have hEDM : EM * DM = 1 := by
     rw [hDM, hEM, diagonal_mul_diagonal, ← diagonal_one]
-    exact congrArg diagonal (funext fun i => inv_mul_cancel₀ (hM' i))
-  have hEE : EM * EM = diagonal fun i => (M i : ℂ)⁻¹ := by
-    rw [hEM, diagonal_mul_diagonal]
-    refine congrArg diagonal (funext fun i => ?_)
-    rw [← mul_inv]
-    exact congrArg _ (by exact_mod_cast Real.mul_self_sqrt (hM i).le)
-  have hEmE : Em * diagonal (fun i => (m i : ℂ)) * Em = 1 := by
-    rw [hEm, diagonal_mul_diagonal, diagonal_mul_diagonal, ← diagonal_one]
-    refine congrArg diagonal (funext fun i => ?_)
-    have h : (√(m i) : ℂ) * √(m i) = m i := by exact_mod_cast Real.mul_self_sqrt (hm i).le
-    have := hm' i
-    rw [← h]
-    field_simp
-  have hUU : Uᴴ * U = 1 := mem_unitaryGroup_iff'.1 hU
-  have hUT : Uᵀ * (Uᴴ)ᵀ = 1 := by rw [← transpose_mul, hUU, transpose_one]
-  set Ω : Matrix ι ι ℂ := (v : ℂ) • (Em * Uᴴ * y * EM) with hΩ
-  have hΩΩ : Ω * Ωᵀ = 1 := by
-    have hT : (Em * Uᴴ * y * EM)ᵀ = EM * yᵀ * (Uᴴ)ᵀ * Em := by
-      simp only [transpose_mul, hEm, hEM, diagonal_transpose, Matrix.mul_assoc]
-    have e : Em * Uᴴ * y * EM * (Em * Uᴴ * y * EM)ᵀ
-        = Em * Uᴴ * (y * diagonal (fun i => (M i : ℂ)⁻¹) * yᵀ) * (Uᴴ)ᵀ * Em := by
-      rw [hT, ← hEE]
-      simp only [Matrix.mul_assoc]
-    rw [hΩ, transpose_smul, Matrix.smul_mul, Matrix.mul_smul, smul_smul, e, ← sq,
-      ← Matrix.smul_mul, ← Matrix.smul_mul, ← Matrix.mul_smul, hy]
-    calc Em * Uᴴ * (U * diagonal (fun i => (m i : ℂ)) * Uᵀ) * (Uᴴ)ᵀ * Em
-        = Em * (Uᴴ * U) * diagonal (fun i => (m i : ℂ)) * (Uᵀ * (Uᴴ)ᵀ) * Em := by
-          simp only [Matrix.mul_assoc]
-      _ = 1 := by rw [hUU, hUT, Matrix.mul_one, Matrix.mul_one, hEmE]
+    exact congrArg diagonal (funext fun i =>
+      inv_mul_cancel₀ (ofReal_ne_zero.2 (Real.sqrt_ne_zero'.2 (hM i))))
   refine ⟨Ωᴴ, ?_, ?_⟩
-  · have h := conjTranspose_mul_transpose (R := Ωᵀ) (by rw [transpose_transpose, hΩΩ])
-    have e : (Ωᵀᴴ)ᵀ = Ωᴴ := by
-      ext i j
-      rfl
-    have e' : Ωᵀᴴ = Ωᴴᵀ := by
-      ext i j
-      rfl
-    rwa [e, e'] at h
+  · have h : (Ωᴴ)ᵀ * Ωᴴ = (Ω * Ωᵀ).map (starRingEnd ℂ) := by
+      rw [Matrix.map_mul]
+      congr 1
+    rw [h, hΩΩ, Matrix.map_one _ (map_zero _) (map_one _)]
   · have hUU' : U * Uᴴ = 1 := mem_unitaryGroup_iff.1 hU
     rw [casasIbarraYukawa, conjTranspose_conjTranspose, ← hDm, ← hDM, hΩ, Matrix.mul_smul,
-      Matrix.smul_mul, smul_smul, inv_mul_cancel₀ hv', one_smul]
+      Matrix.smul_mul, smul_smul, inv_mul_cancel₀ (ofReal_ne_zero.2 hv), one_smul]
     calc y = (U * Uᴴ) * y * (EM * DM) := by rw [hUU', hEDM, Matrix.one_mul, Matrix.mul_one]
       _ = U * (Dm * Em) * Uᴴ * y * (EM * DM) := by rw [hDE, Matrix.mul_one]
       _ = U * Dm * (Em * Uᴴ * y * EM) * DM := by simp only [Matrix.mul_assoc]
@@ -181,9 +194,7 @@ private theorem conjTranspose_mul_self_apply (hU : U ∈ unitaryGroup ι ℂ) (h
       = (√(M j) : ℂ) * √(M k) / (v : ℂ) ^ 2 * ∑ i, (m i : ℂ) * (R j i * conj (R k i)) := by
   set Dm : Matrix ι ι ℂ := diagonal fun i => (√(m i) : ℂ) with hDm
   set DM : Matrix ι ι ℂ := diagonal fun i => (√(M i) : ℂ) with hDM
-  have h2 : Dm * Dm = diagonal fun i => (m i : ℂ) := by
-    rw [hDm, diagonal_mul_diagonal]
-    exact congrArg diagonal (funext fun i => by exact_mod_cast Real.mul_self_sqrt (hm i))
+  have h2 : Dm * Dm = diagonal fun i => (m i : ℂ) := diagonal_sqrt_mul_self hm
   have key : (U * Dm * Rᴴ * DM)ᴴ * (U * Dm * Rᴴ * DM)
       = DM * (R * diagonal (fun i => (m i : ℂ)) * Rᴴ) * DM := by
     have hT : (U * Dm * Rᴴ * DM)ᴴ = DM * R * Dm * Uᴴ := by
@@ -222,6 +233,36 @@ theorem casasIbarra_diagonal (hU : U ∈ unitaryGroup ι ℂ) (hm : ∀ i, 0 ≤
   rw [conjTranspose_mul_self_apply hU hm, h, e, ← ofReal_pow, ← ofReal_div, ← ofReal_mul,
     ofReal_re]
 
+/-- `∑_j (∑ᵢ aᵢ R*_ji)² = ∑ᵢ aᵢ²` for an orthogonal `R`. -/
+private theorem sum_sq_sum_mul_conj (hR : Rᵀ * R = 1) (a : ι → ℂ) :
+    ∑ j, (∑ i, a i * conj (R j i)) ^ 2 = ∑ i, a i ^ 2 := by
+  set C : Matrix ι ι ℂ := R.map (starRingEnd ℂ) with hC
+  have hCC : Cᵀ * C = 1 := by
+    have h := congrArg (fun A : Matrix ι ι ℂ => A.map (starRingEnd ℂ)) hR
+    simpa only [Matrix.map_mul, Matrix.map_one _ (map_zero _) (map_one _), transpose_map, ← hC]
+      using h
+  have h : (C *ᵥ a) ⬝ᵥ (C *ᵥ a) = a ⬝ᵥ a := by
+    rw [dotProduct_mulVec, ← mulVec_transpose, mulVec_mulVec, hCC, one_mulVec]
+  simpa only [dotProduct, mulVec, hC, map_apply, mul_comm (conj _), ← sq] using h
+
+/-- `∑_j (y†y)₁ⱼ² M₁/M_j = (M₁/v²)² ∑ᵢ mᵢ² R₁ᵢ²`: the heavy neutrinos drop out of the sum. -/
+private theorem sum_sq_conjTranspose_mul_self (hv : v ≠ 0) (hU : U ∈ unitaryGroup ι ℂ)
+    (hm : ∀ i, 0 ≤ m i) (hM : ∀ i, 0 < M i) (hR : Rᵀ * R = 1) (j₀ : ι) :
+    let Y := casasIbarraYukawa v U m M R
+    ∑ j, (((Yᴴ * Y) j₀ j) ^ 2) * ((M j₀ : ℂ) / M j)
+      = (M j₀ : ℂ) ^ 2 / (v : ℂ) ^ 4 * ∑ i, (m i : ℂ) ^ 2 * R j₀ i ^ 2 := by
+  intro Y
+  have hterm : ∀ j, (((Yᴴ * Y) j₀ j) ^ 2) * ((M j₀ : ℂ) / M j)
+      = (M j₀ : ℂ) ^ 2 / (v : ℂ) ^ 4 * (∑ i, (m i : ℂ) * R j₀ i * conj (R j i)) ^ 2 := by
+    intro j
+    have h0 : (√(M j₀) : ℂ) ^ 2 = M j₀ := by exact_mod_cast Real.sq_sqrt (hM j₀).le
+    have hj : (√(M j) : ℂ) ^ 2 = M j := by exact_mod_cast Real.sq_sqrt (hM j).le
+    have hMj : (M j : ℂ) ≠ 0 := ofReal_ne_zero.2 (hM j).ne'
+    have hv' : (v : ℂ) ≠ 0 := ofReal_ne_zero.2 hv
+    simp only [Y, conjTranspose_mul_self_apply hU hm, mul_pow, div_pow, h0, hj, mul_assoc]
+    field_simp
+  simp only [hterm, ← Finset.mul_sum, sum_sq_sum_mul_conj hR, mul_pow]
+
 /-- **The asymmetry in terms of the light masses**:
 `ε₁ = -(3M₁/16πv²) (∑ mᵢ² Im (R₁ᵢ²))/(∑ mᵢ |R₁ᵢ|²)`. -/
 theorem heavyAsymmetry_casasIbarra (hv : v ≠ 0) (hU : U ∈ unitaryGroup ι ℂ) (hm : ∀ i, 0 ≤ m i)
@@ -229,42 +270,10 @@ theorem heavyAsymmetry_casasIbarra (hv : v ≠ 0) (hU : U ∈ unitaryGroup ι �
     heavyAsymmetry (casasIbarraYukawa v U m M R) M j₀
       = -(3 * M j₀ / (16 * Real.pi * v ^ 2))
         * ((∑ i, m i ^ 2 * (R j₀ i ^ 2).im) / ∑ i, m i * ‖R j₀ i‖ ^ 2) := by
+  have htotal := sum_sq_conjTranspose_mul_self hv hU hm hM hR j₀
   set Y := casasIbarraYukawa v U m M R with hY
-  set d := ∑ i, m i * ‖R j₀ i‖ ^ 2 with hd
-  have hdiag : ((Yᴴ * Y) j₀ j₀).re = M j₀ / v ^ 2 * d := by
+  have hdiag : ((Yᴴ * Y) j₀ j₀).re = M j₀ / v ^ 2 * ∑ i, m i * ‖R j₀ i‖ ^ 2 := by
     rw [hY, casasIbarra_diagonal hU hm v (fun i => (hM i).le)]
-  have hdiag_im : ((Yᴴ * Y) j₀ j₀).im = 0 := by
-    have h := (Matrix.isHermitian_conjTranspose_mul_self Y).apply j₀ j₀
-    exact conj_eq_iff_im.1 h
-  -- the sum over all heavy neutrinos
-  have horth : ∀ i k, ∑ j, conj (R j i) * conj (R j k) = if i = k then 1 else 0 := by
-    intro i k
-    have h := congrArg conj (congrFun (congrFun hR i) k)
-    simp only [Matrix.mul_apply, transpose_apply, map_sum, map_mul] at h
-    rw [h, Matrix.one_apply, apply_ite (starRingEnd ℂ), map_one, map_zero]
-  have hterm : ∀ j, (((Yᴴ * Y) j₀ j) ^ 2) * ((M j₀ : ℂ) / M j)
-      = (M j₀ : ℂ) ^ 2 / (v : ℂ) ^ 4 * ∑ i, ∑ k,
-        (m i : ℂ) * R j₀ i * ((m k : ℂ) * R j₀ k) * (conj (R j i) * conj (R j k)) := by
-    intro j
-    have h0 : (√(M j₀) : ℂ) ^ 2 = M j₀ := by exact_mod_cast Real.sq_sqrt (hM j₀).le
-    have hj : (√(M j) : ℂ) ^ 2 = M j := by exact_mod_cast Real.sq_sqrt (hM j).le
-    have hMj : (M j : ℂ) ≠ 0 := ofReal_ne_zero.2 (hM j).ne'
-    have hs : (∑ i, (m i : ℂ) * (R j₀ i * conj (R j i))) ^ 2 = ∑ i, ∑ k,
-        (m i : ℂ) * R j₀ i * ((m k : ℂ) * R j₀ k) * (conj (R j i) * conj (R j k)) := by
-      rw [sq, Finset.sum_mul_sum]
-      exact Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun k _ => by ring
-    rw [hY, conjTranspose_mul_self_apply hU hm, mul_pow, div_pow, mul_pow, h0, hj, hs]
-    field_simp
-  have htotal : ∑ j, (((Yᴴ * Y) j₀ j) ^ 2) * ((M j₀ : ℂ) / M j)
-      = (M j₀ : ℂ) ^ 2 / (v : ℂ) ^ 4 * ∑ i, (m i : ℂ) ^ 2 * R j₀ i ^ 2 := by
-    simp only [hterm, ← Finset.mul_sum]
-    congr 1
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [Finset.sum_comm]
-    simp only [← Finset.mul_sum, horth, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq,
-      Finset.mem_univ, ite_true]
-    ring
   have him : ∑ j, M j₀ / M j * (((Yᴴ * Y) j₀ j) ^ 2).im
       = M j₀ ^ 2 / v ^ 4 * ∑ i, m i ^ 2 * (R j₀ i ^ 2).im := by
     have h := congrArg Complex.im htotal
@@ -276,13 +285,9 @@ theorem heavyAsymmetry_casasIbarra (hv : v ≠ 0) (hU : U ∈ unitaryGroup ι �
     have e2 : ∀ i, ((m i : ℂ) ^ 2 * R j₀ i ^ 2).im = m i ^ 2 * (R j₀ i ^ 2).im := fun i => by
       rw [← ofReal_pow, im_ofReal_mul]
     simpa only [e1, e2] using h
-  have herase : ∑ j ∈ Finset.univ.erase j₀, M j₀ / M j * (((Yᴴ * Y) j₀ j) ^ 2).im
-      = ∑ j, M j₀ / M j * (((Yᴴ * Y) j₀ j) ^ 2).im := by
-    refine Finset.sum_erase _ ?_
-    rw [sq, mul_im, hdiag_im, mul_zero, zero_mul, add_zero, mul_zero]
-  rw [heavyAsymmetry, ← Finset.sum_div, herase, him, hdiag]
+  rw [heavyAsymmetry_eq_sum_univ, him, hdiag]
   have hM0 := (hM j₀).ne'
-  rcases eq_or_ne d 0 with h0 | h0
+  rcases eq_or_ne (∑ i, m i * ‖R j₀ i‖ ^ 2) 0 with h0 | h0
   · simp [h0]
   · field_simp
 
@@ -331,13 +336,17 @@ theorem abs_heavyAsymmetry_casasIbarra_le (hv : v ≠ 0) (hU : U ∈ unitaryGrou
 /-- **The bound for all Yukawa couplings** that give light neutrinos of nonzero mass through the
 seesaw formula. -/
 theorem abs_heavyAsymmetry_le_of_seesaw (hv : v ≠ 0) (hU : U ∈ unitaryGroup ι ℂ) {lo hi : ℝ}
-    (hlo : 0 ≤ lo) (hml : ∀ i, lo ≤ m i) (hmh : ∀ i, m i ≤ hi) (hm : ∀ i, 0 < m i)
+    (hml : ∀ i, lo ≤ m i) (hmh : ∀ i, m i ≤ hi) (hm : ∀ i, 0 < m i)
     (hM : ∀ i, 0 < M i)
     (hy : (v : ℂ) ^ 2 • (y * diagonal (fun i => (M i : ℂ)⁻¹) * yᵀ)
       = U * diagonal (fun i => (m i : ℂ)) * Uᵀ) (j₀ : ι) :
     |heavyAsymmetry y M j₀| ≤ 3 * M j₀ / (16 * Real.pi * v ^ 2) * (hi - lo) := by
   obtain ⟨R, hR, rfl⟩ := exists_casasIbarra hv hU hm hM hy
-  exact abs_heavyAsymmetry_casasIbarra_le hv hU hlo hml hmh hM hR j₀
+  refine (abs_heavyAsymmetry_casasIbarra_le hv hU (le_max_right lo 0)
+    (fun i => max_le (hml i) (hm i).le) hmh hM hR j₀).trans ?_
+  have := (hM j₀).le
+  gcongr
+  exact le_max_left _ _
 
 /-- **A lower bound on the heavy mass**: an asymmetry of at least `ε₀` needs
 `M₁ (m_max - m_min) ≥ 16π v² ε₀/3`. -/
@@ -364,8 +373,8 @@ theorem complexRotation13_orthogonal {c s : ℂ} (h : c ^ 2 + s ^ 2 = 1) :
     simp [complexRotation13, Matrix.mul_apply, Fin.sum_univ_three] <;>
     first | linear_combination h | ring
 
-/-- **The bound cannot be improved**: there are orthogonal matrices `R t` for which `ε₁` tends to
-`-(3M₁/16πv²)(m₃ - m₁)`. -/
+/-- **The bound cannot be improved** for three neutrinos: there are orthogonal matrices
+`R t` for which `ε₁` tends to `-(3M₁/16πv²)(m₃ - m₁)`. -/
 theorem tendsto_heavyAsymmetry_saturating (hv : v ≠ 0) {U : Matrix (Fin 3) (Fin 3) ℂ}
     (hU : U ∈ unitaryGroup (Fin 3) ℂ) {m M : Fin 3 → ℝ} (hm : ∀ i, 0 ≤ m i) (h3 : 0 < m 2)
     (hM : ∀ i, 0 < M i) :

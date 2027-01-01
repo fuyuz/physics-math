@@ -10,7 +10,7 @@ public import PhysicsMath.QuantumFieldTheory.FreeField.Locality
 The anticommutator `{ψ(t, f), ψ(s, g)†}` is `∫ f(x)† u(t - s, x) dx`, where `u` is the solution of
 the Dirac equation with the initial data `g`. By the finite speed of propagation it vanishes if
 the supports of `f` at the time `t` and of `g` at the time `s` are spacelike separated. So the
-fields in spacelike separated regions anticommute, and products of an even number of them commute.
+fields in spacelike separated regions anticommute, and products of two of them commute.
 The fields themselves anticommute rather than commute, so they are not observables.
 
 ## Physical assumptions
@@ -19,7 +19,7 @@ The fields themselves anticommute rather than commute, so they are not observabl
 ## Main results
 - `inner_evolution_testState`: `⟪e^{iht} f̂, e^{ihs} ĝ⟫ = ∫ f† u(t - s, ·)`
 - `anticomm_diracField_star_of_spacelike`: **locality**
-- `commute_diracField_mul_of_spacelike`: even products commute
+- `commute_diracField_mul_of_spacelike`: products of two commute
 
 ## References
 - P. Jordan, E. Wigner, *Über das Paulische Äquivalenzverbot*, Z. Phys. **47**, 631 (1928)
@@ -49,10 +49,10 @@ theorem inner_evolution_testState (h : IsHermitianDirac α β) (hM : 0 < M) (t s
   set v : Space 3 → Spinor m := fun ξ =>
     evolution α β M (s - t) ξ (𝓕 (spinorSchwartz g) ξ) with hv
   have hvi : Integrable v := by
-    refine ((𝓕 (spinorSchwartz g)).integrable.norm.const_mul 3).mono'
+    refine ((𝓕 (spinorSchwartz g)).integrable.norm.const_mul 1).mono'
       ((hE (s - t)).continuous.clm_apply (𝓕 (spinorSchwartz g)).continuous).aestronglyMeasurable
       (ae_of_all _ fun ξ => ?_)
-    exact (evolution α β M (s - t) ξ).le_of_opNorm_le (norm_evolution_le h hM _ _) _
+    exact (evolution α β M (s - t) ξ).le_of_opNorm_le (norm_evolution_le_one h hM _ _) _
   -- the left side in momentum space
   have h1 : ⟪mulFamily (evolution α β M t) (testState f),
         mulFamily (evolution α β M s) (testState g)⟫_ℂ
@@ -150,7 +150,7 @@ theorem anticomm_of_isFieldIn {κ : Solutions m ≃ₗᵢ⋆[ℂ] Solutions m} (
   · have := congrArg star (anticomm_diracField κ (α := α) (β := β) (M := M) s t g f)
     rwa [star_add, star_mul, star_mul, star_zero] at this
 
-/-- **Locality of even products**: products of two fields or adjoint fields in spacelike separated
+/-- **Locality of bilinears**: products of two fields or adjoint fields in spacelike separated
 regions commute. -/
 theorem commute_diracField_mul_of_spacelike {κ : Solutions m ≃ₗᵢ⋆[ℂ] Solutions m}
     (h : IsHermitianDirac α β) (hM : 0 < M) {t s : ℝ} {A B : Set (Space 3)}

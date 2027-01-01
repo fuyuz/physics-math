@@ -11,8 +11,8 @@ A lattice Dirac operator `D` on a finite dimensional space (`a = 1`) with `γ₅
 `D† = γ₅ D γ₅` satisfies the **Ginsparg–Wilson relation** `γ₅ D + D γ₅ = D γ₅ D` exactly if
 `D = 1 + γ₅ ε` with a Hermitian `ε`, `ε² = 1`. Neuberger's overlap operator takes for `ε` the sign
 of a Hermitian matrix. Then `1 - D` is unitary, so the eigenvalues lie on the circle `|λ - 1| = 1`,
-and there is an exact chiral symmetry with `γ̂₅ = γ₅ (1 - D)` (Lüscher). The zero modes of `D`
-have a definite chirality and
+and there is an exact chiral symmetry with `γ̂₅ = γ₅ (1 - D)` (Lüscher). `γ₅` maps the zero modes
+of `D` to zero modes, and
 
 `n₊ - n₋ = tr γ₅ (1 - D/2) = (tr γ₅ - tr ε)/2`
 

@@ -10,10 +10,10 @@ public import PhysicsMath.ClassicalFieldTheory.Solitons.Stability
 
 The linearized equation at the kink of the quartic potential is `-f'' + U''(φ₀) f = ω² f` with
 `U''(φ₀) = λ v² (3 tanh² z - 1)`, where `z = m x/2` and `m² = 2 λ v² = U''(±v)` is the square of
-the mass of the small oscillations of the vacuum. Besides the zero mode (translations) there is one
-bound state, `sinh z / cosh² z` with `ω² = 3m²/4`: the kink can vibrate. The other solutions with
-`ω² = k² + m²` are `e^{ikx} (3 tanh² z - 1 - (2k/m)² - 3i (2k/m) tanh z)`: a wave passes the kink
-**without reflection**, and only its phase changes.
+the mass of the small oscillations of the vacuum. Besides the zero mode (translations) there is a
+further bound state, `sinh z / cosh² z` with `ω² = 3m²/4`: the kink can vibrate. The other
+solutions with `ω² = k² + m²` are `e^{ikx} (3 tanh² z - 1 - (2k/m)² - 3i (2k/m) tanh z)`: a wave
+passes the kink **without reflection**, and only its phase changes.
 
 ## Physical assumptions
 The linearization of the field equation of `ScalarField.lean` with the quartic potential.

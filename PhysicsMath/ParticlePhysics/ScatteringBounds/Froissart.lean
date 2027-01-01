@@ -56,6 +56,8 @@ the energy.
   (1967), doi 10.1007/BF02739279
 - A. Martin, *Froissart bound for inelastic cross sections*, Phys. Rev. D **80**, 065013 (2009),
   doi 10.1103/PhysRevD.80.065013
+- Particle Data Group, *Review of Particle Physics*: the mass of the charged pion and `(ħc)²`,
+  rounded
 -/
 
 @[expose] public section

@@ -7,11 +7,12 @@ public import PhysicsMath.Mathematics.PathSpeed
 /-!
 # Vortices: the field equations and the first-order equations
 
-The energy of `Fields.lean` is stationary if the field equations hold:
+The Euler–Lagrange equations of the energy of `Fields.lean` are
 `D_1D_1φ + D_2D_2φ + (β/2)(1 - |φ|²)φ = 0`, `∂_2 B = J_1` and `∂_1 B = -J_2`. At the critical
-coupling `β = 1` every solution of the first-order equations of Bogomolny
+coupling `β = 1` every solution on an open set of the first-order equations of Bogomolny
 `D_1φ + i s D_2φ = 0`, `B = s (1 - |φ|²)/2`, with the sign `s = ±1`, solves them. A radial ansatz
-with `f' = N (1 - a) f/r` and `N a'/r = (1 - f²)/2` solves the first-order equations in the plane.
+with `f' = N (1 - a) f/r` and `N a'/r = (1 - f²)/2` solves the first-order equations in the plane
+without the origin.
 
 ## Physical assumptions
 The energy of the fields is an input that describes the system (`Fields.lean`); the field

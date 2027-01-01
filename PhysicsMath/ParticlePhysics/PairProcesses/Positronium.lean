@@ -47,6 +47,8 @@ factor `4` undoes the average over the four spin states, of which only one annih
 - C. N. Yang, *Selection Rules for the Dematerialization of a Particle into Two Photons*,
   Phys. Rev. **77**, 242 (1950)
 - M. Deutsch, *Evidence for the Formation of Positronium in Gases*, Phys. Rev. **82**, 455 (1951)
+- E. Tiesinga, P. J. Mohr, D. B. Newell, B. N. Taylor, *CODATA recommended values of the
+  fundamental physical constants: 2018*, Rev. Mod. Phys. **93**, 025010 (2021): the numbers
 -/
 
 @[expose] public section

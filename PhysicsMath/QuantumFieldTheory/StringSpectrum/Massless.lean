@@ -6,10 +6,11 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 /-!
 # The massless vector of the open string
 
-The states `∑ ξ_μ α^μ_(-1) |p⟩` of the first level satisfy the conditions on physical states with
-`L_0 = 1` iff `p² = 0` and `ξ · p = 0`. Their norm is `∑ σ_μ |ξ_μ|² ≥ 0`, with the signs `σ` of the
-oscillators, and it vanishes iff `ξ` is proportional to `p`. There remain `D - 2` polarizations, as
-for a massless vector field.
+The states `∑ ξ_μ α^μ_(-1) |p⟩` of the first level have `L_0 = p²/2 + 1`, so that a nonzero one can
+be physical (`L_0 = 1`) only for `p² = 0`, and then it is physical iff `ξ · p = 0`. The norm is
+`∑ σ_μ |ξ_μ|²`, with the signs `σ` of the oscillators. For a real physical polarization it is not
+negative, and it vanishes iff `ξ` is proportional to `p`. There remain `D - 2` polarizations, as for
+a massless vector field.
 
 The signature is `(-, +, …, +)` for the sign `σ` of the oscillators of `Oscillators.lean`; for the
 time component `p_0 = i E` and `ξ_0 = i e_0` with real `E`, `e_0`, so that

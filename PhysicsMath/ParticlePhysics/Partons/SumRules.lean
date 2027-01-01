@@ -13,9 +13,9 @@ the neutral constituents. The quark model fixes the net numbers `∫(u - ū) = 2
 follows that the proton has the charge and the baryon number `1`. With the symmetry of isospin,
 which gives the densities of the neutron, `¼ ≤ F₂ⁿ/F₂ᵖ ≤ 4` (Nachtmann) and
 `∫(F₂ᵖ - F₂ⁿ)/x = ⅓ + ⅔ ∫(ū - d̄)` (Gottfried). The momentum of the quarks is
-`(9/5) ∫(F₂ᵖ + F₂ⁿ) + (3/5) S`, `S` the momentum of the strange quarks; the measured
-integrals `0.18` and `0.12` give `0.54 + 0.6 S`, so that the rest, `0.46 - 0.6 S`, is carried by
-particles without charge, the gluons.
+`(9/5) ∫(F₂ᵖ + F₂ⁿ) + (3/5) S`, `S` the momentum of the strange quarks. For example, the
+integrals `0.18` and `0.12` (rounded values of the size that experiments find) give `0.54 + 0.6 S`,
+so that the rest, `0.46 - 0.6 S`, is carried by particles without charge, the gluons.
 
 ## Physical assumptions
 The parton model (`PartonModel.lean`). The net numbers of the quarks, a structure taken from the
@@ -253,8 +253,9 @@ theorem IsProton.quarkMomentum_eq {P : PartonDensities} (h : IsProton P) :
     integral_combination hU hD hS]
   ring
 
-/-- **Almost half of the momentum is carried by particles without charge**: with the measured
-integrals `0.18` and `0.12` the neutral constituents carry `0.46 - (3/5) S`. -/
+/-- **Almost half of the momentum is carried by particles without charge**: with the integrals
+`0.18` and `0.12`, rounded values that serve as an example, the neutral constituents carry
+`0.46 - (3/5) S`. -/
 theorem IsProton.gluonMomentum_of_measurement {P : PartonDensities} (h : IsProton P)
     (hp : ∫ x in Ioo (0 : ℝ) 1, protonF₂ P x = 18 / 100)
     (hn : ∫ x in Ioo (0 : ℝ) 1, protonF₂ P.neutron x = 12 / 100) :

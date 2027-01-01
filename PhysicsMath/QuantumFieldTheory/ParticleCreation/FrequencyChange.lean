@@ -9,7 +9,7 @@ public import PhysicsMath.QuantumFieldTheory.ParticleCreation.SuddenChange
 /-!
 # How many quanta a smooth change of the frequency creates
 
-For every continuously differentiable `ω` the amplitudes obey the equations of Bogoliubov,
+For every positive, continuously differentiable `ω` the amplitudes obey the equations of Bogoliubov,
 `α' = (ω'/2ω) e^(2iθ) β`, `β' = (ω'/2ω) e^(-2iθ) α`, `θ = ∫ω`, so that
 `|β| ≤ sinh (½ ∫ |ω'|/ω)`: small changes create few quanta. For a monotone change the bound is the
 value of the sudden change, and it is attained in the limit of a short transition.

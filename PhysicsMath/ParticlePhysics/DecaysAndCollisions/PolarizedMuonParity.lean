@@ -16,7 +16,8 @@ Those of `PolarizedMuon.lean`. The vector coupling `photonAmplitude` is used onl
 
 ## Main results
 - `polarizedMuonSquare_reflection_ne`: **parity is violated**
-- `exists_polarizedMuonSquare_reflection_ne`: such momenta exist with the total energy `M`
+- `exists_momenta_parity_violation`: momenta that meet the conditions on `p` and `q` exist with
+  the total energy `M`
 - `sum_normSq_vectorAmplitude_spin_independent`: with a vector coupling the spin has no effect
 
 ## References
@@ -64,9 +65,10 @@ theorem polarizedMuonSquare_reflection_ne (h : IsGammaFamily γ) (hcard : Fintyp
     linear_combination h5
   exact mul_ne_zero (mul_ne_zero (by positivity) hp) h4 h6
 
-/-- **On the energy shell** there are momenta to which `polarizedMuonSquare_reflection_ne`
-applies: `p`, `q` with the total energy `M`, with `n·p ≠ 0` and `q·k ≠ 0`. -/
-theorem exists_polarizedMuonSquare_reflection_ne {me : ℝ} (hme : 0 ≤ me) (hM : me < M)
+/-- **On the energy shell** there are momenta `p`, `q` with the total energy `M`, with `n·p ≠ 0`
+and `q·k ≠ 0`. These are the conditions on the momenta in `polarizedMuonSquare_reflection_ne`, which
+then gives the inequality of the squared amplitudes; it is not part of this statement. -/
+theorem exists_momenta_parity_violation {me : ℝ} (hme : 0 ≤ me) (hM : me < M)
     (hn : ‖n‖ = 1) :
     ∃ p q : Momentum, particleEnergy 0 p + particleEnergy me q + particleEnergy 0 (-p - q) = M
       ∧ ⟪n, p⟫ ≠ 0 ∧ minkowski (fourMomentum me q) (fourMomentum 0 (-p - q)) ≠ 0 := by

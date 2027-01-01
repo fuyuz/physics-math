@@ -32,6 +32,11 @@ the error.
 - `width_w_lepton`, `width_z_neutrino`, `width_top`, `top_fraction`, `higgs_prefers_heavy`
 - `fermi_breakdown`, `higgs_mass_below`, `higgs_partialWave_small`
 - `exists_wDecayRate`: the hypotheses can be satisfied
+
+## References
+- The ALEPH, DELPHI, L3, OPAL and SLD Collaborations and others, *Precision electroweak
+  measurements on the Z resonance*, Phys. Rep. **427**, 257 (2006): the ratio `5.943 ± 0.016`
+- Particle Data Group, *Review of Particle Physics*: the other measured numbers, rounded
 -/
 
 @[expose] public section
