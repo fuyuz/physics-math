@@ -27,7 +27,8 @@ commute with each other).
 
 ## Not covered
 The infinite lattice, unbounded interactions and bosons, and interactions that decay like a power
-of the distance (see `Interaction`).
+of the distance (see `Interaction`). For circuits of gates the light cone is strict
+(`QuantumCircuits/Brickwork.lean`).
 
 ## Main results
 - `norm_commutator_heisenberg_le_sum`: the bound with the sum over the sites of `X`
