@@ -55,14 +55,9 @@ noncomputable def majorityDensity (N ni : ℝ) : ℝ := N / 2 + √(N ^ 2 / 4 + 
 
 /-- `n - p = N` and `n p = n_i²` have the positive solution `n = N/2 + √(N²/4 + n_i²)` and no
 other one. -/
-theorem sub_eq_and_mul_eq_iff {n p N ni : ℝ} (hn : 0 < n) (hni : 0 < ni) :
+theorem sub_eq_and_mul_eq_iff {n p N ni : ℝ} (hn : 0 < n) :
     n - p = N ∧ n * p = ni ^ 2 ↔ n = majorityDensity N ni ∧ p = n - N := by
   have hs : √(N ^ 2 / 4 + ni ^ 2) ^ 2 = N ^ 2 / 4 + ni ^ 2 := sq_sqrt (by positivity)
-  have s0 := sqrt_nonneg (N ^ 2 / 4 + ni ^ 2)
-  have large : |N| / 2 < √(N ^ 2 / 4 + ni ^ 2) := by
-    refine lt_sqrt (by positivity) |>.2 ?_
-    rw [div_pow, sq_abs]
-    linarith [pow_pos hni 2]
   unfold majorityDensity
   constructor
   · rintro ⟨h1, h2⟩
@@ -70,13 +65,10 @@ theorem sub_eq_and_mul_eq_iff {n p N ni : ℝ} (hn : 0 < n) (hni : 0 < ni) :
       rw [← h2, ← h1]
       ring
     have pos : 0 ≤ n - N / 2 := by
-      rcases le_or_gt 0 (n - N / 2) with h | h
-      · exact h
-      · have : 0 < n * (n - N) := by
-          have p0 : p = n - N := by linarith
-          rw [← p0, h2]
-          positivity
-        nlinarith
+      have le : 0 ≤ n * (n - N) := by
+        rw [show n - N = p by linarith, h2]
+        positivity
+      linarith [nonneg_of_mul_nonneg_right le hn]
     exact ⟨by rw [← e, sqrt_sq pos]; ring, by linarith⟩
   · rintro ⟨h1, h2⟩
     refine ⟨by linarith, ?_⟩
@@ -135,7 +127,7 @@ theorem boltzmann_neutrality_iff (μ N : ℝ) (hT : 0 < T) :
       ↔ boltzmannElectronDensity B μ T = majorityDensity N (intrinsicDensity B T)
         ∧ boltzmannHoleDensity B μ T = boltzmannElectronDensity B μ T - N := by
   have h := sub_eq_and_mul_eq_iff (N := N) (p := boltzmannHoleDensity B μ T)
-    (boltzmannElectronDensity_pos B μ hT) (intrinsicDensity_pos B hT)
+    (ni := intrinsicDensity B T) (boltzmannElectronDensity_pos B μ hT)
   rw [← h]
   exact (and_iff_left (boltzmann_massAction B μ hT)).symm
 
@@ -177,7 +169,7 @@ theorem existsUnique_boltzmann_neutrality (N : ℝ) (hT : 0 < T) :
   have hp : boltzmannHoleDensity B μ T = boltzmannElectronDensity B μ T - N := by
     have h1 := boltzmann_massAction B μ hT
     have h2 := ((sub_eq_and_mul_eq_iff (N := N) (p := majorityDensity N (intrinsicDensity B T) - N)
-      m0 hi).2 ⟨rfl, rfl⟩).2
+      (ni := intrinsicDensity B T) m0).2 ⟨rfl, rfl⟩).2
     rw [← h2, hn] at h1
     rw [hn]
     exact mul_left_cancel₀ m0.ne' h1

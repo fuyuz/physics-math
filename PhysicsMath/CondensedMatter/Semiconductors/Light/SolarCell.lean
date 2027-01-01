@@ -77,7 +77,8 @@ theorem cellCurrent_zero_pos (hEg : 0 < Eg) (hTc : 0 < Tc) (h : Tc < Ts) (hf : 0
     ring
   exact e ▸ mul_pos hf (sub_pos.2 (photonIntegral_lt_of_lt hEg hTc h))
 
-/-- **There is exactly one open-circuit voltage**, and `0 < eV_oc < E_g`. -/
+/-- **There is exactly one open-circuit voltage** below the gap, `eV_oc < E_g` (it is positive by
+`openCircuit_pos`). -/
 theorem existsUnique_openCircuit (hEg : 0 < Eg) (hTc : 0 < Tc) (h : Tc < Ts) (hf : 0 < f) :
     ∃! μ, μ < Eg ∧ cellCurrent Eg Ts Tc f μ = 0 := by
   have mono := strictAntiOn_cellCurrent hEg hTc Ts f

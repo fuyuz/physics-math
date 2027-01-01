@@ -85,8 +85,8 @@ theorem holeCurrent_eq_mul_deriv (he : e ≠ 0) (hT : T ≠ 0) (hD : D = μ * T 
     (hp : DifferentiableAt ℝ p x) (hφ : DifferentiableAt ℝ φ x) :
     holeCurrent e μ D p φ x = -(e * D) * exp (-reducedPotential e T φ x)
       * deriv (fun y => p y * exp (reducedPotential e T φ y)) x := by
-  have h := hp.hasDerivAt.mul (hasDerivAt_reducedPotential (e := e) (T := T) hφ).exp
-  change HasDerivAt (fun y => p y * exp (reducedPotential e T φ y)) _ x at h
+  have h : HasDerivAt (fun y => p y * exp (reducedPotential e T φ y)) _ x :=
+    hp.hasDerivAt.mul (hasDerivAt_reducedPotential (e := e) (T := T) hφ).exp
   rw [h.deriv, holeCurrent, hD, exp_neg]
   field_simp
   ring
@@ -200,18 +200,18 @@ theorem hole_disturbance (he : e ≠ 0) (hT : T ≠ 0) (hD : D = μ * T / e) (hD
 
 /-- **A neutral end** with the net density `N` of ionized donors: `n - p = N` for Boltzmann's
 densities `n = n_i e^u`, `p = n_i e^{-u}` exactly if `sinh u = N/(2 n_i)`. -/
-theorem neutrality_iff_arsinh {ni N u : ℝ} (hni : 0 < ni) :
+theorem neutrality_iff_arsinh {ni N u : ℝ} (hni : ni ≠ 0) :
     ni * exp u - ni * exp (-u) = N ↔ u = arsinh (N / (2 * ni)) := by
   have e1 : ni * exp u - ni * exp (-u) = 2 * ni * sinh u := by
     rw [sinh_eq]
     ring
-  have h2 : (0 : ℝ) < 2 * ni := by positivity
+  have h2 : 2 * ni ≠ 0 := mul_ne_zero two_ne_zero hni
   rw [e1]
   constructor
   · intro h
-    rw [← arsinh_sinh u, ← h, mul_div_cancel_left₀ _ h2.ne']
+    rw [← arsinh_sinh u, ← h, mul_div_cancel_left₀ _ h2]
   · intro h
-    rw [h, sinh_arsinh, mul_div_cancel₀ _ h2.ne']
+    rw [h, sinh_arsinh, mul_div_cancel₀ _ h2]
 
 /-- The built-in voltage `V_bi = (T/e) (u_n - u_p)`, with `sinh u_n = N_d/(2 n_i)` on the n side
 and `sinh u_p = -N_a/(2 n_i)` on the p side. -/

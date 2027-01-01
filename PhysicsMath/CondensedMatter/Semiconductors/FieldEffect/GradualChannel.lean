@@ -107,8 +107,8 @@ theorem IsChannel.current_eq (h : IsChannel μ w C U L VD I V V') (hL : 0 < L) :
   linear_combination 2 * main
 
 /-- **The voltage along the channel is unique**, for `0 ≤ V_D ≤ U`. -/
-theorem IsChannel.eq_channelVoltage (h : IsChannel μ w C U L VD I V V') (hμ : 0 < μ)
-    (hw : 0 < w) (hC : 0 < C) (hL : 0 < L) (h0 : 0 ≤ VD) (h1 : VD ≤ U) (hx : x ∈ Icc 0 L) :
+theorem IsChannel.eq_channelVoltage (h : IsChannel μ w C U L VD I V V') (hμ : μ ≠ 0)
+    (hw : w ≠ 0) (hC : C ≠ 0) (hL : 0 < L) (h0 : 0 ≤ VD) (h1 : VD ≤ U) (hx : x ∈ Icc 0 L) :
     V x = channelVoltage U VD L x := by
   set R := fun y => U ^ 2 - y / L * (2 * U * VD - VD ^ 2) with hR
   have U0 : 0 ≤ U := h0.trans h1
@@ -118,7 +118,7 @@ theorem IsChannel.eq_channelVoltage (h : IsChannel μ w C U L VD I V V') (hμ : 
   have square : ∀ y ∈ Icc 0 L, (U - V y) ^ 2 = R y := fun y hy => by
     have m := h.current_mul hy
     rw [h.current_eq hL, gradualCurrent] at m
-    have k : μ * w * C ≠ 0 := by positivity
+    have k : μ * w * C ≠ 0 := mul_ne_zero (mul_ne_zero hμ hw) hC
     have : y / L * (U * VD - VD ^ 2 / 2) = U * V y - V y ^ 2 / 2 :=
       mul_left_cancel₀ k (by linear_combination m)
     simp only [hR]

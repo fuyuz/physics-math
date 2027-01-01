@@ -46,7 +46,7 @@ theorem transistor_transfer (hL : 0 < L) (hd : 0 < d)
   field_simp
   ring
 
-/-- The collector current is `D P/(L sinh(d/L))`. -/
+/-- The collector current `-D p'(d)` is `D P/(L sinh(d/L))`. -/
 theorem transistor_collector (hL : 0 < L) (hd : 0 < d)
     (hp : IsDiffusionSolution L 0 (Icc 0 d) p p') (h0 : p 0 = P) (h1 : p d = 0) :
     -p' d = P / (L * sinh (d / L)) := by

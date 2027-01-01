@@ -94,16 +94,10 @@ theorem IsPoissonSolution.eq_of_bounded (ha : 0 < a) (hu : IsPoissonSolution a s
     ring
   have monotone : ∀ x y : ℝ, (x - y) ^ 2 ≤ (x - y) * (sinh x - sinh y) := by
     intro x y
-    have m := sinh_sub_id_strictMono.monotone
-    rcases le_total y x with h | h
-    · have := m h
-      dsimp only at this
-      nlinarith [mul_le_mul_of_nonneg_left (show x - y ≤ sinh x - sinh y by linarith)
-        (sub_nonneg.2 h)]
-    · have := m h
-      dsimp only at this
-      nlinarith [mul_le_mul_of_nonneg_left (show y - x ≤ sinh y - sinh x by linarith)
-        (sub_nonneg.2 h)]
+    have := monovary_iff_forall_mul_nonneg.1
+      (sinh_sub_id_strictMono.monotone.monovary monotone_id) y x
+    simp only [id_eq] at this
+    nlinarith
   funext x
   refine sub_eq_zero.1 (eq_zero_of_bounded_of_mul_sq_le (w := fun x => u x - v x)
     (w' := fun x => deriv u x - deriv v x)

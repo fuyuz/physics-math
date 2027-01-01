@@ -26,8 +26,8 @@ open PhysicsMath.QuantumMechanics.Hydrogen PhysicsMath.QuantumMechanics.Unbounde
 
 variable (o : HydrogenAtom) (hm : 0 < 0.067 * o.mass)
 
-/-- **The donor of GaAs** is bound by an energy between `5.4` and `5.6 meV`: the eigenvalue of
-its ground state. -/
+/-- **The donor of GaAs**: its Hamiltonian has an eigenvalue between `-5.6` and `-5.4 meV`, the
+level `n = 1`. -/
 theorem galliumArsenide_donor (hκ : 0 < o.coupling)
     (h : o.groundStateEnergy ∈ Set.Ioo (-13.607) (-13.605)) :
     ∃ E ∈ Set.Ioo (-5.6e-3 : ℝ) (-5.4e-3),
