@@ -184,7 +184,8 @@ theorem four_mul_neutron_eq_iff {P : PartonDensities} (h : IsProton P) {x : ℝ}
     rw [a, b, c, d]
     ring
 
-/-- **Gottfried's sum rule**: `∫ (F₂ᵖ - F₂ⁿ)/x = ⅓ + ⅔ ∫ (ū - d̄)`. -/
+/-- **Gottfried's sum rule**: `∫ (F₂ᵖ - F₂ⁿ)/x = ⅓ + ⅔ ∫ (ū - d̄)`, if `ū - d̄` is integrable, that
+is, if the difference of the numbers of these antiquarks is finite. -/
 theorem IsProton.gottfried {P : PartonDensities} (h : IsProton P)
     (hsea : IntegrableOn (fun x => P.ubar x - P.dbar x) (Ioo 0 1)) :
     ∫ x in Ioo (0 : ℝ) 1, (protonF₂ P x - protonF₂ P.neutron x) / x

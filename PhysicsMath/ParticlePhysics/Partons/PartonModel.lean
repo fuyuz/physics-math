@@ -79,7 +79,7 @@ theorem fraction_iff {p q : FourVector} (hp : minkowski p p = 0) (hpq : minkowsk
   constructor <;> intro h <;> linear_combination h
 
 /-- **`0 < x ≤ 1`**: for spacelike `q` and a final state of nonnegative square mass,
-`(p + q)² ≥ 0`, with `p·q > 0`. -/
+`(p + q)² ≥ 0`. Then also `p·q > 0`. -/
 theorem fraction_mem_Ioc {p q : FourVector} (hp : minkowski p p = 0) (hq : minkowski q q < 0)
     (hfin : 0 ≤ minkowski (p + q) (p + q)) :
     -minkowski q q / (2 * minkowski p q) ∈ Ioc (0 : ℝ) 1 := by

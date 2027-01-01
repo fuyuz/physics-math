@@ -43,6 +43,8 @@ of first order) and that the branchings happen independently, at the rate that t
 The derivation of the equation from field theory, gluons (see `QuarksGluons.lean`), higher orders.
 
 ## References
+- V. N. Gribov, L. N. Lipatov, *Deep inelastic ep scattering in perturbation theory*, Sov. J.
+  Nucl. Phys. 15, 438 (1972)
 - G. Altarelli, G. Parisi, *Asymptotic freedom in parton language*, Nucl. Phys. B 126, 298 (1977)
 - D. J. Gross, F. Wilczek, *Asymptotically free gauge theories. II*, Phys. Rev. D 9, 980 (1974)
 -/
