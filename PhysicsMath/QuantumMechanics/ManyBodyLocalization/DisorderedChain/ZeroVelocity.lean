@@ -5,7 +5,7 @@ public import PhysicsMath.QuantumMechanics.ManyBody.LiebRobinson
 public import PhysicsMath.QuantumMechanics.ManyBodyLocalization.DisorderedChain.Chain
 
 /-!
-# Localization of a disordered spin chain: a signal never arrives
+# Localization of a disordered spin chain: signals stay exponentially small for ever
 
 The chain of `Chain.lean`, `H = -½ ∑ (σˣσˣ + σʸσʸ) + λ ∑ ω_j n_j`, with independent random fields
 (`Disorder`) at strong disorder. Let `A` be an operator of the site `j` and `B` an operator of the
@@ -15,7 +15,7 @@ sites `≥ y > j`. With `q = 2 C / λ^s < 1` (`momentConstant`)
 
 with a constant `K` that does not depend on the length of the chain, on `j` or on `y`: the
 **zero-velocity bound** of Hamza, Sims and Stolz. In contrast to the bound of Lieb and Robinson,
-the time does not appear: a signal never arrives. The proof reduces it to the dynamical
+the time does not appear: on average, a distant signal stays exponentially small for ever. The proof reduces it to the dynamical
 localization of one particle (`lintegral_iSup_amplitude_le`), because the chain is a system of
 free fermions.
 
