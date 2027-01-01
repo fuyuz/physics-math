@@ -182,7 +182,8 @@ theorem normSq_breitWignerMatrix_le (g : ι → ℝ) (E₀ E : ℝ) (i j : ι) :
     exact le_add_of_nonneg_left (sq_nonneg _)
 
 /-- **The largest partial cross section** of `i → j` in the partial wave `l`,
-`(4π/k²)(2l+1)|T_ij|² ≤ (4π/k²)(2l+1) B_i B_j`, with equality at `E = E₀`. -/
+`(4π/k²)(2l+1)|T_ij|² ≤ (4π/k²)(2l+1) B_i B_j`; at `E = E₀` the two sides are equal by
+`normSq_breitWignerMatrix_peak`. -/
 theorem partialCrossSection_le (g : ι → ℝ) (E₀ E k : ℝ) (l : ℕ) (i j : ι) :
     4 * π / k ^ 2 * (2 * l + 1) * normSq (breitWignerMatrix g E₀ E i j)
       ≤ 4 * π / k ^ 2 * (2 * l + 1) * (branchingRatio g i * branchingRatio g j) :=

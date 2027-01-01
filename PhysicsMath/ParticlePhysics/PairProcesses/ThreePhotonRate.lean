@@ -30,6 +30,8 @@ of lowest order, **its form and its factor**, not derived here. Heaviside–Lore
 ## References
 - A. Ore, J. L. Powell, *Three-Photon Annihilation of an Electron-Positron Pair*, Phys. Rev.
   **75**, 1696 (1949)
+- E. Tiesinga, P. J. Mohr, D. B. Newell, B. N. Taylor, *CODATA recommended values of the
+  fundamental physical constants: 2018*, Rev. Mod. Phys. **93**, 025010 (2021): the numbers
 -/
 
 @[expose] public section

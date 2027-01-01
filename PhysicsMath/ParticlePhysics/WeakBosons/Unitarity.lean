@@ -23,8 +23,8 @@ equation and Fermi's coupling of `DecaysAndCollisions/`; the exchange of the W b
 sign of the propagator of `wPropagator`.
 
 For elastic scattering, where the two channels are the same, the condition is `|1 + 2i a| ≤ 1`,
-stated as `IsElasticUnitary`. It does not apply to `ν_μ e⁻ → μ⁻ ν_e`, and no theorem of this
-library uses it beyond its consequences `IsElasticUnitary.bounds`.
+stated as `IsElasticUnitary`. It does not apply to `ν_μ e⁻ → μ⁻ ν_e`; the theorems of
+`ParticlePhysics/ScatteringBounds/` take it as their hypothesis.
 
 ## Main definitions
 - `IsSWave M a`: `a` is the lowest partial wave of the amplitude `M(cos θ)`

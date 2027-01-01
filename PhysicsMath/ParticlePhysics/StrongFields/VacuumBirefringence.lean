@@ -37,6 +37,8 @@ The equations of `Electromagnetism/NonlinearVacuum/`. Heaviside–Lorentz units 
   Nuovo Cimento B **47**, 117 (1967)
 - S. L. Adler, *Photon splitting and photon dispersion in a strong magnetic field*, Ann. Phys.
   **67**, 599 (1971)
+- E. Tiesinga, P. J. Mohr, D. B. Newell, B. N. Taylor, *CODATA recommended values of the
+  fundamental physical constants: 2018*, Rev. Mod. Phys. **93**, 025010 (2021): the numbers
 -/
 
 @[expose] public section
