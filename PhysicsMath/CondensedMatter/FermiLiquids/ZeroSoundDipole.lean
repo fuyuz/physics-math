@@ -16,7 +16,7 @@ it exists.
 - Those of `DispersionRelations.lean`.
 
 ## Main results
-- `exists_longitudinal_iff_relation`, `exists_transverse_iff_relation`: the relations for `s > 1`
+- `exists_mode_iff_of_one_lt`: the two relations decide which waves with `s > 1` exist
 - `exists_longitudinal_iff`: a root `s > 1` exists iff `F₀ + F₁/(1 + F₁/3) > 0`
 - `longitudinal_unique`
 - `firstSound_lt_of_longitudinal`: zero sound is faster than first sound
