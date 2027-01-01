@@ -44,11 +44,6 @@ open ManyBody ManyBody.Examples Mathematics
 
 variable {N : ℕ}
 
-/-- `σ_Z` depends on the values of the configuration on `Z` only. -/
-theorem zValue_congr {Z : Finset (Site N)} {σ τ : Config (Spins N)} (h : ∀ i ∈ Z, σ i = τ i) :
-    zValue Z σ = zValue Z τ :=
-  prod_congr rfl fun i hi => by rw [h i hi]
-
 /-- The Hamiltonian of conserved local spins has at most the norm `∑_Z |J_Z|`. -/
 theorem norm_hamiltonian_localSpins_le (J : Finset (Site N) → ℝ) :
     ‖((localSpins J).hamiltonian : Op (Spins N))‖ ≤ ∑ Z, |J Z| := by

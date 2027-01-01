@@ -107,6 +107,11 @@ theorem abs_zValue (Z : Finset (Site N)) (σ : Config (Spins N)) : |zValue Z σ|
   rw [zValue, abs_prod]
   exact prod_eq_one fun i _ => abs_spinSign _
 
+/-- `σ_Z` depends on the values of the configuration on `Z` only. -/
+theorem zValue_congr {Z : Finset (Site N)} {σ τ : Config (Spins N)} (h : ∀ i ∈ Z, σ i = τ i) :
+    zValue Z σ = zValue Z τ :=
+  prod_congr rfl fun i hi => by rw [h i hi]
+
 /-- The operator `σᶻ_Z = ∏_{i ∈ Z} σᶻ_i`. -/
 noncomputable def zString (Z : Finset (Site N)) : Op (Spins N) :=
   diagonal fun σ => (zValue Z σ : ℂ)
