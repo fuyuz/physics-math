@@ -13,7 +13,8 @@ A flow in two dimensions keeps both its energy `E = Σ E(k)` and its enstrophy `
 distribution of the energy over wave numbers `k` this has consequences:
 
 * only the part `Z/K²` of the energy can be at wave numbers `≥ K`;
-* if energy leaves one wave number, both larger and smaller wave numbers receive some;
+* if energy leaves one wave number and no other loses any, both larger and smaller wave numbers
+  receive some;
 * among three wave numbers `k₀ < k₁ < k₂`, `ΔE₀/ΔE₂ = (k₂² − k₁²)/(k₁² − k₀²)`.
 
 So energy cannot cascade to small scales alone.
