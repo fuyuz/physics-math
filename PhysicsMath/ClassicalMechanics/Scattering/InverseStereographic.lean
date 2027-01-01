@@ -328,7 +328,8 @@ private theorem lintegral_det_coneDeriv (hc : c ≠ 0) (hσ : σ ^ 2 = 1)
     refine setLIntegral_congr_fun (measurableSet_coneDomain hc hA) fun y _ => ?_
     change _ = ENNReal.ofReal (y 2 ^ 2)
       * ENNReal.ofReal (4 * c ^ 2 / (y 0 ^ 2 + y 1 ^ 2 + c ^ 2) ^ 2)
-    rw [det_coneDeriv hc hσ, abs_neg, abs_of_nonneg (by positivity),       ← ENNReal.ofReal_mul (sq_nonneg _)]
+    rw [det_coneDeriv hc hσ, abs_neg, abs_of_nonneg (by positivity),
+      ← ENNReal.ofReal_mul (sq_nonneg _)]
     congr 1
     ring
   have hr : ∫⁻ r in Ioo (0 : ℝ) 1, ENNReal.ofReal (r ^ 2) = ENNReal.ofReal (1 / 3) := by

@@ -14,8 +14,8 @@ energy and the angular momentum, the **eccentricity vector**
 periapsis, and its length is the eccentricity.
 
 The orbit satisfies `‖x‖ + ⟪e, x⟫ = ℓ²/(m k)`, where `ℓ = m √(‖x‖²‖v‖² - ⟪x, v⟫²)` is the angular
-momentum, and `‖e‖² = 1 + 2 E ℓ²/(m k²)`. For negative energy, which needs `k > 0`, it lies on an ellipse with the centre
-of force in a focus: the sum of the distances from the two foci `0` and `-2 a e` is `2 a`, with the
+momentum, and `‖e‖² = 1 + 2 E ℓ²/(m k²)`. For negative energy, which needs `k > 0`, it lies on an
+ellipse with the centre of force in a focus: the sum of the distances from the two foci `0` and `-2 a e` is `2 a`, with the
 semi-major axis `a = k/(2|E|)`. Together with `exists_mem_span`, the motion is in a plane through
 both foci. If `ℓ = 0` the ellipse is degenerate, a segment (`‖e‖ = 1`).
 

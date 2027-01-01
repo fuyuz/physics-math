@@ -9,8 +9,8 @@ public import PhysicsMath.Mathematics.AutonomousUniqueness
 # Every bound orbit is elliptic: Kepler's third law
 
 A motion in the potential `-k/‖x‖` with negative energy (which needs `k > 0`) and nonzero angular
-momentum is, on every open interval of times, one of the elliptic motions of `Kepler/EllipticMotion.lean`: the
-position and velocity at one time determine `e`, `P`, `Q` and the time of periapsis, and solutions
+momentum is, on every open interval of times, one of the elliptic motions of
+`Kepler/EllipticMotion.lean`: the position and velocity at one time determine `e`, `P`, `Q` and the time of periapsis, and solutions
 of `m x'' = -k x/‖x‖³` are determined by their position and velocity at one time.
 
 Hence such a motion that is defined for all times is periodic, and its smallest period is
