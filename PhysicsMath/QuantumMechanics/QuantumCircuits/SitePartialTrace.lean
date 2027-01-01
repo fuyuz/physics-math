@@ -18,6 +18,10 @@ used.
 ## Main results
 - `onPair_kronecker`, `siteTrace_onPair`: two-site operators
 - `siteTrace_gate`: **`tr_y (g† O g) = tr_x O`**
+- `siteTrace_apply`, `isSupportedOn_siteTrace`: matrix elements and support
+
+## Not covered
+Partial traces over several sites at once (`ManyBody.partialTrace`).
 
 ## References
 - B. Bertini, P. Kos, T. Prosen, *Exact correlation functions for dual-unitary lattice models in
@@ -172,6 +176,10 @@ theorem siteTrace_sum {ι : Type*} (s : Finset ι) (x : Λ) (O : ι → SiteOp �
   rw [sum_comm]
   exact sum_congr rfl fun i _ => sum_comm
 
+theorem siteTrace_add (x : Λ) (O P : SiteOp Λ α) :
+    siteTrace x (O + P) = siteTrace x O + siteTrace x P := by
+  simp only [siteTrace, mul_add, add_mul, sum_add_distrib]
+
 theorem siteTrace_smul (c : ℂ) (x : Λ) (O : SiteOp Λ α) :
     siteTrace x (c • O) = c • siteTrace x O := by
   simp only [siteTrace, Matrix.mul_smul, Matrix.smul_mul, smul_sum]
@@ -298,5 +306,103 @@ theorem conj_siteTrace (g : Gate Λ α) {O : SiteOp Λ α}
       have hyx := fun a => commute_onSite_of_ne (α := α) g.left_ne_right.symm m a
       exact ((hyx _).mul_right (hO m)).mul_right (hyx _)
   rw [Matrix.mul_assoc, ← hc.eq, ← Matrix.mul_assoc, g.star_op_mul_op, Matrix.one_mul]
+
+/-! ### Matrix elements, supports and traces -/
+
+/-- The matrix elements of the partial trace over one site. -/
+theorem siteTrace_apply (x : Λ) (O : SiteOp Λ α) (σ τ : Λ → α) :
+    siteTrace x O σ τ
+      = if σ x = τ x then ∑ q, O (Function.update σ x q) (Function.update τ x q) else 0 := by
+  have hl : ∀ (a : Matrix α α ℂ) (M : SiteOp Λ α) (s t : Λ → α),
+      (onSite (Q := fun _ : Λ => α) x a * M) s t
+        = ∑ q, a (s x) q * M (Function.update s x q) t := fun a M s t =>
+    onSite_mulVec_apply (Q := fun _ : Λ => α) x a (fun s => M s t) s
+  have ht : ∀ a : Matrix α α ℂ, (onSite (Q := fun _ : Λ => α) x a)ᵀ
+      = onSite (Q := fun _ : Λ => α) x aᵀ := fun a => by
+    ext s t
+    simp only [transpose_apply, onSite_apply, eq_comm]
+  have hr : ∀ (a : Matrix α α ℂ) (M : SiteOp Λ α) (s t : Λ → α),
+      (M * onSite (Q := fun _ : Λ => α) x a) s t
+        = ∑ q, M s (Function.update t x q) * a q (t x) := fun a M s t => by
+    have h : (M * onSite (Q := fun _ : Λ => α) x a) s t
+        = (onSite (Q := fun _ : Λ => α) x aᵀ * Mᵀ) t s := by
+      rw [← ht, ← transpose_mul, transpose_apply]
+    rw [h, hl]
+    exact sum_congr rfl fun q _ => by rw [transpose_apply, transpose_apply, mul_comm]
+  have h : ∀ i j, (onSite (Q := fun _ : Λ => α) x (single i j 1) * O
+        * onSite (Q := fun _ : Λ => α) x (single j i 1)) σ τ
+      = if i = σ x then (if i = τ x then O (Function.update σ x j) (Function.update τ x j) else 0)
+        else 0 := by
+    intro i j
+    rw [hr, sum_eq_single j]
+    · rw [hl, sum_eq_single j]
+      · simp only [single_apply, ite_and, ite_true]
+        split_ifs <;> simp
+      · intro q _ hq
+        rw [single_apply_of_col_ne _ _ (Ne.symm hq), zero_mul]
+      · simp
+    · intro q _ hq
+      rw [single_apply_of_row_ne (Ne.symm hq), mul_zero]
+    · simp
+  simp only [siteTrace, Matrix.sum_apply, h, sum_ite_irrel, sum_const_zero, sum_ite_eq',
+    mem_univ, ite_true]
+
+/-- The partial trace over `x` of an operator on `X` is an operator on `X` without `x`. -/
+theorem isSupportedOn_siteTrace {x : Λ} {X : Finset Λ} {O : SiteOp Λ α} (hx : x ∈ X)
+    (hO : IsSupportedOn X O) : IsSupportedOn (X.erase x) (siteTrace x O) := by
+  obtain ⟨a, rfl⟩ := hO
+  set glue : Inside (fun _ : Λ => α) (X.erase x) → α → Inside (fun _ : Λ => α) X :=
+    fun i q z => if h : z.1 = x then q else i ⟨z.1, mem_erase.2 ⟨h, z.2⟩⟩ with hglue
+  refine ⟨Matrix.of fun i j => ∑ q, a (glue i q) (glue j q), ?_⟩
+  ext σ τ
+  have hres : ∀ (s : Λ → α) q, (fun z : {z // z ∈ X} => Function.update s x q z)
+      = glue (fun z => s z) q := by
+    intro s q
+    funext ⟨z, hz⟩
+    by_cases h : z = x
+    · subst h
+      simp [hglue]
+    · simp [hglue, h]
+  have hout : ∀ q, (∀ z ∉ X, Function.update σ x q z = Function.update τ x q z)
+      ↔ ∀ z ∉ X, σ z = τ z := fun q => forall₂_congr fun z hz => by
+    have h : z ≠ x := fun e => hz (e ▸ hx)
+    rw [Function.update_of_ne h, Function.update_of_ne h]
+  have herase : (∀ z ∉ X.erase x, σ z = τ z) ↔ σ x = τ x ∧ ∀ z ∉ X, σ z = τ z := by
+    constructor
+    · intro h
+      exact ⟨h x (notMem_erase _ _), fun z hz => h z fun hc => hz (mem_of_mem_erase hc)⟩
+    · intro h z hz
+      by_cases hzx : z = x
+      · rw [hzx]
+        exact h.1
+      · exact h.2 z fun hc => hz (mem_erase.2 ⟨hzx, hc⟩)
+  rw [siteTrace_apply, onSites_apply]
+  simp only [onSites_apply, hres, hout, herase, ite_and, of_apply, sum_ite_irrel,
+    sum_const_zero]
+
+/-- The trace of `a ⊗ 1`. -/
+theorem trace_onSites (X : Finset Λ)
+    (a : Matrix (Inside (fun _ : Λ => α) X) (Inside (fun _ : Λ => α) X) ℂ) :
+    (onSites (Q := fun _ : Λ => α) X a).trace
+      = a.trace * Fintype.card (Outside (fun _ : Λ => α) X) := by
+  have h : (onSites (Q := fun _ : Λ => α) X a).trace
+      = (a ⊗ₖ (1 : Matrix (Outside (fun _ : Λ => α) X) (Outside (fun _ : Λ => α) X) ℂ)).trace :=
+    Equiv.sum_comp (splitConfig X)
+      fun i => (a ⊗ₖ (1 : Matrix (Outside (fun _ : Λ => α) X) (Outside (fun _ : Λ => α) X) ℂ)) i i
+  rw [h, trace_kronecker, trace_one]
+
+/-- A traceless operator that acts on no site vanishes. -/
+theorem eq_zero_of_isSupportedOn_empty [Nonempty α] {O : SiteOp Λ α}
+    (hO : IsSupportedOn ∅ O) (htr : O.trace = 0) : O = 0 := by
+  obtain ⟨a, rfl⟩ := hO
+  have : Unique (Inside (fun _ : Λ => α) ∅) :=
+    ⟨⟨fun z => absurd z.2 (notMem_empty _)⟩, fun f => funext fun z => absurd z.2 (notMem_empty _)⟩
+  rw [trace_onSites, mul_eq_zero] at htr
+  have h0 := htr.resolve_right (Nat.cast_ne_zero.2 Fintype.card_ne_zero)
+  have ha : a = 0 := by
+    ext i j
+    rw [Subsingleton.elim i default, Subsingleton.elim j default]
+    simpa [Matrix.trace] using h0
+  rw [ha, map_zero]
 
 end PhysicsMath.QuantumMechanics.QuantumCircuits

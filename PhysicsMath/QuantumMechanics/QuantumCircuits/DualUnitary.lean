@@ -31,6 +31,9 @@ The indices of `U i o` are `i = (a, b)` for the outputs and `o = (c, d)` for the
 - `isDualUnitary_swapLegs`, `isDualUnitary_localGate`: invariance
 - `isDualUnitary_swapGate`: the swap is dual-unitary; `not_isDualUnitary_one`: the unit gate is not
 
+## Not covered
+Dual-unitary gates in higher dimensions, and general constructions of such gates.
+
 ## References
 - B. Bertini, P. Kos, T. Prosen, *Exact correlation functions for dual-unitary lattice models in
   1+1 dimensions*, Phys. Rev. Lett. **123**, 210601 (2019)

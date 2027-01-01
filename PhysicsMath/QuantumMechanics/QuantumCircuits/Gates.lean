@@ -29,6 +29,9 @@ A *layer* is a list of gates on disjoint pairs of sites.
 - `isSupportedOn_heisenberg_layer`: after one layer the support has grown at most by the partners
   of the gates that touch it
 
+## Not covered
+Gates on more than two sites, and channels or measurements instead of unitary gates.
+
 ## References
 - E. H. Lieb, D. W. Robinson, *The finite group velocity of quantum spin systems*,
   Commun. Math. Phys. **28**, 251 (1972)

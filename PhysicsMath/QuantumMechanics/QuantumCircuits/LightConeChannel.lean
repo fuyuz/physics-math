@@ -37,6 +37,9 @@ The gates and the observables are inputs; no new physical assumption is used.
 - `lightConeMap_swapGate`: for the swap `M` is the identity
 - `exists_norm_trace_lightConeMap_pow_le`: exponential decay of the correlations
 
+## Not covered
+The correlations of operators on more than one site.
+
 ## References
 - B. Bertini, P. Kos, T. Prosen, *Exact correlation functions for dual-unitary lattice models in
   1+1 dimensions*, Phys. Rev. Lett. **123**, 210601 (2019)

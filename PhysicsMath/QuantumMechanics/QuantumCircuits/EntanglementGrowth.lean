@@ -25,6 +25,9 @@ assumption is used.
   boundary
 - `entanglementEntropy_brickwork_le`: `S ≤ 2 ⌈t/2⌉ log d` after `t` layers
 
+## Not covered
+Rényi entropies, and lower bounds on the entanglement of typical circuits.
+
 ## References
 - A. Nahum, J. Ruhman, S. Vijay, J. Haah, *Quantum entanglement growth under random unitary
   dynamics*, Phys. Rev. X **7**, 031016 (2017)

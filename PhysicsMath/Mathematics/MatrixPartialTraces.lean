@@ -47,6 +47,30 @@ omit [Fintype m] in
 theorem traceSnd_apply (X : Matrix (m × n) (m × n) R) (i i' : m) :
     traceSnd X i i' = ∑ j, X (i, j) (i', j) := rfl
 
+omit [Fintype n] in
+theorem traceFst_add (X Y : Matrix (m × n) (m × n) R) :
+    traceFst (X + Y) = traceFst X + traceFst Y := by
+  ext i j
+  simp only [traceFst_apply, Matrix.add_apply, sum_add_distrib]
+
+omit [Fintype n] in
+theorem traceFst_smul (c : R) (X : Matrix (m × n) (m × n) R) :
+    traceFst (c • X) = c • traceFst X := by
+  ext i j
+  simp only [traceFst_apply, Matrix.smul_apply, smul_eq_mul, mul_sum]
+
+omit [Fintype m] in
+theorem traceSnd_add (X Y : Matrix (m × n) (m × n) R) :
+    traceSnd (X + Y) = traceSnd X + traceSnd Y := by
+  ext i j
+  simp only [traceSnd_apply, Matrix.add_apply, sum_add_distrib]
+
+omit [Fintype m] in
+theorem traceSnd_smul (c : R) (X : Matrix (m × n) (m × n) R) :
+    traceSnd (c • X) = c • traceSnd X := by
+  ext i j
+  simp only [traceSnd_apply, Matrix.smul_apply, smul_eq_mul, mul_sum]
+
 /-- `tr (tr₂ X) = tr X`. -/
 theorem trace_traceSnd (X : Matrix (m × n) (m × n) R) : (traceSnd X).trace = X.trace := by
   simp only [Matrix.trace, diag_apply, traceSnd_apply, Fintype.sum_prod_type]

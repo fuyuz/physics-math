@@ -29,6 +29,10 @@ ray joins `z_k` and `z_{k+1}`, and `z_{k+1}` has not been reached before.
   of the light cone**
 - `not_isSupportedOn_brickwork`: the edge of `a(t)` moves with the speed `1`
 
+## Not covered
+States other than the one of infinite temperature, operators on more than one site, and
+rings.
+
 ## References
 - B. Bertini, P. Kos, T. Prosen, *Exact correlation functions for dual-unitary lattice models in
   1+1 dimensions*, Phys. Rev. Lett. **123**, 210601 (2019)

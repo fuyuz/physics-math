@@ -26,6 +26,9 @@ assumption is used.
 - `entanglementEntropy_eq_of_forall`: if all traceless observables of `X` have the mean zero, the
   entropy of `X` is `|X| log d`
 
+## Not covered
+Rényi entropies and strong subadditivity.
+
 ## References
 - H. Araki, E. H. Lieb, *Entropy inequalities*, Commun. Math. Phys. **18**, 160 (1970)
 -/
@@ -254,7 +257,8 @@ theorem vonNeumannEntropy_ofMatrix_of_eq_kronecker [Nonempty n]
       rw [kronecker_smul, map_smul]
     have hmap : TensorProduct.mapL (toEuclideanCLM (𝕜 := ℂ) (traceSnd M))
           (toEuclideanCLM (𝕜 := ℂ) ((Fintype.card n : ℂ)⁻¹ • 1))
-        = (Fintype.card n : ℂ)⁻¹ • (toEuclideanCLM (𝕜 := ℂ) (traceSnd M)).rTensor (EuclideanSpace ℂ n) := by
+        = (Fintype.card n : ℂ)⁻¹
+          • (toEuclideanCLM (𝕜 := ℂ) (traceSnd M)).rTensor (EuclideanSpace ℂ n) := by
       rw [map_smul, map_one]
       refine ContinuousLinearMap.coe_inj.mp (TensorProduct.ext' fun x y => ?_)
       simp [TensorProduct.tmul_smul]
