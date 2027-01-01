@@ -208,8 +208,9 @@ private theorem min_le_sin_sq_div_mul_tanh {b t₁ t₂ t : ℝ} (hb : 0 < b) (h
 
 /-- **The minimum of `2k sin² (π/k) coth (A/2k)` on `[3, n]` is at `3` or at `n`.** -/
 theorem min_le_mul_sin_sq_div_tanh {A k n : ℝ} (hA : 0 < A) (h3 : 3 ≤ k) (hn : k ≤ n) :
-    min (2 * 3 * sin (π / 3) ^ 2 / tanh (A / (2 * 3))) (2 * n * sin (π / n) ^ 2 / tanh (A / (2 * n)))
-      ≤ 2 * k * sin (π / k) ^ 2 / tanh (A / (2 * k)) := by
+    min (2 * 3 * sin (π / 3) ^ 2 / tanh (A / (2 * 3)))
+      (2 * n * sin (π / n) ^ 2 / tanh (A / (2 * n)))
+        ≤ 2 * k * sin (π / k) ^ 2 / tanh (A / (2 * k)) := by
   have hk : 0 < k := by linarith
   have e : ∀ x : ℝ, 0 < x → 2 * x * sin (π / x) ^ 2 / tanh (A / (2 * x))
       = 2 * π * (sin (π / x) ^ 2 / (π / x * tanh (A / (2 * π) * (π / x)))) := fun x hx => by

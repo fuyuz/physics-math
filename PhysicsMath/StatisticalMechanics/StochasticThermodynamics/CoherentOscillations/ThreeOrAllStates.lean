@@ -86,7 +86,8 @@ theorem min_three_all_le (h : IsRelaxationMode S.rates lam v) (him : lam.im ≠ 
         ≤ -lam.re := by
   obtain ⟨k, h3, hN, hk⟩ := S.exists_sharp_bound h him
   simp only [S.current_div_tanh] at hk ⊢
-  exact (min_three_all_le_sharp (abs_nonneg _) (abs_pos.2 (S.affinity_ne_zero h him)) h3 hN).trans hk
+  exact (min_three_all_le_sharp (abs_nonneg _) (abs_pos.2 (S.affinity_ne_zero h him)) h3
+    hN).trans hk
 
 /-- The current and the affinity have the same sign. -/
 private theorem current_div_affinity : S.current / S.affinity = |S.current| / |S.affinity| := by
