@@ -39,8 +39,8 @@ energy density `ρ`, and it is averaged over after the linearization; `ρ` is ta
 - `mean_indexShift_blackBody`: **`(44π²α²/2025) T⁴/m⁴`**
 
 ## Not covered
-The fluctuations of the background in time and space; frequencies comparable to `m` or temperatures comparable to `m`; the derivation of
-the Lagrangian from quantum electrodynamics.
+The fluctuations of the background in time and space; frequencies or temperatures comparable to
+`m`; the derivation of the Lagrangian from quantum electrodynamics.
 
 ## References
 - J. I. Latorre, P. Pascual, R. Tarrach, *Speed of light in non-trivial vacua*, Nucl. Phys. B
