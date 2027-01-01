@@ -55,8 +55,8 @@ private theorem hasDerivAt_quadForm {H : ℝ → Matrix m m ℂ} {H' : Matrix m 
   exact Complex.reCLM.hasFDerivAt.comp_hasDerivAt φ d
 
 /-- **The superfluid weight is at most the diamagnetic term**: let `E(φ)` be the ground-state
-energy of `H(φ)` for small `φ`, twice differentiable at `0`, and `ψ` a normalized ground state of `H(0)`. Then
-`E''(0) ≤ ⟨ψ, H''(0) ψ⟩`. -/
+energy of `H(φ)` for small `φ`, twice differentiable at `0`,
+and `ψ` a normalized ground state of `H(0)`. Then `E''(0) ≤ ⟨ψ, H''(0) ψ⟩`. -/
 theorem stiffness_le_diamagnetic {H H' : ℝ → Matrix m m ℂ} {H'' : Matrix m m ℂ} {E E' : ℝ → ℝ}
     {E'' : ℝ} (hH : ∀ᶠ φ in 𝓝 (0 : ℝ), ∀ i j, HasDerivAt (fun s => H s i j) (H' φ i j) φ)
     (hH' : ∀ i j, HasDerivAt (fun s => H' s i j) (H'' i j) 0)
