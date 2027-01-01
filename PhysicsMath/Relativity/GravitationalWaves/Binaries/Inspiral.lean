@@ -2,7 +2,6 @@ module
 
 public import Mathlib.Analysis.Calculus.MeanValue
 public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
-public import PhysicsMath.Astrophysics.AccretionDiscs.ThinDisc
 public import PhysicsMath.Relativity.GravitationalWaves.Binaries.Circular
 
 /-!
@@ -189,9 +188,9 @@ theorem chirpMass_rpow {m₁ m₂ : ℝ} (h1 : 0 < m₁) (h2 : 0 < m₂) :
     ← Real.rpow_mul hp.le, ← Real.rpow_mul hM.le]
   norm_num
 
-/-- The orbital angular frequency `ω = √(G M/a³)`: Kepler's angular velocity for `μ = G M`. -/
+/-- The orbital angular frequency `ω = √(G M/a³)`. -/
 noncomputable def orbitalFrequency (G M a : ℝ) : ℝ :=
-  PhysicsMath.Astrophysics.AccretionDiscs.keplerFrequency (G * M) a
+  √(G * M / a ^ 3)
 
 /-- The constant `K = (G ℳ/c³)^(5/3)` of the chirp. -/
 noncomputable def chirpConstant (G c m₁ m₂ : ℝ) : ℝ :=
@@ -266,7 +265,7 @@ theorem hasDerivAt_orbitalFrequency {G c m₁ m₂ : ℝ} (hG : 0 < G) (hc : 0 <
       field_simp
     exact (pow_left_inj₀ ha.le (by positivity) three_ne_zero).1 h3
   have hroot : √(G * (m₁ + m₂) / a t ^ 3) = w ^ 3 := by
-    rw [hw3, hω, orbitalFrequency, PhysicsMath.Astrophysics.AccretionDiscs.keplerFrequency]
+    rw [hw3, hω, orbitalFrequency]
   have hm : m₁ * m₂ = chirpConstant G c m₁ m₂ * (c ^ 5 * g) / G ^ 2 := by
     rw [chirpConstant_eq hG hc h1 h2, ← hg]
     have := hg0.ne'
