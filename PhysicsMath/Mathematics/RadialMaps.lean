@@ -119,6 +119,10 @@ theorem adjugate_radialMatrix_three {y : Fin 3 → ℝ} (hy : y ≠ 0) (ha : a �
   refine adjugate_eq_of_mul (by rw [hd]; exact mul_ne_zero ha (pow_ne_zero 2 hb)) ?_
   rw [hd, radialMatrix_mul hy, show b * (a * b) = a * b ^ 2 by ring, radialMatrix_self]
 
+theorem ne_zero_of_radius_pos (h : 0 < radius y) : y ≠ 0 := by
+  rintro rfl
+  simp at h
+
 theorem radius_radialMap {g : ℝ → ℝ} (hy : y ≠ 0) (hg : 0 ≤ g (radius y)) :
     radius (radialMap g y) = g (radius y) := by
   have hr := radius_pos hy
