@@ -15,6 +15,7 @@ assumption is used.
 
 ## Main results
 - `hasDerivAt_dilog`: `Li₂'(z) = -ln(1-z)/z`
+- `hasDerivAt_log_mul_log_sub_dilog`: an antiderivative of `ln(K - u)/u`
 - `dilog_add_dilog_one_sub`: Euler's reflection `Li₂(z) + Li₂(1-z) = π²/6 - ln z ln(1-z)`
 
 ## References
@@ -69,6 +70,19 @@ theorem hasDerivAt_dilog {z : ℝ} (hz : z ∈ Ioo (0 : ℝ) 1) :
   · rw [norm_div, norm_pow, Real.norm_eq_abs, Real.norm_of_nonneg (by positivity)]
     refine (div_le_self (by positivity) (le_add_of_nonneg_left (Nat.cast_nonneg n))).trans ?_
     exact pow_le_pow_left₀ (abs_nonneg _) (abs_le.2 ⟨hy.1.le, hy.2.le⟩) _
+
+/-- An antiderivative of `ln(K - u)/u`. -/
+theorem hasDerivAt_log_mul_log_sub_dilog {K u : ℝ} (hu : 0 < u) (huK : u < K) :
+    HasDerivAt (fun u => log K * log u - dilog (u / K)) (log (K - u) / u) u := by
+  have hK : 0 < K := hu.trans huK
+  have hw : u / K ∈ Ioo (0 : ℝ) 1 := ⟨div_pos hu hK, (div_lt_one hK).2 huK⟩
+  refine (((hasDerivAt_log hu.ne').const_mul (log K)).sub
+    ((hasDerivAt_dilog hw).comp u ((hasDerivAt_id u).div_const K))).congr_deriv ?_
+  have := hu.ne'
+  have := hK.ne'
+  rw [one_sub_div hK.ne', log_div (sub_pos.2 huK).ne' hK.ne']
+  field_simp
+  ring
 
 /-- `ln z ln(1-z)` tends to zero as `z → 0` from above. -/
 theorem tendsto_log_mul_log_one_sub :
