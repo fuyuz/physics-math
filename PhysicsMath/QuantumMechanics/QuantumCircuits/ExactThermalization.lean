@@ -10,10 +10,10 @@ A chain in a pure state in which neighbours form maximally entangled pairs evolv
 brickwork circuit of dual-unitary gates. The first layer in time is staggered with respect to the
 pairs. Then, at time `t`, **every interval of at most `2t` sites** (away from the ends of the chain)
 **is exactly in the state of maximal entropy** `1/d^ℓ`, the state of infinite temperature: a closed
-system in a pure state reaches equilibrium locally and exactly. Before that time the entanglement
-grows at the largest rate that a circuit of this geometry allows: for the left part of `m` sites
-`S = min (m, t + 1) · log d` (`EntanglementGrowth` bounds the growth by `2 log d` for every second
-layer).
+system in a pure state reaches equilibrium locally and exactly. The entanglement grows at the
+largest rate that a circuit of this geometry allows: for the left part of `m` sites, if a gate of
+the last layer crosses the cut, `S = min (m, t + 1) · log d` (`EntanglementGrowth` bounds the growth
+by `2 log d` for every second layer).
 
 The initial state (`BellPairs`) and the gates are inputs that describe the system; no new
 physical assumption is used.
@@ -24,7 +24,8 @@ physical assumption is used.
 ## Main results
 - `reducedMatrix_interval_eq`, `entanglementEntropy_interval_eq`: **an interval of `ℓ ≤ 2t` sites
   has the reduced state `1/d^ℓ` and the entropy `ℓ log d`**
-- `entanglementEntropy_leftPart_eq`: `S = min (m, t + 1) log d` for the left part of the chain
+- `entanglementEntropy_leftPart_eq`: `S = min (m, t + 1) log d` for the left part of the chain, for
+  a cut that is crossed by a gate of the last layer
 
 The sites are `0, …, N - 1`; the layer `t - 1` of the circuit is the first in time and has the
 parity `π + t - 1`, the pairs have the parity `π + t`.
