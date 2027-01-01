@@ -53,7 +53,8 @@ noncomputable def rotAngle (θ : ℝ) (k : Fin 2 → ℝ) : Fin 2 → ℝ :=
 /-- The momentum of length `q` in the direction `φ`. -/
 noncomputable def circlePoint (q φ : ℝ) : Fin 2 → ℝ := ![q * cos φ, q * sin φ]
 
-theorem rotAngle_circlePoint (θ q φ : ℝ) : rotAngle θ (circlePoint q φ) = circlePoint q (φ + θ) := by
+theorem rotAngle_circlePoint (θ q φ : ℝ) :
+    rotAngle θ (circlePoint q φ) = circlePoint q (φ + θ) := by
   ext j
   fin_cases j <;> simp [rotAngle, circlePoint, cos_add, sin_add] <;> ring
 

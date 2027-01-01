@@ -212,7 +212,7 @@ theorem oneSpinCurrent_eq (hħ : ħ ≠ 0) (hm : 0 < m) (hτ : 0 < τ) {s : ℝ}
       rw [add, smul_add]
     rw [e1, integral_add i1 (i0.smul_const _), odd, zero_add, integral_smul_const, smul_smul,
       mul_comm]
-    rfl
+    simp only [spinCarrierDensity, hf₀, hμ, Function.comp_def]
   have cur : ∫ k, chambers τ (driftFlow a) f₀ k • v k ∂μ
       = (τ * spinCarrierDensity ħ m α s F) • v a := by
     rw [integral_chambers_smul pres int]

@@ -71,10 +71,9 @@ theorem bandVelocity_comp (orth : ∀ v i, v ⬝ᵥ g (Pi.single i 1) = g.symm v
     conv_lhs => rw [pi_eq_sum_univ' w]
     rw [map_sum, Finset.sum_div, dotProduct]
     refine Finset.sum_congr rfl fun j _ => ?_
-    rw [map_smul, smul_eq_mul, mul_div_assoc]
-    rfl
-  rw [← orth, dotProduct_comm, ← lin, bandVelocity, g.comp_right_fderiv]
-  rfl
+    rw [map_smul, smul_eq_mul, mul_div_assoc, bandVelocity]
+  rw [← orth, dotProduct_comm, ← lin, bandVelocity, g.comp_right_fderiv,
+    ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe]
 
 private theorem chambers_comp (a : Fin d → ℝ) (k : Fin d → ℝ) :
     chambers τ (driftFlow a) (F ∘ ε ∘ g) k = chambers τ (driftFlow (g a)) (F ∘ ε) (g k) := by

@@ -100,8 +100,8 @@ theorem eigenvalues₀_sublatticeBlock (e a b J : ℝ) (i : Fin (Fintype.card (F
   rw [← this]
   obtain ⟨n, hn⟩ := i
   match n, hn with
-  | 0, _ => rfl
-  | 1, _ => exact sub_eq_add_neg e r
+  | 0, _ => simp
+  | 1, _ => simp [sub_eq_add_neg]
 
 variable {K : Type*} {ε₀ tx tz : K → ℝ} {J : ℝ}
 

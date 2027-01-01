@@ -88,7 +88,8 @@ private theorem natDegree_circlePoly_le : (circlePoly m c).natDegree ≤ m := by
   exact Nat.add_sub_cancel' (Nat.lt_succ_iff.1 (mem_range.1 hj))
 
 /-- A homogeneous function on the circle determines the form. -/
-private theorem eq_of_eq_on_circle {f g : ℝ → ℝ → ℝ} (hf : ∀ r x y, f (r * x) (r * y) = r ^ m * f x y)
+private theorem eq_of_eq_on_circle {f g : ℝ → ℝ → ℝ}
+    (hf : ∀ r x y, f (r * x) (r * y) = r ^ m * f x y)
     (hg : ∀ r x y, g (r * x) (r * y) = r ^ m * g x y)
     (h : ∀ z : ℂ, ‖z‖ = 1 → f z.re z.im = g z.re z.im) (x y : ℝ) : f x y = g x y := by
   set w : ℂ := ⟨x, y⟩ with hw

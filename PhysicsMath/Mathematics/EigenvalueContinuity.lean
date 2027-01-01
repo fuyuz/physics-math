@@ -43,8 +43,8 @@ private theorem toEuclideanLin_orderedBasis (hA : A.IsHermitian) (j : Fin (Finty
     simp [orderedBasis, e]
   rw [hb, ← he]
   apply (WithLp.ofLp_injective 2)
-  rw [ofLp_toLpLin, hA.mulVec_eigenvectorBasis]
-  rfl
+  rw [ofLp_toLpLin, WithLp.ofLp_smul, Complex.coe_smul]
+  exact hA.mulVec_eigenvectorBasis (e j)
 
 /-- The quadratic form in the eigenbasis. -/
 private theorem re_inner_eq_sum (hA : A.IsHermitian) (x : EuclideanSpace ℂ ι) :
