@@ -131,9 +131,11 @@ theorem gaussianProfile_mul_lensPhase (k f : ℝ) {q : ℂ} (hq : q.im ≠ 0) (x
 /-- **The focus**: a beam with its waist `w` at a lens of focal length `f`, `q = -i z_R`, has
 behind the lens the waist at the distance `d = f z_R²/(f² + z_R²)`, with the Rayleigh length
 `z_R f²/(f² + z_R²)`. -/
-theorem focus_of_collimated {zR f : ℝ} (hz : zR ≠ 0) (hf : f ≠ 0) :
+theorem focus_of_collimated {zR f : ℝ} (hf : f ≠ 0) :
     beamMap (freePath (f * zR ^ 2 / (f ^ 2 + zR ^ 2)) * thinLens f) (-(I * zR))
       = -(I * (zR * f ^ 2 / (f ^ 2 + zR ^ 2) : ℝ)) := by
+  rcases eq_or_ne zR 0 with rfl | hz
+  · simp [beamMap, freePath, thinLens, Matrix.mul_apply, Fin.sum_univ_two]
   have hq : (-(I * zR)).im ≠ 0 := by simpa using hz
   have hs : f ^ 2 + zR ^ 2 ≠ 0 := by positivity
   have hs' : (f : ℂ) ^ 2 + (zR : ℂ) ^ 2 ≠ 0 := by exact_mod_cast hs

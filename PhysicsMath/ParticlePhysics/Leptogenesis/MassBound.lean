@@ -154,13 +154,34 @@ private theorem casasIbarra_orthogonal (hU : U ∈ unitaryGroup ι ℂ)
         simp only [Matrix.mul_assoc]
     _ = 1 := by rw [hUU, hUT, Matrix.mul_one, Matrix.mul_one, hEmE]
 
+/-- The vacuum value does not vanish, if some light neutrino has a mass. -/
+private theorem ne_zero_of_seesaw (hU : U ∈ unitaryGroup ι ℂ) (hm : ∀ i, 0 < m i)
+    (hy : (v : ℂ) ^ 2 • (y * diagonal (fun i => (M i : ℂ)⁻¹) * yᵀ)
+      = U * diagonal (fun i => (m i : ℂ)) * Uᵀ) (j : ι) : v ≠ 0 := by
+  intro h0
+  rw [h0, ofReal_zero, zero_pow two_ne_zero, zero_smul] at hy
+  have hD : Uᴴ * (U * diagonal (fun i => (m i : ℂ)) * Uᵀ) * (Uᵀ)ᴴ
+      = diagonal fun i => (m i : ℂ) := by
+    have h1 : Uᴴ * U = 1 := mem_unitaryGroup_iff'.1 hU
+    have h2 : Uᵀ * (Uᵀ)ᴴ = 1 :=
+      mem_unitaryGroup_iff.1 (transpose_mem_unitaryGroup_iff.2 hU)
+    rw [Matrix.mul_assoc U, ← Matrix.mul_assoc Uᴴ, h1, Matrix.one_mul, Matrix.mul_assoc, h2,
+      Matrix.mul_one]
+  rw [← hy, Matrix.mul_zero, Matrix.zero_mul] at hD
+  have := congrFun (congrFun hD j) j
+  rw [Matrix.zero_apply, diagonal_apply_eq, eq_comm, ofReal_eq_zero] at this
+  exact (hm j).ne' this
+
 /-- **All Yukawa couplings that give the light masses are of this form** (Casas and Ibarra), if no
 light neutrino is massless. -/
-theorem exists_casasIbarra (hv : v ≠ 0) (hU : U ∈ unitaryGroup ι ℂ) (hm : ∀ i, 0 < m i)
+theorem exists_casasIbarra (hU : U ∈ unitaryGroup ι ℂ) (hm : ∀ i, 0 < m i)
     (hM : ∀ i, 0 < M i)
     (hy : (v : ℂ) ^ 2 • (y * diagonal (fun i => (M i : ℂ)⁻¹) * yᵀ)
       = U * diagonal (fun i => (m i : ℂ)) * Uᵀ) :
     ∃ R : Matrix ι ι ℂ, Rᵀ * R = 1 ∧ y = casasIbarraYukawa v U m M R := by
+  rcases isEmpty_or_nonempty ι with hι | ⟨⟨j⟩⟩
+  · exact ⟨1, by rw [transpose_one, Matrix.one_mul], Subsingleton.elim _ _⟩
+  have hv := ne_zero_of_seesaw hU hm hy j
   have hΩΩ := casasIbarra_orthogonal hU hm (fun i => (hM i).le) hy
   set Dm : Matrix ι ι ℂ := diagonal fun i => (√(m i) : ℂ) with hDm
   set DM : Matrix ι ι ℂ := diagonal fun i => (√(M i) : ℂ) with hDM
@@ -335,13 +356,14 @@ theorem abs_heavyAsymmetry_casasIbarra_le (hv : v ≠ 0) (hU : U ∈ unitaryGrou
 
 /-- **The bound for all Yukawa couplings** that give light neutrinos of nonzero mass through the
 seesaw formula. -/
-theorem abs_heavyAsymmetry_le_of_seesaw (hv : v ≠ 0) (hU : U ∈ unitaryGroup ι ℂ) {lo hi : ℝ}
+theorem abs_heavyAsymmetry_le_of_seesaw (hU : U ∈ unitaryGroup ι ℂ) {lo hi : ℝ}
     (hml : ∀ i, lo ≤ m i) (hmh : ∀ i, m i ≤ hi) (hm : ∀ i, 0 < m i)
     (hM : ∀ i, 0 < M i)
     (hy : (v : ℂ) ^ 2 • (y * diagonal (fun i => (M i : ℂ)⁻¹) * yᵀ)
       = U * diagonal (fun i => (m i : ℂ)) * Uᵀ) (j₀ : ι) :
     |heavyAsymmetry y M j₀| ≤ 3 * M j₀ / (16 * Real.pi * v ^ 2) * (hi - lo) := by
-  obtain ⟨R, hR, rfl⟩ := exists_casasIbarra hv hU hm hM hy
+  have hv := ne_zero_of_seesaw hU hm hy j₀
+  obtain ⟨R, hR, rfl⟩ := exists_casasIbarra hU hm hM hy
   refine (abs_heavyAsymmetry_casasIbarra_le hv hU (le_max_right lo 0)
     (fun i => max_le (hml i) (hm i).le) hmh hM hR j₀).trans ?_
   have := (hM j₀).le
