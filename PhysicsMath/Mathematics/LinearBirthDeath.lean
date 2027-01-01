@@ -191,7 +191,8 @@ private theorem abs_birthDeathRHS_le {A C : ℝ} {q M : ℕ → ℝ}
     have h := hflux 1 0 zero_le_one (by norm_num) (by norm_num)
     rw [one_mul, zero_add] at h
     rw [birthDeathRHS_zero, abs_neg, Nat.cast_zero, zero_mul]
-    refine ⟨h.trans ?_, mul_nonneg (add_nonneg (abs_nonneg A) (abs_nonneg C)) (add_nonneg (hM 0) (hM 1))⟩
+    refine ⟨h.trans ?_,
+      mul_nonneg (add_nonneg (abs_nonneg A) (abs_nonneg C)) (add_nonneg (hM 0) (hM 1))⟩
     simp only [rhsBound]
     linear_combination mul_nonneg (abs_nonneg C) (hM 0) + mul_nonneg (abs_nonneg A) (hM 1)
   | succ n =>

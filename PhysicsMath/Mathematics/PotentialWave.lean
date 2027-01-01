@@ -118,7 +118,8 @@ theorem IsPotentialWave.timeReversal (hu : IsPotentialWave V u) :
     rw [fstDeriv, key u hd, R1, map_neg, fstDeriv]
   have ex : sndDeriv (fun q => u (R q)) = fun q => sndDeriv u (R q) := funext fun p => by
     rw [sndDeriv, key u hd, R2, sndDeriv]
-  change IsPotentialWave V (fun p => u (R p)) ∧ ∀ p, fstDeriv (fun p => u (R p)) p = -fstDeriv u (R p)
+  change IsPotentialWave V (fun p => u (R p))
+    ∧ ∀ p, fstDeriv (fun p => u (R p)) p = -fstDeriv u (R p)
   refine ⟨⟨hu.contDiff.comp R.contDiff, fun p => ?_⟩, fun p => congrFun et p⟩
   have a : fstDeriv (fun q => -fstDeriv u (R q)) p = fstDeriv (fstDeriv u) (R p) := by
     rw [fstDeriv, fderiv_fun_neg, _root_.neg_apply, key _ h1, R1, map_neg, neg_neg, fstDeriv]

@@ -104,7 +104,8 @@ theorem iteratedDeriv_slice {n : ℕ} (hf : ContDiff ℝ n f) (t : ℝ) :
 values in any normed space: the derivative `Dt` in the first variable, the mixed derivative `M`,
 which is the derivative of `Dt` in the second variable and of the derivative in the second variable
 in the first one, and their continuity. -/
-theorem exists_mixed_deriv_of_contDiff_two {A : ℝ → ℝ → E} (hA : ContDiff ℝ 2 (Function.uncurry A)) :
+theorem exists_mixed_deriv_of_contDiff_two {A : ℝ → ℝ → E}
+    (hA : ContDiff ℝ 2 (Function.uncurry A)) :
     ∃ Dt M : ℝ × ℝ → E, Continuous Dt ∧ Continuous M
       ∧ Continuous (fun p : ℝ × ℝ => deriv (A p.1) p.2)
       ∧ (∀ s x, HasDerivAt (fun s => A s x) (Dt (s, x)) s)

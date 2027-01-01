@@ -371,7 +371,8 @@ theorem dAlembertian_schwarzschildWave_eq_zero_iff (hrs : 0 < rs)
     (hang : sphericalLaplacian Y (y 2, y 3) = -(l * (l + 1)) * Y (y 2, y 3))
     (hY0 : Y (y 2, y 3) ≠ 0) :
     dAlembertian (schwarzschildMetric rs hrs.le) (schwarzschildWave rs ψ Y) y = 0
-      ↔ fstDeriv (fstDeriv ψ) (y 0, tortoise rs (y 1)) - sndDeriv (sndDeriv ψ) (y 0, tortoise rs (y 1))
+      ↔ fstDeriv (fstDeriv ψ) (y 0, tortoise rs (y 1))
+          - sndDeriv (sndDeriv ψ) (y 0, tortoise rs (y 1))
           + (ringPotential rs 0 l (tortoise rs (y 1)) : ℂ) * ψ (y 0, tortoise rs (y 1)) = 0 := by
   obtain ⟨h1, -, h3, -⟩ := ne_zero_of_mem hrs.le hy
   rw [dAlembertian_schwarzschildWave hrs hy hψ hY hang, ringPotential_tortoise hrs hy.1,
