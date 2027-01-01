@@ -59,23 +59,6 @@ theorem continuous_energy (F : ℝ) : Continuous (S.energy F) := by
   unfold energy
   fun_prop
 
-/-- The force of the springs does work equal to the decrease of their energy. -/
-private theorem sum_coupling_mul_sub (y v : ι → ℝ) :
-    ∑ i, ∑ j, S.coupling i j * ((y i - y j) * (v i - v j)) = -(2 * ∑ i, S.pull y i * v i) := by
-  have h1 : ∑ i, ∑ j, S.coupling i j * ((y i - y j) * v i) = -∑ i, S.pull y i * v i := by
-    rw [← sum_neg_distrib]
-    refine sum_congr rfl fun i _ => ?_
-    rw [pull, sum_mul, ← sum_neg_distrib]
-    exact sum_congr rfl fun j _ => by ring
-  have h2 : ∑ i, ∑ j, S.coupling i j * ((y i - y j) * v j)
-      = -∑ i, ∑ j, S.coupling i j * ((y i - y j) * v i) := by
-    rw [sum_comm, ← sum_neg_distrib]
-    refine sum_congr rfl fun i _ => ?_
-    rw [← sum_neg_distrib]
-    exact sum_congr rfl fun j _ => by rw [S.coupling_symm]; ring
-  simp only [mul_sub, sum_sub_distrib] at h2 h1 ⊢
-  linarith
-
 /-- **The motion is a gradient flow**: the energy decreases at the rate `∑ (x i')²`. -/
 theorem IsMotion.hasDerivAt_energy {S : PinnedPhases ι} {x : ℝ → ι → ℝ} (hx : S.IsMotion F x)
     (t : ℝ) :
