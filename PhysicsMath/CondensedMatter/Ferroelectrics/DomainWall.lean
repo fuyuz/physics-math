@@ -52,11 +52,11 @@ noncomputable def wallProfile (κ α b : ℝ) (x : ℝ) : ℝ :=
   spontaneousPolarization α b * tanh (x / √(2 * κ / -α))
 
 /-- The potential of the wall is Landau's free energy above its minimum. -/
-theorem landauEnergy_sub_min (hα : α < 0) (hb : 0 < b) (P : ℝ) :
+theorem landauEnergy_sub_min (hα : α ≤ 0) (hb : 0 < b) (P : ℝ) :
     landauEnergy α b 0 P - landauEnergy α b 0 (spontaneousPolarization α b)
       = b / 4 * (P ^ 2 - spontaneousPolarization α b ^ 2) ^ 2 := by
   have h : spontaneousPolarization α b ^ 2 = -α / b :=
-    sq_sqrt (div_nonneg (neg_nonneg.mpr hα.le) hb.le)
+    sq_sqrt (div_nonneg (neg_nonneg.mpr hα) hb.le)
   have h4 : spontaneousPolarization α b ^ 4 = (-α / b) ^ 2 := by
     rw [← h]
     ring
