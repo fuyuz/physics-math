@@ -267,8 +267,7 @@ private theorem forall_re_mul_exp_eq_zero_iff {k : Fin 3 → ℝ} {ω : ℝ} (h 
 
 /-- **The equation for the amplitude**: the plane wave solves the equation of motion exactly if
 `(ω² + ω H - k²) a = 0`. -/
-theorem solvesGoldstoneEquation_modeWave_iff {k : Fin 3 → ℝ} {ω : ℝ} (h : ω ≠ 0 ∨ k ≠ 0)
-    (a : ι → ℂ) :
+theorem solvesGoldstoneEquation_modeWave_iff (k : Fin 3 → ℝ) (ω : ℝ) (a : ι → ℂ) :
     SolvesGoldstoneEquation ρ (modeWave k ω a) ↔ modeMatrix ρ ω (∑ i, k i ^ 2) *ᵥ a = 0 := by
   have key : ∀ x j, partialDeriv 0 (partialDeriv 0 (modeWave k ω a)) x j
       - (ρ *ᵥ partialDeriv 0 (modeWave k ω a) x) j
@@ -303,9 +302,21 @@ theorem solvesGoldstoneEquation_modeWave_iff {k : Fin 3 → ℝ} {ω : ℝ} (h :
     ring_nf
     simp only [I_sq]
     ring
-  rw [solvesGoldstoneEquation_iff (contDiff_modeWave k ω a),
-    ← forall_re_mul_exp_eq_zero_iff h]
-  refine forall_congr' fun x => ?_
-  simp only [funext_iff, Pi.zero_apply, key, neg_eq_zero]
+  rw [solvesGoldstoneEquation_iff (contDiff_modeWave k ω a)]
+  have hres : (∀ x j, partialDeriv 0 (partialDeriv 0 (modeWave k ω a)) x j
+      - (ρ *ᵥ partialDeriv 0 (modeWave k ω a) x) j
+      - ∑ i : Fin 3, partialDeriv i.succ (partialDeriv i.succ (modeWave k ω a)) x j = 0)
+      ↔ ∀ x, modeWave k ω (modeMatrix ρ ω (∑ i, k i ^ 2) *ᵥ a) x = 0 :=
+    forall_congr' fun x => by simp only [funext_iff, Pi.zero_apply, key, neg_eq_zero]
+  rw [hres]
+  by_cases h : ω ≠ 0 ∨ k ≠ 0
+  · exact forall_re_mul_exp_eq_zero_iff h _
+  -- for `ω = 0` and `k = 0` the matrix vanishes
+  obtain ⟨rfl, rfl⟩ : ω = 0 ∧ k = 0 := by simpa only [not_or, not_not] using h
+  have hM : modeMatrix ρ 0 (∑ i : Fin 3, (0 : Fin 3 → ℝ) i ^ 2) = 0 := by simp [modeMatrix]
+  rw [hM, zero_mulVec]
+  refine iff_of_true (fun x => ?_) rfl
+  funext j
+  simp [modeWave]
 
 end PhysicsMath.QuantumFieldTheory.GoldstoneModes

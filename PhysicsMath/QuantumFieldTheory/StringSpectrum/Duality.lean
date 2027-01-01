@@ -28,8 +28,8 @@ experiment has confirmed that there are such strings.
 - `dualityEquiv`: **duality** `R ↔ α'/R` with `n ↔ w`, state by state, at every mass
 - `massless_selfDual`: at `R = √α'` there are four massless solutions with `|n| = |w| = 1`
 - `massSq_pos_of_ne`: for other radii these states are massive
-- `ncard_massless_selfDual`: with the polarizations they are `4 · 24` states: four vectors (of `23`
-  polarizations) and four scalars
+- `ncard_massless_selfDual`: with the polarizations they are `96 = 4 · 24` states. These are read
+  as four vectors (of `23` polarizations) and four scalars; this reading is not proved here
 
 ## Not covered
 The other massless states (those with `n = w = 0`, and with `|n| = 2`, `w = 0`, …), the gauge group
